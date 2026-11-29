@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../utils/AppDesignTokens.dart';
 import '../utils/AppModePreferences.dart';
+import '../utils/AppScalePreferences.dart';
 import '../utils/NavigationPreferences.dart';
 import '../utils/ThemeManager.dart';
 import '../utils/ConfettiPreferences.dart';
@@ -100,6 +101,36 @@ class AppModeControl extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 手机端统一界面比例（以 360dp 为基准）的切换控件。
+class DisplayScaleControl extends StatelessWidget {
+  const DisplayScaleControl({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final preferences = AppScalePreferences.instance;
+    final scheme = Theme.of(context).colorScheme;
+    return ListenableBuilder(
+      listenable: preferences,
+      builder: (context, _) => AppSwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        value: preferences.enabled,
+        onChanged: preferences.loaded
+            ? (enabled) {
+                FocusManager.instance.primaryFocus?.unfocus();
+                preferences.setEnabled(enabled);
+              }
+            : null,
+        secondary: Icon(
+          Icons.aspect_ratio_rounded,
+          color: scheme.primary,
+        ),
+        title: Text(context.l10n.displayScaleTitle),
+        subtitle: Text(context.l10n.displayScaleHint),
       ),
     );
   }

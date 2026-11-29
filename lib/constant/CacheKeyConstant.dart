@@ -359,6 +359,9 @@ class CacheKeyConstant {
   /// 界面模式（standard = 常规模式，simple = 简洁模式）。
   static const String appDisplayMode = 'app_display_mode';
 
+  /// 手机端是否启用统一界面缩放（按 360dp 基准等比适配，默认开启）。
+  static const String appUnifiedDisplayScale = 'app_unified_display_scale';
+
   /// 国服歌曲解禁条件明细缓存（来自服务端 `/api/song-unlocks`）。
   static const String songUnlocksCache = 'song_unlocks_cache';
   static const String songUnlocksCacheTimestamp =

@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../service/AWMC/AwmcGatewaySettings.dart';
 import '../../utils/AppModePreferences.dart';
+import '../../utils/AppScalePreferences.dart';
 import '../../utils/AppTheme.dart';
 import '../../utils/ConfettiPreferences.dart';
 import '../../utils/ExportSettings.dart';
@@ -72,6 +73,7 @@ class _SettingsPageState extends State<SettingsPage> {
     super.initState();
     AppLanguagePreferences.instance.load();
     AppModePreferences.instance.load();
+    AppScalePreferences.instance.load();
     SearchInteractionPreferences.instance.load();
     RatingSegmentPreferences.instance.load();
     NavigationPreferences.instance.load();
@@ -472,6 +474,12 @@ class _SettingsPageState extends State<SettingsPage> {
         title: context.l10n.displayModeTitle,
         icon: Icons.dashboard_customize_outlined,
         children: const [AppModeControl()],
+      ),
+      GuessSettingSection(
+        card: true,
+        title: context.l10n.displayScaleSectionTitle,
+        icon: Icons.aspect_ratio_rounded,
+        children: const [DisplayScaleControl()],
       ),
       _buildPreviewCard(),
       GuessSettingSection(

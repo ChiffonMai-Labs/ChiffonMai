@@ -1,6 +1,7 @@
 import 'utils/CurrentDataSourceNotifier.dart';
 import 'utils/AppLanguagePreferences.dart';
 import 'utils/AppModePreferences.dart';
+import 'utils/AppScalePreferences.dart';
 import 'utils/RatingSegmentPreferences.dart';
 import 'utils/SongDetailPreferences.dart';
 import 'l10n/app_localizations.dart';
@@ -327,6 +328,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     await Future.wait([
       ThemeManager().loadThemePreference(),
       AppLanguagePreferences.instance.load(),
+      AppScalePreferences.instance.load(),
     ]);
     if (mounted) {
       setState(() => _themeLoaded = true);
@@ -425,14 +427,12 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           supportedLocales: AppLocalizations.supportedLocales,
           builder: (context, child) {
             final theme = Theme.of(context);
-            return MediaQuery(
-              data: WindowDiagnostics.sanitizePadding(MediaQuery.of(context))
-                  .copyWith(textScaleFactor: 1.0),
-              child: AnnotatedRegion<SystemUiOverlayStyle>(
-                value: AppTheme.systemUiOverlayStyle(
-                  theme.brightness,
-                  navigationBarColor: theme.colorScheme.surface,
-                ),
+            return AnnotatedRegion<SystemUiOverlayStyle>(
+              value: AppTheme.systemUiOverlayStyle(
+                theme.brightness,
+                navigationBarColor: theme.colorScheme.surface,
+              ),
+              child: AppViewportScaler(
                 child: DefaultTextStyle(
                   style: _fontsPrepared ? AppTheme.font() : const TextStyle(),
                   // 随身听悬浮球挂在**这里**（MaterialApp.builder），而不是
