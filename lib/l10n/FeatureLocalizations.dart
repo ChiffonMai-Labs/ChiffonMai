@@ -3328,6 +3328,7 @@ String localizeFeatureText(AppLocalizations l10n, String source) =>
       "偏好设置、机台工具、数据维护与社区动态" =>
         l10n.hubGroupSettingsAndToolsSubtitle,
       "机台与 AWMC" => l10n.hubGroupCabinetAndAwmc,
+      "游玩次数 · 机台装扮 · 机台足迹与道具" ||
       "游玩次数 · 机台装扮 · 机台查询 · 资源查询" =>
         l10n.hubGroupCabinetAndAwmcSubtitle,
       "数据与维护" => l10n.hubGroupDataAndMaintenance,

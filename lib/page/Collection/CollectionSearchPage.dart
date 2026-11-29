@@ -2,6 +2,7 @@ import '../../l10n/FeatureLocalizations.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
+import '../../service/AWMC/AwmcCabinetData.dart';
 import '../../service/Collection/CollectionSearchService.dart';
 import '../../entity/LuoXue/Collection.dart';
 import '../../manager/LuoXue/CollectionsManager.dart';
@@ -37,6 +38,9 @@ class _CollectionSearchPageState extends State<CollectionSearchPage> {
 
   // 筛选：仅显示需要歌曲要求的收藏品
   bool _filterSongRequired = false;
+  // 筛选：仅显示已同步为持有的收藏品
+  bool _filterOwnedOnly = false;
+  AwmcOwnedCollectionSnapshot? _ownedSnapshot;
   // 排序：ID倒序（默认正序）
   bool _sortDescending = false;
   // 称号专用底色筛选，支持多选。
@@ -62,6 +66,9 @@ class _CollectionSearchPageState extends State<CollectionSearchPage> {
   bool get _hasSongRequirements =>
       _selectedType != 'travelBuddies' && _selectedType != 'partners';
 
+  bool get _supportsOwnedStatus =>
+      _ownedSnapshot != null && _ownedSnapshot!.supportsType(_selectedType);
+
   /// 只给首屏的列表项加入场动画，滚动时不反复播放。
   static const int _entranceItems = 10;
   final ListEntrance _entrance = ListEntrance();
@@ -81,15 +88,30 @@ class _CollectionSearchPageState extends State<CollectionSearchPage> {
   @override
   void initState() {
     super.initState();
+    AwmcCabinetData.ownedItemsRevision.addListener(_loadOwnedSnapshot);
+    _loadOwnedSnapshot();
     // 页面初始化时执行一次搜索，显示全部收藏品
     _performSearch();
   }
 
   @override
   void dispose() {
+    AwmcCabinetData.ownedItemsRevision.removeListener(_loadOwnedSnapshot);
     _searchController.dispose();
     _debounceTimer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _loadOwnedSnapshot() async {
+    final snapshot = await AwmcCabinetData.loadOwnedCollectionSnapshot();
+    if (!mounted) return;
+    setState(() {
+      _ownedSnapshot = snapshot;
+      if (!_supportsOwnedStatus) {
+        _filterOwnedOnly = false;
+      }
+      _applyFilterAndSort();
+    });
   }
 
   // 执行搜索
@@ -133,6 +155,13 @@ class _CollectionSearchPageState extends State<CollectionSearchPage> {
       results = results.where(_requiresSongs).toList();
     }
 
+    // 筛选：仅显示已持有的收藏品
+    if (_supportsOwnedStatus && _filterOwnedOnly) {
+      results = results
+          .where((c) => _ownedSnapshot!.contains(_selectedType, c.id))
+          .toList();
+    }
+
     if (_selectedType == 'trophies' &&
         _selectedColors.isNotEmpty &&
         _selectedColors.length < _colorOptions.length) {
@@ -158,6 +187,14 @@ class _CollectionSearchPageState extends State<CollectionSearchPage> {
   void _toggleSongRequiredFilter() {
     setState(() {
       _filterSongRequired = !_filterSongRequired;
+      _applyFilterAndSort();
+    });
+  }
+
+  /// 切换筛选是否仅看已持有
+  void _toggleOwnedFilter() {
+    setState(() {
+      _filterOwnedOnly = !_filterOwnedOnly;
       _applyFilterAndSort();
     });
   }
@@ -189,6 +226,9 @@ class _CollectionSearchPageState extends State<CollectionSearchPage> {
       _searchResults = [];
       if (type != 'trophies') {
         _selectedColors.clear();
+      }
+      if (!(_ownedSnapshot?.supportsType(type) ?? false)) {
+        _filterOwnedOnly = false;
       }
     });
     _performSearch();
@@ -460,7 +500,7 @@ class _CollectionSearchPageState extends State<CollectionSearchPage> {
         Expanded(
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
+            clipBehavior: Clip.hardEdge,
             child: Row(
               children: [
                 if (_hasSongRequirements)
@@ -469,8 +509,17 @@ class _CollectionSearchPageState extends State<CollectionSearchPage> {
                     selected: _filterSongRequired,
                     onTap: _toggleSongRequiredFilter,
                   ),
+                if (_supportsOwnedStatus) ...[
+                  if (_hasSongRequirements) const SizedBox(width: 6),
+                  FilterPill(
+                    label: context.l10n.collectionOwnedFilterOnly,
+                    selected: _filterOwnedOnly,
+                    onTap: _toggleOwnedFilter,
+                  ),
+                ],
                 if (_selectedType == 'trophies') ...[
-                  const SizedBox(width: 6),
+                  if (_hasSongRequirements || _supportsOwnedStatus)
+                    const SizedBox(width: 6),
                   FilterPill(
                     label: context.l10n.flowBackgroundColor,
                     value: colorCount > 0
@@ -479,7 +528,10 @@ class _CollectionSearchPageState extends State<CollectionSearchPage> {
                     onTap: _showColorFilterDialog,
                   ),
                 ],
-                if (_hasSongRequirements) const SizedBox(width: 6),
+                if (_hasSongRequirements ||
+                    _supportsOwnedStatus ||
+                    _selectedType == 'trophies')
+                  const SizedBox(width: 6),
                 FilterPill(
                   label: _sortDescending
                       ? context.l10n.flowIDDescending
@@ -511,10 +563,13 @@ class _CollectionSearchPageState extends State<CollectionSearchPage> {
         maxAnimatedIndex: _entranceItems,
       );
 
-  /// 收藏品卡片里都有的文字：名称、ID、底色、描述和条件提示。
+  /// 收藏品卡片里都有的文字：名称、ID、底色、持有标记、描述和条件提示。
   Widget _buildInfo(Collection collection, {bool showName = true}) {
     final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
     final color = collection.color;
+    final isOwned =
+        _supportsOwnedStatus && _ownedSnapshot!.contains(_selectedType, collection.id);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -577,6 +632,36 @@ class _CollectionSearchPageState extends State<CollectionSearchPage> {
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
                   color: scheme.primary,
+                ),
+              ),
+            if (isOwned)
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppColors.successGreen(brightness)
+                      .withValues(alpha: 0.14),
+                  borderRadius:
+                      BorderRadius.circular(AppDesignTokens.radiusPill),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.check_circle_rounded,
+                      size: 12,
+                      color: AppColors.successGreen(brightness),
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      context.l10n.collectionOwnedBadge,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.successGreen(brightness),
+                      ),
+                    ),
+                  ],
                 ),
               ),
           ],

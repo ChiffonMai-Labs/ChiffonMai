@@ -156,7 +156,6 @@ class _AwmcResourcesPageState extends State<AwmcResourcesPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    final tokenCost = _mode == _Resource.music ? 1 : 2;
 
     return BackgroundPageScaffold(
       title: 'AWMC · ${l10n.awmcUnlockCandidates}',
@@ -204,11 +203,6 @@ class _AwmcResourcesPageState extends State<AwmcResourcesPage> {
                       ? l10n.awmcUnlockCandidates
                       : l10n.awmcRivalProfile,
                   padding: const EdgeInsets.only(bottom: 12),
-                  trailing: AppBadge(
-                    text: '$tokenCost Token',
-                    background: AppSurfaces.inset(context),
-                    foreground: scheme.onSurfaceVariant,
-                  ),
                 ),
                 TextField(
                   controller: _query,
@@ -262,7 +256,7 @@ class _AwmcResourcesPageState extends State<AwmcResourcesPage> {
                               Text(l10n.flowLoading2),
                             ],
                           )
-                        : Text('${l10n.flowConfirm} · $tokenCost Token'),
+                        : Text(l10n.flowConfirm),
                   ),
                 ),
                 if (_error case final error?) ...[

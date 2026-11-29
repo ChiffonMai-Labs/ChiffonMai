@@ -296,11 +296,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get gatewayTimeoutHint =>
-      '回線 1 は同期前に GET /v1/health で接続を確認します。時間を超えると、トークンを消費せずに同期を中止します。';
+      '回線 1 は同期前に GET /v1/health で接続を確認します。時間を超えると同期を中止します。';
 
   @override
   String get gatewayTimeoutDialogHint =>
-      '回線 1 は同期前に GET /v1/health で接続を確認します。応答が時間内に返らない場合は、トークンを消費せずに同期を中止します。';
+      '回線 1 は同期前に GET /v1/health で接続を確認します。応答が時間内に返らない場合は同期を中止します。';
 
   @override
   String get enterIntegerSeconds => '秒数を整数で入力してください。';
@@ -1260,7 +1260,7 @@ class AppLocalizationsJa extends AppLocalizations {
       'データの種類ごとに強制再取得を選び、各 API の接続を確認';
 
   @override
-  String get featureRefreshCabinetPlayCount => '筐体プレイ回数を更新';
+  String get featureRefreshCabinetPlayCount => '楽曲プレイ回数を同期';
 
   @override
   String get featureReadOnlyTheCurrentAccountPlayCount =>
@@ -4425,7 +4425,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String flowAWMCGatewayUnavailableP0SyncCancelledNo(String p0) {
-    return 'AWMC ゲートウェイを利用できません（$p0）。同期を中止しました。Token は消費していません';
+    return 'AWMC ゲートウェイを利用できません（$p0）。同期を中止しました';
   }
 
   @override
@@ -6893,7 +6893,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowRefreshArcadePlayCountsFromMeBefore =>
-      'PC50を見る前に「マイページ」で「筐体プレイ回数を更新」を実行してください';
+      'PC50を見る前に「マイページ」で「楽曲プレイ回数を同期」を実行してください';
 
   @override
   String flowSelectTagP0(String p0) {
@@ -14508,7 +14508,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get svcHTTP403InsufficientBalanceRedeemTokensIn =>
-      'HTTP 403：残高不足です。先にコンソールでトークンを交換してください。';
+      'HTTP 403：サービスが一時的に利用できません。しばらくしてからお試しください。';
 
   @override
   String svcHTTPP0TheGatewayOrUpstreamFailed(String p0) {
@@ -15508,7 +15508,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get awmcCabinetTitle => 'AWMC 筐体データ照会';
+  String get awmcCabinetTitle => 'プレイ地域・所持コレクション同期';
 
   @override
   String get awmcCabinetPreview => 'プロフィール';
@@ -15851,10 +15851,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get hubGroupSettingsAndToolsSubtitle => '設定、筐体ツール、データ管理、コミュニティ';
 
   @override
-  String get hubGroupCabinetAndAwmc => '筐体・AWMC';
+  String get hubGroupCabinetAndAwmc => '筐体データ同期';
 
   @override
-  String get hubGroupCabinetAndAwmcSubtitle => 'プレイ回数 · 筐体カスタマイズ · 筐体/リソース検索';
+  String get hubGroupCabinetAndAwmcSubtitle =>
+      '楽曲プレイ回数 · 筐体カスタマイズ · プレイ地域と所持コレクション';
 
   @override
   String get hubGroupDataAndMaintenance => 'データ・メンテナンス';
@@ -16410,4 +16411,33 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get displayScaleHint =>
       '標準スマホ幅（360dp）を基準に縦画面のUIを等比調整し、端末ごとの表示の縮小を防ぎます。オフにするとシステム標準サイズに従います（タブレット・横画面は対象外）。';
+
+  @override
+  String get collectionOwnedBadge => '所持済み';
+
+  @override
+  String get collectionOwnedFilterOnly => '所持済みのみ';
+
+  @override
+  String get collectionOwnedStatusOwned => 'このコレクションを所持しています';
+
+  @override
+  String get collectionOwnedStatusNotOwned => 'まだ所持していません';
+
+  @override
+  String get collectionOwnedStatusUnsynced => '所持状況が未同期です';
+
+  @override
+  String get collectionOwnedUnsyncedHint => '所持コレクションを同期するとここで確認できます';
+
+  @override
+  String collectionOwnedSyncedAt(String time) {
+    return '$time に同期';
+  }
+
+  @override
+  String get collectionOwnedSyncAction => '同期へ';
+
+  @override
+  String get collectionOwnedResyncAction => '更新';
 }

@@ -94,8 +94,8 @@
   "favoriteExportExtension": "收藏夹导出后缀",
   "syncAndGateway": "同步与网关",
   "gatewayTimeout": "AWMC 网关检测超时",
-  "gatewayTimeoutHint": "线路1 同步前会先请求 GET /v1/health 探活；超过这个时间就取消同步（不消耗 Token）。",
-  "gatewayTimeoutDialogHint": "线路1 同步前会先请求 GET /v1/health 探活；超过这个时间视为网关不可用，直接取消同步（不会消耗 Token）。",
+  "gatewayTimeoutHint": "线路1 同步前会先请求 GET /v1/health 探活；超过这个时间就取消同步。",
+  "gatewayTimeoutDialogHint": "线路1 同步前会先请求 GET /v1/health 探活；超过这个时间视为网关不可用，直接取消同步。",
   "enterIntegerSeconds": "请输入整数秒数",
   "timeout": "超时时间",
   "secondsUnit": "秒",
@@ -455,7 +455,7 @@
   "featureFetchAndInitializeAllLocalCachesAgain": "拉取所选账号的成绩并重算 Best50，同时更新曲目、定数与标签",
   "featureAdvancedRefresh": "拉取成绩并更新数据（高级）",
   "featureChooseCachesToRefreshAndTestAPI": "按数据类型选择是否强制重新下载，并测试各接口连通性",
-  "featureRefreshCabinetPlayCount": "刷新机台游玩次数",
+  "featureRefreshCabinetPlayCount": "同步曲目游玩次数",
   "featureReadOnlyTheCurrentAccountPlayCount": "单独读取当前账号的 PC 数；不会附带同步成绩",
   "featureDataBackup": "数据备份",
   "featureImportOrExportLocalData": "导入或导出本地数据",
@@ -2572,7 +2572,7 @@
   "flow1SignInThroughMeSignIn": "① 在「我的 → 绑定与授权管理」登录水鱼，输入你的 Diving-Fish 水鱼账号密码以获取 ImportToken。\n② 打开「成绩导入凭据 → 水鱼 成绩导入Token」，点击复制。\n③ 回到这里粘贴并保存。",
   "flowQuickSyncing": "正在快速同步…",
   "flowCheckingAWMCGateway": "正在检查 AWMC 网关...",
-  "flowAWMCGatewayUnavailableP0SyncCancelledNo": "AWMC 网关当前不可用（{p0}），已取消同步、未消耗 Token",
+  "flowAWMCGatewayUnavailableP0SyncCancelledNo": "AWMC 网关当前不可用（{p0}），已取消同步",
   "@flowAWMCGatewayUnavailableP0SyncCancelledNo": {
     "placeholders": {
       "p0": {
@@ -4663,7 +4663,7 @@
       }
     }
   },
-  "flowRefreshArcadePlayCountsFromMeBefore": "请先在「我的」页「刷新机台游玩次数」，再查看 PC50",
+  "flowRefreshArcadePlayCountsFromMeBefore": "请先在「我的」页「同步曲目游玩次数」，再查看 PC50",
   "flowSelectTagP0": "选择标签: {p0}",
   "@flowSelectTagP0": {
     "placeholders": {
@@ -10027,7 +10027,7 @@
   "svcSuccess": "成功",
   "svcTheServerHasNoAWMCDeveloperKey": "服务端尚未配置 AWMC 开发者密钥，请联系管理员",
   "svcHTTP401TokenMissingOrInvalid": "HTTP 401：令牌缺失或无效",
-  "svcHTTP403InsufficientBalanceRedeemTokensIn": "HTTP 403：余额不足，请先在控制台兑换 Token",
+  "svcHTTP403InsufficientBalanceRedeemTokensIn": "HTTP 403：服务暂不可用，请稍后重试",
   "svcHTTPP0TheGatewayOrUpstreamFailed": "HTTP {p0}：网关或上游转发失败",
   "@svcHTTPP0TheGatewayOrUpstreamFailed": {
     "placeholders": {
@@ -10549,7 +10549,7 @@
       }
     }
   },
-  "awmcCabinetTitle": "AWMC 机台查询",
+  "awmcCabinetTitle": "同步游玩地区和已有收藏品",
   "awmcCabinetPreview": "账号预览",
   "awmcOwnedItems": "已拥有道具",
   "awmcPlayRegions": "游玩地区",
@@ -10736,8 +10736,8 @@
   "hubGroupAccountAuthSubtitle": "绑定与授权 · 注册引导 · 删除账号",
   "hubGroupSettingsAndTools": "设置与工具",
   "hubGroupSettingsAndToolsSubtitle": "偏好设置、机台工具、数据维护与社区动态",
-  "hubGroupCabinetAndAwmc": "机台与 AWMC",
-  "hubGroupCabinetAndAwmcSubtitle": "游玩次数 · 机台装扮 · 机台查询 · 资源查询",
+  "hubGroupCabinetAndAwmc": "机台数据同步",
+  "hubGroupCabinetAndAwmcSubtitle": "曲目游玩次数 · 机台装扮 · 游玩地区与已有收藏品",
   "hubGroupDataAndMaintenance": "数据与维护",
   "hubGroupDataAndMaintenanceSubtitle": "数据备份 · 缓存管理 · 加载语录 · 状态与日志",
   "hubGroupCommunitySubtitle": "最近评论 · 最近评分",
@@ -11044,5 +11044,21 @@
   },
   "displayScaleSectionTitle": "界面缩放",
   "displayScaleTitle": "统一手机端界面比例",
-  "displayScaleHint": "按标准手机宽度（360dp）等比适配各机型，避免在大屏或高密度手机上界面偏小；关闭后跟随系统原生尺寸（平板与横屏不受影响）。"
+  "displayScaleHint": "按标准手机宽度（360dp）等比适配各机型，避免在大屏或高密度手机上界面偏小；关闭后跟随系统原生尺寸（平板与横屏不受影响）。",
+  "collectionOwnedBadge": "已持有",
+  "collectionOwnedFilterOnly": "仅看已持有",
+  "collectionOwnedStatusOwned": "已持有该收藏品",
+  "collectionOwnedStatusNotOwned": "暂未持有该收藏品",
+  "collectionOwnedStatusUnsynced": "持有状态未同步",
+  "collectionOwnedUnsyncedHint": "同步已有收藏品后即可在此查看是否持有",
+  "collectionOwnedSyncedAt": "同步于 {time}",
+  "@collectionOwnedSyncedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionOwnedSyncAction": "去同步",
+  "collectionOwnedResyncAction": "更新"
 }

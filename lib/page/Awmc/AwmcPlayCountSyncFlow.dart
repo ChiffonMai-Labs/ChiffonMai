@@ -88,11 +88,11 @@ class AwmcPlayCountSyncFlow {
       builder: (dialogContext) {
         dialogRoute ??= ModalRoute.of(dialogContext);
         return AppAlertDialog(
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.numbers_rounded, size: 22),
-              SizedBox(width: 8),
-              Text('刷新机台游玩次数'),
+              const Icon(Icons.numbers_rounded, size: 22),
+              const SizedBox(width: 8),
+              Text(dialogContext.l10n.featureRefreshCabinetPlayCount),
             ],
           ),
           content: SingleChildScrollView(
@@ -108,7 +108,10 @@ class AwmcPlayCountSyncFlow {
                   ),
                 ),
                 const SizedBox(height: 12),
-                QrQuickFillButtons(controller: controller),
+                QrQuickFillButtons(
+                  controller: controller,
+                  compact: true,
+                ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: controller,

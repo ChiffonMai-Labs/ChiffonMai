@@ -311,11 +311,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gatewayTimeoutHint =>
-      'Route 1 checks GET /v1/health before syncing. If it times out, sync is cancelled without spending tokens.';
+      'Route 1 checks GET /v1/health before syncing. If it times out, sync is cancelled.';
 
   @override
   String get gatewayTimeoutDialogHint =>
-      'Route 1 checks GET /v1/health before syncing. If the gateway does not respond in time, sync is cancelled without spending tokens.';
+      'Route 1 checks GET /v1/health before syncing. If the gateway does not respond in time, sync is cancelled.';
 
   @override
   String get enterIntegerSeconds => 'Enter a whole number of seconds.';
@@ -1370,7 +1370,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Choose which data types to force re-download and test API connections';
 
   @override
-  String get featureRefreshCabinetPlayCount => 'Refresh cabinet play count';
+  String get featureRefreshCabinetPlayCount => 'Sync song play counts';
 
   @override
   String get featureReadOnlyTheCurrentAccountPlayCount =>
@@ -4636,7 +4636,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String flowAWMCGatewayUnavailableP0SyncCancelledNo(String p0) {
-    return 'AWMC gateway unavailable ($p0). Sync cancelled; no Token spent.';
+    return 'AWMC gateway unavailable ($p0). Sync cancelled.';
   }
 
   @override
@@ -7164,7 +7164,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowRefreshArcadePlayCountsFromMeBefore =>
-      'Refresh arcade play counts from Me before viewing PC50';
+      'Run \"Sync song play counts\" from Me before viewing PC50';
 
   @override
   String flowSelectTagP0(String p0) {
@@ -15039,7 +15039,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get svcHTTP403InsufficientBalanceRedeemTokensIn =>
-      'HTTP 403: insufficient balance. Redeem tokens in the console first.';
+      'HTTP 403: service temporarily unavailable. Please try again later.';
 
   @override
   String svcHTTPP0TheGatewayOrUpstreamFailed(String p0) {
@@ -16089,7 +16089,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get awmcCabinetTitle => 'AWMC cabinet lookup';
+  String get awmcCabinetTitle => 'Sync play regions & collectibles';
 
   @override
   String get awmcCabinetPreview => 'Profile';
@@ -16454,11 +16454,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Preferences, cabinet tools, maintenance, and community';
 
   @override
-  String get hubGroupCabinetAndAwmc => 'Cabinet & AWMC';
+  String get hubGroupCabinetAndAwmc => 'Cabinet data sync';
 
   @override
   String get hubGroupCabinetAndAwmcSubtitle =>
-      'Play counts · Appearance · Cabinet & resource lookup';
+      'Play counts · Appearance · Regions & collectibles';
 
   @override
   String get hubGroupDataAndMaintenance => 'Data & Maintenance';
@@ -17049,4 +17049,34 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get displayScaleHint =>
       'Scale portrait phone UI proportionally from a 360dp baseline so layouts stay consistent across screen densities. Turn off to use native system sizing (tablets and landscape are unaffected).';
+
+  @override
+  String get collectionOwnedBadge => 'Owned';
+
+  @override
+  String get collectionOwnedFilterOnly => 'Owned only';
+
+  @override
+  String get collectionOwnedStatusOwned => 'Owned';
+
+  @override
+  String get collectionOwnedStatusNotOwned => 'Not owned yet';
+
+  @override
+  String get collectionOwnedStatusUnsynced => 'Ownership not synced';
+
+  @override
+  String get collectionOwnedUnsyncedHint =>
+      'Sync your collectibles to check ownership here';
+
+  @override
+  String collectionOwnedSyncedAt(String time) {
+    return 'Synced $time';
+  }
+
+  @override
+  String get collectionOwnedSyncAction => 'Sync';
+
+  @override
+  String get collectionOwnedResyncAction => 'Refresh';
 }

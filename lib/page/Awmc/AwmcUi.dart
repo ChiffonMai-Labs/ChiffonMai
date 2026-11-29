@@ -1,4 +1,3 @@
-import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:flutter/material.dart';
 
@@ -130,12 +129,6 @@ class AwmcUi {
                       ),
                     _kv(ctx, context.l10n.flowDuration,
                         '${result.elapsedMs} ms'),
-                    _kv(
-                      ctx,
-                      context.l10n.flowBilling,
-                      result.billingNote,
-                      valueColor: result.ok ? warnColor(ctx) : null,
-                    ),
                     const SizedBox(height: 12),
                     Row(
                       children: [
@@ -417,15 +410,6 @@ class AwmcUi {
                 _kv(ctx, context.l10n.flowEndpoint, 'POST $path'),
                 _kv(
                   ctx,
-                  context.l10n.flowTokenCost,
-                  costTokens > 0
-                      ? context.l10n
-                          .flowP0ChargedOnlyOnSuccess((costTokens).toString())
-                      : context.l10n.flowNoTokenSpent,
-                  valueColor: costTokens > 0 ? scheme.error : null,
-                ),
-                _kv(
-                  ctx,
                   context.l10n.flowReversible,
                   reversible
                       ? context.l10n.flowYesUploadAgainToOverwrite
@@ -488,36 +472,6 @@ class AwmcUi {
   }
 
   // ==================== 小组件 ====================
-  /// Token 消耗徽标。
-  static Widget costBadge(BuildContext context, int cost) {
-    final scheme = Theme.of(context).colorScheme;
-    if (cost <= 0) {
-      return Text(
-        context.l10n.flowNoCharge,
-        style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
-      );
-    }
-    final high = cost >= 10;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: high
-            ? scheme.errorContainer
-            : scheme.surfaceContainerHighest.withValues(alpha: .8),
-        borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: Text(
-        '$cost Token',
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          color: high ? scheme.onErrorContainer : scheme.onSurfaceVariant,
-        ),
-      ),
-    );
-  }
-
   static Widget riskBadge(BuildContext context, String text) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
@@ -634,7 +588,6 @@ class AwmcUi {
             riskBadge(context, context.l10n.flowWrite),
             const SizedBox(width: 6),
           ],
-          costBadge(context, cost),
         ],
       ),
       subtitle: Text(subtitle, style: const TextStyle(fontSize: 11.5)),
@@ -698,9 +651,10 @@ class _AwmcSecretDialogState extends State<_AwmcSecretDialog> {
             Text(widget.body, style: const TextStyle(fontSize: 12.5)),
             if (widget.showQrQuickFill) ...[
               const SizedBox(height: 12),
-              // 与水鱼/落雪同步对话框同一套三件套（公共组件）
+              // 与同步成绩对话框保持一致的紧凑单行三按钮布局
               QrQuickFillButtons(
                 controller: _controller,
+                compact: true,
                 onFilled: () => setState(() {}),
               ),
             ],

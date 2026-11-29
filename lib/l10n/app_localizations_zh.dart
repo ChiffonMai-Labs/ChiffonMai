@@ -291,12 +291,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get gatewayTimeout => 'AWMC 网关检测超时';
 
   @override
-  String get gatewayTimeoutHint =>
-      '线路1 同步前会先请求 GET /v1/health 探活；超过这个时间就取消同步（不消耗 Token）。';
+  String get gatewayTimeoutHint => '线路1 同步前会先请求 GET /v1/health 探活；超过这个时间就取消同步。';
 
   @override
   String get gatewayTimeoutDialogHint =>
-      '线路1 同步前会先请求 GET /v1/health 探活；超过这个时间视为网关不可用，直接取消同步（不会消耗 Token）。';
+      '线路1 同步前会先请求 GET /v1/health 探活；超过这个时间视为网关不可用，直接取消同步。';
 
   @override
   String get enterIntegerSeconds => '请输入整数秒数';
@@ -1235,7 +1234,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '按数据类型选择是否强制重新下载，并测试各接口连通性';
 
   @override
-  String get featureRefreshCabinetPlayCount => '刷新机台游玩次数';
+  String get featureRefreshCabinetPlayCount => '同步曲目游玩次数';
 
   @override
   String get featureReadOnlyTheCurrentAccountPlayCount =>
@@ -4353,7 +4352,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String flowAWMCGatewayUnavailableP0SyncCancelledNo(String p0) {
-    return 'AWMC 网关当前不可用（$p0），已取消同步、未消耗 Token';
+    return 'AWMC 网关当前不可用（$p0），已取消同步';
   }
 
   @override
@@ -6794,7 +6793,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get flowRefreshArcadePlayCountsFromMeBefore =>
-      '请先在「我的」页「刷新机台游玩次数」，再查看 PC50';
+      '请先在「我的」页「同步曲目游玩次数」，再查看 PC50';
 
   @override
   String flowSelectTagP0(String p0) {
@@ -14211,7 +14210,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get svcHTTP403InsufficientBalanceRedeemTokensIn =>
-      'HTTP 403：余额不足，请先在控制台兑换 Token';
+      'HTTP 403：服务暂不可用，请稍后重试';
 
   @override
   String svcHTTPP0TheGatewayOrUpstreamFailed(String p0) {
@@ -15195,7 +15194,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get awmcCabinetTitle => 'AWMC 机台查询';
+  String get awmcCabinetTitle => '同步游玩地区和已有收藏品';
 
   @override
   String get awmcCabinetPreview => '账号预览';
@@ -15535,10 +15534,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hubGroupSettingsAndToolsSubtitle => '偏好设置、机台工具、数据维护与社区动态';
 
   @override
-  String get hubGroupCabinetAndAwmc => '机台与 AWMC';
+  String get hubGroupCabinetAndAwmc => '机台数据同步';
 
   @override
-  String get hubGroupCabinetAndAwmcSubtitle => '游玩次数 · 机台装扮 · 机台查询 · 资源查询';
+  String get hubGroupCabinetAndAwmcSubtitle => '曲目游玩次数 · 机台装扮 · 游玩地区与已有收藏品';
 
   @override
   String get hubGroupDataAndMaintenance => '数据与维护';
@@ -16079,6 +16078,35 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get displayScaleHint =>
       '按标准手机宽度（360dp）等比适配各机型，避免在大屏或高密度手机上界面偏小；关闭后跟随系统原生尺寸（平板与横屏不受影响）。';
+
+  @override
+  String get collectionOwnedBadge => '已持有';
+
+  @override
+  String get collectionOwnedFilterOnly => '仅看已持有';
+
+  @override
+  String get collectionOwnedStatusOwned => '已持有该收藏品';
+
+  @override
+  String get collectionOwnedStatusNotOwned => '暂未持有该收藏品';
+
+  @override
+  String get collectionOwnedStatusUnsynced => '持有状态未同步';
+
+  @override
+  String get collectionOwnedUnsyncedHint => '同步已有收藏品后即可在此查看是否持有';
+
+  @override
+  String collectionOwnedSyncedAt(String time) {
+    return '同步于 $time';
+  }
+
+  @override
+  String get collectionOwnedSyncAction => '去同步';
+
+  @override
+  String get collectionOwnedResyncAction => '更新';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -16369,11 +16397,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get gatewayTimeoutHint =>
-      '線路 1 同步前會先請求 GET /v1/health 檢查連線；超過此時間就取消同步（不消耗 Token）。';
+      '線路 1 同步前會先請求 GET /v1/health 檢查連線；超過此時間就取消同步。';
 
   @override
   String get gatewayTimeoutDialogHint =>
-      '線路 1 同步前會先請求 GET /v1/health 檢查連線；超過此時間視為閘道無法使用，直接取消同步（不會消耗 Token）。';
+      '線路 1 同步前會先請求 GET /v1/health 檢查連線；超過此時間視為閘道無法使用，直接取消同步。';
 
   @override
   String get enterIntegerSeconds => '請輸入整數秒數';
@@ -17312,7 +17340,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '按資料類型選擇是否強制重新下載，並測試各介面連通性';
 
   @override
-  String get featureRefreshCabinetPlayCount => '刷新機臺遊玩次數';
+  String get featureRefreshCabinetPlayCount => '同步曲目遊玩次數';
 
   @override
   String get featureReadOnlyTheCurrentAccountPlayCount =>
@@ -20430,7 +20458,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String flowAWMCGatewayUnavailableP0SyncCancelledNo(String p0) {
-    return 'AWMC 網關當前不可用（$p0），已取消同步、未消耗 Token';
+    return 'AWMC 網關當前不可用（$p0），已取消同步';
   }
 
   @override
@@ -22871,7 +22899,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flowRefreshArcadePlayCountsFromMeBefore =>
-      '請先在「我的」頁「刷新機臺遊玩次數」，再查看 PC50';
+      '請先在「我的」頁「同步曲目遊玩次數」，再查看 PC50';
 
   @override
   String flowSelectTagP0(String p0) {
@@ -30289,7 +30317,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get svcHTTP403InsufficientBalanceRedeemTokensIn =>
-      'HTTP 403：餘額不足，請先在控制台兌換 Token';
+      'HTTP 403：服務暫不可用，請稍後重試';
 
   @override
   String svcHTTPP0TheGatewayOrUpstreamFailed(String p0) {
@@ -31274,7 +31302,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get awmcCabinetTitle => 'AWMC 機台查詢';
+  String get awmcCabinetTitle => '同步遊玩地區和已有收藏品';
 
   @override
   String get awmcCabinetPreview => '帳號預覽';
@@ -31614,10 +31642,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get hubGroupSettingsAndToolsSubtitle => '偏好設定、機台工具、資料維護與社群動態';
 
   @override
-  String get hubGroupCabinetAndAwmc => '機台與 AWMC';
+  String get hubGroupCabinetAndAwmc => '機台資料同步';
 
   @override
-  String get hubGroupCabinetAndAwmcSubtitle => '遊玩次數 · 機台裝扮 · 機台查詢 · 資源查詢';
+  String get hubGroupCabinetAndAwmcSubtitle => '曲目遊玩次數 · 機台裝扮 · 遊玩地區與已有收藏品';
 
   @override
   String get hubGroupDataAndMaintenance => '資料與維護';
@@ -32158,4 +32186,33 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get displayScaleHint =>
       '按標準手機寬度（360dp）等比適配各機型，避免在大螢幕或高密度手機上介面偏小；關閉後跟隨系統原生尺寸（平板與橫屏不受影響）。';
+
+  @override
+  String get collectionOwnedBadge => '已持有';
+
+  @override
+  String get collectionOwnedFilterOnly => '僅看已持有';
+
+  @override
+  String get collectionOwnedStatusOwned => '已持有此收藏品';
+
+  @override
+  String get collectionOwnedStatusNotOwned => '暫未持有此收藏品';
+
+  @override
+  String get collectionOwnedStatusUnsynced => '持有狀態未同步';
+
+  @override
+  String get collectionOwnedUnsyncedHint => '同步已有收藏品後即可在此查看是否持有';
+
+  @override
+  String collectionOwnedSyncedAt(String time) {
+    return '同步於 $time';
+  }
+
+  @override
+  String get collectionOwnedSyncAction => '去同步';
+
+  @override
+  String get collectionOwnedResyncAction => '更新';
 }

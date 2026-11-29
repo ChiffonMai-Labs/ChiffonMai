@@ -1,27 +1,42 @@
 import 'package:flutter/material.dart';
 
+import '../../entity/DivingFish/Song.dart';
+import '../../entity/LuoXue/Collection.dart';
 import '../../l10n/FeatureLocalizations.dart';
 import '../../l10n/LocalizationsExtension.dart';
 import '../../manager/LuoXue/CollectionsManager.dart';
 import '../../service/AWMC/AwmcApiService.dart';
 import '../../service/AWMC/AwmcCabinetData.dart';
+import '../../service/Library/SongSearchService.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppError.dart';
 import '../../utils/AppTheme.dart';
+import '../../utils/ChartDifficulty.dart';
+import '../../utils/CoverUtil.dart';
 import '../../widgets/AnimatedChoiceBar.dart';
 import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
+import '../../widgets/LxnsAssetImage.dart';
 import '../../widgets/SmoothLinearProgressIndicator.dart';
+import '../../widgets/TrophyTitleBadge.dart';
 import '../Collection/CollectionInfoPage.dart';
+import '../KaleidXScope/KaleidXScopeGatePage.dart';
+import '../song_info/SongInfoPage.dart';
 import 'AwmcUi.dart';
 
 enum _Mode { regions, items }
 
-/// 机台足迹与道具只读查询页面（游玩地区与已拥有道具）。
+/// 游玩地区与已有收藏品查询页面。
 class AwmcCabinetPage extends StatefulWidget {
-  const AwmcCabinetPage({super.key});
+  /// 是否默认定位到「已拥有道具」页签（如从收藏品详情页跳转）。
+  final bool initialItemsTab;
+
+  const AwmcCabinetPage({
+    super.key,
+    this.initialItemsTab = false,
+  });
 
   @override
   State<AwmcCabinetPage> createState() => _AwmcCabinetPageState();
@@ -29,16 +44,28 @@ class AwmcCabinetPage extends StatefulWidget {
 
 class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
   static const _pageSize = 24;
-  static const _collectionTypeBySlugPrefix = <String, String>{
-    'plate': 'plates',
-    'title': 'trophies',
-    'icon': 'icons',
-    'frame': 'frames',
-  };
-  _Mode _mode = _Mode.regions;
+  static const _catalogTypes = <String>[
+    'plates',
+    'trophies',
+    'icons',
+    'frames',
+    'partners',
+    'travelBuddies',
+  ];
+  static const _rainbowGradient = LinearGradient(
+    colors: [
+      Colors.red,
+      Colors.orange,
+      Colors.yellow,
+      Colors.green,
+      Colors.blue,
+      Colors.indigo,
+      Colors.purple,
+    ],
+  );
+
+  late _Mode _mode = widget.initialItemsTab ? _Mode.items : _Mode.regions;
   bool _busy = false;
-  bool _checking = false;
-  bool _checkedPage = false;
 
   // 游玩地区与已拥有道具分别维护内存缓存状态，切模式时保留各自结果。
   Object? _regionsData;
@@ -49,14 +76,31 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
   int? _itemsUpdatedAtMs;
   bool _itemsLoaded = false;
 
+  /// 本地收藏品目录索引（按类型 -> ID 映射），用于补全名称、简介、称号底色等元数据。
+  Map<String, Map<int, Collection>> _catalogByType = const {};
+
+  /// 本地曲库索引（按曲目 ID 映射），用于解析曲目解锁、高难度解锁及歌曲类礼物。
+  Map<String, Song> _songsById = const {};
+
+  /// 保持类别筛选横向滚动条位置，避免切换后续选项时强制跳回最左侧。
+  final ScrollController _kindFilterScrollController = ScrollController();
+
+  String? _selectedKindFilter;
   String? _error;
   int _page = 0;
-  final _verified = <String, bool>{};
 
   @override
   void initState() {
     super.initState();
     _loadCachedData();
+    _loadCollectionCatalogs();
+    _loadSongs();
+  }
+
+  @override
+  void dispose() {
+    _kindFilterScrollController.dispose();
+    super.dispose();
   }
 
   /// 进入页面时异步加载两份无过期时间的本地缓存，有缓存则自动展示。
@@ -83,6 +127,40 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
     }
     if (changed) {
       setState(() {});
+    }
+  }
+
+  /// 并发预加载全部分类收藏品目录（含旅行伙伴），用于补全名称、图片与称号底色。
+  Future<void> _loadCollectionCatalogs() async {
+    final manager = CollectionsManager();
+    final map = <String, Map<int, Collection>>{};
+    await Future.wait(
+      _catalogTypes.map((type) async {
+        try {
+          final data = await manager.fetchCatalog(type);
+          final entries = data?.entriesFor(type);
+          if (entries != null && entries.isNotEmpty) {
+            map[type] = {for (final item in entries) item.id: item};
+          }
+        } catch (_) {
+          // 单个目录失败不影响列表展示，走 ID 图片与原始名称兜底
+        }
+      }),
+    );
+    if (!mounted || map.isEmpty) return;
+    setState(() => _catalogByType = map);
+  }
+
+  /// 预加载曲库索引，用于解析曲目解锁、高难度解锁及礼物中的曲目。
+  Future<void> _loadSongs() async {
+    try {
+      final songs = await SongSearchService.loadAllSongs();
+      if (!mounted || songs == null || songs.isEmpty) return;
+      setState(() {
+        _songsById = {for (final song in songs) song.id: song};
+      });
+    } catch (_) {
+      // 曲库加载失败时不阻塞道具列表展示
     }
   }
 
@@ -129,11 +207,9 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
     if (mode == _mode) return;
     setState(() {
       _mode = mode;
-      // 切模式时保留各自缓存结果，仅清理错误提示与翻页核对临时态。
+      // 切模式时保留各自缓存结果，仅清理错误提示与翻页位置。
       _error = null;
       _page = 0;
-      _checkedPage = false;
-      _verified.clear();
     });
   }
 
@@ -143,9 +219,11 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
     try {
       final l10n = context.l10n;
       final mode = _mode;
-      final qr = await AwmcUi.askQrcode(context,
-          title: _label(mode),
-          body: '${l10n.flowQrPrivateNotice}\n2 Token');
+      final qr = await AwmcUi.askQrcode(
+        context,
+        title: _label(mode),
+        body: l10n.flowQrPrivateNotice,
+      );
       if (!mounted || qr == null) return;
       // 新查询前仅清除上次错误提示，保留已有缓存数据，避免查询失败时界面变空。
       setState(() {
@@ -176,8 +254,6 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
               _itemsUpdatedAtMs = updatedAtMs;
               _itemsLoaded = true;
               _page = 0;
-              _checkedPage = false;
-              _verified.clear();
           }
         });
       } else {
@@ -193,28 +269,30 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
     }
   }
 
-  Future<void> _checkItems(List<AwmcOwnedItem> items) async {
-    if (_checking) return;
-    setState(() {
-      _checking = true;
-      _checkedPage = false;
-    });
-    try {
-      final checks = await AwmcCabinetData.checkVisible(
-        items.map((item) => item.slug).whereType<String>(),
-        isActive: () => mounted && _mode == _Mode.items,
-      );
-      if (mounted) setState(() => _verified.addAll(checks));
-    } on Exception {
-      // 失败的项目保留待核对状态。
-    } finally {
-      if (mounted) {
-        setState(() {
-          _checking = false;
-          _checkedPage = true;
-        });
-      }
-    }
+  Future<void> _openCollectionDetail(String collectionType, int numericId) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CollectionInfoPage(
+          collectionId: numericId,
+          collectionType: collectionType,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openSongDetail(String songId, {int? initialLevelIndex}) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SongInfoPage(
+          songId: songId,
+          initialLevelIndex: initialLevelIndex,
+        ),
+      ),
+    );
   }
 
   Future<void> _itemDetails(AwmcOwnedItem item) async {
@@ -223,26 +301,20 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
     if (slug == null) return;
     setState(() => _busy = true);
     try {
-      final prefix = slug.split('-').first;
-      final collectionType = _collectionTypeBySlugPrefix[prefix];
+      final collectionType = AwmcCabinetData.collectionTypeForSlug(slug);
       final numericId = int.tryParse(item.id);
       if (collectionType != null && numericId != null) {
-        final catalog = await CollectionsManager().fetchCatalog(collectionType);
-        final exists = catalog
-                ?.entriesFor(collectionType)
-                ?.any((c) => c.id == numericId) ==
-            true;
-        if (exists && mounted) {
-          FocusManager.instance.primaryFocus?.unfocus();
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => CollectionInfoPage(
-                collectionId: numericId,
-                collectionType: collectionType,
-              ),
-            ),
-          );
+        var exists = _catalogByType[collectionType]?.containsKey(numericId);
+        if (exists != true) {
+          final catalog =
+              await CollectionsManager().fetchCatalog(collectionType);
+          exists = catalog
+                  ?.entriesFor(collectionType)
+                  ?.any((c) => c.id == numericId) ==
+              true;
+        }
+        if (exists == true && mounted) {
+          await _openCollectionDetail(collectionType, numericId);
           return;
         }
       }
@@ -300,11 +372,27 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    const tokenCost = 2;
     final ownedAll = _currentLoaded && _mode == _Mode.items
         ? AwmcCabinetData.ownedItems(_currentData)
         : const <AwmcOwnedItem>[];
-    final ownedPageCount = (ownedAll.length + _pageSize - 1) ~/ _pageSize;
+    final availableKinds = <String>[];
+    for (final item in ownedAll) {
+      if (item.kind.isNotEmpty && !availableKinds.contains(item.kind)) {
+        availableKinds.add(item.kind);
+      }
+    }
+    final activeKindFilter = _selectedKindFilter != null &&
+            availableKinds.contains(_selectedKindFilter)
+        ? _selectedKindFilter
+        : null;
+    final filteredOwned = activeKindFilter == null
+        ? ownedAll
+        : ownedAll.where((e) => e.kind == activeKindFilter).toList();
+    final ownedPageCount =
+        (filteredOwned.length + _pageSize - 1) ~/ _pageSize;
+    final safePage = ownedPageCount == 0
+        ? 0
+        : _page.clamp(0, ownedPageCount - 1);
 
     return BackgroundPageScaffold(
       title: context.featureText('机台足迹与道具'),
@@ -322,7 +410,7 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
                   values: _Mode.values,
                   value: _mode,
                   label: _label,
-                  onChanged: _busy || _checking ? null : _setMode,
+                  onChanged: _busy ? null : _setMode,
                 ),
                 const SizedBox(height: AppDesignTokens.cardGap),
                 AppCard(
@@ -332,11 +420,6 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
                       AppSectionHeader(
                         title: _label(_mode),
                         padding: const EdgeInsets.only(bottom: 8),
-                        trailing: AppBadge(
-                          text: '$tokenCost Token',
-                          background: AppSurfaces.inset(context),
-                          foreground: scheme.onSurfaceVariant,
-                        ),
                       ),
                       Text(
                         l10n.flowQrPrivateNotice,
@@ -356,11 +439,10 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
                                   AppDesignTokens.radiusMedium),
                             ),
                           ),
-                          onPressed: _busy || _checking ? null : _query,
+                          onPressed: _busy ? null : _query,
                           icon: const Icon(Icons.qr_code_scanner_rounded,
                               size: 18),
-                          label: Text(
-                              '${l10n.flowEnterCabinetQRCode} · $tokenCost Token'),
+                          label: Text(l10n.flowEnterCabinetQRCode),
                         ),
                       ),
                       if (_busy) ...[
@@ -402,16 +484,27 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
                   ),
                 ),
                 const SizedBox(height: AppDesignTokens.cardGap),
+                // 仅按模式与数据源时间切换外层内容，防止切换类别时销毁横向筛选条滚动位置。
                 AnimatedSwitcher(
                   duration: AppDesignTokens.motion(
                       context, AppDesignTokens.mediumMotion),
                   child: KeyedSubtree(
-                    key: ValueKey(
-                        (_mode, _currentLoaded, _currentUpdatedAtMs, _page)),
+                    key: ValueKey((
+                      _mode,
+                      _currentLoaded,
+                      _currentUpdatedAtMs,
+                    )),
                     child: !_currentLoaded
                         ? const SizedBox.shrink()
                         : switch (_mode) {
-                            _Mode.items => _owned(context, ownedAll),
+                            _Mode.items => _owned(
+                                context,
+                                all: ownedAll,
+                                filtered: filteredOwned,
+                                availableKinds: availableKinds,
+                                activeKindFilter: activeKindFilter,
+                                page: safePage,
+                              ),
                             _Mode.regions => _regions(context),
                           },
                   ),
@@ -423,20 +516,14 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
               _mode == _Mode.items &&
               ownedPageCount > 1)
             PagerBar(
-              page: _page + 1,
+              page: safePage + 1,
               totalPages: ownedPageCount,
-              onPrevious: _page == 0 || _checking || _busy
+              onPrevious: safePage == 0 || _busy
                   ? null
-                  : () => setState(() {
-                        _page--;
-                        _checkedPage = false;
-                      }),
-              onNext: _page + 1 >= ownedPageCount || _checking || _busy
+                  : () => setState(() => _page = safePage - 1),
+              onNext: safePage + 1 >= ownedPageCount || _busy
                   ? null
-                  : () => setState(() {
-                        _page++;
-                        _checkedPage = false;
-                      }),
+                  : () => setState(() => _page = safePage + 1),
             ),
         ],
       ),
@@ -542,13 +629,18 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
     );
   }
 
-  Widget _owned(BuildContext context, List<AwmcOwnedItem> all) {
+  Widget _owned(
+    BuildContext context, {
+    required List<AwmcOwnedItem> all,
+    required List<AwmcOwnedItem> filtered,
+    required List<String> availableKinds,
+    required String? activeKindFilter,
+    required int page,
+  }) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    final brightness = Theme.of(context).brightness;
     if (all.isEmpty) return _emptyCard(context);
-    final entries = all.skip(_page * _pageSize).take(_pageSize).toList();
-    final hasCheckable = entries.any((item) => item.slug != null);
+    final entries = filtered.skip(page * _pageSize).take(_pageSize).toList();
 
     return AppCard(
       child: Column(
@@ -557,83 +649,945 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
           AppSectionHeader(
             title: l10n.awmcOwnedItems,
             subtitle: _lastFetchedSubtitle(context),
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.only(bottom: 10),
             trailing: Padding(
               padding: const EdgeInsets.only(left: 8),
+              child: AppBadge(
+                text: activeKindFilter == null
+                    ? '${all.length}'
+                    : '${filtered.length}/${all.length}',
+                background: AppSurfaces.inset(context),
+                foreground: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          if (availableKinds.length > 1) ...[
+            SingleChildScrollView(
+              controller: _kindFilterScrollController,
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.hardEdge,
               child: Row(
-                mainAxisSize: MainAxisSize.min,
                 children: [
-                  AppBadge(
-                    text: '${all.length}',
-                    background: AppSurfaces.inset(context),
-                    foreground: scheme.onSurfaceVariant,
+                  FilterPill(
+                    label: l10n.flowAll,
+                    selected: activeKindFilter == null,
+                    onTap: () => setState(() {
+                      _selectedKindFilter = null;
+                      _page = 0;
+                    }),
                   ),
-                  if (hasCheckable) ...[
-                    const SizedBox(width: 8),
-                    IgnorePointer(
-                      ignoring: _busy || _checking,
-                      child: Opacity(
-                        opacity: _busy || _checking ? 0.5 : 1,
-                        child: LinkPill(
-                          label: _checking
-                              ? l10n.flowLoading2
-                              : l10n.awmcCheckCatalogPage,
-                          onTap: () => _checkItems(entries),
-                        ),
-                      ),
+                  for (final kind in availableKinds) ...[
+                    const SizedBox(width: 6),
+                    FilterPill(
+                      label: kind,
+                      selected: activeKindFilter == kind,
+                      onTap: () => setState(() {
+                        _selectedKindFilter =
+                            activeKindFilter == kind ? null : kind;
+                        _page = 0;
+                      }),
                     ),
                   ],
                 ],
               ),
             ),
+            const SizedBox(height: 12),
+          ] else
+            const SizedBox(height: 2),
+          // 仅切换并过渡下方列表内容，保持上方横向筛选条实例与滚动偏移量不变。
+          AnimatedSwitcher(
+            duration:
+                AppDesignTokens.motion(context, AppDesignTokens.fastMotion),
+            child: Column(
+              key: ValueKey((activeKindFilter, page)),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (index, item) in entries.indexed) ...[
+                  if (index > 0) const SizedBox(height: 8),
+                  _buildOwnedItemRow(context, item),
+                ],
+              ],
+            ),
           ),
-          for (final (index, item) in entries.indexed) ...[
-            if (index > 0) const SizedBox(height: 8),
-            _buildOwnedItemRow(context, item, brightness),
+        ],
+      ),
+    );
+  }
+
+  /// 对齐收藏品查询页并解析全部已拥有道具：
+  /// 涵盖收藏品（称号/姓名框/头像/背景/搭档）、礼物拆解、曲目/高难度解锁、票券与万花筒钥匙。
+  Widget _buildOwnedItemRow(BuildContext context, AwmcOwnedItem item) {
+    final numericId = int.tryParse(item.id);
+    final slugCollectionType = AwmcCabinetData.collectionTypeForSlug(item.slug);
+
+    // 1. 直接为收藏品 slug（姓名框/称号/头像/背景/搭档）
+    if (slugCollectionType != null && numericId != null) {
+      return _buildCollectionItemCard(
+        context,
+        collectionType: slugCollectionType,
+        collectionId: numericId,
+        rawName: item.name,
+        kindLabel: item.kind,
+        onTap: _busy ? null : () => _itemDetails(item),
+      );
+    }
+
+    // 2. 礼物：尝试按 innerKind * 1000000 + innerId 拆解内部目标实体
+    if (item.kind == '礼物' && numericId != null) {
+      final decoded = AwmcCabinetData.decodePresentItemId(numericId);
+      if (decoded != null) {
+        final innerType =
+            AwmcCabinetData.collectionTypeForItemKind(decoded.innerKind);
+        if (innerType != null) {
+          return _buildCollectionItemCard(
+            context,
+            collectionType: innerType,
+            collectionId: decoded.innerId,
+            rawName: item.name,
+            kindLabel: _kindLabelForItemKind(decoded.innerKind),
+            extraBadge: '礼物',
+            onTap: _busy
+                ? null
+                : () => _openCollectionDetail(innerType, decoded.innerId),
+          );
+        }
+        if (decoded.innerKind == 5 ||
+            decoded.innerKind == 6 ||
+            decoded.innerKind == 7) {
+          return _buildSongUnlockCard(
+            context,
+            songId: '${decoded.innerId}',
+            rawName: item.name,
+            kindLabel: _kindLabelForItemKind(decoded.innerKind),
+            unlockLevelIndex: _unlockLevelForItemKind(decoded.innerKind),
+            extraBadge: '礼物',
+          );
+        }
+        if (decoded.innerKind == 12) {
+          return _buildTicketCard(
+            context,
+            ticketId: decoded.innerId,
+            rawName: item.name,
+            extraBadge: '礼物',
+          );
+        }
+        if (decoded.innerKind == 14) {
+          return _buildKaleidxKeyCard(
+            context,
+            keyId: decoded.innerId,
+            rawName: item.name,
+            extraBadge: '礼物',
+          );
+        }
+      }
+      return _buildGenericPresentCard(context, item);
+    }
+
+    // 3. 乐曲解锁 / MASTER 解锁 / Re:MASTER 解锁
+    if (item.kind == '乐曲解锁' ||
+        item.kind == 'MASTER 解锁' ||
+        item.kind == 'Re:MASTER 解锁') {
+      final unlockLevel = switch (item.kind) {
+        'MASTER 解锁' => ChartDifficulty.master,
+        'Re:MASTER 解锁' => ChartDifficulty.reMaster,
+        _ => null,
+      };
+      return _buildSongUnlockCard(
+        context,
+        songId: item.id,
+        rawName: item.name,
+        kindLabel: item.kind,
+        unlockLevelIndex: unlockLevel,
+      );
+    }
+
+    // 4. 票券
+    if (item.kind == '票券' && numericId != null) {
+      return _buildTicketCard(
+        context,
+        ticketId: numericId,
+        rawName: item.name,
+      );
+    }
+
+    // 5. 万花筒钥匙
+    if (item.kind == '万花筒钥匙' && numericId != null) {
+      return _buildKaleidxKeyCard(
+        context,
+        keyId: numericId,
+        rawName: item.name,
+      );
+    }
+
+    // 6. 其它未分类活动道具
+    return _buildOtherItemCard(context, item);
+  }
+
+  static String _kindLabelForItemKind(int kind) => switch (kind) {
+        1 => '姓名框',
+        2 => '称号',
+        3 => '头像',
+        5 => '乐曲解锁',
+        6 => 'MASTER 解锁',
+        7 => 'Re:MASTER 解锁',
+        9 => '旅行伙伴',
+        10 => '搭档',
+        11 => '背景',
+        12 => '票券',
+        14 => '万花筒钥匙',
+        _ => '道具',
+      };
+
+  static int? _unlockLevelForItemKind(int kind) => switch (kind) {
+        6 => ChartDifficulty.master,
+        7 => ChartDifficulty.reMaster,
+        _ => null,
+      };
+
+  String? _collectionImageUrl(String collectionType, int id) =>
+      switch (collectionType) {
+        'plates' => lxnsPlateUrl(id),
+        'frames' => lxnsFrameUrl(id),
+        'icons' => lxnsIconUrl(id),
+        'partners' => partnerImageUrl(id),
+        'travelBuddies' => travelBuddyImageUrl(id),
+        _ => null,
+      };
+
+  Widget _buildCollectionItemCard(
+    BuildContext context, {
+    required String collectionType,
+    required int collectionId,
+    required String rawName,
+    required String kindLabel,
+    String? extraBadge,
+    VoidCallback? onTap,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final typeMap = _catalogByType[collectionType];
+    final Collection? catalogEntry =
+        typeMap == null ? null : typeMap[collectionId];
+    final resolvedCatalogName = catalogEntry?.name.trim() ?? '';
+    final fallbackRawName = rawName.trim();
+    final displayName = resolvedCatalogName.isNotEmpty
+        ? resolvedCatalogName
+        : (fallbackRawName.isNotEmpty
+            ? fallbackRawName
+            : '$kindLabel #$collectionId');
+    final description = catalogEntry?.description?.trim();
+    final imageUrl = _collectionImageUrl(collectionType, collectionId);
+
+    Widget buildMeta({bool showName = true}) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (showName) ...[
+              Text(
+                displayName,
+                style: TextStyle(
+                  fontSize: 14.5,
+                  height: 1.3,
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: 3),
+            ],
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  '#$collectionId',
+                  style: AppTheme.number(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                if (collectionType == 'trophies' &&
+                    catalogEntry?.color != null)
+                  _buildTrophyColorChip(context, catalogEntry!.color!),
+                if (extraBadge != null && extraBadge.isNotEmpty)
+                  AppBadge(
+                    text: extraBadge,
+                    background: AppSurfaces.card(context),
+                    foreground: scheme.primary,
+                    numeric: false,
+                    fontSize: 11,
+                  ),
+                if (kindLabel.isNotEmpty)
+                  AppBadge(
+                    text: kindLabel,
+                    background: AppSurfaces.card(context),
+                    foreground: scheme.onSurfaceVariant,
+                    numeric: false,
+                    fontSize: 11,
+                  ),
+              ],
+            ),
+            if (description != null && description.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                description,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.35,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ],
+        );
+
+    final Widget content = switch (collectionType) {
+      'trophies' => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TrophyTitleBadge(
+              name: displayName,
+              color: catalogEntry?.color,
+              trophyId: collectionId,
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(child: buildMeta(showName: false)),
+                const SizedBox(width: 6),
+                Icon(Icons.chevron_right_rounded,
+                    size: 18, color: scheme.onSurfaceVariant),
+              ],
+            ),
+          ],
+        ),
+      'plates' => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ClipRRect(
+              borderRadius:
+                  BorderRadius.circular(AppDesignTokens.radiusSmall),
+              child: AspectRatio(
+                aspectRatio: 720 / 116,
+                child: LxnsAssetImage(url: imageUrl!),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(child: buildMeta()),
+                const SizedBox(width: 6),
+                Icon(Icons.chevron_right_rounded,
+                    size: 18, color: scheme.onSurfaceVariant),
+              ],
+            ),
+          ],
+        ),
+      'frames' => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ClipRRect(
+              borderRadius:
+                  BorderRadius.circular(AppDesignTokens.radiusSmall),
+              child: AspectRatio(
+                aspectRatio: 1080 / 452,
+                child: ColoredBox(
+                  color: AppSurfaces.card(context),
+                  child: LxnsAssetImage(url: imageUrl!),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(child: buildMeta()),
+                const SizedBox(width: 6),
+                Icon(Icons.chevron_right_rounded,
+                    size: 18, color: scheme.onSurfaceVariant),
+              ],
+            ),
+          ],
+        ),
+      _ => Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            ClipRRect(
+              borderRadius:
+                  BorderRadius.circular(AppDesignTokens.radiusSmall),
+              child: SizedBox(
+                width: 60,
+                height: 60,
+                child: ColoredBox(
+                  color: AppSurfaces.card(context),
+                  child: imageUrl != null
+                      ? LxnsAssetImage(url: imageUrl)
+                      : Icon(Icons.inventory_2_outlined,
+                          size: 24, color: scheme.primary),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: buildMeta()),
+            const SizedBox(width: 6),
+            Icon(Icons.chevron_right_rounded,
+                size: 18, color: scheme.onSurfaceVariant),
+          ],
+        ),
+    };
+
+    return _buildItemShell(context, onTap: onTap, child: content);
+  }
+
+  Widget _buildSongUnlockCard(
+    BuildContext context, {
+    required String songId,
+    required String rawName,
+    required String kindLabel,
+    int? unlockLevelIndex,
+    String? extraBadge,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
+    final song = _songsById[songId];
+    final resolvedTitle = song?.title.trim() ?? '';
+    final fallbackName = rawName.trim();
+    final displayTitle = resolvedTitle.isNotEmpty
+        ? resolvedTitle
+        : (fallbackName.isNotEmpty ? fallbackName : '乐曲 #$songId');
+    final artist = song?.basicInfo.artist.trim() ?? '';
+
+    final Color kindBadgeBg;
+    final Color kindBadgeFg;
+    if (unlockLevelIndex == ChartDifficulty.master ||
+        unlockLevelIndex == ChartDifficulty.reMaster) {
+      final badgeColors = AppColors.difficultyBadge(unlockLevelIndex!, brightness);
+      kindBadgeBg = badgeColors.background;
+      kindBadgeFg = badgeColors.foreground;
+    } else {
+      kindBadgeBg = scheme.primary.withValues(alpha: 0.12);
+      kindBadgeFg = scheme.primary;
+    }
+
+    return _buildItemShell(
+      context,
+      onTap: _busy || song == null
+          ? null
+          : () => _openSongDetail(
+                song.id,
+                initialLevelIndex: unlockLevelIndex,
+              ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+            child: SizedBox(
+              width: 60,
+              height: 60,
+              child: CoverUtil.buildCoverWidgetWithContext(
+                context,
+                song?.id ?? songId,
+                60,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  displayTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    height: 1.3,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                if (artist.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    artist,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      '#$songId',
+                      style: AppTheme.number(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (song != null)
+                      SongTypeBadge(
+                        songId: song.id,
+                        type: song.type,
+                        fontSize: 10.5,
+                      ),
+                    if (extraBadge != null && extraBadge.isNotEmpty)
+                      AppBadge(
+                        text: extraBadge,
+                        background: AppSurfaces.card(context),
+                        foreground: scheme.primary,
+                        numeric: false,
+                        fontSize: 10.5,
+                      ),
+                    AppBadge(
+                      text: kindLabel,
+                      background: kindBadgeBg,
+                      foreground: kindBadgeFg,
+                      numeric: false,
+                      fontSize: 11,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          if (song != null) ...[
+            const SizedBox(width: 6),
+            Icon(Icons.chevron_right_rounded,
+                size: 18, color: scheme.onSurfaceVariant),
           ],
         ],
       ),
     );
   }
 
-  Widget _buildOwnedItemRow(
-      BuildContext context, AwmcOwnedItem item, Brightness brightness) {
-    final l10n = context.l10n;
+  Widget _buildTicketCard(
+    BuildContext context, {
+    required int ticketId,
+    required String rawName,
+    String? extraBadge,
+  }) {
     final scheme = Theme.of(context).colorScheme;
-    final slug = item.slug;
-    final verified = slug == null ? null : _verified[slug];
+    final ticket = AwmcCabinetData.resolveTicketInfo(ticketId);
+    final accent = Color(ticket.accentArgb);
+    final fallbackRaw = rawName.trim();
+    final displayName = fallbackRaw.isNotEmpty ? fallbackRaw : ticket.name;
 
-    Widget? statusBadge;
-    if (slug != null) {
-      if (verified == true) {
-        final color = AppColors.successGreen(brightness);
-        statusBadge = AppBadge(
-          text: l10n.awmcCatalogExists,
-          background: color.withValues(alpha: 0.14),
-          foreground: color,
-          numeric: false,
-          fontSize: 11,
-        );
-      } else if (verified == false) {
-        final color = AppColors.warningOrange(brightness);
-        statusBadge = AppBadge(
-          text: l10n.awmcCatalogMissing,
-          background: color.withValues(alpha: 0.14),
-          foreground: color,
-          numeric: false,
-          fontSize: 11,
-        );
-      } else if (_checkedPage) {
-        statusBadge = AppBadge(
-          text: l10n.awmcCatalogCheckUnknown,
-          background: AppSurfaces.card(context),
-          foreground: scheme.onSurfaceVariant,
-          numeric: false,
-          fontSize: 11,
-        );
-      }
-    }
+    return _buildItemShell(
+      context,
+      onTap: null,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  accent.withValues(alpha: 0.24),
+                  accent.withValues(alpha: 0.08),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+              border: Border.all(color: accent.withValues(alpha: 0.45)),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.confirmation_number_rounded,
+                    size: 20, color: accent),
+                const SizedBox(height: 2),
+                Text(
+                  ticket.badge,
+                  style: AppTheme.number(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: accent,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  displayName,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    height: 1.3,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  ticket.description,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      '#$ticketId',
+                      style: AppTheme.number(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (extraBadge != null && extraBadge.isNotEmpty)
+                      AppBadge(
+                        text: extraBadge,
+                        background: AppSurfaces.card(context),
+                        foreground: scheme.primary,
+                        numeric: false,
+                        fontSize: 11,
+                      ),
+                    AppBadge(
+                      text: '票券',
+                      background: accent.withValues(alpha: 0.14),
+                      foreground: accent,
+                      numeric: false,
+                      fontSize: 11,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
+  Widget _buildKaleidxKeyCard(
+    BuildContext context, {
+    required int keyId,
+    required String rawName,
+    String? extraBadge,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final keyInfo = AwmcCabinetData.resolveKaleidxScopeKey(keyId);
+    final accent =
+        keyInfo != null ? Color(keyInfo.accentArgb) : scheme.primary;
+    final fallbackRaw = rawName.trim();
+    final displayName = fallbackRaw.isNotEmpty
+        ? fallbackRaw
+        : (keyInfo?.name ?? '万花筒钥匙 #$keyId');
+    final subtitle = keyInfo?.subtitle ?? 'KALEIDXSCOPE 钥匙道具';
+    final assetPath = keyInfo?.assetPath;
+
+    return _buildItemShell(
+      context,
+      onTap: _busy || keyInfo == null
+          ? null
+          : () {
+              FocusManager.instance.primaryFocus?.unfocus();
+              Navigator.push<void>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => KaleidXScopeGatePage(
+                    color: keyInfo.gateColor,
+                    title: keyInfo.gateTitle,
+                  ),
+                ),
+              );
+            },
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+            child: SizedBox(
+              width: 60,
+              height: 60,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (assetPath != null)
+                    Image.asset(assetPath, fit: BoxFit.cover)
+                  else
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            accent.withValues(alpha: 0.30),
+                            const Color(0xFF1A1624),
+                          ],
+                        ),
+                      ),
+                      child: Icon(Icons.vpn_key_rounded,
+                          size: 26, color: accent),
+                    ),
+                  Positioned(
+                    right: 4,
+                    bottom: 4,
+                    child: Container(
+                      width: 20,
+                      height: 20,
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.65),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(Icons.vpn_key_rounded,
+                          size: 12, color: Colors.white),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  displayName,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    height: 1.3,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      '#$keyId',
+                      style: AppTheme.number(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (extraBadge != null && extraBadge.isNotEmpty)
+                      AppBadge(
+                        text: extraBadge,
+                        background: AppSurfaces.card(context),
+                        foreground: scheme.primary,
+                        numeric: false,
+                        fontSize: 11,
+                      ),
+                    AppBadge(
+                      text: '万花筒钥匙',
+                      background: accent.withValues(alpha: 0.14),
+                      foreground: accent,
+                      numeric: false,
+                      fontSize: 11,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          if (keyInfo != null) ...[
+            const SizedBox(width: 6),
+            Icon(Icons.chevron_right_rounded,
+                size: 18, color: scheme.onSurfaceVariant),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGenericPresentCard(BuildContext context, AwmcOwnedItem item) {
+    final scheme = Theme.of(context).colorScheme;
+    final rawName = item.name.trim();
+    final displayName = rawName.isNotEmpty ? rawName : '机台配布礼物';
+    return _buildItemShell(
+      context,
+      onTap: _busy || item.slug == null ? null : () => _itemDetails(item),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  scheme.primary.withValues(alpha: 0.22),
+                  scheme.primary.withValues(alpha: 0.08),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+            ),
+            alignment: Alignment.center,
+            child: Icon(Icons.card_giftcard_rounded,
+                size: 26, color: scheme.primary),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  displayName,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    height: 1.3,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      '#${item.id}',
+                      style: AppTheme.number(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    AppBadge(
+                      text: '礼物',
+                      background: AppSurfaces.card(context),
+                      foreground: scheme.primary,
+                      numeric: false,
+                      fontSize: 11,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          if (item.slug != null) ...[
+            const SizedBox(width: 6),
+            Icon(Icons.chevron_right_rounded,
+                size: 18, color: scheme.onSurfaceVariant),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOtherItemCard(BuildContext context, AwmcOwnedItem item) {
+    final scheme = Theme.of(context).colorScheme;
+    final rawName = item.name.trim();
+    final kindLabel = item.kind.isEmpty ? '道具' : item.kind;
+    final displayName =
+        rawName.isNotEmpty ? rawName : '$kindLabel #${item.id}';
+    return _buildItemShell(
+      context,
+      onTap: _busy || item.slug == null ? null : () => _itemDetails(item),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppSurfaces.card(context),
+              borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              Icons.inventory_2_outlined,
+              size: 20,
+              color: scheme.primary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  displayName,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    height: 1.3,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      '#${item.id}',
+                      style: AppTheme.number(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (item.kind.isNotEmpty)
+                      AppBadge(
+                        text: item.kind,
+                        background: AppSurfaces.card(context),
+                        foreground: scheme.onSurfaceVariant,
+                        numeric: false,
+                        fontSize: 11,
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          if (item.slug != null) ...[
+            const SizedBox(width: 6),
+            Icon(Icons.chevron_right_rounded,
+                size: 18, color: scheme.onSurfaceVariant),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildItemShell(
+    BuildContext context, {
+    required VoidCallback? onTap,
+    required Widget child,
+  }) {
     return Material(
       color: AppSurfaces.inset(context),
       clipBehavior: Clip.antiAlias,
@@ -641,49 +1595,46 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
         borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
       ),
       child: InkWell(
-        onTap: _busy || _checking || slug == null
-            ? null
-            : () => _itemDetails(item),
+        onTap: onTap,
+        splashFactory: NoSplash.splashFactory,
+        highlightColor: Colors.transparent,
+        hoverColor: Colors.transparent,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.name.isEmpty ? '#${item.id}' : item.name,
-                      style: const TextStyle(
-                          fontSize: 14, fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 4),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        if (item.kind.isNotEmpty)
-                          AppBadge(
-                            text: item.kind,
-                            background: AppSurfaces.card(context),
-                            foreground: scheme.onSurfaceVariant,
-                            numeric: false,
-                            fontSize: 11,
-                          ),
-                        if (statusBadge != null) statusBadge,
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              if (slug != null) ...[
-                const SizedBox(width: 6),
-                Icon(Icons.chevron_right_rounded,
-                    size: 18, color: scheme.onSurfaceVariant),
-              ],
-            ],
-          ),
+          padding: const EdgeInsets.all(12),
+          child: child,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTrophyColorChip(BuildContext context, String color) {
+    final scheme = Theme.of(context).colorScheme;
+    final isRainbow = color == 'Rainbow';
+    final bg = switch (color) {
+      'Bronze' => const Color(0xFFCD7F32),
+      'Silver' => const Color(0xFFC0C0C0),
+      'Gold' => const Color(0xFFFFD700),
+      'Rainbow' => const Color(0xFF9400D3),
+      _ => Colors.white,
+    };
+    final fg = switch (color) {
+      'Bronze' || 'Silver' || 'Gold' || 'Rainbow' => Colors.white,
+      _ => Colors.grey,
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+      decoration: BoxDecoration(
+        color: isRainbow ? null : bg,
+        gradient: isRainbow ? _rainbowGradient : null,
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusPill),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Text(
+        color,
+        style: TextStyle(
+          fontSize: 10.5,
+          fontWeight: FontWeight.w700,
+          color: fg,
         ),
       ),
     );

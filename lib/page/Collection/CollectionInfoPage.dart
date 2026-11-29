@@ -9,7 +9,9 @@ import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:media_scanner/media_scanner.dart';
+import '../../service/AWMC/AwmcCabinetData.dart';
 import '../../service/Collection/CollectionInfoService.dart';
+import '../Awmc/AwmcCabinetPage.dart';
 import '../../entity/LuoXue/Collection.dart';
 import '../../utils/LuoXueToDivingFishUtil.dart';
 import '../../utils/CollectionsImageUtil.dart';
@@ -58,6 +60,7 @@ class _CollectionInfoPageState extends State<CollectionInfoPage> {
   bool _isTranslatingName = false;
   bool _isTranslatingDescription = false;
   bool _isSavingImage = false;
+  AwmcOwnedCollectionSnapshot? _ownedSnapshot;
 
   // 获取图片URL
   String? _getImageUrl() {
@@ -198,7 +201,34 @@ class _CollectionInfoPageState extends State<CollectionInfoPage> {
   @override
   void initState() {
     super.initState();
+    AwmcCabinetData.ownedItemsRevision.addListener(_loadOwnedSnapshot);
+    _loadOwnedSnapshot();
     _loadCollectionInfo();
+  }
+
+  @override
+  void dispose() {
+    AwmcCabinetData.ownedItemsRevision.removeListener(_loadOwnedSnapshot);
+    super.dispose();
+  }
+
+  Future<void> _loadOwnedSnapshot() async {
+    final snapshot = await AwmcCabinetData.loadOwnedCollectionSnapshot();
+    if (!mounted) return;
+    setState(() => _ownedSnapshot = snapshot);
+  }
+
+  Future<void> _openOwnedItemsSync() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const AwmcCabinetPage(initialItemsTab: true),
+      ),
+    );
+    if (mounted) {
+      unawaited(_loadOwnedSnapshot());
+    }
   }
 
   // 加载收藏品详情
@@ -778,6 +808,206 @@ class _CollectionInfoPageState extends State<CollectionInfoPage> {
     );
   }
 
+  String _formatSyncTimestamp(int timestampMs) {
+    final dt = DateTime.fromMillisecondsSinceEpoch(timestampMs).toLocal();
+    final year = dt.year.toString().padLeft(4, '0');
+    final month = dt.month.toString().padLeft(2, '0');
+    final day = dt.day.toString().padLeft(2, '0');
+    final hour = dt.hour.toString().padLeft(2, '0');
+    final minute = dt.minute.toString().padLeft(2, '0');
+    return '$year-$month-$day $hour:$minute';
+  }
+
+  /// 构建收藏品详情页「持有状态」小卡片：区分已持有、暂未持有、未同步三种状态。
+  Widget _buildOwnershipCard(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
+    final dark = brightness == Brightness.dark;
+    final snapshot = _ownedSnapshot;
+    final synced = snapshot != null;
+    final owned = synced && snapshot.contains(widget.collectionType, widget.collectionId);
+    final successColor = AppColors.successGreen(brightness);
+    final duration =
+        AppDesignTokens.motion(context, const Duration(milliseconds: 220));
+
+    final Widget inner;
+    if (owned) {
+      inner = Container(
+        key: const ValueKey('owned'),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [
+              successColor.withValues(alpha: dark ? 0.18 : 0.11),
+              AppSurfaces.card(context),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(AppDesignTokens.radiusCard),
+          border: Border.all(
+            color: successColor.withValues(alpha: dark ? 0.36 : 0.28),
+          ),
+        ),
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: successColor.withValues(alpha: dark ? 0.22 : 0.14),
+                borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+              ),
+              alignment: Alignment.center,
+              child: Icon(Icons.verified_rounded, size: 22, color: successColor),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.collectionOwnedStatusOwned,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: successColor,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    l10n.collectionOwnedSyncedAt(
+                        _formatSyncTimestamp(snapshot.updatedAtMs)),
+                    style: AppTheme.number(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            LinkPill(
+              label: l10n.collectionOwnedResyncAction,
+              onTap: _openOwnedItemsSync,
+            ),
+          ],
+        ),
+      );
+    } else if (synced) {
+      inner = Padding(
+        key: const ValueKey('not_owned'),
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: AppSurfaces.inset(context),
+                borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+              ),
+              alignment: Alignment.center,
+              child: Icon(Icons.inventory_2_outlined,
+                  size: 21, color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.collectionOwnedStatusNotOwned,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    l10n.collectionOwnedSyncedAt(
+                        _formatSyncTimestamp(snapshot.updatedAtMs)),
+                    style: AppTheme.number(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            LinkPill(
+              label: l10n.collectionOwnedResyncAction,
+              onTap: _openOwnedItemsSync,
+            ),
+          ],
+        ),
+      );
+    } else {
+      inner = Padding(
+        key: const ValueKey('unsynced'),
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: scheme.primary.withValues(alpha: dark ? 0.18 : 0.10),
+                borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+              ),
+              alignment: Alignment.center,
+              child: Icon(Icons.cloud_sync_outlined,
+                  size: 21, color: scheme.primary),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.collectionOwnedStatusUnsynced,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    l10n.collectionOwnedUnsyncedHint,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.3,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            LinkPill(
+              label: l10n.collectionOwnedSyncAction,
+              onTap: _openOwnedItemsSync,
+            ),
+          ],
+        ),
+      );
+    }
+
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: AnimatedSwitcher(
+        duration: duration,
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        child: inner,
+      ),
+    );
+  }
+
   Widget _buildCollectionDetails(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final collection = _collection!;
@@ -929,6 +1159,11 @@ class _CollectionInfoPageState extends State<CollectionInfoPage> {
             ],
           ),
         ),
+        if (AwmcCabinetData.trackableCollectionTypes
+            .contains(widget.collectionType)) ...[
+          const SizedBox(height: AppDesignTokens.cardGap),
+          _buildOwnershipCard(context),
+        ],
         if (collection.description != null) ...[
           const SizedBox(height: AppDesignTokens.cardGap),
           AppCard(

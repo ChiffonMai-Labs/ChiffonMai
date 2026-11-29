@@ -656,13 +656,13 @@ abstract class AppLocalizations {
   /// No description provided for @gatewayTimeoutHint.
   ///
   /// In zh, this message translates to:
-  /// **'线路1 同步前会先请求 GET /v1/health 探活；超过这个时间就取消同步（不消耗 Token）。'**
+  /// **'线路1 同步前会先请求 GET /v1/health 探活；超过这个时间就取消同步。'**
   String get gatewayTimeoutHint;
 
   /// No description provided for @gatewayTimeoutDialogHint.
   ///
   /// In zh, this message translates to:
-  /// **'线路1 同步前会先请求 GET /v1/health 探活；超过这个时间视为网关不可用，直接取消同步（不会消耗 Token）。'**
+  /// **'线路1 同步前会先请求 GET /v1/health 探活；超过这个时间视为网关不可用，直接取消同步。'**
   String get gatewayTimeoutDialogHint;
 
   /// No description provided for @enterIntegerSeconds.
@@ -2474,7 +2474,7 @@ abstract class AppLocalizations {
   /// No description provided for @featureRefreshCabinetPlayCount.
   ///
   /// In zh, this message translates to:
-  /// **'刷新机台游玩次数'**
+  /// **'同步曲目游玩次数'**
   String get featureRefreshCabinetPlayCount;
 
   /// No description provided for @featureReadOnlyTheCurrentAccountPlayCount.
@@ -7857,7 +7857,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowAWMCGatewayUnavailableP0SyncCancelledNo.
   ///
   /// In zh, this message translates to:
-  /// **'AWMC 网关当前不可用（{p0}），已取消同步、未消耗 Token'**
+  /// **'AWMC 网关当前不可用（{p0}），已取消同步'**
   String flowAWMCGatewayUnavailableP0SyncCancelledNo(String p0);
 
   /// No description provided for @flowSyncingToP0ThroughAWMCGateway.
@@ -11920,7 +11920,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowRefreshArcadePlayCountsFromMeBefore.
   ///
   /// In zh, this message translates to:
-  /// **'请先在「我的」页「刷新机台游玩次数」，再查看 PC50'**
+  /// **'请先在「我的」页「同步曲目游玩次数」，再查看 PC50'**
   String get flowRefreshArcadePlayCountsFromMeBefore;
 
   /// No description provided for @flowSelectTagP0.
@@ -24748,7 +24748,7 @@ abstract class AppLocalizations {
   /// No description provided for @svcHTTP403InsufficientBalanceRedeemTokensIn.
   ///
   /// In zh, this message translates to:
-  /// **'HTTP 403：余额不足，请先在控制台兑换 Token'**
+  /// **'HTTP 403：服务暂不可用，请稍后重试'**
   String get svcHTTP403InsufficientBalanceRedeemTokensIn;
 
   /// No description provided for @svcHTTPP0TheGatewayOrUpstreamFailed.
@@ -26549,7 +26549,7 @@ abstract class AppLocalizations {
   /// No description provided for @awmcCabinetTitle.
   ///
   /// In zh, this message translates to:
-  /// **'AWMC 机台查询'**
+  /// **'同步游玩地区和已有收藏品'**
   String get awmcCabinetTitle;
 
   /// No description provided for @awmcCabinetPreview.
@@ -27174,13 +27174,13 @@ abstract class AppLocalizations {
   /// No description provided for @hubGroupCabinetAndAwmc.
   ///
   /// In zh, this message translates to:
-  /// **'机台与 AWMC'**
+  /// **'机台数据同步'**
   String get hubGroupCabinetAndAwmc;
 
   /// No description provided for @hubGroupCabinetAndAwmcSubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'游玩次数 · 机台装扮 · 机台查询 · 资源查询'**
+  /// **'曲目游玩次数 · 机台装扮 · 游玩地区与已有收藏品'**
   String get hubGroupCabinetAndAwmcSubtitle;
 
   /// No description provided for @hubGroupDataAndMaintenance.
@@ -28179,6 +28179,60 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'按标准手机宽度（360dp）等比适配各机型，避免在大屏或高密度手机上界面偏小；关闭后跟随系统原生尺寸（平板与横屏不受影响）。'**
   String get displayScaleHint;
+
+  /// No description provided for @collectionOwnedBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'已持有'**
+  String get collectionOwnedBadge;
+
+  /// No description provided for @collectionOwnedFilterOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅看已持有'**
+  String get collectionOwnedFilterOnly;
+
+  /// No description provided for @collectionOwnedStatusOwned.
+  ///
+  /// In zh, this message translates to:
+  /// **'已持有该收藏品'**
+  String get collectionOwnedStatusOwned;
+
+  /// No description provided for @collectionOwnedStatusNotOwned.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂未持有该收藏品'**
+  String get collectionOwnedStatusNotOwned;
+
+  /// No description provided for @collectionOwnedStatusUnsynced.
+  ///
+  /// In zh, this message translates to:
+  /// **'持有状态未同步'**
+  String get collectionOwnedStatusUnsynced;
+
+  /// No description provided for @collectionOwnedUnsyncedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步已有收藏品后即可在此查看是否持有'**
+  String get collectionOwnedUnsyncedHint;
+
+  /// No description provided for @collectionOwnedSyncedAt.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步于 {time}'**
+  String collectionOwnedSyncedAt(String time);
+
+  /// No description provided for @collectionOwnedSyncAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'去同步'**
+  String get collectionOwnedSyncAction;
+
+  /// No description provided for @collectionOwnedResyncAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新'**
+  String get collectionOwnedResyncAction;
 }
 
 class _AppLocalizationsDelegate

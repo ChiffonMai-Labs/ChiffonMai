@@ -1,6 +1,7 @@
 import 'dart:collection';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/ApiUrls.dart';
@@ -9,6 +10,23 @@ import '../../utils/ApiClient.dart';
 
 typedef AwmcOwnedItem = ({String id, String kind, String name, String? slug});
 typedef AwmcPlayRegion = ({String name, int? count});
+
+/// 已同步持有的收藏品快照（按收藏品目录类型索引 ID）。
+class AwmcOwnedCollectionSnapshot {
+  final Map<String, Set<int>> idsByType;
+  final int updatedAtMs;
+
+  const AwmcOwnedCollectionSnapshot({
+    required this.idsByType,
+    required this.updatedAtMs,
+  });
+
+  bool supportsType(String collectionType) =>
+      AwmcCabinetData.trackableCollectionTypes.contains(collectionType);
+
+  bool contains(String collectionType, int id) =>
+      idsByType[collectionType]?.contains(id) ?? false;
+}
 
 class AwmcCabinetData {
   static const _provinces = {
@@ -53,6 +71,296 @@ class AwmcCabinetData {
   static const _cacheLifetime = Duration(days: 7);
   static const _checkWindow = Duration(milliseconds: 60150);
   static final _recentChecks = Queue<DateTime>();
+
+  /// 收藏品 slug 前缀与本地目录类型键的映射。
+  static const Map<String, String> collectionTypeBySlugPrefix = {
+    'plate': 'plates',
+    'title': 'trophies',
+    'icon': 'icons',
+    'frame': 'frames',
+    'partner': 'partners',
+  };
+
+  /// 支持追踪持有状态的收藏品类型（对应 `/v1/user/item-list` 的有效类别）。
+  static const Set<String> trackableCollectionTypes = {
+    'plates',
+    'trophies',
+    'icons',
+    'frames',
+    'partners',
+  };
+
+  /// 本地已持有道具缓存变更版本号，供收藏品查询与详情页实时刷新。
+  static final ValueNotifier<int> ownedItemsRevision = ValueNotifier<int>(0);
+
+  /// 根据道具 slug 解析对应的收藏品目录类型，无法映射返回 null。
+  static String? collectionTypeForSlug(String? slug) {
+    if (slug == null || slug.isEmpty) return null;
+    final prefix = slug.split('-').first;
+    return collectionTypeBySlugPrefix[prefix];
+  }
+
+  /// 根据 maimai DX `itemKind` 数值解析对应的收藏品目录类型（兼容礼物拆解后的内层类型）。
+  static String? collectionTypeForItemKind(int kind) => switch (kind) {
+        1 => 'plates',
+        2 => 'trophies',
+        3 => 'icons',
+        9 => 'travelBuddies',
+        10 => 'partners',
+        11 => 'frames',
+        _ => null,
+      };
+
+  /// 解析机台配布礼物 ID（格式为 `innerKind * 1000000 + innerId`），无法拆解返回 null。
+  static ({int innerKind, int innerId})? decodePresentItemId(int presentId) {
+    if (presentId < 1000000) return null;
+    final innerKind = presentId ~/ 1000000;
+    final innerId = presentId % 1000000;
+    if (innerId <= 0) return null;
+    const supportedInnerKinds = {1, 2, 3, 5, 6, 7, 9, 10, 11, 12, 14};
+    if (!supportedInnerKinds.contains(innerKind)) return null;
+    return (innerKind: innerKind, innerId: innerId);
+  }
+
+  /// 解析万花筒钥匙 ID（兼容 `1..10` 与 `10001..10010`）对应的钥匙名称、门配色与预览图。
+  static ({
+    String name,
+    String subtitle,
+    String gateColor,
+    String gateTitle,
+    String? assetPath,
+    int accentArgb,
+  })? resolveKaleidxScopeKey(int id) {
+    final idx = id >= 10001 && id <= 10010 ? id - 10000 : id;
+    return switch (idx) {
+      1 => (
+          name: '青之扉钥匙',
+          subtitle: '蓝色之门 · KALEIDXSCOPE',
+          gateColor: 'blue',
+          gateTitle: '青の扉（蓝色之门）',
+          assetPath: 'assets/kaleidxscope/blue.webp',
+          accentArgb: 0xFF2196F3,
+        ),
+      2 => (
+          name: '白之扉钥匙',
+          subtitle: '白色之门 · KALEIDXSCOPE',
+          gateColor: 'white',
+          gateTitle: '白の扉（白色之门）',
+          assetPath: 'assets/kaleidxscope/white.webp',
+          accentArgb: 0xFF78909C,
+        ),
+      3 => (
+          name: '紫之扉钥匙',
+          subtitle: '紫色之门 · KALEIDXSCOPE',
+          gateColor: 'purple',
+          gateTitle: '紫の扉（紫色之门）',
+          assetPath: 'assets/kaleidxscope/purple.webp',
+          accentArgb: 0xFF9C27B0,
+        ),
+      4 => (
+          name: '黑之扉钥匙',
+          subtitle: '黑色之门 · KALEIDXSCOPE',
+          gateColor: 'black',
+          gateTitle: '黑の扉（黑色之门）',
+          assetPath: 'assets/kaleidxscope/black.webp',
+          accentArgb: 0xFF455A64,
+        ),
+      5 => (
+          name: '黄之扉钥匙',
+          subtitle: '黄色之门 · KALEIDXSCOPE',
+          gateColor: 'yellow',
+          gateTitle: '黄の扉（黄色之门）',
+          assetPath: 'assets/kaleidxscope/yellow.webp',
+          accentArgb: 0xFFF9A825,
+        ),
+      6 => (
+          name: '红之扉钥匙',
+          subtitle: '红色之门 · KALEIDXSCOPE',
+          gateColor: 'red',
+          gateTitle: '赤の扉（红色之门）',
+          assetPath: 'assets/kaleidxscope/red.webp',
+          accentArgb: 0xFFE53935,
+        ),
+      7 => (
+          name: '棱镜塔钥匙',
+          subtitle: '07 棱镜塔 · KALEIDXSCOPE',
+          gateColor: 'prism',
+          gateTitle: '07 棱镜塔',
+          assetPath: 'assets/kaleidxscope/prism.png',
+          accentArgb: 0xFF00ACC1,
+        ),
+      8 => (
+          name: '乱码之门钥匙',
+          subtitle: '08 乱码之门 · ERROR',
+          gateColor: 'error',
+          gateTitle: '08 乱码之门 · ERROR',
+          assetPath: null,
+          accentArgb: 0xFFD32F2F,
+        ),
+      9 => (
+          name: '希望之门钥匙',
+          subtitle: '09 希望之门 · KALEIDXSCOPE',
+          gateColor: 'hope',
+          gateTitle: '09 希望之门',
+          assetPath: 'assets/kaleidxscope/hope.png',
+          accentArgb: 0xFF26A69A,
+        ),
+      10 => (
+          name: '最终相钥匙',
+          subtitle: '10 最终相 · KALEIDXSCOPE',
+          gateColor: 'final',
+          gateTitle: '10 最终相 · KALEIDXSCOPE',
+          assetPath: 'assets/kaleidxscope/final.png',
+          accentArgb: 0xFF5C6BC0,
+        ),
+      _ => null,
+    };
+  }
+
+  /// 解析功能票券 ID 对应的名称、倍率角标、说明与主题色。
+  static ({String name, String badge, String description, int accentArgb})
+      resolveTicketInfo(int id) {
+    return switch (id) {
+      10001 => (
+          name: '活动 1.5 倍区域前进票',
+          badge: '1.5×',
+          description: '区域前进 150%',
+          accentArgb: 0xFF29B6F6,
+        ),
+      10002 => (
+          name: '活动 2 倍区域前进票',
+          badge: '2×',
+          description: '区域前进 200%',
+          accentArgb: 0xFF66BB6A,
+        ),
+      10003 => (
+          name: '活动 3 倍区域前进票',
+          badge: '3×',
+          description: '区域前进 300%',
+          accentArgb: 0xFFFFA726,
+        ),
+      10004 => (
+          name: '活动 4 倍区域前进票',
+          badge: '4×',
+          description: '区域前进 400%',
+          accentArgb: 0xFFFF7043,
+        ),
+      10005 => (
+          name: '活动 5 倍区域前进票',
+          badge: '5×',
+          description: '区域前进 500%',
+          accentArgb: 0xFFEF5350,
+        ),
+      11001 => (
+          name: '免费 1.5 倍区域前进票',
+          badge: '1.5×',
+          description: '免费功能票 · 区域前进 150%',
+          accentArgb: 0xFF29B6F6,
+        ),
+      11002 => (
+          name: '免费 2 倍区域前进票',
+          badge: '2×',
+          description: '免费功能票 · 区域前进 200%',
+          accentArgb: 0xFF66BB6A,
+        ),
+      11003 => (
+          name: '免费 3 倍区域前进票',
+          badge: '3×',
+          description: '免费功能票 · 区域前进 300%',
+          accentArgb: 0xFFFFA726,
+        ),
+      11005 => (
+          name: '免费 5 倍区域前进票',
+          badge: '5×',
+          description: '免费功能票 · 区域前进 500%',
+          accentArgb: 0xFFEF5350,
+        ),
+      2 || 20001 || 20002 => (
+          name: '2 倍区域前进票',
+          badge: '2×',
+          description: '区域前进 200%',
+          accentArgb: 0xFF66BB6A,
+        ),
+      3 || 20003 => (
+          name: '3 倍区域前进票',
+          badge: '3×',
+          description: '区域前进 300%',
+          accentArgb: 0xFFFFA726,
+        ),
+      5 || 20005 => (
+          name: '5 倍区域前进票',
+          badge: '5×',
+          description: '区域前进 500%',
+          accentArgb: 0xFFEF5350,
+        ),
+      30001 => (
+          name: '商店 / 联动功能票',
+          badge: 'SP',
+          description: '联动或商店兑换票券',
+          accentArgb: 0xFFAB47BC,
+        ),
+      30002 => (
+          name: '旅行伙伴等级 5 倍票',
+          badge: '5×',
+          description: '旅行伙伴经验 500%',
+          accentArgb: 0xFFEC407A,
+        ),
+      50001 => (
+          name: '周常功能票',
+          badge: 'WK',
+          description: '每周商店兑换票券',
+          accentArgb: 0xFF5C6BC0,
+        ),
+      60001 => (
+          name: '角色育成功能票',
+          badge: 'CH',
+          description: '旅行伙伴育成加成票',
+          accentArgb: 0xFFEC407A,
+        ),
+      _ when id >= 10000 && id < 11000 => (
+          name: '活动功能票',
+          badge: 'EV',
+          description: '活动配布功能票券',
+          accentArgb: 0xFF29B6F6,
+        ),
+      _ when id >= 11000 && id < 12000 => (
+          name: '免费功能票',
+          badge: 'FR',
+          description: '免费分发功能票券',
+          accentArgb: 0xFF26A69A,
+        ),
+      _ when id >= 20000 && id < 30000 => (
+          name: '区域前进功能票',
+          badge: 'GO',
+          description: '区域前进倍率票券',
+          accentArgb: 0xFF66BB6A,
+        ),
+      _ when id >= 30000 && id < 40000 => (
+          name: '联动 / 商店功能票',
+          badge: 'SP',
+          description: '联动或商店兑换票券',
+          accentArgb: 0xFFAB47BC,
+        ),
+      _ when id >= 50000 && id < 60000 => (
+          name: '周常功能票',
+          badge: 'WK',
+          description: '每周商店兑换票券',
+          accentArgb: 0xFF5C6BC0,
+        ),
+      _ when id >= 60000 && id < 70000 => (
+          name: '伙伴育成功能票',
+          badge: 'CH',
+          description: '旅行伙伴育成加成票',
+          accentArgb: 0xFFEC407A,
+        ),
+      _ => (
+          name: '功能票券',
+          badge: 'TK',
+          description: '机台消耗型功能票券',
+          accentArgb: 0xFF78909C,
+        ),
+    };
+  }
 
   static const _collectionItemKinds = <int, ({String label, String? slugPrefix})>{
     1: (label: '姓名框', slugPrefix: 'plate'),
@@ -313,13 +621,40 @@ class AwmcCabinetData {
   static Future<({Object? data, int updatedAtMs})?> loadCachedOwnedItems() =>
       _loadCabinetCache(CacheKeyConstant.awmcCabinetItemsCache);
 
+  /// 读取本地缓存并构建按收藏品类型分组的已持有 ID 快照；未同步过返回 null。
+  static Future<AwmcOwnedCollectionSnapshot?>
+      loadOwnedCollectionSnapshot() async {
+    final cached = await loadCachedOwnedItems();
+    if (cached == null) return null;
+    final idsByType = <String, Set<int>>{
+      for (final type in trackableCollectionTypes) type: <int>{},
+    };
+    for (final item in ownedItems(cached.data)) {
+      final collectionType = collectionTypeForSlug(item.slug);
+      final id = int.tryParse(item.id);
+      if (collectionType != null && id != null) {
+        idsByType[collectionType]?.add(id);
+      }
+    }
+    return AwmcOwnedCollectionSnapshot(
+      idsByType: idsByType,
+      updatedAtMs: cached.updatedAtMs,
+    );
+  }
+
   /// 持久化保存游玩地区查询结果（无过期时间），成功时返回写入时间戳。
   static Future<int?> saveCachedRegions(Object? data) =>
       _saveCabinetCache(CacheKeyConstant.awmcCabinetRegionsCache, data);
 
   /// 持久化保存已拥有道具查询结果（无过期时间），成功时返回写入时间戳。
-  static Future<int?> saveCachedOwnedItems(Object? data) =>
-      _saveCabinetCache(CacheKeyConstant.awmcCabinetItemsCache, data);
+  static Future<int?> saveCachedOwnedItems(Object? data) async {
+    final savedAt =
+        await _saveCabinetCache(CacheKeyConstant.awmcCabinetItemsCache, data);
+    if (savedAt != null) {
+      ownedItemsRevision.value++;
+    }
+    return savedAt;
+  }
 
   /// 读取机台查询本地缓存，不设过期时间，解析异常时安全回退为空。
   static Future<({Object? data, int updatedAtMs})?> _loadCabinetCache(
