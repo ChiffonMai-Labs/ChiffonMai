@@ -42,7 +42,7 @@ class QrQuickFillButtons extends StatelessWidget {
   final double spacing;
   final double runSpacing;
 
-  /// 对话框内使用紧凑单行等宽排布，避免折行参差不齐。
+  /// 默认使用紧凑单行等宽排布，避免折行参差不齐；传 `false` 可退回流式换行。
   final bool compact;
 
   const QrQuickFillButtons({
@@ -52,7 +52,7 @@ class QrQuickFillButtons extends StatelessWidget {
     this.enabled = true,
     this.spacing = 8,
     this.runSpacing = 8,
-    this.compact = false,
+    this.compact = true,
   });
 
   /// 只提取官方链接路径中的凭据，不向剪贴板里的地址发请求。
