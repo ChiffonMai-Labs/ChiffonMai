@@ -73,6 +73,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
   bool rotateSlideStar;
   bool pinkSlideStar;
   bool standardBreakSlide;
+  bool hideSlideTrack;
   bool highlightExNotes;
   bool showApproachLine;
   bool showHitEffects;
@@ -236,6 +237,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
     this.rotateSlideStar = true,
     this.pinkSlideStar = false,
     this.standardBreakSlide = false,
+    this.hideSlideTrack = false,
     this.highlightExNotes = false,
     this.showApproachLine = true,
     this.showHitEffects = true,

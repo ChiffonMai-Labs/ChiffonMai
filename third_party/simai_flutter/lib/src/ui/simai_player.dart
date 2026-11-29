@@ -83,6 +83,7 @@ class SimaiPlayerController extends ChangeNotifier {
   bool _rotateSlideStar = true;
   bool _pinkSlideStar = false;
   bool _standardBreakSlide = false;
+  bool _hideSlideTrack = false;
   bool _highlightExNotes = false;
   bool _showApproachLine = true;
   bool _showHitEffects = true;
@@ -176,6 +177,7 @@ class SimaiPlayerController extends ChangeNotifier {
   bool get rotateSlideStar => _rotateSlideStar;
   bool get pinkSlideStar => _pinkSlideStar;
   bool get standardBreakSlide => _standardBreakSlide;
+  bool get hideSlideTrack => _hideSlideTrack;
   bool get highlightExNotes => _highlightExNotes;
   bool get showApproachLine => _showApproachLine;
   bool get showHitEffects => _showHitEffects;
@@ -400,6 +402,13 @@ class SimaiPlayerController extends ChangeNotifier {
   set standardBreakSlide(bool value) {
     if (_standardBreakSlide == value) return;
     _standardBreakSlide = value;
+    _applyToGame();
+    notifyListeners();
+  }
+
+  set hideSlideTrack(bool value) {
+    if (_hideSlideTrack == value) return;
+    _hideSlideTrack = value;
     _applyToGame();
     notifyListeners();
   }
@@ -760,6 +769,7 @@ class SimaiPlayerController extends ChangeNotifier {
     game.rotateSlideStar = _rotateSlideStar;
     game.pinkSlideStar = _pinkSlideStar;
     game.standardBreakSlide = _standardBreakSlide;
+    game.hideSlideTrack = _hideSlideTrack;
     game.highlightExNotes = _highlightExNotes;
     game.showApproachLine = _showApproachLine;
     game.showHitEffects = _showHitEffects;
@@ -901,6 +911,7 @@ class _SimaiPlayerState extends State<SimaiPlayer> {
       rotateSlideStar: controller.rotateSlideStar,
       pinkSlideStar: controller.pinkSlideStar,
       standardBreakSlide: controller.standardBreakSlide,
+      hideSlideTrack: controller.hideSlideTrack,
       highlightExNotes: controller.highlightExNotes,
       showApproachLine: controller.showApproachLine,
       showHitEffects: controller.showHitEffects,
@@ -2279,6 +2290,14 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
                           icon: Icons.star_border,
                           value: controller.standardBreakSlide,
                           onChanged: (v) => controller.standardBreakSlide = v,
+                        ),
+                        _buildSwitchSetting(
+                          context,
+                          label: '隐藏 SLIDE 滑条',
+                          subtitle: '开启后隐藏 SLIDE 的轨道箭头与 WiFi 滑条，仅保留星星头与移动星星，便于攻克星星段',
+                          icon: Icons.visibility_off_outlined,
+                          value: controller.hideSlideTrack,
+                          onChanged: (v) => controller.hideSlideTrack = v,
                         ),
                         _buildSwitchSetting(
                           context,

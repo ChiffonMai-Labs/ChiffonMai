@@ -403,6 +403,7 @@ class SimaiVideoExportSettings {
   final bool rotateSlideStar;
   final bool pinkSlideStar;
   final bool standardBreakSlide;
+  final bool hideSlideTrack;
   final bool showApproachLine;
   final bool showHitEffects;
   final SimaiHitEffectStyle hitEffectStyle;
@@ -444,6 +445,7 @@ class SimaiVideoExportSettings {
     this.rotateSlideStar = true,
     this.pinkSlideStar = false,
     this.standardBreakSlide = false,
+    this.hideSlideTrack = false,
     this.showApproachLine = true,
     this.showHitEffects = true,
     this.hitEffectStyle = SimaiHitEffectStyle.ring,
@@ -494,6 +496,7 @@ class SimaiVideoExportSettings {
       rotateSlideStar: controller.rotateSlideStar,
       pinkSlideStar: controller.pinkSlideStar,
       standardBreakSlide: controller.standardBreakSlide,
+      hideSlideTrack: controller.hideSlideTrack,
       showApproachLine: controller.showApproachLine,
       showHitEffects: controller.showHitEffects,
       hitEffectStyle: controller.hitEffectStyle,
@@ -533,6 +536,7 @@ class SimaiVideoExportSettings {
       ..rotateSlideStar = rotateSlideStar
       ..pinkSlideStar = pinkSlideStar
       ..standardBreakSlide = standardBreakSlide
+      ..hideSlideTrack = hideSlideTrack
       ..showApproachLine = showApproachLine
       ..showHitEffects = showHitEffects
       ..hitEffectStyle = hitEffectStyle

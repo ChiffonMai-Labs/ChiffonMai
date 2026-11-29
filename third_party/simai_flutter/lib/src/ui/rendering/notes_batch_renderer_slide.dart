@@ -137,8 +137,8 @@ int _resolveSlideHeadAlpha(
       .round();
 }
 
-/// Pass 1：绘制滑星星头引导线、EX 星头外圈光晕以及 WiFi 滑星的底层矢量条。
-void _drawSlideVectorPass(
+/// Pass 2：绘制滑星星头引导线与 EX 星头外圈光晕。
+void _drawSlideHeadVectorPass(
   Canvas canvas, {
   required SimaiGame game,
   required Note note,
@@ -147,70 +147,80 @@ void _drawSlideVectorPass(
   required double noteTime,
   required bool isEach,
   required bool isOpposite,
-  required double approachTime,
   required BaseNoteDrawState? state,
   required bool skipHead,
-  required Map<double, int>? slideStartCounts,
 }) {
-  // 1) 星头引导线与 EX 光晕（无头星或已判定头部时跳过）
-  if (!skipHead && state != null && state.progress >= 0.0) {
-    final Color headColor = _resolveSlideHeadColor(game, note, isEach);
-    final int alpha = _resolveSlideHeadAlpha(game, noteTime, state);
-    if (state.progress < 1.0) {
-      _drawApproachArc(
+  // 星头引导线与 EX 光晕（无头星或已判定头部时跳过）
+  if (skipHead || state == null || state.progress < 0.0) return;
+
+  final Color headColor = _resolveSlideHeadColor(game, note, isEach);
+  final int alpha = _resolveSlideHeadAlpha(game, noteTime, state);
+  if (state.progress < 1.0) {
+    _drawApproachArc(
+      canvas,
+      game: game,
+      progress: state.progress,
+      currentRadius: state.currentRadius,
+      drawAngle: state.drawAngle,
+      color: headColor,
+      alpha: alpha,
+      connectEach: isEach,
+      isOpposite: isOpposite,
+    );
+  }
+  final bool isEx =
+      (note.styles & NoteStyles.ex) != 0 && game.highlightExNotes;
+  if (isEx && alpha > 0) {
+    if (game.noteStyle == SimaiNoteStyle.bar) {
+      final bool headIsBreak =
+          (note.styles & NoteStyles.breakHead) != 0 &&
+          !game.standardBreakSlide;
+      _drawTapHighlight(
         canvas,
-        game: game,
-        progress: state.progress,
-        currentRadius: state.currentRadius,
-        drawAngle: state.drawAngle,
+        position: state.drawPosition,
         color: headColor,
+        scale: state.drawScale,
         alpha: alpha,
-        connectEach: isEach,
-        isOpposite: isOpposite,
+        noteScale: game.noteScale,
+        noteStyle: SimaiNoteStyle.bar,
+        drawAngle: state.drawAngle,
+        isBreak: headIsBreak,
+        isEach: isEach,
+      );
+    } else {
+      final double rotation = _resolveSlideHeadRotation(
+        game: game,
+        note: note,
+        collectionIndex: collectionIndex,
+        noteIndex: noteIndex,
+        state: state,
+      );
+      _drawStarHighlight(
+        canvas,
+        position: state.drawPosition,
+        color: headColor,
+        scale: state.drawScale,
+        alpha: alpha,
+        rotation: rotation,
+        noteScale: game.noteScale,
+        noteStyle: game.noteStyle,
       );
     }
-    final bool isEx =
-        (note.styles & NoteStyles.ex) != 0 && game.highlightExNotes;
-    if (isEx && alpha > 0) {
-      if (game.noteStyle == SimaiNoteStyle.bar) {
-        final bool headIsBreak =
-            (note.styles & NoteStyles.breakHead) != 0 &&
-            !game.standardBreakSlide;
-        _drawTapHighlight(
-          canvas,
-          position: state.drawPosition,
-          color: headColor,
-          scale: state.drawScale,
-          alpha: alpha,
-          noteScale: game.noteScale,
-          noteStyle: SimaiNoteStyle.bar,
-          drawAngle: state.drawAngle,
-          isBreak: headIsBreak,
-          isEach: isEach,
-        );
-      } else {
-        final double rotation = _resolveSlideHeadRotation(
-          game: game,
-          note: note,
-          collectionIndex: collectionIndex,
-          noteIndex: noteIndex,
-          state: state,
-        );
-        _drawStarHighlight(
-          canvas,
-          position: state.drawPosition,
-          color: headColor,
-          scale: state.drawScale,
-          alpha: alpha,
-          rotation: rotation,
-          noteScale: game.noteScale,
-          noteStyle: game.noteStyle,
-        );
-      }
-    }
   }
+}
 
-  // 2) WiFi / 扇形滑星底层矢量折线
+/// Pass 1a：绘制 WiFi / 扇形滑星的底层矢量折线，保证位于所有其他音符之下。
+void _drawSlideFanTracksVectorPass(
+  Canvas canvas, {
+  required SimaiGame game,
+  required Note note,
+  required int collectionIndex,
+  required int noteIndex,
+  required double noteTime,
+  required bool isEach,
+  required double approachTime,
+  required Map<double, int>? slideStartCounts,
+}) {
   final session = game.gameplaySession;
   final double drawScale = game.chartRadius / 300.0;
   for (int sIdx = 0; sIdx < note.slidePaths.length; sIdx++) {
@@ -315,7 +325,7 @@ void _drawSlideVectorPass(
   }
 }
 
-/// Pass 2a：常规滑星轨道箭头改用 `'slide_arrow'` 图集精灵 + RSTransform 颜色调制合批。
+/// Pass 1b：常规滑星轨道箭头改用 `'slide_arrow'` 图集精灵 + RSTransform 颜色调制合批。
 void _drawSlideArrowsSpritePass(
   Canvas canvas, {
   required SimaiGame game,
@@ -440,7 +450,7 @@ void _drawSlideArrowsSpritePass(
   }
 }
 
-/// Pass 2b：合批绘制滑星星头与沿轨移动的滑星。
+/// Pass 3：合批绘制滑星星头与沿轨移动的滑星。
 void _drawSlideStarsSpritePass(
   Canvas canvas, {
   required SimaiGame game,

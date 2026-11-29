@@ -110,6 +110,7 @@ class SimaiVideoFrameRenderer {
       ..rotateSlideStar = source.rotateSlideStar
       ..pinkSlideStar = source.pinkSlideStar
       ..standardBreakSlide = source.standardBreakSlide
+      ..hideSlideTrack = source.hideSlideTrack
       ..highlightExNotes = source.highlightExNotes
       ..showApproachLine = source.showApproachLine
       ..showHitEffects = source.showHitEffects
@@ -131,6 +132,7 @@ class SimaiVideoFrameRenderer {
       ..rotateSlideStar = source.rotateSlideStar
       ..pinkSlideStar = source.pinkSlideStar
       ..standardBreakSlide = source.standardBreakSlide
+      ..hideSlideTrack = source.hideSlideTrack
       ..highlightExNotes = source.highlightExNotes
       ..showApproachLine = source.showApproachLine
       ..showHitEffects = source.showHitEffects
@@ -215,6 +217,7 @@ class SimaiVideoFrameRenderer {
       rotateSlideStar: controller.rotateSlideStar,
       pinkSlideStar: controller.pinkSlideStar,
       standardBreakSlide: controller.standardBreakSlide,
+      hideSlideTrack: controller.hideSlideTrack,
       highlightExNotes: controller.highlightExNotes,
       showApproachLine: controller.showApproachLine,
       showHitEffects: controller.showHitEffects,

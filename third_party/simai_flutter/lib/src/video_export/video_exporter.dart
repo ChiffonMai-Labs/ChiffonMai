@@ -851,6 +851,7 @@ SimaiPlayerController createSimaiVideoExportControllerSnapshot(
     ..rotateSlideStar = source.rotateSlideStar
     ..pinkSlideStar = source.pinkSlideStar
     ..standardBreakSlide = source.standardBreakSlide
+    ..hideSlideTrack = source.hideSlideTrack
     ..highlightExNotes = source.highlightExNotes
     ..showApproachLine = source.showApproachLine
     ..showHitEffects = source.showHitEffects

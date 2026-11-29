@@ -23,11 +23,11 @@ part 'notes_batch_renderer_slide.dart';
 part 'notes_batch_renderer_star.dart';
 part 'notes_batch_renderer_touch.dart';
 
-enum _SpriteNoteKind { tap, slide, touch }
+enum _DeferredNoteKind { hold, touchHold, tap, slide, touch }
 
-/// Pass 1 收集到 Pass 2 统一合批的音符精灵条目（帧内复用对象池，零每帧堆分配）。
-class _DeferredSpriteNoteEntry {
-  _SpriteNoteKind kind = _SpriteNoteKind.tap;
+/// 扫描阶段收集到后续渲染通道的音符条目（帧内复用对象池，零每帧堆分配）。
+class _DeferredNoteEntry {
+  _DeferredNoteKind kind = _DeferredNoteKind.tap;
   Note? note;
   double noteTime = 0.0;
   int collectionIndex = 0;
@@ -46,7 +46,7 @@ class _DeferredSpriteNoteEntry {
   }
 }
 
-/// Pass 1 收集到 Pass 2 统一合批的打击光环条目。
+/// 扫描阶段收集到 Pass 3 统一合批的打击光环条目。
 class _DeferredHitEffectEntry {
   Note? note;
   double effectTime = 0.0;
@@ -64,16 +64,15 @@ class _DeferredHitEffectEntry {
 class NotesBatchRenderer {
   static const double touchFireworksRippleDuration = 0.65;
 
-  static final List<_DeferredSpriteNoteEntry> _noteEntries =
-      <_DeferredSpriteNoteEntry>[];
+  static final List<_DeferredNoteEntry> _noteEntries = <_DeferredNoteEntry>[];
   static final List<_DeferredHitEffectEntry> _hitEffectEntries =
       <_DeferredHitEffectEntry>[];
 
-  static _DeferredSpriteNoteEntry _acquireNoteEntry(int index) {
+  static _DeferredNoteEntry _acquireNoteEntry(int index) {
     if (index < _noteEntries.length) {
       return _noteEntries[index];
     }
-    final entry = _DeferredSpriteNoteEntry();
+    final entry = _DeferredNoteEntry();
     _noteEntries.add(entry);
     return entry;
   }
@@ -120,7 +119,7 @@ class NotesBatchRenderer {
       final session = game.gameplaySession;
       final bool showHitEffects = game.showHitEffects;
 
-      // === Pass 1：底层矢量层（烟花波纹、引导线、Hold/TouchHold 身体、WiFi 滑星条、EX 光晕）===
+      // === 扫描收集阶段：仅立即绘制最底层烟花波纹，其余按 Pass 1→2→3 严格分层 ===
       for (int cIdx = visibleStartIndex; cIdx < visibleEndIndex; cIdx++) {
         final collection = game.chart.noteCollections[cIdx];
         if (collection.time > chartTime + maxApproachTime) break;
@@ -146,7 +145,7 @@ class NotesBatchRenderer {
             continue;
           }
 
-          // 收集仍处于播放期内的打击特效（不依赖 computeDrawState，放到 Pass 2 统一合批）。
+          // 收集仍处于播放期内的打击特效（不依赖 computeDrawState，放到 Pass 3 统一合批）。
           if (showHitEffects && !isHeadlessSlide) {
             final hitEntry = _acquireHitEffectEntry(hitEffectCount);
             if (_collectHitEffect(
@@ -175,45 +174,44 @@ class NotesBatchRenderer {
               note: note,
               noteTime: collection.time,
             );
-            _drawHold(
-              canvas,
-              game: game,
-              note: note,
-              noteTime: collection.time,
-              collectionIndex: cIdx,
-              noteIndex: nIdx,
-              isEach: isEach,
-              isOpposite: oppositeNoteIndices.contains(nIdx),
-              state: state,
-            );
+            _acquireNoteEntry(noteEntryCount++)
+              ..kind = _DeferredNoteKind.hold
+              ..note = note
+              ..noteTime = collection.time
+              ..collectionIndex = cIdx
+              ..noteIndex = nIdx
+              ..isEach = isEach
+              ..isOpposite = oppositeNoteIndices.contains(nIdx)
+              ..skipHead = false
+              ..approachTime = ringApproachTime
+              ..state = state
+              ..slideStartCounts = null;
             continue;
           }
 
-          // 2) TouchHold：纯矢量绘制，留在 Pass 1 完成，无需 computeDrawState。
+          // 2) TouchHold：纯矢量绘制，收集到 Pass 2，保证压在所有滑条轨道上方。
           if (note.isTouchHold) {
             final double n = collection.time - chartTime;
             if (n > touchApproachTime) continue;
             if (chartTime > collection.time + (note.length ?? 0.0) + 0.05) {
               continue;
             }
-            TouchHoldPainter.paint(
-              canvas,
-              center: NoteUtils.getTouchPosition(
-                game.chartCenter,
-                game.chartRadius,
-                NoteUtils.mirrorLocation(note.location, game.mirrorMode),
-              ),
-              scale: game.noteScale,
-              timeUntilHead: n,
-              approachTime: touchApproachTime,
-              duration: note.length ?? 0.0,
-              isEach: isEach,
-              noteStyle: SimaiNoteStyle.arcade,
-            );
+            _acquireNoteEntry(noteEntryCount++)
+              ..kind = _DeferredNoteKind.touchHold
+              ..note = note
+              ..noteTime = collection.time
+              ..collectionIndex = cIdx
+              ..noteIndex = nIdx
+              ..isEach = isEach
+              ..isOpposite = false
+              ..skipHead = false
+              ..approachTime = touchApproachTime
+              ..state = null
+              ..slideStartCounts = null;
             continue;
           }
 
-          // 3) 普通 Touch：已判定时提前跳过，避免进入 Pass 2 与无谓几何计算。
+          // 3) 普通 Touch：已判定时提前跳过，避免进入 Pass 3 与无谓几何计算。
           if (note.type == NoteType.touch) {
             if (session != null && session.isHeadResolved(cIdx, nIdx)) {
               continue;
@@ -223,7 +221,7 @@ class NotesBatchRenderer {
             if (session == null && n <= 0.0) continue;
 
             _acquireNoteEntry(noteEntryCount++)
-              ..kind = _SpriteNoteKind.touch
+              ..kind = _DeferredNoteKind.touch
               ..note = note
               ..noteTime = collection.time
               ..collectionIndex = cIdx
@@ -266,30 +264,14 @@ class NotesBatchRenderer {
               );
             }
 
-            final bool isOpposite = oppositeNoteIndices.contains(nIdx);
-            _drawSlideVectorPass(
-              canvas,
-              game: game,
-              note: note,
-              collectionIndex: cIdx,
-              noteIndex: nIdx,
-              noteTime: collection.time,
-              isEach: isEach,
-              isOpposite: isOpposite,
-              approachTime: slideTrackApproachTime,
-              state: state,
-              skipHead: isHeadlessSlide,
-              slideStartCounts: slideStartCounts,
-            );
-
             _acquireNoteEntry(noteEntryCount++)
-              ..kind = _SpriteNoteKind.slide
+              ..kind = _DeferredNoteKind.slide
               ..note = note
               ..noteTime = collection.time
               ..collectionIndex = cIdx
               ..noteIndex = nIdx
               ..isEach = isEach
-              ..isOpposite = isOpposite
+              ..isOpposite = oppositeNoteIndices.contains(nIdx)
               ..skipHead = isHeadlessSlide
               ..approachTime = slideTrackApproachTime
               ..state = state
@@ -315,26 +297,15 @@ class NotesBatchRenderer {
             note: note,
             noteTime: collection.time,
           );
-          final bool isOpposite = oppositeNoteIndices.contains(nIdx);
-
-          _drawTapVectorPass(
-            canvas,
-            game: game,
-            note: note,
-            noteTime: collection.time,
-            isEach: isEach,
-            isOpposite: isOpposite,
-            state: state,
-          );
 
           _acquireNoteEntry(noteEntryCount++)
-            ..kind = _SpriteNoteKind.tap
+            ..kind = _DeferredNoteKind.tap
             ..note = note
             ..noteTime = collection.time
             ..collectionIndex = cIdx
             ..noteIndex = nIdx
             ..isEach = isEach
-            ..isOpposite = isOpposite
+            ..isOpposite = oppositeNoteIndices.contains(nIdx)
             ..skipHead = false
             ..approachTime = ringApproachTime
             ..state = state
@@ -342,30 +313,115 @@ class NotesBatchRenderer {
         }
       }
 
-      // === Pass 2：精灵合批层（全量入同一个 SpriteBatch，帧末统一 flush 提交 GPU）===
-      // 2a. 先绘制全部常规滑星轨道箭头，置于移动滑星与各音符主体之下。
-      for (int i = 0; i < noteEntryCount; i++) {
-        final entry = _noteEntries[i];
-        if (entry.kind == _SpriteNoteKind.slide) {
-          _drawSlideArrowsSpritePass(
-            canvas,
-            game: game,
-            note: entry.note!,
-            collectionIndex: entry.collectionIndex,
-            noteIndex: entry.noteIndex,
-            noteTime: entry.noteTime,
-            isEach: entry.isEach,
-            approachTime: entry.approachTime,
-            slideStartCounts: entry.slideStartCounts,
-          );
+      // === Pass 1：SLIDE 滑条底层（始终渲染在所有其他 NOTE 下方；开启隐藏滑条时跳过）===
+      if (!game.hideSlideTrack) {
+        // 1a. 绘制全部 WiFi/扇形滑星矢量折线。
+        for (int i = 0; i < noteEntryCount; i++) {
+          final entry = _noteEntries[i];
+          if (entry.kind == _DeferredNoteKind.slide) {
+            _drawSlideFanTracksVectorPass(
+              canvas,
+              game: game,
+              note: entry.note!,
+              collectionIndex: entry.collectionIndex,
+              noteIndex: entry.noteIndex,
+              noteTime: entry.noteTime,
+              isEach: entry.isEach,
+              approachTime: entry.approachTime,
+              slideStartCounts: entry.slideStartCounts,
+            );
+          }
         }
+
+        // 1b. 绘制全部常规滑星轨道箭头并立即提交 GPU，确保压在 Pass 2/3 所有音符之下。
+        for (int i = 0; i < noteEntryCount; i++) {
+          final entry = _noteEntries[i];
+          if (entry.kind == _DeferredNoteKind.slide) {
+            _drawSlideArrowsSpritePass(
+              canvas,
+              game: game,
+              note: entry.note!,
+              collectionIndex: entry.collectionIndex,
+              noteIndex: entry.noteIndex,
+              noteTime: entry.noteTime,
+              isEach: entry.isEach,
+              approachTime: entry.approachTime,
+              slideStartCounts: entry.slideStartCounts,
+            );
+          }
+        }
+        game.noteAssets.flush(canvas);
       }
 
-      // 2b. 绘制全部音符主体精灵（Tap、滑星星头与移动滑星、单/多押 Touch 花瓣与中心点）。
+      // === Pass 2：矢量音符主体与引导/光晕层（Hold / TouchHold / 引导线 / EX 光晕）===
       for (int i = 0; i < noteEntryCount; i++) {
         final entry = _noteEntries[i];
         switch (entry.kind) {
-          case _SpriteNoteKind.tap:
+          case _DeferredNoteKind.hold:
+            _drawHold(
+              canvas,
+              game: game,
+              note: entry.note!,
+              noteTime: entry.noteTime,
+              collectionIndex: entry.collectionIndex,
+              noteIndex: entry.noteIndex,
+              isEach: entry.isEach,
+              isOpposite: entry.isOpposite,
+              state: entry.state!,
+            );
+            break;
+          case _DeferredNoteKind.touchHold:
+            final note = entry.note!;
+            TouchHoldPainter.paint(
+              canvas,
+              center: NoteUtils.getTouchPosition(
+                game.chartCenter,
+                game.chartRadius,
+                NoteUtils.mirrorLocation(note.location, game.mirrorMode),
+              ),
+              scale: game.noteScale,
+              timeUntilHead: entry.noteTime - chartTime,
+              approachTime: entry.approachTime,
+              duration: note.length ?? 0.0,
+              isEach: entry.isEach,
+              noteStyle: SimaiNoteStyle.arcade,
+            );
+            break;
+          case _DeferredNoteKind.slide:
+            _drawSlideHeadVectorPass(
+              canvas,
+              game: game,
+              note: entry.note!,
+              collectionIndex: entry.collectionIndex,
+              noteIndex: entry.noteIndex,
+              noteTime: entry.noteTime,
+              isEach: entry.isEach,
+              isOpposite: entry.isOpposite,
+              state: entry.state,
+              skipHead: entry.skipHead,
+            );
+            break;
+          case _DeferredNoteKind.tap:
+            _drawTapVectorPass(
+              canvas,
+              game: game,
+              note: entry.note!,
+              noteTime: entry.noteTime,
+              isEach: entry.isEach,
+              isOpposite: entry.isOpposite,
+              state: entry.state!,
+            );
+            break;
+          case _DeferredNoteKind.touch:
+            break;
+        }
+      }
+
+      // === Pass 3：精灵合批层（Tap、滑星星头与移动滑星、Touch、命中光环）===
+      for (int i = 0; i < noteEntryCount; i++) {
+        final entry = _noteEntries[i];
+        switch (entry.kind) {
+          case _DeferredNoteKind.tap:
             _drawTap(
               canvas,
               game: game,
@@ -378,7 +434,7 @@ class NotesBatchRenderer {
               state: entry.state!,
             );
             break;
-          case _SpriteNoteKind.slide:
+          case _DeferredNoteKind.slide:
             _drawSlideStarsSpritePass(
               canvas,
               game: game,
@@ -393,7 +449,7 @@ class NotesBatchRenderer {
               slideStartCounts: entry.slideStartCounts,
             );
             break;
-          case _SpriteNoteKind.touch:
+          case _DeferredNoteKind.touch:
             _drawTouchSpritePass(
               canvas,
               game: game,
@@ -403,10 +459,13 @@ class NotesBatchRenderer {
               approachTime: entry.approachTime,
             );
             break;
+          case _DeferredNoteKind.hold:
+          case _DeferredNoteKind.touchHold:
+            break;
         }
       }
 
-      // 2c. 统一合批绘制全部命中光环特效。
+      // 统一合批绘制全部命中光环特效。
       for (int i = 0; i < hitEffectCount; i++) {
         final entry = _hitEffectEntries[i];
         _drawCollectedHitEffect(canvas, game: game, entry: entry);

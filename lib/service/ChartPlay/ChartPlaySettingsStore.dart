@@ -81,6 +81,7 @@ class ChartPlaySettings {
   final bool rotateSlideStar;
   final bool pinkSlideStar;
   final bool standardBreakSlide;
+  final bool hideSlideTrack;
   final bool showApproachLine;
   final bool showHitEffects;
   final SimaiHitEffectStyle hitEffectStyle;
@@ -126,6 +127,7 @@ class ChartPlaySettings {
     this.rotateSlideStar = true,
     this.pinkSlideStar = false,
     this.standardBreakSlide = false,
+    this.hideSlideTrack = false,
     this.showApproachLine = true,
     this.showHitEffects = true,
     this.hitEffectStyle = SimaiHitEffectStyle.ring,
@@ -179,6 +181,7 @@ class ChartPlaySettings {
       rotateSlideStar: c.rotateSlideStar,
       pinkSlideStar: c.pinkSlideStar,
       standardBreakSlide: c.standardBreakSlide,
+      hideSlideTrack: c.hideSlideTrack,
       showApproachLine: c.showApproachLine,
       showHitEffects: c.showHitEffects,
       hitEffectStyle: c.hitEffectStyle,
@@ -225,6 +228,7 @@ class ChartPlaySettings {
     c.rotateSlideStar = rotateSlideStar;
     c.pinkSlideStar = pinkSlideStar;
     c.standardBreakSlide = standardBreakSlide;
+    c.hideSlideTrack = hideSlideTrack;
     c.showApproachLine = showApproachLine;
     c.showHitEffects = showHitEffects;
     c.hitEffectStyle = hitEffectStyle;
@@ -263,6 +267,7 @@ class ChartPlaySettings {
         'rotateSlideStar': rotateSlideStar,
         'pinkSlideStar': pinkSlideStar,
         'standardBreakSlide': standardBreakSlide,
+        'hideSlideTrack': hideSlideTrack,
         'showApproachLine': showApproachLine,
         'showHitEffects': showHitEffects,
         'hitEffectStyle': hitEffectStyle.name,
@@ -340,6 +345,8 @@ class ChartPlaySettings {
       pinkSlideStar: _bool(json['pinkSlideStar'], fallback.pinkSlideStar),
       standardBreakSlide:
           _bool(json['standardBreakSlide'], fallback.standardBreakSlide),
+      hideSlideTrack:
+          _bool(json['hideSlideTrack'], fallback.hideSlideTrack),
       showApproachLine:
           _bool(json['showApproachLine'], fallback.showApproachLine),
       showHitEffects: _bool(json['showHitEffects'], fallback.showHitEffects),
@@ -657,6 +664,7 @@ class ChartVideoExportSettingsStore {
         'rotateSlideStar': s.rotateSlideStar,
         'pinkSlideStar': s.pinkSlideStar,
         'standardBreakSlide': s.standardBreakSlide,
+        'hideSlideTrack': s.hideSlideTrack,
         'showApproachLine': s.showApproachLine,
         'showHitEffects': s.showHitEffects,
         'hitEffectStyle': s.hitEffectStyle.name,
@@ -735,6 +743,8 @@ class ChartVideoExportSettingsStore {
           json['pinkSlideStar'], fallback.pinkSlideStar),
       standardBreakSlide: ChartPlaySettings._bool(
           json['standardBreakSlide'], fallback.standardBreakSlide),
+      hideSlideTrack: ChartPlaySettings._bool(
+          json['hideSlideTrack'], fallback.hideSlideTrack),
       showApproachLine: ChartPlaySettings._bool(
           json['showApproachLine'], fallback.showApproachLine),
       showHitEffects: ChartPlaySettings._bool(

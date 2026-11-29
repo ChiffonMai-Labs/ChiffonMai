@@ -2176,6 +2176,16 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
         ),
         _buildSwitchSetting(
           theme,
+          label: '隐藏 SLIDE 滑条',
+          subtitle: '开启后隐藏 SLIDE 的轨道箭头与 WiFi 滑条，仅保留星星头与移动星星，便于攻克星星段',
+          icon: Icons.visibility_off_outlined,
+          value: controller.hideSlideTrack,
+          onChanged: (value) => _updateVisualSetting(
+            (controller) => controller.hideSlideTrack = value,
+          ),
+        ),
+        _buildSwitchSetting(
+          theme,
           label: '引导线',
           icon: Icons.timeline,
           value: controller.showApproachLine,
