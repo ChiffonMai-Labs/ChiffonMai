@@ -95,6 +95,7 @@ import '../Library/UpdateCalendarPage.dart';
 import '../Score/UserScoreSearchPage.dart';
 import '../About/AboutAppPage.dart';
 import '../About/AnnouncementsPage.dart';
+import '../../service/About/AnnouncementService.dart';
 import '../About/SupportDeveloperPage.dart';
 import '../About/FriendLinksPage.dart';
 import '../Recognition/CoverRecognitionPage.dart';
@@ -321,6 +322,7 @@ class HomePageState extends State<HomePage> {
     SyncRouteNotifier.instance.ensureLoaded();
     CommunityAvatarStore.instance.addListener(_pushDesktopProfile);
     unawaited(CommunityAvatarStore.instance.activate());
+    unawaited(AnnouncementService().refreshUnreadCount());
 
     // 在第一帧渲染完成后触发字体加载
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -734,6 +736,8 @@ class HomePageState extends State<HomePage> {
           ),
         ),
         const SizedBox(width: 8),
+        _buildAnnouncementHeaderButton(context),
+        const SizedBox(width: 8),
         _headerIconButton(
           context,
           tooltip: context.featureText('主题与导航设置'),
@@ -743,6 +747,63 @@ class HomePageState extends State<HomePage> {
           onPressed: _showThemeDialog,
         ),
       ],
+    );
+  }
+
+  Widget _buildAnnouncementHeaderButton(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ValueListenableBuilder<int>(
+      valueListenable: AnnouncementService.unreadCount,
+      builder: (context, count, _) => Stack(
+        clipBehavior: Clip.none,
+        children: [
+          _headerIconButton(
+            context,
+            tooltip: context.l10n.announcementTitle,
+            icon: Icons.campaign_outlined,
+            onPressed: () {
+              FocusManager.instance.primaryFocus?.unfocus();
+              Navigator.of(context)
+                  .push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => const AnnouncementsPage(),
+                    ),
+                  )
+                  .then((_) {
+                if (mounted) {
+                  unawaited(AnnouncementService().refreshUnreadCount());
+                }
+              });
+            },
+          ),
+          if (count > 0)
+            Positioned(
+              top: -4,
+              right: -4,
+              child: IgnorePointer(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 5, vertical: 1.5),
+                  constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                  decoration: BoxDecoration(
+                    color: scheme.error,
+                    borderRadius:
+                        BorderRadius.circular(AppDesignTokens.radiusPill),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    count > 99 ? '99+' : '$count',
+                    style: AppTheme.number(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onError,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
