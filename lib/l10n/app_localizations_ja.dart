@@ -8919,7 +8919,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get songChartConfirmationBilibili => 'Bilibiliで譜面確認動画を見る';
 
   @override
-  String get songChartPlaybackInApp => 'アプリ内で譜面を再生';
+  String get songChartPlaybackInApp => '譜面をレンダリング';
 
   @override
   String get announcementCenter => 'お知らせ';
@@ -16307,4 +16307,107 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowCurrentChart => '現在';
+
+  @override
+  String get songLocalAliasAddHint => '新しいローカル別名を入力';
+
+  @override
+  String get songLocalAliasAdd => '追加';
+
+  @override
+  String get songLocalAliasEmpty => 'ローカル別名はありません。上から追加できます';
+
+  @override
+  String songLocalAliasCount(String count, String max) {
+    return '$count / $max 件追加済み';
+  }
+
+  @override
+  String get songLocalAliasDuplicate => 'このローカル別名は既にあります';
+
+  @override
+  String songLocalAliasLimitReached(String max) {
+    return '1曲につき最大 $max 件まで追加できます';
+  }
+
+  @override
+  String songLocalAliasManageSubtitle(String count) {
+    return 'この曲のローカル別名を管理（現在 $count 件）';
+  }
+
+  @override
+  String get songLocalAliasEdit => '別名を編集';
+
+  @override
+  String get songLocalAliasDelete => '別名を削除';
+
+  @override
+  String get songLocalAliasEmptyInput => '別名を入力してください';
+
+  @override
+  String get awmcNetSyncChartHistory => 'AWMC NET クラウドから同期';
+
+  @override
+  String get awmcNetSyncChartHistoryEmpty => 'AWMC NET にこの譜面のクラウド履歴はありません';
+
+  @override
+  String awmcNetSyncChartHistoryAdded(String count) {
+    return 'AWMC NET から同期し、$count 件追加しました';
+  }
+
+  @override
+  String awmcNetSyncChartHistoryUpToDate(String count) {
+    return 'クラウド履歴は最新です（全 $count 件）';
+  }
+
+  @override
+  String get announcementPinned => '固定';
+
+  @override
+  String get announcementPinnedTitle => '固定お知らせ';
+
+  @override
+  String get announcementTitle => 'お知らせ';
+
+  @override
+  String get announcementMarkAllRead => 'すべて既読にする';
+
+  @override
+  String get announcementMarkedAllRead => 'すべて既読にしました';
+
+  @override
+  String get announcementViewDetail => '詳細を見る';
+
+  @override
+  String announcementLastUpdated(String time) {
+    return '最終更新 $time';
+  }
+
+  @override
+  String get announcementRelativeJustNow => 'たった今';
+
+  @override
+  String announcementRelativeMinutesAgo(String count) {
+    return '$count 分前';
+  }
+
+  @override
+  String announcementRelativeHoursAgo(String count) {
+    return '$count 時間前';
+  }
+
+  @override
+  String announcementRelativeDaysAgo(String count) {
+    return '$count 日前';
+  }
+
+  @override
+  String get displayScaleSectionTitle => '表示スケーリング';
+
+  @override
+  String get displayScaleTitle => 'スマホ表示サイズを統一';
+
+  @override
+  String get displayScaleHint =>
+      '標準スマホ幅（360dp）を基準に縦画面のUIを等比調整し、端末ごとの表示の縮小を防ぎます。オフにするとシステム標準サイズに従います（タブレット・横画面は対象外）。';
 }

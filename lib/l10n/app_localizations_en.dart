@@ -9236,7 +9236,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get songChartConfirmationBilibili => 'View chart preview on Bilibili';
 
   @override
-  String get songChartPlaybackInApp => 'Play chart in app';
+  String get songChartPlaybackInApp => 'Render chart';
 
   @override
   String get announcementCenter => 'Announcement Center';
@@ -16945,4 +16945,108 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowCurrentChart => 'Current';
+
+  @override
+  String get songLocalAliasAddHint => 'Enter a new local alias';
+
+  @override
+  String get songLocalAliasAdd => 'Add';
+
+  @override
+  String get songLocalAliasEmpty => 'No local aliases yet. Add one above.';
+
+  @override
+  String songLocalAliasCount(String count, String max) {
+    return '$count / $max added';
+  }
+
+  @override
+  String get songLocalAliasDuplicate => 'This local alias already exists';
+
+  @override
+  String songLocalAliasLimitReached(String max) {
+    return 'Up to $max local aliases per song';
+  }
+
+  @override
+  String songLocalAliasManageSubtitle(String count) {
+    return 'Manage local aliases for this song ($count)';
+  }
+
+  @override
+  String get songLocalAliasEdit => 'Edit alias';
+
+  @override
+  String get songLocalAliasDelete => 'Delete alias';
+
+  @override
+  String get songLocalAliasEmptyInput => 'Alias cannot be empty';
+
+  @override
+  String get awmcNetSyncChartHistory => 'Sync from AWMC NET cloud';
+
+  @override
+  String get awmcNetSyncChartHistoryEmpty =>
+      'No cloud history for this chart on AWMC NET';
+
+  @override
+  String awmcNetSyncChartHistoryAdded(String count) {
+    return 'Synced from AWMC NET: added $count records';
+  }
+
+  @override
+  String awmcNetSyncChartHistoryUpToDate(String count) {
+    return 'Cloud history is up to date ($count total)';
+  }
+
+  @override
+  String get announcementPinned => 'Pinned';
+
+  @override
+  String get announcementPinnedTitle => 'Pinned Announcement';
+
+  @override
+  String get announcementTitle => 'Announcements';
+
+  @override
+  String get announcementMarkAllRead => 'Mark all as read';
+
+  @override
+  String get announcementMarkedAllRead => 'All announcements marked as read';
+
+  @override
+  String get announcementViewDetail => 'View details';
+
+  @override
+  String announcementLastUpdated(String time) {
+    return 'Last updated $time';
+  }
+
+  @override
+  String get announcementRelativeJustNow => 'Just now';
+
+  @override
+  String announcementRelativeMinutesAgo(String count) {
+    return '${count}m ago';
+  }
+
+  @override
+  String announcementRelativeHoursAgo(String count) {
+    return '${count}h ago';
+  }
+
+  @override
+  String announcementRelativeDaysAgo(String count) {
+    return '${count}d ago';
+  }
+
+  @override
+  String get displayScaleSectionTitle => 'Display Scaling';
+
+  @override
+  String get displayScaleTitle => 'Unified Phone Scaling';
+
+  @override
+  String get displayScaleHint =>
+      'Scale portrait phone UI proportionally from a 360dp baseline so layouts stay consistent across screen densities. Turn off to use native system sizing (tablets and landscape are unaffected).';
 }

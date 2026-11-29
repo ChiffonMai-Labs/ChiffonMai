@@ -15383,7 +15383,7 @@ abstract class AppLocalizations {
   /// No description provided for @songChartPlaybackInApp.
   ///
   /// In zh, this message translates to:
-  /// **'APP内播放谱面'**
+  /// **'渲染谱面'**
   String get songChartPlaybackInApp;
 
   /// No description provided for @announcementCenter.
@@ -28011,6 +28011,174 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'当前'**
   String get flowCurrentChart;
+
+  /// No description provided for @songLocalAliasAddHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入新的本地别名'**
+  String get songLocalAliasAddHint;
+
+  /// No description provided for @songLocalAliasAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加'**
+  String get songLocalAliasAdd;
+
+  /// No description provided for @songLocalAliasEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无本地别名，可在上方添加'**
+  String get songLocalAliasEmpty;
+
+  /// No description provided for @songLocalAliasCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'已添加 {count} / {max}'**
+  String songLocalAliasCount(String count, String max);
+
+  /// No description provided for @songLocalAliasDuplicate.
+  ///
+  /// In zh, this message translates to:
+  /// **'该本地别名已存在'**
+  String get songLocalAliasDuplicate;
+
+  /// No description provided for @songLocalAliasLimitReached.
+  ///
+  /// In zh, this message translates to:
+  /// **'每首歌曲最多添加 {max} 个本地别名'**
+  String songLocalAliasLimitReached(String max);
+
+  /// No description provided for @songLocalAliasManageSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'管理该歌曲的本机别名（当前 {count} 个）'**
+  String songLocalAliasManageSubtitle(String count);
+
+  /// No description provided for @songLocalAliasEdit.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑别名'**
+  String get songLocalAliasEdit;
+
+  /// No description provided for @songLocalAliasDelete.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除别名'**
+  String get songLocalAliasDelete;
+
+  /// No description provided for @songLocalAliasEmptyInput.
+  ///
+  /// In zh, this message translates to:
+  /// **'别名不能为空'**
+  String get songLocalAliasEmptyInput;
+
+  /// No description provided for @awmcNetSyncChartHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'从 AWMC NET 云端同步'**
+  String get awmcNetSyncChartHistory;
+
+  /// No description provided for @awmcNetSyncChartHistoryEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'AWMC NET 暂无该谱面的云端历史'**
+  String get awmcNetSyncChartHistoryEmpty;
+
+  /// No description provided for @awmcNetSyncChartHistoryAdded.
+  ///
+  /// In zh, this message translates to:
+  /// **'已从 AWMC NET 同步，新增 {count} 条记录'**
+  String awmcNetSyncChartHistoryAdded(String count);
+
+  /// No description provided for @awmcNetSyncChartHistoryUpToDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端历史已是最新（共 {count} 条）'**
+  String awmcNetSyncChartHistoryUpToDate(String count);
+
+  /// No description provided for @announcementPinned.
+  ///
+  /// In zh, this message translates to:
+  /// **'置顶'**
+  String get announcementPinned;
+
+  /// No description provided for @announcementPinnedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'置顶公告'**
+  String get announcementPinnedTitle;
+
+  /// No description provided for @announcementTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'公告'**
+  String get announcementTitle;
+
+  /// No description provided for @announcementMarkAllRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部已读'**
+  String get announcementMarkAllRead;
+
+  /// No description provided for @announcementMarkedAllRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'已全部标为已读'**
+  String get announcementMarkedAllRead;
+
+  /// No description provided for @announcementViewDetail.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看详情'**
+  String get announcementViewDetail;
+
+  /// No description provided for @announcementLastUpdated.
+  ///
+  /// In zh, this message translates to:
+  /// **'最后更新 {time}'**
+  String announcementLastUpdated(String time);
+
+  /// No description provided for @announcementRelativeJustNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'刚刚'**
+  String get announcementRelativeJustNow;
+
+  /// No description provided for @announcementRelativeMinutesAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 分钟前'**
+  String announcementRelativeMinutesAgo(String count);
+
+  /// No description provided for @announcementRelativeHoursAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 小时前'**
+  String announcementRelativeHoursAgo(String count);
+
+  /// No description provided for @announcementRelativeDaysAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 天前'**
+  String announcementRelativeDaysAgo(String count);
+
+  /// No description provided for @displayScaleSectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'界面缩放'**
+  String get displayScaleSectionTitle;
+
+  /// No description provided for @displayScaleTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'统一手机端界面比例'**
+  String get displayScaleTitle;
+
+  /// No description provided for @displayScaleHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'按标准手机宽度（360dp）等比适配各机型，避免在大屏或高密度手机上界面偏小；关闭后跟随系统原生尺寸（平板与横屏不受影响）。'**
+  String get displayScaleHint;
 }
 
 class _AppLocalizationsDelegate

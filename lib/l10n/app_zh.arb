@@ -6179,7 +6179,7 @@
   "flowCommentsCannotExceed500Characters": "评论内容不能超过500字",
   "flowSending": "发送中...",
   "songChartConfirmationBilibili": "跳转到B站查看谱面确认",
-  "songChartPlaybackInApp": "APP内播放谱面",
+  "songChartPlaybackInApp": "渲染谱面",
   "announcementCenter": "公告中心",
   "announcementCenterSubtitle": "查看服务公告与项目动态",
   "announcementDetail": "公告详情",
@@ -10950,5 +10950,99 @@
   "flowPressBackAgainToExitApp": "再次返回退出 ChiffonMai",
   "flowSwitchToUtage": "切换 UTAGE",
   "flowSwitchChartVersion": "切换谱面版本",
-  "flowCurrentChart": "当前"
+  "flowCurrentChart": "当前",
+  "songLocalAliasAddHint": "输入新的本地别名",
+  "songLocalAliasAdd": "添加",
+  "songLocalAliasEmpty": "暂无本地别名，可在上方添加",
+  "songLocalAliasCount": "已添加 {count} / {max}",
+  "@songLocalAliasCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "songLocalAliasDuplicate": "该本地别名已存在",
+  "songLocalAliasLimitReached": "每首歌曲最多添加 {max} 个本地别名",
+  "@songLocalAliasLimitReached": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "songLocalAliasManageSubtitle": "管理该歌曲的本机别名（当前 {count} 个）",
+  "@songLocalAliasManageSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "songLocalAliasEdit": "编辑别名",
+  "songLocalAliasDelete": "删除别名",
+  "songLocalAliasEmptyInput": "别名不能为空",
+  "awmcNetSyncChartHistory": "从 AWMC NET 云端同步",
+  "awmcNetSyncChartHistoryEmpty": "AWMC NET 暂无该谱面的云端历史",
+  "awmcNetSyncChartHistoryAdded": "已从 AWMC NET 同步，新增 {count} 条记录",
+  "@awmcNetSyncChartHistoryAdded": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "awmcNetSyncChartHistoryUpToDate": "云端历史已是最新（共 {count} 条）",
+  "@awmcNetSyncChartHistoryUpToDate": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "announcementPinned": "置顶",
+  "announcementPinnedTitle": "置顶公告",
+  "announcementTitle": "公告",
+  "announcementMarkAllRead": "全部已读",
+  "announcementMarkedAllRead": "已全部标为已读",
+  "announcementViewDetail": "查看详情",
+  "announcementLastUpdated": "最后更新 {time}",
+  "@announcementLastUpdated": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "announcementRelativeJustNow": "刚刚",
+  "announcementRelativeMinutesAgo": "{count} 分钟前",
+  "@announcementRelativeMinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "announcementRelativeHoursAgo": "{count} 小时前",
+  "@announcementRelativeHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "announcementRelativeDaysAgo": "{count} 天前",
+  "@announcementRelativeDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "displayScaleSectionTitle": "界面缩放",
+  "displayScaleTitle": "统一手机端界面比例",
+  "displayScaleHint": "按标准手机宽度（360dp）等比适配各机型，避免在大屏或高密度手机上界面偏小；关闭后跟随系统原生尺寸（平板与横屏不受影响）。"
 }

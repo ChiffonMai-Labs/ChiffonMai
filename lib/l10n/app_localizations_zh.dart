@@ -8797,7 +8797,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get songChartConfirmationBilibili => '跳转到B站查看谱面确认';
 
   @override
-  String get songChartPlaybackInApp => 'APP内播放谱面';
+  String get songChartPlaybackInApp => '渲染谱面';
 
   @override
   String get announcementCenter => '公告中心';
@@ -15976,6 +15976,109 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get flowCurrentChart => '当前';
+
+  @override
+  String get songLocalAliasAddHint => '输入新的本地别名';
+
+  @override
+  String get songLocalAliasAdd => '添加';
+
+  @override
+  String get songLocalAliasEmpty => '暂无本地别名，可在上方添加';
+
+  @override
+  String songLocalAliasCount(String count, String max) {
+    return '已添加 $count / $max';
+  }
+
+  @override
+  String get songLocalAliasDuplicate => '该本地别名已存在';
+
+  @override
+  String songLocalAliasLimitReached(String max) {
+    return '每首歌曲最多添加 $max 个本地别名';
+  }
+
+  @override
+  String songLocalAliasManageSubtitle(String count) {
+    return '管理该歌曲的本机别名（当前 $count 个）';
+  }
+
+  @override
+  String get songLocalAliasEdit => '编辑别名';
+
+  @override
+  String get songLocalAliasDelete => '删除别名';
+
+  @override
+  String get songLocalAliasEmptyInput => '别名不能为空';
+
+  @override
+  String get awmcNetSyncChartHistory => '从 AWMC NET 云端同步';
+
+  @override
+  String get awmcNetSyncChartHistoryEmpty => 'AWMC NET 暂无该谱面的云端历史';
+
+  @override
+  String awmcNetSyncChartHistoryAdded(String count) {
+    return '已从 AWMC NET 同步，新增 $count 条记录';
+  }
+
+  @override
+  String awmcNetSyncChartHistoryUpToDate(String count) {
+    return '云端历史已是最新（共 $count 条）';
+  }
+
+  @override
+  String get announcementPinned => '置顶';
+
+  @override
+  String get announcementPinnedTitle => '置顶公告';
+
+  @override
+  String get announcementTitle => '公告';
+
+  @override
+  String get announcementMarkAllRead => '全部已读';
+
+  @override
+  String get announcementMarkedAllRead => '已全部标为已读';
+
+  @override
+  String get announcementViewDetail => '查看详情';
+
+  @override
+  String announcementLastUpdated(String time) {
+    return '最后更新 $time';
+  }
+
+  @override
+  String get announcementRelativeJustNow => '刚刚';
+
+  @override
+  String announcementRelativeMinutesAgo(String count) {
+    return '$count 分钟前';
+  }
+
+  @override
+  String announcementRelativeHoursAgo(String count) {
+    return '$count 小时前';
+  }
+
+  @override
+  String announcementRelativeDaysAgo(String count) {
+    return '$count 天前';
+  }
+
+  @override
+  String get displayScaleSectionTitle => '界面缩放';
+
+  @override
+  String get displayScaleTitle => '统一手机端界面比例';
+
+  @override
+  String get displayScaleHint =>
+      '按标准手机宽度（360dp）等比适配各机型，避免在大屏或高密度手机上界面偏小；关闭后跟随系统原生尺寸（平板与横屏不受影响）。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -24771,7 +24874,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get songChartConfirmationBilibili => '前往 B 站查看譜面確認';
 
   @override
-  String get songChartPlaybackInApp => '在 APP 內播放譜面';
+  String get songChartPlaybackInApp => '渲染譜面';
 
   @override
   String get announcementCenter => '公告中心';
@@ -31952,4 +32055,107 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flowCurrentChart => '目前';
+
+  @override
+  String get songLocalAliasAddHint => '輸入新的本地別名';
+
+  @override
+  String get songLocalAliasAdd => '新增';
+
+  @override
+  String get songLocalAliasEmpty => '暫無本地別名，可在上方新增';
+
+  @override
+  String songLocalAliasCount(String count, String max) {
+    return '已新增 $count / $max';
+  }
+
+  @override
+  String get songLocalAliasDuplicate => '此本地別名已存在';
+
+  @override
+  String songLocalAliasLimitReached(String max) {
+    return '每首歌曲最多新增 $max 個本地別名';
+  }
+
+  @override
+  String songLocalAliasManageSubtitle(String count) {
+    return '管理此歌曲的本機別名（目前 $count 個）';
+  }
+
+  @override
+  String get songLocalAliasEdit => '編輯別名';
+
+  @override
+  String get songLocalAliasDelete => '刪除別名';
+
+  @override
+  String get songLocalAliasEmptyInput => '別名不能為空';
+
+  @override
+  String get awmcNetSyncChartHistory => '從 AWMC NET 雲端同步';
+
+  @override
+  String get awmcNetSyncChartHistoryEmpty => 'AWMC NET 暫無此譜面的雲端歷史';
+
+  @override
+  String awmcNetSyncChartHistoryAdded(String count) {
+    return '已從 AWMC NET 同步，新增 $count 筆紀錄';
+  }
+
+  @override
+  String awmcNetSyncChartHistoryUpToDate(String count) {
+    return '雲端歷史已是最新（共 $count 筆）';
+  }
+
+  @override
+  String get announcementPinned => '置頂';
+
+  @override
+  String get announcementPinnedTitle => '置頂公告';
+
+  @override
+  String get announcementTitle => '公告';
+
+  @override
+  String get announcementMarkAllRead => '全部已讀';
+
+  @override
+  String get announcementMarkedAllRead => '已全部標為已讀';
+
+  @override
+  String get announcementViewDetail => '查看詳情';
+
+  @override
+  String announcementLastUpdated(String time) {
+    return '最後更新 $time';
+  }
+
+  @override
+  String get announcementRelativeJustNow => '剛剛';
+
+  @override
+  String announcementRelativeMinutesAgo(String count) {
+    return '$count 分鐘前';
+  }
+
+  @override
+  String announcementRelativeHoursAgo(String count) {
+    return '$count 小時前';
+  }
+
+  @override
+  String announcementRelativeDaysAgo(String count) {
+    return '$count 天前';
+  }
+
+  @override
+  String get displayScaleSectionTitle => '介面縮放';
+
+  @override
+  String get displayScaleTitle => '統一手機端介面比例';
+
+  @override
+  String get displayScaleHint =>
+      '按標準手機寬度（360dp）等比適配各機型，避免在大螢幕或高密度手機上介面偏小；關閉後跟隨系統原生尺寸（平板與橫屏不受影響）。';
 }
