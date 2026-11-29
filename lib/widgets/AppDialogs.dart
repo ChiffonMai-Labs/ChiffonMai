@@ -449,49 +449,8 @@ class AppAlertDialog extends StatelessWidget {
   }
 
   /// 内容区的控件主题：老对话框里的 ListTile、单选、复选不用改也是新样式。
-  ThemeData _contentTheme(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return theme.copyWith(
-      listTileTheme: ListTileThemeData(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
-        ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-        horizontalTitleGap: 10,
-        minTileHeight: 44,
-        minVerticalPadding: 8,
-        visualDensity: VisualDensity.compact,
-        iconColor: scheme.onSurfaceVariant,
-        selectedColor: scheme.primary,
-        selectedTileColor: scheme.primary.withValues(alpha: 0.1),
-        // ListTile 的样式会整个替换默认文字样式，不带字体就会退回系统字体
-        titleTextStyle: AppTheme.font(
-            fontSize: 14.5,
-            fontWeight: FontWeight.w600,
-            color: scheme.onSurface),
-        subtitleTextStyle:
-            AppTheme.font(fontSize: 12.5, color: scheme.onSurfaceVariant),
-      ),
-      checkboxTheme: theme.checkboxTheme.copyWith(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
-        side: BorderSide(color: scheme.outline, width: 1.5),
-      ),
-      dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          elevation: 0,
-          shadowColor: Colors.transparent,
-          backgroundColor: AppSurfaces.inset(context),
-          foregroundColor: scheme.primary,
-          overlayColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
-          ),
-        ),
-      ),
-    );
-  }
+  ThemeData _contentTheme(BuildContext context) =>
+      appDialogContentTheme(context);
 
   @override
   Widget build(BuildContext context) {
@@ -834,4 +793,47 @@ void dismissAppProgressDialog(DialogRoute<void> route) {
   } else if (route.isActive) {
     navigator?.removeRoute(route);
   }
+}
+
+/// 对话框内容区的控件主题：ListTile 标题加粗、副标题紧凑行距及统一的复选框/分隔线样式。
+ThemeData appDialogContentTheme(BuildContext context) {
+  final theme = Theme.of(context);
+  final scheme = theme.colorScheme;
+  return theme.copyWith(
+    listTileTheme: ListTileThemeData(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      horizontalTitleGap: 10,
+      minTileHeight: 44,
+      minVerticalPadding: 8,
+      visualDensity: VisualDensity.compact,
+      iconColor: scheme.onSurfaceVariant,
+      selectedColor: scheme.primary,
+      selectedTileColor: scheme.primary.withValues(alpha: 0.1),
+      // ListTile 的样式会整个替换默认文字样式，不带字体就会退回系统字体
+      titleTextStyle: AppTheme.font(
+          fontSize: 14.5, fontWeight: FontWeight.w600, color: scheme.onSurface),
+      subtitleTextStyle:
+          AppTheme.font(fontSize: 12.5, color: scheme.onSurfaceVariant),
+    ),
+    checkboxTheme: theme.checkboxTheme.copyWith(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+      side: BorderSide(color: scheme.outline, width: 1.5),
+    ),
+    dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        backgroundColor: AppSurfaces.inset(context),
+        foregroundColor: scheme.primary,
+        overlayColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+        ),
+      ),
+    ),
+  );
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../service/RankingList/RankingUploadGuard.dart';
 import '../utils/DivingFishMaskStatus.dart';
+import 'AnimatedReveal.dart';
 
 /// 普通刷新、高级刷新与同步后刷新的隐私选项使用同一套交互。
 ///
@@ -94,21 +95,25 @@ class _RankingPrivacyOptionsState extends State<RankingPrivacyOptions> {
                         v == true &&
                             widget.showNickname &&
                             widget.showBriefProfile)),
-            if (participate)
-              CheckboxListTile(
+            AnimatedReveal(
+              visible: participate,
+              child: CheckboxListTile(
                   title: Text(context.l10n.flowRankingShowIdentity),
                   subtitle: Text(context.l10n.flowRankingIdentityHint),
                   value: widget.showNickname,
                   controlAffinity: ListTileControlAffinity.leading,
                   onChanged: (v) => widget.onChanged(
                       true, v == true, v == true && widget.showBriefProfile)),
-            if (participate && widget.showNickname)
-              CheckboxListTile(
+            ),
+            AnimatedReveal(
+              visible: participate && widget.showNickname,
+              child: CheckboxListTile(
                   title: Text(context.l10n.flowRankingShowBrief),
                   subtitle: Text(context.l10n.flowRankingBriefHint),
                   value: widget.showBriefProfile,
                   controlAffinity: ListTileControlAffinity.leading,
                   onChanged: (v) => widget.onChanged(true, true, v == true)),
+            ),
           ]);
         },
       );

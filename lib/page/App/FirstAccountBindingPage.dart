@@ -8,10 +8,12 @@ import '../../l10n/LocalizationsExtension.dart';
 import '../../manager/DivingFish/DivingFishOAuthManager.dart';
 import '../../manager/DivingFish/DivingFishProbeManager.dart';
 import '../../service/Account/AccountAuthorizationStore.dart';
+import '../../service/RankingList/RankingUploadGuard.dart';
 import '../../service/System/OnboardingStateStore.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppTaskActivity.dart';
 import '../../utils/AppTheme.dart';
+import '../../utils/DivingFishMaskStatus.dart';
 import '../../utils/HomeRefreshNotifier.dart';
 import '../../utils/LoginStateNotifier.dart';
 import '../../utils/RefreshErrorPresenter.dart';
@@ -19,11 +21,13 @@ import '../../widgets/AccountAuthorizationDialog.dart';
 import '../../widgets/AccountBindingManager.dart';
 import '../../widgets/AccountAuthorizationStatus.dart';
 import '../../widgets/AccountRegistrationGuideDialog.dart';
+import '../../widgets/AppDialogs.dart' show appDialogContentTheme;
 import '../../widgets/AppToast.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 import '../../widgets/ConfettiEffect.dart';
 import '../../widgets/DivingFishAuthorizationDialog.dart';
+import '../../widgets/RankingPrivacyOptions.dart';
 import '../../widgets/RefreshDataDialog.dart'
     show
         RefreshDataRequest,
@@ -51,6 +55,9 @@ class _FirstAccountBindingPageState extends State<FirstAccountBindingPage> {
   double _refreshProgress = 0;
   String _refreshText = '';
   bool _closing = false;
+  bool _participateRankings = false;
+  bool _showNickname = false;
+  bool _showBriefProfile = false;
 
   @override
   void initState() {
@@ -58,6 +65,10 @@ class _FirstAccountBindingPageState extends State<FirstAccountBindingPage> {
     _syncSelectionWithReady();
     accountBindingChanges.addListener(_onBindingsChanged);
     unawaited(_refreshBindingStatuses());
+    unawaited(RankingUploadGuard.load());
+    if (LoginStateNotifier.instance.value) {
+      unawaited(DivingFishMaskStatus.instance.refresh());
+    }
   }
 
   @override
@@ -115,6 +126,9 @@ class _FirstAccountBindingPageState extends State<FirstAccountBindingPage> {
     if (_isSourceReady(source)) {
       _selectedSources.add(source);
       _lastInteractedSource = source;
+    }
+    if (source == RefreshDataSource.shuiyu) {
+      unawaited(DivingFishMaskStatus.instance.refresh());
     }
   }
 
@@ -279,13 +293,25 @@ class _FirstAccountBindingPageState extends State<FirstAccountBindingPage> {
           var qq = '';
           try {
             qq = await _resolveQqForSource(source);
+            if (_participateRankings && source == RefreshDataSource.shuiyu) {
+              await DivingFishMaskStatus.instance.refresh();
+            }
+            final maskBlocked = source == RefreshDataSource.shuiyu &&
+                DivingFishMaskStatus.instance.value;
+            final guardBlocked =
+                (RankingUploadGuard.states.value[source.key] ??
+                        RankingGuardState.normal) !=
+                    RankingGuardState.normal;
+            final effectiveParticipate =
+                _participateRankings && !maskBlocked && !guardBlocked;
             final request = RefreshDataRequest(
               dataSource: source,
               qq: qq,
               authCode: '',
-              participateRankings: false,
-              showNickname: false,
-              showBriefProfile: false,
+              participateRankings: effectiveParticipate,
+              showNickname: effectiveParticipate && _showNickname,
+              showBriefProfile:
+                  effectiveParticipate && _showNickname && _showBriefProfile,
               forceFullRefresh: false,
               forceSourceIds: const {},
               useSavedAuthorization: source == RefreshDataSource.luoxue,
@@ -503,6 +529,54 @@ class _FirstAccountBindingPageState extends State<FirstAccountBindingPage> {
                             ),
                           ),
                         const SizedBox(height: 2),
+                        EntranceAnimation(
+                          baseDelay: const Duration(milliseconds: 150),
+                          offset: const Offset(0, 8),
+                          child: IgnorePointer(
+                            ignoring: _refreshing,
+                            child: AnimatedOpacity(
+                              opacity: _refreshing ? 0.6 : 1,
+                              duration: AppDesignTokens.motion(
+                                  context, const Duration(milliseconds: 180)),
+                              child: AppCard(
+                                radius: AppDesignTokens.radiusMedium,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 4, vertical: 4),
+                                child: Theme(
+                                  data: appDialogContentTheme(context),
+                                  child: DefaultTextStyle.merge(
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      height: 1.5,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                    child: RankingPrivacyOptions(
+                                      participate: _participateRankings,
+                                      showNickname: _showNickname,
+                                      showBriefProfile: _showBriefProfile,
+                                      divingFishSource:
+                                          selectedTargets.length == 1 &&
+                                              selectedTargets.first ==
+                                                  RefreshDataSource.shuiyu,
+                                      dataSourceKey: selectedTargets.length == 1
+                                          ? selectedTargets.first.key
+                                          : null,
+                                      onChanged: (participate, showNickname,
+                                          showBriefProfile) {
+                                        setState(() {
+                                          _participateRankings = participate;
+                                          _showNickname = showNickname;
+                                          _showBriefProfile = showBriefProfile;
+                                        });
+                                      },
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
                         EntranceAnimation(
                           baseDelay: const Duration(milliseconds: 180),
                           offset: const Offset(0, 8),
