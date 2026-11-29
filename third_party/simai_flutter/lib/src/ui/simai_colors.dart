@@ -104,21 +104,24 @@ abstract final class SimaiAstroSimpleColors {
   static const Color tapBreakRimSide = Color(0xFFFF2400);
   static const Color tapBreakRimBottom = Color(0xFFFF9200);
 
-  // Hold 六边形长条（直接复用对应 Tap 的色板，与 Tap / EX Tap 保持完全一致）
-  static const Color holdPinkRim = tapPinkRimSide;
-  static const Color holdPinkRail = tapPinkSide;
-  static const Color holdPinkCap = tapPinkBottom;
-  static const Color holdPinkGlow = tapPinkTop;
+  // Hold 六边形长条（配色对齐经典 HOLD 的 SimaiVisualTokens 色系，避免过亮导致难以区分 EX HOLD）
+  static const Color holdPinkRim = SimaiVisualTokens.colorTapGradientStart;
+  static const Color holdPinkRail = SimaiVisualTokens.colorTapGradientStart;
+  static const Color holdPinkCap = Color(0xFFFD4294);
+  static const Color holdPinkGlow = SimaiVisualTokens.colorTapGradientEnd;
 
-  static const Color holdEachRim = tapEachRimSide;
-  static const Color holdEachRail = tapEachSide;
-  static const Color holdEachCap = tapEachBottom;
-  static const Color holdEachGlow = tapEachTop;
+  static const Color holdEachRim =
+      SimaiVisualTokens.colorSimultaneousGradientStart;
+  static const Color holdEachRail =
+      SimaiVisualTokens.colorSimultaneousGradientStart;
+  static const Color holdEachCap = SimaiVisualTokens.colorSimultaneousGold;
+  static const Color holdEachGlow =
+      SimaiVisualTokens.colorSimultaneousGradientEnd;
 
-  static const Color holdBreakRim = tapBreakRimSide;
-  static const Color holdBreakRail = tapBreakSide;
-  static const Color holdBreakCap = tapBreakBottom;
-  static const Color holdBreakGlow = tapBreakTop;
+  static const Color holdBreakRim = SimaiVisualTokens.colorBreakGradientEnd;
+  static const Color holdBreakRail = SimaiVisualTokens.colorBreakGradientEnd;
+  static const Color holdBreakCap = SimaiVisualTokens.colorBreakGradientMid;
+  static const Color holdBreakGlow = SimaiVisualTokens.colorBreakGradientStart;
 
   // Star 五角星（严格提取自 AstroDX `Design/Skinnable Elements 1.1_STAR*.ai`）
   static const Color starCyanRim = Color(0xFF00A2FF);

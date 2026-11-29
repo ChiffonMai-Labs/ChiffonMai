@@ -563,10 +563,10 @@ void _drawAstroSimpleHoldBody(
   final Color capColor = _tintHoldColor(capBase, brightness, alpha);
   final Color glowColor = _tintHoldColor(glowBase, brightness, alpha);
 
-  // 轻量半透明黑影描边，免逐帧模糊开销，同时保持 AstroDX 立体轮廓对比度。
-  // 开启 EX 保护套时不画外圈黑影，避免脏边渗入保护套内缘。
+  // 轮廓描边配色对齐经典 HOLD 的纯黑描边，免逐帧模糊开销，并与 EX 保护套拉开对比度。
+  // 开启 EX 保护套时不画外圈黑边，避免脏边渗入保护套内缘。
   _holdStrokePaint
-    ..color = Color.fromARGB((alpha * 0.34).round(), 0, 0, 0)
+    ..color = Colors.black.withAlpha(alpha)
     ..strokeWidth = strokeW * 4.2;
   if (!highlight) {
     canvas.drawPath(_holdOuterPath, _holdStrokePaint);
