@@ -43,7 +43,8 @@ public final class SimaiFlutterPlugin: NSObject, FlutterPlugin {
           let width = try arguments.requiredInt("width")
           let height = try arguments.requiredInt("height")
           let fps = try arguments.requiredInt("fps")
-          result(IOSVideoExportSession.hardwareEncoderSupported(width: width, height: height, fps: fps))
+          let codec = (arguments["codec"] as? String) ?? "hevc"
+          result(IOSVideoExportSession.hardwareEncoderSupported(width: width, height: height, fps: fps, codec: codec))
         case "start":
           try self.start(arguments, result: result)
         case "submitFrame":
@@ -51,7 +52,11 @@ public final class SimaiFlutterPlugin: NSObject, FlutterPlugin {
           try session.submitFrame(
             slot: try arguments.requiredInt("slot"),
             presentationTimeUs: try arguments.requiredInt64("presentationTimeUs"),
-            pvTimeUs: (arguments["pvTimeUs"] as? NSNumber)?.int64Value
+            pvTimeUs: (arguments["pvTimeUs"] as? NSNumber)?.int64Value,
+            xOffset: (arguments["xOffset"] as? NSNumber)?.intValue ?? 0,
+            yOffset: (arguments["yOffset"] as? NSNumber)?.intValue ?? 0,
+            subWidth: (arguments["subWidth"] as? NSNumber)?.intValue ?? session.width,
+            subHeight: (arguments["subHeight"] as? NSNumber)?.intValue ?? session.height
           )
           result(nil)
         case "validateStorage":
@@ -86,8 +91,9 @@ public final class SimaiFlutterPlugin: NSObject, FlutterPlugin {
     let width = try arguments.requiredInt("width")
     let height = try arguments.requiredInt("height")
     let fps = try arguments.requiredInt("fps")
-    guard IOSVideoExportSession.hardwareEncoderSupported(width: width, height: height, fps: fps) else {
-      throw IOSExportError(code: "unsupported", message: "No hardware H.264 encoder supports the requested size.")
+    let codec = (arguments["codec"] as? String) ?? "hevc"
+    guard IOSVideoExportSession.hardwareEncoderSupported(width: width, height: height, fps: fps, codec: codec) else {
+      throw IOSExportError(code: "unsupported", message: "No hardware \(codec) encoder supports the requested size.")
     }
     let id = nextSessionID
     nextSessionID += 1
@@ -118,6 +124,7 @@ public final class SimaiFlutterPlugin: NSObject, FlutterPlugin {
       width: width,
       height: height,
       fps: fps,
+      codec: codec,
       bitrate: try arguments.requiredInt("videoBitrate"),
       requestedOutputPath: arguments["outputPath"] as? String,
       audioPath: arguments["audioFilePath"] as? String ?? audioAssetPath,
@@ -432,6 +439,7 @@ private final class IOSVideoExportSession {
   let width: Int
   let height: Int
   let fps: Int
+  let codec: String
   let bitrate: Int
   let frameByteCount: Int
   let frameBuffers: [UnsafeMutableRawPointer]
@@ -450,6 +458,7 @@ private final class IOSVideoExportSession {
   private let pvRect: [Int]?
   private var pvReader: IOSPvFrameReader?
   private var pvForegroundScratch: UnsafeMutableRawPointer?
+  private var staticBaseBgra: UnsafeMutableRawPointer?
   private var writer: AVAssetWriter?
   private var videoInput: AVAssetWriterInput?
   private var adaptor: AVAssetWriterInputPixelBufferAdaptor?
@@ -462,6 +471,7 @@ private final class IOSVideoExportSession {
     width: Int,
     height: Int,
     fps: Int,
+    codec: String = "hevc",
     bitrate: Int,
     requestedOutputPath: String?,
     audioPath: String?,
@@ -553,9 +563,10 @@ private final class IOSVideoExportSession {
     self.width = width
     self.height = height
     self.fps = fps
+    self.codec = codec
     self.bitrate = bitrate
     self.frameByteCount = byteCount
-    self.frameBuffers = (0..<2).map { _ in
+    self.frameBuffers = (0..<3).map { _ in
       UnsafeMutableRawPointer.allocate(byteCount: byteCount, alignment: 64)
     }
     self.outputURL = resolvedOutputURL
@@ -577,9 +588,15 @@ private final class IOSVideoExportSession {
   deinit {
     frameBuffers.forEach { $0.deallocate() }
     pvForegroundScratch?.deallocate()
+    staticBaseBgra?.deallocate()
   }
 
-  static func hardwareEncoderSupported(width: Int, height: Int, fps: Int) -> Bool {
+  private var isHevc: Bool {
+    let lower = codec.lowercased()
+    return lower == "hevc" || lower == "h265"
+  }
+
+  static func hardwareEncoderSupported(width: Int, height: Int, fps: Int, codec: String = "hevc") -> Bool {
     // The simulator has no hardware video encoder, so this probe can only fail.
     // Worse, VTCompressionSessionCreate makes VideoToolbox dlopen
     // VideoProcessing.framework; on the iOS 26/27 simulator, mapping that
@@ -598,11 +615,15 @@ private final class IOSVideoExportSession {
     } else {
       specification = nil
     }
+    let lowerCodec = codec.lowercased()
+    let cmCodecType: CMVideoCodecType = (lowerCodec == "hevc" || lowerCodec == "h265")
+      ? kCMVideoCodecType_HEVC
+      : kCMVideoCodecType_H264
     let status = VTCompressionSessionCreate(
       allocator: kCFAllocatorDefault,
       width: Int32(width),
       height: Int32(height),
-      codecType: kCMVideoCodecType_H264,
+      codecType: cmCodecType,
       encoderSpecification: specification,
       imageBufferAttributes: nil,
       compressedDataAllocator: nil,
@@ -695,8 +716,10 @@ private final class IOSVideoExportSession {
       AVVideoExpectedSourceFrameRateKey: fps,
       AVVideoMaxKeyFrameIntervalKey: fps * 2,
       AVVideoAllowFrameReorderingKey: false,
-      AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
     ]
+    if !isHevc {
+      compression[AVVideoProfileLevelKey] = AVVideoProfileLevelH264HighAutoLevel
+    }
     switch rateControl {
     case .quality:
       compression[kVTCompressionPropertyKey_Quality as String] = 0.70
@@ -710,15 +733,29 @@ private final class IOSVideoExportSession {
       compression[AVVideoAverageBitRateKey] = bitrate
     }
     return [
-      AVVideoCodecKey: AVVideoCodecType.h264,
+      AVVideoCodecKey: isHevc ? AVVideoCodecType.hevc : AVVideoCodecType.h264,
       AVVideoWidthKey: width,
       AVVideoHeightKey: height,
       AVVideoCompressionPropertiesKey: compression,
     ]
   }
 
-  func submitFrame(slot: Int, presentationTimeUs: Int64, pvTimeUs: Int64? = nil) throws {
+  func submitFrame(
+    slot: Int,
+    presentationTimeUs: Int64,
+    pvTimeUs: Int64? = nil,
+    xOffset: Int = 0,
+    yOffset: Int = 0,
+    subWidth: Int? = nil,
+    subHeight: Int? = nil
+  ) throws {
     try checkCancelled()
+    let regionWidth = subWidth ?? width
+    let regionHeight = subHeight ?? height
+    guard xOffset >= 0, yOffset >= 0, regionWidth > 0, regionHeight > 0,
+          xOffset + regionWidth <= width, yOffset + regionHeight <= height else {
+      throw IOSExportError(code: "invalid_region", message: "Invalid frame region.")
+    }
     guard frameBuffers.indices.contains(slot) else {
       throw IOSExportError(code: "invalid_slot", message: "Invalid frame buffer slot \(slot).")
     }
@@ -740,16 +777,29 @@ private final class IOSVideoExportSession {
       throw IOSExportError(code: "pixel_buffer", message: "Pixel buffer has no writable base address.")
     }
     let destinationBytesPerRow = CVPixelBufferGetBytesPerRow(pixelBuffer)
+    let isFullFrame = (xOffset == 0 && yOffset == 0 && regionWidth == width && regionHeight == height)
+    if !isFullFrame, let staticBaseBgra {
+      let rowBytes = width * 4
+      if destinationBytesPerRow == rowBytes {
+        destination.copyMemory(from: staticBaseBgra, byteCount: frameByteCount)
+      } else {
+        for row in 0..<height {
+          destination.advanced(by: row * destinationBytesPerRow)
+            .copyMemory(from: staticBaseBgra.advanced(by: row * rowBytes), byteCount: rowBytes)
+        }
+      }
+    }
+    let srcRowBytes = regionWidth * 4
     var sourceBuffer = vImage_Buffer(
       data: frameBuffers[slot],
-      height: vImagePixelCount(height),
-      width: vImagePixelCount(width),
-      rowBytes: width * 4
+      height: vImagePixelCount(regionHeight),
+      width: vImagePixelCount(regionWidth),
+      rowBytes: srcRowBytes
     )
     var destinationBuffer = vImage_Buffer(
-      data: destination,
-      height: vImagePixelCount(height),
-      width: vImagePixelCount(width),
+      data: destination.advanced(by: yOffset * destinationBytesPerRow + xOffset * 4),
+      height: vImagePixelCount(regionHeight),
+      width: vImagePixelCount(regionWidth),
       rowBytes: destinationBytesPerRow
     )
     var permutation: [UInt8] = [2, 1, 0, 3]
@@ -762,6 +812,19 @@ private final class IOSVideoExportSession {
     guard conversion == kvImageNoError else {
       throw IOSExportError(code: "pixel_conversion", message: "RGBA to BGRA conversion failed: \(conversion).")
     }
+    if isFullFrame && staticBaseBgra == nil {
+      let cache = UnsafeMutableRawPointer.allocate(byteCount: frameByteCount, alignment: 64)
+      let rowBytes = width * 4
+      if destinationBytesPerRow == rowBytes {
+        cache.copyMemory(from: destination, byteCount: frameByteCount)
+      } else {
+        for row in 0..<height {
+          cache.advanced(by: row * rowBytes)
+            .copyMemory(from: destination.advanced(by: row * destinationBytesPerRow), byteCount: rowBytes)
+        }
+      }
+      staticBaseBgra = cache
+    }
 
     if let pvReader,
        let pvRect,
@@ -772,52 +835,56 @@ private final class IOSVideoExportSession {
       let top = pvRect[1]
       let pvW = pvRect[2]
       let pvH = pvRect[3]
-      let srcRowBytes = width * 4
-      let srcRoiPtr = frameBuffers[slot].advanced(by: top * srcRowBytes + left * 4)
-      var srcRoiBuffer = vImage_Buffer(
-        data: srcRoiPtr,
-        height: vImagePixelCount(pvH),
-        width: vImagePixelCount(pvW),
-        rowBytes: srcRowBytes
-      )
-      var fgBuffer = vImage_Buffer(
-        data: pvForegroundScratch,
-        height: vImagePixelCount(pvH),
-        width: vImagePixelCount(pvW),
-        rowBytes: pvW * 4
-      )
-      var fgPermutation: [UInt8] = [2, 1, 0, 3]
-      let fgConversion = vImagePermuteChannels_ARGB8888(
-        &srcRoiBuffer,
-        &fgBuffer,
-        &fgPermutation,
-        vImage_Flags(kvImageNoFlags)
-      )
-      guard fgConversion == kvImageNoError else {
-        throw IOSExportError(code: "pixel_conversion", message: "PV 前景区域通道转换失败: \(fgConversion).")
-      }
-      var bgBuffer = vImage_Buffer(
-        data: pvReader.bgraBuffer,
-        height: vImagePixelCount(pvH),
-        width: vImagePixelCount(pvW),
-        rowBytes: pvReader.rowBytes
-      )
-      let destRoiPtr = destination.advanced(by: top * destinationBytesPerRow + left * 4)
-      var destRoiBuffer = vImage_Buffer(
-        data: destRoiPtr,
-        height: vImagePixelCount(pvH),
-        width: vImagePixelCount(pvW),
-        rowBytes: destinationBytesPerRow
-      )
-      // 使用预乘 Alpha 将透明镂空的 Flutter 前景叠加到解码后的 PV 帧之上
-      let blendError = vImagePremultipliedAlphaBlend_BGRA8888(
-        &fgBuffer,
-        &bgBuffer,
-        &destRoiBuffer,
-        vImage_Flags(kvImageNoFlags)
-      )
-      guard blendError == kvImageNoError else {
-        throw IOSExportError(code: "pixel_blend", message: "PV 与谱面前景预乘合成失败: \(blendError).")
+      let localLeft = left - xOffset
+      let localTop = top - yOffset
+      if localLeft >= 0, localTop >= 0,
+         localLeft + pvW <= regionWidth, localTop + pvH <= regionHeight {
+        let srcRoiPtr = frameBuffers[slot].advanced(by: localTop * srcRowBytes + localLeft * 4)
+        var srcRoiBuffer = vImage_Buffer(
+          data: srcRoiPtr,
+          height: vImagePixelCount(pvH),
+          width: vImagePixelCount(pvW),
+          rowBytes: srcRowBytes
+        )
+        var fgBuffer = vImage_Buffer(
+          data: pvForegroundScratch,
+          height: vImagePixelCount(pvH),
+          width: vImagePixelCount(pvW),
+          rowBytes: pvW * 4
+        )
+        var fgPermutation: [UInt8] = [2, 1, 0, 3]
+        let fgConversion = vImagePermuteChannels_ARGB8888(
+          &srcRoiBuffer,
+          &fgBuffer,
+          &fgPermutation,
+          vImage_Flags(kvImageNoFlags)
+        )
+        guard fgConversion == kvImageNoError else {
+          throw IOSExportError(code: "pixel_conversion", message: "PV 前景区域通道转换失败: \(fgConversion).")
+        }
+        var bgBuffer = vImage_Buffer(
+          data: pvReader.bgraBuffer,
+          height: vImagePixelCount(pvH),
+          width: vImagePixelCount(pvW),
+          rowBytes: pvReader.rowBytes
+        )
+        let destRoiPtr = destination.advanced(by: top * destinationBytesPerRow + left * 4)
+        var destRoiBuffer = vImage_Buffer(
+          data: destRoiPtr,
+          height: vImagePixelCount(pvH),
+          width: vImagePixelCount(pvW),
+          rowBytes: destinationBytesPerRow
+        )
+        // 使用预乘 Alpha 将透明镂空的 Flutter 前景叠加到解码后的 PV 帧之上
+        let blendError = vImagePremultipliedAlphaBlend_BGRA8888(
+          &fgBuffer,
+          &bgBuffer,
+          &destRoiBuffer,
+          vImage_Flags(kvImageNoFlags)
+        )
+        guard blendError == kvImageNoError else {
+          throw IOSExportError(code: "pixel_blend", message: "PV 与谱面前景预乘合成失败: \(blendError).")
+        }
       }
     }
 
@@ -942,9 +1009,9 @@ private final class IOSVideoExportSession {
 }
 
 private enum IOSVideoRateControl: CaseIterable {
-  case quality
   case variableBitrate
   case targetBitrate
+  case quality
 
   var label: String {
     switch self {

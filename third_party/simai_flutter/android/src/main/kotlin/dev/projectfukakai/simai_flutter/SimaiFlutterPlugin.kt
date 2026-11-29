@@ -70,7 +70,8 @@ class SimaiFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                     val width = call.requireInt("width")
                     val height = call.requireInt("height")
                     val fps = call.requireInt("fps")
-                    result.success(isHardwareAvcSupported(width, height, fps))
+                    val codec = call.argument<String>("codec")
+                    result.success(isHardwareVideoSupported(width, height, fps, codec))
                 }
                 "start" -> start(call, result)
                 "submitFrame" -> {
@@ -79,6 +80,10 @@ class SimaiFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                         slot = call.requireInt("slot"),
                         presentationTimeUs = call.requireLong("presentationTimeUs"),
                         pvTimeUs = call.argument<Number>("pvTimeUs")?.toLong(),
+                        xOffset = call.argument<Number>("xOffset")?.toInt() ?: 0,
+                        yOffset = call.argument<Number>("yOffset")?.toInt() ?: 0,
+                        subWidth = call.argument<Number>("subWidth")?.toInt() ?: session.width,
+                        subHeight = call.argument<Number>("subHeight")?.toInt() ?: session.height,
                     )
                     result.success(null)
                 }
@@ -122,9 +127,15 @@ class SimaiFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         val width = call.requireInt("width")
         val height = call.requireInt("height")
         val fps = call.requireInt("fps")
-        val codecInfo = findHardwareAvcEncoder(width, height, fps)
-        if (codecInfo == null) {
-            result.error("unsupported", "No hardware AVC encoder supports ${width}x$height@$fps.", null)
+        val requestedCodec = call.argument<String>("codec")
+        val mimeType = resolveVideoMimeType(requestedCodec)
+        val codecInfo = mimeType?.let { findHardwareVideoEncoder(it, width, height, fps) }
+        if (mimeType == null || codecInfo == null) {
+            result.error(
+                "unsupported",
+                "No hardware ${requestedCodec ?: "h264"} encoder supports ${width}x$height@$fps.",
+                null,
+            )
             return
         }
         if (sessions.isNotEmpty()) {
@@ -174,6 +185,7 @@ class SimaiFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             fps = fps,
             videoBitrate = call.requireInt("videoBitrate"),
             videoCodecName = codecInfo.name,
+            videoMimeType = mimeType,
             requestedOutputPath = call.argument("outputPath"),
             audioAssetKey = audioAssetKey,
             audioFilePath = call.argument("audioFilePath"),
@@ -497,17 +509,30 @@ class SimaiFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         }
     }
 
-    private fun isHardwareAvcSupported(width: Int, height: Int, fps: Int): Boolean {
-        return findHardwareAvcEncoder(width, height, fps) != null
+    private fun resolveVideoMimeType(codec: String?): String? = when (codec?.lowercase()) {
+        "hevc", "h265" -> if (Build.VERSION.SDK_INT >= 24) MediaFormat.MIMETYPE_VIDEO_HEVC else null
+        null, "", "h264", "avc" -> MediaFormat.MIMETYPE_VIDEO_AVC
+        else -> null
     }
 
-    private fun findHardwareAvcEncoder(
+    private fun isHardwareVideoSupported(
+        width: Int,
+        height: Int,
+        fps: Int,
+        codec: String?,
+    ): Boolean {
+        val mimeType = resolveVideoMimeType(codec) ?: return false
+        return findHardwareVideoEncoder(mimeType, width, height, fps) != null
+    }
+
+    private fun findHardwareVideoEncoder(
+        mimeType: String,
         width: Int,
         height: Int,
         fps: Int,
     ): MediaCodecInfo? {
         return MediaCodecList(MediaCodecList.ALL_CODECS).codecInfos.firstOrNull { info ->
-            if (!info.isEncoder || !info.supportedTypes.contains(MediaFormat.MIMETYPE_VIDEO_AVC)) {
+            if (!info.isEncoder || info.supportedTypes.none { it.equals(mimeType, ignoreCase = true) }) {
                 return@firstOrNull false
             }
             val hardware = if (Build.VERSION.SDK_INT >= 29) {
@@ -518,7 +543,7 @@ class SimaiFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             }
             if (!hardware) return@firstOrNull false
             runCatching {
-                val capabilities = info.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC)
+                val capabilities = info.getCapabilitiesForType(mimeType)
                 capabilities.colorFormats.contains(MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface) &&
                     capabilities.videoCapabilities?.areSizeAndRateSupported(
                         width,

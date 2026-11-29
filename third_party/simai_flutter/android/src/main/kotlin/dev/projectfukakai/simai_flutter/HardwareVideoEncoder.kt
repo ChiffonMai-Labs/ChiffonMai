@@ -22,6 +22,7 @@ internal class HardwareVideoEncoder(
     private val fps: Int,
     private val bitrate: Int,
     private val codecName: String,
+    private val mimeType: String = MediaFormat.MIMETYPE_VIDEO_AVC,
     private val outputFile: File,
     private val pvVideoPath: String? = null,
     private val pvRect: IntArray? = null,
@@ -42,16 +43,11 @@ internal class HardwareVideoEncoder(
         val encoderCapabilities = runCatching {
             MediaCodecList(MediaCodecList.ALL_CODECS).codecInfos
                 .first { it.name == codecName }
-                .getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC)
+                .getCapabilitiesForType(mimeType)
                 .encoderCapabilities
         }.getOrNull()
+        // 默认优先采用受目标码率约束的 VBR，兼顾体积、画质与吞吐，避免 CQ 无视码率导致文件膨胀。
         val candidates = buildList {
-            if (encoderCapabilities?.isBitrateModeSupported(
-                    MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CQ,
-                ) == true
-            ) {
-                add(VideoRateControl.CONSTANT_QUALITY)
-            }
             if (encoderCapabilities?.isBitrateModeSupported(
                     MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR,
                 ) == true
@@ -59,6 +55,12 @@ internal class HardwareVideoEncoder(
                 add(VideoRateControl.VARIABLE_BITRATE)
             }
             add(VideoRateControl.TARGET_BITRATE)
+            if (encoderCapabilities?.isBitrateModeSupported(
+                    MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CQ,
+                ) == true
+            ) {
+                add(VideoRateControl.CONSTANT_QUALITY)
+            }
         }
         var lastError: Throwable? = null
         for (candidate in candidates) {
@@ -106,7 +108,7 @@ internal class HardwareVideoEncoder(
             }
         }
         throw IllegalStateException(
-            "Unable to configure the H.264 encoder with CQ, VBR, or target bitrate.",
+            "Unable to configure the video encoder ($mimeType) with VBR, target bitrate, or CQ.",
             lastError,
         )
     }
@@ -115,7 +117,7 @@ internal class HardwareVideoEncoder(
         rateControl: VideoRateControl,
         encoderCapabilities: MediaCodecInfo.EncoderCapabilities?,
     ): MediaFormat = MediaFormat.createVideoFormat(
-        MediaFormat.MIMETYPE_VIDEO_AVC,
+        mimeType,
         width,
         height,
     ).apply {
@@ -159,11 +161,32 @@ internal class HardwareVideoEncoder(
         }
     }
 
-    fun submit(rgba: ByteBuffer, presentationTimeUs: Long, pvTimeUs: Long? = null) {
+    fun submit(
+        rgba: ByteBuffer,
+        presentationTimeUs: Long,
+        pvTimeUs: Long? = null,
+        xOffset: Int = 0,
+        yOffset: Int = 0,
+        subWidth: Int = width,
+        subHeight: Int = height,
+    ) {
         check(!finished) { "Video encoder is already finished." }
-        rgba.position(0)
-        egl.drawFrame(rgba, presentationTimeUs * 1000, pvTimeUs)
-        drain(endOfStream = false)
+        rgba.clear()
+        rgba.limit(subWidth * subHeight * 4)
+        try {
+            egl.drawFrame(
+                rgba = rgba,
+                presentationTimeNs = presentationTimeUs * 1000,
+                pvTimeUs = pvTimeUs,
+                xOffset = xOffset,
+                yOffset = yOffset,
+                subWidth = subWidth,
+                subHeight = subHeight,
+            )
+            drain(endOfStream = false)
+        } finally {
+            rgba.clear()
+        }
     }
 
     fun finish() {
@@ -272,7 +295,9 @@ private class CodecInputEglSurface(
     private val context: android.opengl.EGLContext
     private val eglSurface: android.opengl.EGLSurface
     private val program: Int
-    private val texture: Int
+    private val textures = IntArray(2)
+    private var textureIndex = 0
+    private var staticInitialized = false
     private val positionLocation: Int
     private val textureCoordinateLocation: Int
     private val samplerLocation: Int
@@ -350,42 +375,42 @@ private class CodecInputEglSurface(
         positionLocation = GLES20.glGetAttribLocation(program, "aPosition")
         textureCoordinateLocation = GLES20.glGetAttribLocation(program, "aTexCoord")
         samplerLocation = GLES20.glGetUniformLocation(program, "uTexture")
-        val textures = IntArray(1)
-        GLES20.glGenTextures(1, textures, 0)
-        texture = textures[0]
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texture)
-        GLES20.glTexParameteri(
-            GLES20.GL_TEXTURE_2D,
-            GLES20.GL_TEXTURE_MIN_FILTER,
-            GLES20.GL_LINEAR,
-        )
-        GLES20.glTexParameteri(
-            GLES20.GL_TEXTURE_2D,
-            GLES20.GL_TEXTURE_MAG_FILTER,
-            GLES20.GL_LINEAR,
-        )
-        GLES20.glTexParameteri(
-            GLES20.GL_TEXTURE_2D,
-            GLES20.GL_TEXTURE_WRAP_S,
-            GLES20.GL_CLAMP_TO_EDGE,
-        )
-        GLES20.glTexParameteri(
-            GLES20.GL_TEXTURE_2D,
-            GLES20.GL_TEXTURE_WRAP_T,
-            GLES20.GL_CLAMP_TO_EDGE,
-        )
+        GLES20.glGenTextures(textures.size, textures, 0)
         GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
-        GLES20.glTexImage2D(
-            GLES20.GL_TEXTURE_2D,
-            0,
-            GLES20.GL_RGBA,
-            width,
-            height,
-            0,
-            GLES20.GL_RGBA,
-            GLES20.GL_UNSIGNED_BYTE,
-            null,
-        )
+        for (tex in textures) {
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex)
+            GLES20.glTexParameteri(
+                GLES20.GL_TEXTURE_2D,
+                GLES20.GL_TEXTURE_MIN_FILTER,
+                GLES20.GL_LINEAR,
+            )
+            GLES20.glTexParameteri(
+                GLES20.GL_TEXTURE_2D,
+                GLES20.GL_TEXTURE_MAG_FILTER,
+                GLES20.GL_LINEAR,
+            )
+            GLES20.glTexParameteri(
+                GLES20.GL_TEXTURE_2D,
+                GLES20.GL_TEXTURE_WRAP_S,
+                GLES20.GL_CLAMP_TO_EDGE,
+            )
+            GLES20.glTexParameteri(
+                GLES20.GL_TEXTURE_2D,
+                GLES20.GL_TEXTURE_WRAP_T,
+                GLES20.GL_CLAMP_TO_EDGE,
+            )
+            GLES20.glTexImage2D(
+                GLES20.GL_TEXTURE_2D,
+                0,
+                GLES20.GL_RGBA,
+                width,
+                height,
+                0,
+                GLES20.GL_RGBA,
+                GLES20.GL_UNSIGNED_BYTE,
+                null,
+            )
+        }
 
         if (pvVideoPath != null && pvRect != null && pvRect.size == 4 && pvRect[2] > 0 && pvRect[3] > 0) {
             try {
@@ -434,7 +459,15 @@ private class CodecInputEglSurface(
         }
     }
 
-    fun drawFrame(rgba: ByteBuffer, presentationTimeNs: Long, pvTimeUs: Long? = null) {
+    fun drawFrame(
+        rgba: ByteBuffer,
+        presentationTimeNs: Long,
+        pvTimeUs: Long? = null,
+        xOffset: Int = 0,
+        yOffset: Int = 0,
+        subWidth: Int = width,
+        subHeight: Int = height,
+    ) {
         makeCurrent()
         val decoder = pvDecoder
         val rect = pvRect
@@ -492,18 +525,41 @@ private class CodecInputEglSurface(
         }
 
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texture)
-        GLES20.glTexSubImage2D(
-            GLES20.GL_TEXTURE_2D,
-            0,
-            0,
-            0,
-            width,
-            height,
-            GLES20.GL_RGBA,
-            GLES20.GL_UNSIGNED_BYTE,
-            rgba,
-        )
+        if (!staticInitialized && xOffset == 0 && yOffset == 0 && subWidth == width && subHeight == height) {
+            // 首帧同步填充两张乒乓纹理，使后续仅上传动态谱面矩形时外部静态区域始终完好。
+            for (tex in textures) {
+                rgba.position(0)
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex)
+                GLES20.glTexSubImage2D(
+                    GLES20.GL_TEXTURE_2D,
+                    0,
+                    0,
+                    0,
+                    width,
+                    height,
+                    GLES20.GL_RGBA,
+                    GLES20.GL_UNSIGNED_BYTE,
+                    rgba,
+                )
+            }
+            staticInitialized = true
+            textureIndex = 0
+        } else {
+            textureIndex = (textureIndex + 1) and 1
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textures[textureIndex])
+            rgba.position(0)
+            GLES20.glTexSubImage2D(
+                GLES20.GL_TEXTURE_2D,
+                0,
+                xOffset,
+                yOffset,
+                subWidth,
+                subHeight,
+                GLES20.GL_RGBA,
+                GLES20.GL_UNSIGNED_BYTE,
+                rgba,
+            )
+        }
         GLES20.glUseProgram(program)
         vertices.position(0)
         textureCoordinates.position(0)
@@ -549,7 +605,7 @@ private class CodecInputEglSurface(
                 GLES20.glDeleteProgram(oesProgram)
                 oesProgram = 0
             }
-            GLES20.glDeleteTextures(1, intArrayOf(texture), 0)
+            GLES20.glDeleteTextures(textures.size, textures, 0)
             GLES20.glDeleteProgram(program)
         }
         runCatching {

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -62,13 +63,35 @@ class SimaiVideoExporter with WidgetsBindingObserver {
   Future<bool> isSupported({
     SimaiVideoQuality quality = SimaiVideoQuality.hd720,
     SimaiVideoFrameRate frameRate = SimaiVideoFrameRate.fps60,
+    SimaiVideoCodec? codec,
     bool showHeader = true,
-  }) {
-    return _platform.isSupported(
-      width: quality.width,
-      height: quality.heightFor(showHeader: showHeader),
-      fps: frameRate.fps,
-    );
+  }) async {
+    final width = quality.width;
+    final height = quality.heightFor(showHeader: showHeader);
+    final fps = frameRate.fps;
+    if (codec != null) {
+      return _platform.isSupported(
+        width: width,
+        height: height,
+        fps: fps,
+        codec: codec.name,
+      );
+    }
+    final results = await Future.wait<bool>([
+      _platform.isSupported(
+        width: width,
+        height: height,
+        fps: fps,
+        codec: SimaiVideoCodec.hevc.name,
+      ),
+      _platform.isSupported(
+        width: width,
+        height: height,
+        fps: fps,
+        codec: SimaiVideoCodec.h264.name,
+      ),
+    ]);
+    return results[0] || results[1];
   }
 
   /// Saves a completed export to the system media library.
@@ -145,6 +168,7 @@ class SimaiVideoExporter with WidgetsBindingObserver {
     return estimateSimaiVideoFileSizeBytes(
       quality: options.quality,
       frameRate: options.frameRate,
+      codec: options.codec,
       duration: Duration(microseconds: (estimatedDuration * 1000000).ceil()),
       includeAudio: audioMode != SimaiVideoAudioMode.silent,
     );
@@ -262,15 +286,29 @@ class SimaiVideoExporter with WidgetsBindingObserver {
       final outputHeight = options.quality.heightFor(
         showHeader: options.showHeader,
       );
-      final supported = await isSupported(
+      SimaiVideoCodec effectiveCodec = options.codec;
+      bool supported = await isSupported(
         quality: options.quality,
         frameRate: options.frameRate,
+        codec: effectiveCodec,
         showHeader: options.showHeader,
       );
+      if (!supported && effectiveCodec == SimaiVideoCodec.hevc) {
+        final fallbackSupported = await isSupported(
+          quality: options.quality,
+          frameRate: options.frameRate,
+          codec: SimaiVideoCodec.h264,
+          showHeader: options.showHeader,
+        );
+        if (fallbackSupported) {
+          effectiveCodec = SimaiVideoCodec.h264;
+          supported = true;
+        }
+      }
       if (!supported) {
         throw SimaiVideoExportException(
           'unsupported',
-          '${options.quality.labelFor(showHeader: options.showHeader)} ${fps}fps hardware export is not supported.',
+          '${options.quality.labelFor(showHeader: options.showHeader)} ${fps}fps (${effectiveCodec.shortLabel}) hardware export is not supported.',
         );
       }
       if (isCancelled()) throw const SimaiVideoExportCancelledException();
@@ -368,7 +406,11 @@ class SimaiVideoExporter with WidgetsBindingObserver {
         width: outputWidth,
         height: outputHeight,
         fps: fps,
-        videoBitrate: options.quality.videoBitrateFor(options.frameRate),
+        codec: effectiveCodec.name,
+        videoBitrate: options.quality.videoBitrateFor(
+          options.frameRate,
+          codec: effectiveCodec,
+        ),
         outputPath: options.outputPath,
         audioAsset: snapshotController.audioAsset,
         audioFilePath: snapshotController.audioFilePath,
@@ -385,10 +427,10 @@ class SimaiVideoExporter with WidgetsBindingObserver {
       if (isCancelled()) throw const SimaiVideoExportCancelledException();
       await renderer.prepare(isCancelled: isCancelled);
       if (isCancelled()) throw const SimaiVideoExportCancelledException();
-      if (session.bufferAddresses.length != 2) {
+      if (session.bufferAddresses.length < 2) {
         throw const SimaiVideoExportException(
           'invalid_native_buffer_pool',
-          'The native exporter must provide exactly two frame buffers.',
+          'The native exporter must provide at least two frame buffers.',
         );
       }
       final expectedFrameBytes = outputWidth * outputHeight * 4;
@@ -422,6 +464,7 @@ class SimaiVideoExporter with WidgetsBindingObserver {
       final estimatedFileSizeBytes = estimateSimaiVideoFileSizeBytes(
         quality: options.quality,
         frameRate: options.frameRate,
+        codec: effectiveCodec,
         duration: Duration(microseconds: timeline.durationUs),
         includeAudio: includesMusic || includesHits,
       );
@@ -441,63 +484,176 @@ class SimaiVideoExporter with WidgetsBindingObserver {
       if (isCancelled()) throw const SimaiVideoExportCancelledException();
 
       final frameStepDelta = 1.0 / fps;
+      final activeRenderer = renderer;
+      final activeSession = session;
+      final slotCount = activeSession.bufferAddresses.length;
+      final slotInFlight = List<Future<void>?>.filled(slotCount, null);
+      Object? pipelineError;
+      StackTrace? pipelineStack;
       final renderStopwatch = Stopwatch()..start();
-      for (int frame = 0; frame < timeline.frameCount; frame++) {
-        if (isCancelled()) throw const SimaiVideoExportCancelledException();
-        final chartTime = timeline.chartTimeForFrame(frame);
-        final rgba = await renderer.renderRgbaFrame(
+      int lastProgressReportMs = -1000;
+      int lastYieldMs = 0;
+
+      ({
+        ({ui.Image image, int xOffset, int yOffset, int width, int height})
+        frame,
+        Future<ByteData?> bytesFuture,
+      })?
+      pendingReadback;
+
+      ({
+        ({ui.Image image, int xOffset, int yOffset, int width, int height})
+        frame,
+        Future<ByteData?> bytesFuture,
+      })?
+      enqueueReadback(int frameIndex) {
+        if (frameIndex >= timeline.frameCount) return null;
+        final chartTime = timeline.chartTimeForFrame(frameIndex);
+        final rendered = activeRenderer.renderFrameImageSync(
           chartTime,
-          resetWindow: frame == 0,
+          resetWindow: frameIndex == 0,
           stepDelta: frameStepDelta,
+          subRectOnly: frameIndex > 0,
         );
-        final slot = frame & 1;
-        _platform.copyFrameToSlot(
-          session: session,
-          slot: slot,
-          rgbaBytes: rgba,
-        );
-        int? pvTimeUs;
-        if (hasPvVideo) {
-          final pvSec =
-              (chartTime - snapshotController.effectiveMusicOffsetSeconds) -
-              (snapshotController.pvOffsetMs / 1000.0);
-          pvTimeUs = (pvSec * 1000000).round();
-        }
-        await _platform.submitFrame(
-          sessionId: session.id,
-          slot: slot,
-          presentationTimeUs: timeline.presentationTimeUsForFrame(frame),
-          pvTimeUs: pvTimeUs,
-        );
-        final completed = frame + 1;
-        Duration? estimatedRemaining;
-        if (completed >= 3 && renderStopwatch.elapsedMicroseconds > 0) {
-          final framesPerSecond =
-              completed /
-              (renderStopwatch.elapsedMicroseconds /
-                  Duration.microsecondsPerSecond);
-          if (framesPerSecond.isFinite && framesPerSecond > 0) {
-            final remainingSeconds =
-                (timeline.frameCount - completed) / framesPerSecond + 2.0;
-            estimatedRemaining = Duration(
-              milliseconds: (remainingSeconds * 1000).ceil(),
-            );
-          }
-        }
-        task.updateProgressForExport(
-          SimaiVideoExportProgress(
-            phase: SimaiVideoExportPhase.rendering,
-            completedFrames: completed,
-            totalFrames: timeline.frameCount,
-            fraction: timeline.frameCount == 0
-                ? 1
-                : completed / timeline.frameCount,
-            estimatedRemaining: estimatedRemaining,
-            estimatedFileSizeBytes: estimatedFileSizeBytes,
+        return (
+          frame: rendered,
+          bytesFuture: rendered.image.toByteData(
+            format: ui.ImageByteFormat.rawRgba,
           ),
         );
-        if ((frame & 3) == 3) {
-          await Future<void>.delayed(Duration.zero);
+      }
+
+      // 3 级异步流水线：光栅化、GPU→CPU 回读与原生 EGL/MediaCodec 编码并行推进。
+      try {
+        for (int frame = 0; frame < timeline.frameCount; frame++) {
+          if (isCancelled()) throw const SimaiVideoExportCancelledException();
+          if (pipelineError != null) {
+            Error.throwWithStackTrace(pipelineError!, pipelineStack!);
+          }
+          final current = pendingReadback ?? enqueueReadback(frame)!;
+          pendingReadback = null;
+
+          if (!isCancelled() && frame + 1 < timeline.frameCount) {
+            pendingReadback = enqueueReadback(frame + 1);
+          }
+
+          final Uint8List rgba;
+          try {
+            final data = await current.bytesFuture;
+            if (data == null) {
+              throw StateError('Flutter failed to read back the rendered frame.');
+            }
+            rgba = data.buffer.asUint8List(
+              data.offsetInBytes,
+              data.lengthInBytes,
+            );
+          } finally {
+            current.frame.image.dispose();
+          }
+
+          if (isCancelled()) throw const SimaiVideoExportCancelledException();
+          final slot = frame % slotCount;
+          final previousSubmit = slotInFlight[slot];
+          if (previousSubmit != null) {
+            await previousSubmit;
+            if (pipelineError != null) {
+              Error.throwWithStackTrace(pipelineError!, pipelineStack!);
+            }
+            if (isCancelled()) throw const SimaiVideoExportCancelledException();
+          }
+
+          _platform.copyFrameToSlot(
+            session: activeSession,
+            slot: slot,
+            rgbaBytes: rgba,
+          );
+          int? pvTimeUs;
+          if (hasPvVideo) {
+            final chartTime = timeline.chartTimeForFrame(frame);
+            final pvSec =
+                (chartTime - snapshotController.effectiveMusicOffsetSeconds) -
+                (snapshotController.pvOffsetMs / 1000.0);
+            pvTimeUs = (pvSec * 1000000).round();
+          }
+          final submitFuture = _platform.submitFrame(
+            sessionId: activeSession.id,
+            slot: slot,
+            presentationTimeUs: timeline.presentationTimeUsForFrame(frame),
+            pvTimeUs: pvTimeUs,
+            xOffset: current.frame.xOffset,
+            yOffset: current.frame.yOffset,
+            subWidth: current.frame.width,
+            subHeight: current.frame.height,
+          );
+          slotInFlight[slot] = submitFuture.catchError((
+            Object error,
+            StackTrace stack,
+          ) {
+            pipelineError ??= error;
+            pipelineStack ??= stack;
+          });
+
+          final completed = frame + 1;
+          final elapsedMs = renderStopwatch.elapsedMilliseconds;
+          if (completed == timeline.frameCount ||
+              completed == 3 ||
+              elapsedMs - lastProgressReportMs >= 120) {
+            lastProgressReportMs = elapsedMs;
+            Duration? estimatedRemaining;
+            if (completed >= 3 && renderStopwatch.elapsedMicroseconds > 0) {
+              final framesPerSecond =
+                  completed /
+                  (renderStopwatch.elapsedMicroseconds /
+                      Duration.microsecondsPerSecond);
+              if (framesPerSecond.isFinite && framesPerSecond > 0) {
+                final remainingSeconds =
+                    (timeline.frameCount - completed) / framesPerSecond + 2.0;
+                estimatedRemaining = Duration(
+                  milliseconds: (remainingSeconds * 1000).ceil(),
+                );
+              }
+            }
+            task.updateProgressForExport(
+              SimaiVideoExportProgress(
+                phase: SimaiVideoExportPhase.rendering,
+                completedFrames: completed,
+                totalFrames: timeline.frameCount,
+                fraction: timeline.frameCount == 0
+                    ? 1
+                    : completed / timeline.frameCount,
+                estimatedRemaining: estimatedRemaining,
+                estimatedFileSizeBytes: estimatedFileSizeBytes,
+              ),
+            );
+          }
+
+          if (elapsedMs - lastYieldMs >= 50) {
+            lastYieldMs = elapsedMs;
+            await Future<void>.delayed(Duration.zero);
+          }
+        }
+
+        for (final pending in slotInFlight) {
+          if (pending != null) await pending;
+        }
+        if (pipelineError != null) {
+          Error.throwWithStackTrace(pipelineError!, pipelineStack!);
+        }
+      } finally {
+        final leftover = pendingReadback;
+        pendingReadback = null;
+        if (leftover != null) {
+          unawaited(
+            leftover.bytesFuture.then<void>(
+              (_) => leftover.frame.image.dispose(),
+              onError: (_, _) => leftover.frame.image.dispose(),
+            ),
+          );
+        }
+        for (final pending in slotInFlight) {
+          if (pending != null) {
+            unawaited(pending.catchError((_, _) {}));
+          }
         }
       }
 

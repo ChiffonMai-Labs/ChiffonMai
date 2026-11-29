@@ -29,6 +29,20 @@ class SimaiVideoFrameRenderer {
       ? SimaiVideoLayout.forQuality(quality, showHeader: showHeader)
       : SimaiVideoLayout.forSize(outputSize!, showHeader: showHeader);
   late final SimaiGame _game;
+  late final int _fullWidth = layout.videoSize.width.round();
+  late final int _fullHeight = layout.videoSize.height.round();
+  late final ({int left, int top, int width, int height}) _dynamicRect = () {
+    final c = layout.contentRect;
+    final left = c.left.floor().clamp(0, _fullWidth - 1);
+    final top = c.top.floor().clamp(0, _fullHeight - 1);
+    final right = c.right.ceil().clamp(left + 1, _fullWidth);
+    final bottom = c.bottom.ceil().clamp(top + 1, _fullHeight);
+    return (left: left, top: top, width: right - left, height: bottom - top);
+  }();
+  late final Path _pvCirclePath = Path()..addOval(layout.pvCircleRect);
+  final Paint _blackPaint = Paint()..color = Colors.black;
+  final Paint _clearPaint = Paint()..blendMode = BlendMode.clear;
+  final Paint _dimPaint = Paint();
   ui.Image? _coverImage;
   ui.Picture? _headerPicture;
   bool _prepared = false;
@@ -250,11 +264,38 @@ class SimaiVideoFrameRenderer {
     }
   }
 
-  Future<ui.Image> renderImageFrame(
+  void _paintContentOnCanvas(Canvas canvas) {
+    final contentRect = layout.contentRect;
+    canvas.save();
+    canvas.clipRect(contentRect);
+    canvas.drawRect(contentRect, _blackPaint);
+    if (transparentContentBackground) {
+      // 抠出圆形透明窗并叠画背景压暗遮罩，使原生底层的 PV 视频透出。
+      final circleRect = layout.pvCircleRect;
+      canvas.save();
+      canvas.clipPath(_pvCirclePath);
+      canvas.drawRect(circleRect, _clearPaint);
+      final dimAlpha = (1.0 - controller.backgroundOpacity.clamp(0.0, 1.0))
+          .clamp(0.0, 1.0);
+      if (dimAlpha > 0.0) {
+        _dimPaint.color = Colors.black.withValues(alpha: dimAlpha);
+        canvas.drawRect(circleRect, _dimPaint);
+      }
+      canvas.restore();
+    }
+    canvas.translate(contentRect.left, contentRect.top);
+    _game.render(canvas);
+    canvas.restore();
+  }
+
+  /// 同步光栅化一帧图像（支持首帧全画布与后续仅动态内容区域的增量光栅化）。
+  ({ui.Image image, int xOffset, int yOffset, int width, int height})
+  renderFrameImageSync(
     double chartTime, {
     required bool resetWindow,
     double stepDelta = 1 / 60,
-  }) async {
+    bool subRectOnly = false,
+  }) {
     if (!_prepared || _disposed) {
       throw StateError('Renderer is not ready.');
     }
@@ -266,46 +307,59 @@ class SimaiVideoFrameRenderer {
 
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
-    canvas.drawColor(const Color(0xFF08080B), BlendMode.src);
+    if (subRectOnly) {
+      final rect = _dynamicRect;
+      canvas.save();
+      canvas.translate(-rect.left.toDouble(), -rect.top.toDouble());
+      canvas.drawColor(Colors.black, BlendMode.src);
+      _paintContentOnCanvas(canvas);
+      canvas.restore();
+      final picture = recorder.endRecording();
+      try {
+        final image = picture.toImageSync(rect.width, rect.height);
+        return (
+          image: image,
+          xOffset: rect.left,
+          yOffset: rect.top,
+          width: rect.width,
+          height: rect.height,
+        );
+      } finally {
+        picture.dispose();
+      }
+    }
+
+    canvas.drawColor(Colors.black, BlendMode.src);
     if (_headerPicture != null) {
       canvas.drawPicture(_headerPicture!);
     }
-
-    final contentRect = layout.contentRect;
-    canvas.save();
-    canvas.clipRRect(
-      RRect.fromRectAndRadius(contentRect, Radius.circular(28 * layout.scale)),
-    );
-    canvas.drawRect(contentRect, Paint()..color = Colors.black);
-    if (transparentContentBackground) {
-      // 抠出圆形透明窗并叠画背景压暗遮罩，使原生底层的 PV 视频透出。
-      final circleRect = layout.pvCircleRect;
-      canvas.save();
-      canvas.clipPath(Path()..addOval(circleRect));
-      canvas.drawRect(circleRect, Paint()..blendMode = BlendMode.clear);
-      final dimAlpha = (1.0 - controller.backgroundOpacity.clamp(0.0, 1.0))
-          .clamp(0.0, 1.0);
-      if (dimAlpha > 0.0) {
-        canvas.drawRect(
-          circleRect,
-          Paint()..color = Colors.black.withValues(alpha: dimAlpha),
-        );
-      }
-      canvas.restore();
-    }
-    canvas.translate(contentRect.left, contentRect.top);
-    _game.render(canvas);
-    canvas.restore();
+    _paintContentOnCanvas(canvas);
 
     final picture = recorder.endRecording();
     try {
-      return await picture.toImage(
-        layout.videoSize.width.round(),
-        layout.videoSize.height.round(),
+      final image = picture.toImageSync(_fullWidth, _fullHeight);
+      return (
+        image: image,
+        xOffset: 0,
+        yOffset: 0,
+        width: _fullWidth,
+        height: _fullHeight,
       );
     } finally {
       picture.dispose();
     }
+  }
+
+  Future<ui.Image> renderImageFrame(
+    double chartTime, {
+    required bool resetWindow,
+    double stepDelta = 1 / 60,
+  }) async {
+    return renderFrameImageSync(
+      chartTime,
+      resetWindow: resetWindow,
+      stepDelta: stepDelta,
+    ).image;
   }
 
   ui.Picture _buildHeaderPicture() {

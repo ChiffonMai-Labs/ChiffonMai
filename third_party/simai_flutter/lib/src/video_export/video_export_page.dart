@@ -95,12 +95,14 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
   late final Ticker _previewTicker;
   late SimaiVideoQuality _quality;
   late SimaiVideoFrameRate _frameRate;
+  late SimaiVideoCodec _codec;
   late bool _showHeader;
   late bool _includeMusic;
   late final bool _wasPlaying;
   late final Future<void> _pauseSourceFuture;
 
-  final Map<(SimaiVideoQuality, SimaiVideoFrameRate), bool> _specSupport = {};
+  final Map<(SimaiVideoQuality, SimaiVideoFrameRate, SimaiVideoCodec), bool>
+  _specSupport = {};
   int _supportCheckGeneration = 0;
 
   Size get _previewRenderSize =>
@@ -178,14 +180,59 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
 
   bool _isSpecSupported(
     SimaiVideoQuality quality,
-    SimaiVideoFrameRate frameRate,
-  ) => _specSupport[(quality, frameRate)] == true;
+    SimaiVideoFrameRate frameRate, [
+    SimaiVideoCodec? codec,
+  ]) => _specSupport[(quality, frameRate, codec ?? _codec)] == true;
 
   bool _isQualitySupported(SimaiVideoQuality quality) => SimaiVideoFrameRate
       .values
       .any((frameRate) => _isSpecSupported(quality, frameRate));
 
-  bool get _selectedQualitySupported => _isSpecSupported(_quality, _frameRate);
+  bool _isFrameRateSupportedOnDevice(SimaiVideoFrameRate rate) =>
+      SimaiVideoQuality.values.any(
+        (q) => SimaiVideoCodec.values.any((c) => _isSpecSupported(q, rate, c)),
+      );
+
+  /// 按当前设备硬件能力筛选可选的导出帧率档位（保底保留 60fps 与当前选中项）。
+  List<SimaiVideoFrameRate> get _visibleFrameRates {
+    if (_loadingSupport) {
+      return [
+        for (final rate in SimaiVideoFrameRate.values)
+          if (rate == SimaiVideoFrameRate.fps60 ||
+              rate == SimaiVideoFrameRate.fps120 ||
+              rate == _frameRate)
+            rate,
+      ];
+    }
+    return [
+      for (final rate in SimaiVideoFrameRate.values)
+        if (_isFrameRateSupportedOnDevice(rate) ||
+            rate == SimaiVideoFrameRate.fps60 ||
+            rate == _frameRate)
+          rate,
+    ];
+  }
+
+  /// 为指定分辨率和编码寻找不超过 [preferred] 的最高受支持帧率。
+  SimaiVideoFrameRate _bestFallbackFrameRate(
+    SimaiVideoQuality quality,
+    SimaiVideoCodec codec,
+    SimaiVideoFrameRate preferred,
+  ) {
+    if (_isSpecSupported(quality, preferred, codec)) return preferred;
+    for (final rate in SimaiVideoFrameRate.values.reversed) {
+      if (rate.fps <= preferred.fps && _isSpecSupported(quality, rate, codec)) {
+        return rate;
+      }
+    }
+    for (final rate in SimaiVideoFrameRate.values) {
+      if (_isSpecSupported(quality, rate, codec)) return rate;
+    }
+    return SimaiVideoFrameRate.fps60;
+  }
+
+  bool get _selectedQualitySupported =>
+      _isSpecSupported(_quality, _frameRate, _codec);
 
   SimaiPlayerController get _settingsController =>
       _configurationController ?? widget.controller;
@@ -201,6 +248,7 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
     return widget.initialOptions.copyWith(
       quality: _quality,
       frameRate: _frameRate,
+      codec: _codec,
       showHeader: _showHeader,
       audioMode: selectedAudioMode,
       hitSoundEnabled: useMusic && settings.hitSoundEnabled,
@@ -236,6 +284,10 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
         activeTask?.options.frameRate ??
         initialSettings?.frameRate ??
         widget.initialOptions.frameRate;
+    _codec =
+        activeTask?.options.codec ??
+        initialSettings?.codec ??
+        widget.initialOptions.codec;
     _showHeader =
         activeTask?.options.showHeader ??
         initialSettings?.showHeader ??
@@ -342,10 +394,11 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
   Future<void> _loadQualitySupport() async {
     final generation = ++_supportCheckGeneration;
     final showHeader = _showHeader;
-    final specs = <(SimaiVideoQuality, SimaiVideoFrameRate)>[
-      for (final quality in SimaiVideoQuality.values)
-        for (final frameRate in SimaiVideoFrameRate.values)
-          (quality, frameRate),
+    final specs = <(SimaiVideoQuality, SimaiVideoFrameRate, SimaiVideoCodec)>[
+      for (final codec in SimaiVideoCodec.values)
+        for (final quality in SimaiVideoQuality.values)
+          for (final frameRate in SimaiVideoFrameRate.values)
+            (quality, frameRate, codec),
     ];
     late final List<bool> support;
     try {
@@ -354,6 +407,7 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
           (spec) => SimaiVideoExporter.instance.isSupported(
             quality: spec.$1,
             frameRate: spec.$2,
+            codec: spec.$3,
             showHeader: showHeader,
           ),
         ),
@@ -367,26 +421,36 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
       return;
     }
     if (!mounted || generation != _supportCheckGeneration) return;
+    _specSupport.clear();
     for (int index = 0; index < specs.length; index++) {
       _specSupport[specs[index]] = support[index];
     }
     if (!_selectedQualitySupported) {
-      if (_isSpecSupported(_quality, SimaiVideoFrameRate.fps60)) {
+      // 优先保持当前编码器并回落到 60fps；仍不支持再尝试回落到另一种编码器。
+      if (_isSpecSupported(_quality, SimaiVideoFrameRate.fps60, _codec)) {
         _frameRate = SimaiVideoFrameRate.fps60;
       } else {
-        for (final quality in SimaiVideoQuality.values) {
-          if (_isSpecSupported(quality, SimaiVideoFrameRate.fps60)) {
-            _quality = quality;
-            _frameRate = SimaiVideoFrameRate.fps60;
-            break;
-          }
-        }
-        if (!_selectedQualitySupported) {
-          for (final spec in specs) {
-            if (_specSupport[spec] == true) {
-              _quality = spec.$1;
-              _frameRate = spec.$2;
+        final otherCodec = _codec == SimaiVideoCodec.hevc
+            ? SimaiVideoCodec.h264
+            : SimaiVideoCodec.hevc;
+        if (_isSpecSupported(_quality, _frameRate, otherCodec)) {
+          _codec = otherCodec;
+        } else {
+          for (final quality in SimaiVideoQuality.values) {
+            if (_isSpecSupported(quality, SimaiVideoFrameRate.fps60, _codec)) {
+              _quality = quality;
+              _frameRate = SimaiVideoFrameRate.fps60;
               break;
+            }
+          }
+          if (!_selectedQualitySupported) {
+            for (final spec in specs) {
+              if (_specSupport[spec] == true) {
+                _quality = spec.$1;
+                _frameRate = spec.$2;
+                _codec = spec.$3;
+                break;
+              }
             }
           }
         }
@@ -691,6 +755,7 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
         _settingsController,
         quality: _quality,
         frameRate: _frameRate,
+        codec: _codec,
         showHeader: _showHeader,
         includeMusic: _includeMusic,
       ),
@@ -1672,16 +1737,24 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
-                    child: Text(
-                      phaseLabel,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        phaseLabel,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
+                  const SizedBox(width: 12),
                   Text(
                     '${percent.toStringAsFixed(1)}%',
                     style: theme.textTheme.headlineMedium?.copyWith(
@@ -1828,8 +1901,14 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
 
   Widget _buildOptionsTab(ThemeData theme) {
     final controller = _settingsController;
-    final is120Supported =
-        _loadingSupport || _isSpecSupported(_quality, SimaiVideoFrameRate.fps120);
+    final visibleFrameRates = _visibleFrameRates;
+    final compactFpsLabels = visibleFrameRates.length >= 4;
+    final unsupportedVisibleRates = _loadingSupport
+        ? const <SimaiVideoFrameRate>[]
+        : [
+            for (final rate in visibleFrameRates)
+              if (!_isSpecSupported(_quality, rate, _codec)) rate,
+          ];
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
@@ -1855,10 +1934,11 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
               : (quality) {
                   setState(() {
                     _quality = quality;
-                    if (!_isSpecSupported(_quality, _frameRate) &&
-                        _isSpecSupported(_quality, SimaiVideoFrameRate.fps60)) {
-                      _frameRate = SimaiVideoFrameRate.fps60;
-                    }
+                    _frameRate = _bestFallbackFrameRate(
+                      _quality,
+                      _codec,
+                      _frameRate,
+                    );
                   });
                   _notifySettingsChanged();
                 },
@@ -1866,14 +1946,14 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
         const SizedBox(height: 16),
         _buildSegmentedSetting<SimaiVideoFrameRate>(
           theme,
-          label: '导出帧率',
+          label: compactFpsLabels ? '导出帧率 (fps)' : '导出帧率',
           icon: Icons.speed_outlined,
           value: _frameRate,
-          segments: SimaiVideoFrameRate.values
+          segments: visibleFrameRates
               .map(
                 (rate) => ButtonSegment(
                   value: rate,
-                  label: Text(rate.label),
+                  label: Text(compactFpsLabels ? rate.shortLabel : rate.label),
                   enabled: _loadingSupport || _isSpecSupported(_quality, rate),
                 ),
               )
@@ -1886,12 +1966,36 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
                   _syncPreviewVisualSettingsNow(resetWindow: false);
                 },
         ),
+        const SizedBox(height: 16),
+        _buildSegmentedSetting<SimaiVideoCodec>(
+          theme,
+          label: '视频编码',
+          icon: Icons.video_settings_outlined,
+          value: _codec,
+          segments: SimaiVideoCodec.values
+              .map(
+                (codec) => ButtonSegment(
+                  value: codec,
+                  label: Text(codec.shortLabel),
+                  enabled:
+                      _loadingSupport ||
+                      _isSpecSupported(_quality, _frameRate, codec),
+                ),
+              )
+              .toList(growable: false),
+          onChanged: _loadingSupport
+              ? null
+              : (codec) {
+                  setState(() => _codec = codec);
+                  _notifySettingsChanged();
+                },
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(32, 10, 0, 0),
           child: Text(
-            !_loadingSupport && !is120Supported
-                ? '${_quality.labelFor(showHeader: _showHeader)} · ${_frameRate.label} · H.264/AAC（当前设备硬件编码器不支持所选分辨率 120fps）'
-                : '${_quality.labelFor(showHeader: _showHeader)} · ${_frameRate.label} · H.264/AAC',
+            unsupportedVisibleRates.isNotEmpty
+                ? '${_quality.labelFor(showHeader: _showHeader)} · ${_frameRate.label} · ${_codec.shortLabel}/AAC（当前设备硬件编码器不支持所选规格的 ${unsupportedVisibleRates.map((r) => r.label).join('、')}）'
+                : '${_quality.labelFor(showHeader: _showHeader)} · ${_frameRate.label} · ${_codec.shortLabel}/AAC',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

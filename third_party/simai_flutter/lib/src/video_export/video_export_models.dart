@@ -68,14 +68,35 @@ enum SimaiChartDifficulty {
 
 enum SimaiVideoFrameRate {
   fps60,
-  fps120;
+  fps90,
+  fps120,
+  fps144;
 
   int get fps => switch (this) {
     SimaiVideoFrameRate.fps60 => 60,
+    SimaiVideoFrameRate.fps90 => 90,
     SimaiVideoFrameRate.fps120 => 120,
+    SimaiVideoFrameRate.fps144 => 144,
   };
 
   String get label => '${fps}fps';
+
+  String get shortLabel => '$fps';
+}
+
+enum SimaiVideoCodec {
+  hevc,
+  h264;
+
+  String get label => switch (this) {
+    SimaiVideoCodec.hevc => 'H.265 (HEVC)',
+    SimaiVideoCodec.h264 => 'H.264 (AVC)',
+  };
+
+  String get shortLabel => switch (this) {
+    SimaiVideoCodec.hevc => 'H.265',
+    SimaiVideoCodec.h264 => 'H.264',
+  };
 }
 
 enum SimaiVideoQuality {
@@ -96,17 +117,74 @@ enum SimaiVideoQuality {
 
   int get videoBitrate => videoBitrateFor(SimaiVideoFrameRate.fps60);
 
-  int videoBitrateFor(SimaiVideoFrameRate frameRate) => switch ((
-    this,
-    frameRate,
-  )) {
-    (SimaiVideoQuality.hd720, SimaiVideoFrameRate.fps60) => 4 * 1000 * 1000,
-    (SimaiVideoQuality.hd720, SimaiVideoFrameRate.fps120) =>
+  int videoBitrateFor(
+    SimaiVideoFrameRate frameRate, {
+    SimaiVideoCodec codec = SimaiVideoCodec.hevc,
+  }) => switch ((this, frameRate, codec)) {
+    (SimaiVideoQuality.hd720, SimaiVideoFrameRate.fps60, SimaiVideoCodec.hevc) =>
+      2800 * 1000,
+    (SimaiVideoQuality.hd720, SimaiVideoFrameRate.fps90, SimaiVideoCodec.hevc) =>
+      3700 * 1000,
+    (SimaiVideoQuality.hd720, SimaiVideoFrameRate.fps120, SimaiVideoCodec.hevc) =>
+      4500 * 1000,
+    (SimaiVideoQuality.hd720, SimaiVideoFrameRate.fps144, SimaiVideoCodec.hevc) =>
+      5200 * 1000,
+    (
+      SimaiVideoQuality.fullHd1080,
+      SimaiVideoFrameRate.fps60,
+      SimaiVideoCodec.hevc,
+    ) =>
+      5500 * 1000,
+    (
+      SimaiVideoQuality.fullHd1080,
+      SimaiVideoFrameRate.fps90,
+      SimaiVideoCodec.hevc,
+    ) =>
+      7000 * 1000,
+    (
+      SimaiVideoQuality.fullHd1080,
+      SimaiVideoFrameRate.fps120,
+      SimaiVideoCodec.hevc,
+    ) =>
+      8500 * 1000,
+    (
+      SimaiVideoQuality.fullHd1080,
+      SimaiVideoFrameRate.fps144,
+      SimaiVideoCodec.hevc,
+    ) =>
+      10000 * 1000,
+    (SimaiVideoQuality.hd720, SimaiVideoFrameRate.fps60, SimaiVideoCodec.h264) =>
+      4 * 1000 * 1000,
+    (SimaiVideoQuality.hd720, SimaiVideoFrameRate.fps90, SimaiVideoCodec.h264) =>
+      5300 * 1000,
+    (SimaiVideoQuality.hd720, SimaiVideoFrameRate.fps120, SimaiVideoCodec.h264) =>
       6500 * 1000,
-    (SimaiVideoQuality.fullHd1080, SimaiVideoFrameRate.fps60) =>
+    (SimaiVideoQuality.hd720, SimaiVideoFrameRate.fps144, SimaiVideoCodec.h264) =>
+      7500 * 1000,
+    (
+      SimaiVideoQuality.fullHd1080,
+      SimaiVideoFrameRate.fps60,
+      SimaiVideoCodec.h264,
+    ) =>
       8 * 1000 * 1000,
-    (SimaiVideoQuality.fullHd1080, SimaiVideoFrameRate.fps120) =>
+    (
+      SimaiVideoQuality.fullHd1080,
+      SimaiVideoFrameRate.fps90,
+      SimaiVideoCodec.h264,
+    ) =>
+      10000 * 1000,
+    (
+      SimaiVideoQuality.fullHd1080,
+      SimaiVideoFrameRate.fps120,
+      SimaiVideoCodec.h264,
+    ) =>
       12 * 1000 * 1000,
+    (
+      SimaiVideoQuality.fullHd1080,
+      SimaiVideoFrameRate.fps144,
+      SimaiVideoCodec.h264,
+    ) =>
+      14 * 1000 * 1000,
   };
 
   String get label => labelFor(showHeader: true);
@@ -122,13 +200,14 @@ const int simaiVideoAudioBitrate = 192000;
 int estimateSimaiVideoFileSizeBytes({
   required SimaiVideoQuality quality,
   SimaiVideoFrameRate frameRate = SimaiVideoFrameRate.fps60,
+  SimaiVideoCodec codec = SimaiVideoCodec.hevc,
   required Duration duration,
   required bool includeAudio,
 }) {
   final durationSeconds = duration.inMicroseconds / 1000000.0;
   if (!durationSeconds.isFinite || durationSeconds <= 0) return 0;
   final bitsPerSecond =
-      quality.videoBitrateFor(frameRate) +
+      quality.videoBitrateFor(frameRate, codec: codec) +
       (includeAudio ? simaiVideoAudioBitrate : 0);
   // MP4 metadata and encoder rate-control variance are represented by a small
   // overhead so the UI estimate is less likely to under-report the final file.
@@ -210,6 +289,7 @@ class SimaiVideoMetadata {
 class SimaiVideoExportOptions {
   final SimaiVideoQuality quality;
   final SimaiVideoFrameRate frameRate;
+  final SimaiVideoCodec codec;
   final SimaiVideoAudioMode audioMode;
 
   /// Overrides the player controller's hit-sound setting for this export.
@@ -245,6 +325,7 @@ class SimaiVideoExportOptions {
   const SimaiVideoExportOptions({
     this.quality = SimaiVideoQuality.fullHd1080,
     this.frameRate = SimaiVideoFrameRate.fps60,
+    this.codec = SimaiVideoCodec.hevc,
     this.audioMode = SimaiVideoAudioMode.musicAndHitSounds,
     this.hitSoundEnabled,
     this.judgementSoundEnabled,
@@ -260,6 +341,7 @@ class SimaiVideoExportOptions {
   SimaiVideoExportOptions copyWith({
     SimaiVideoQuality? quality,
     SimaiVideoFrameRate? frameRate,
+    SimaiVideoCodec? codec,
     SimaiVideoAudioMode? audioMode,
     bool? hitSoundEnabled,
     bool inheritHitSoundEnabled = false,
@@ -280,6 +362,7 @@ class SimaiVideoExportOptions {
     return SimaiVideoExportOptions(
       quality: quality ?? this.quality,
       frameRate: frameRate ?? this.frameRate,
+      codec: codec ?? this.codec,
       audioMode: audioMode ?? this.audioMode,
       hitSoundEnabled: inheritHitSoundEnabled
           ? null
@@ -307,6 +390,7 @@ class SimaiVideoExportOptions {
 class SimaiVideoExportSettings {
   final SimaiVideoQuality quality;
   final SimaiVideoFrameRate frameRate;
+  final SimaiVideoCodec codec;
   final bool showHeader;
   final bool includeMusic;
   final SimaiMirrorMode mirrorMode;
@@ -347,6 +431,7 @@ class SimaiVideoExportSettings {
   const SimaiVideoExportSettings({
     this.quality = SimaiVideoQuality.fullHd1080,
     this.frameRate = SimaiVideoFrameRate.fps60,
+    this.codec = SimaiVideoCodec.hevc,
     this.showHeader = false,
     this.includeMusic = true,
     this.mirrorMode = SimaiMirrorMode.none,
@@ -389,12 +474,14 @@ class SimaiVideoExportSettings {
     SimaiPlayerController controller, {
     required SimaiVideoQuality quality,
     SimaiVideoFrameRate frameRate = SimaiVideoFrameRate.fps60,
+    SimaiVideoCodec codec = SimaiVideoCodec.hevc,
     bool showHeader = false,
     required bool includeMusic,
   }) {
     return SimaiVideoExportSettings(
       quality: quality,
       frameRate: frameRate,
+      codec: codec,
       showHeader: showHeader,
       includeMusic: includeMusic,
       mirrorMode: controller.mirrorMode,
@@ -704,7 +791,7 @@ class SimaiVideoLayout {
       coverRect: showHeader ? scaledRect(72, 64, 148, 148) : Rect.zero,
       contentRect: showHeader
           ? scaledRect(48, 272, 984, 984)
-          : scaledRect(48, 48, 984, 984),
+          : scaledRect(0, 0, designWidth, designCompactHeight),
       scale: scale,
       showHeader: showHeader,
     );

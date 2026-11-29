@@ -11,12 +11,14 @@ abstract class SimaiNativeVideoExportPlatform {
     required int width,
     required int height,
     int fps = 60,
+    String codec = 'hevc',
   });
 
   Future<SimaiNativeVideoSession> start({
     required int width,
     required int height,
     int fps = 60,
+    String codec = 'hevc',
     required int videoBitrate,
     required String? outputPath,
     required String? audioAsset,
@@ -36,6 +38,10 @@ abstract class SimaiNativeVideoExportPlatform {
     required int slot,
     required int presentationTimeUs,
     int? pvTimeUs,
+    int? xOffset,
+    int? yOffset,
+    int? subWidth,
+    int? subHeight,
   });
 
   Future<void> validateStorage({

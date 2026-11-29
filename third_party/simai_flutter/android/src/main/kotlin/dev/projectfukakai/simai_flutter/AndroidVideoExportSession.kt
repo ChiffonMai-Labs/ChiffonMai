@@ -16,11 +16,12 @@ import java.util.concurrent.Executors
 internal class AndroidVideoExportSession(
     val id: Int,
     private val context: Context,
-    private val width: Int,
-    private val height: Int,
+    val width: Int,
+    val height: Int,
     private val fps: Int,
     private val videoBitrate: Int,
     private val videoCodecName: String,
+    private val videoMimeType: String,
     requestedOutputPath: String?,
     private val audioAssetKey: String?,
     private val audioFilePath: String?,
@@ -35,7 +36,7 @@ internal class AndroidVideoExportSession(
     val displayName: String? = null,
 ) {
     val frameByteCount: Int = Math.multiplyExact(Math.multiplyExact(width, height), 4)
-    val frameBuffers: List<ByteBuffer> = List(2) {
+    val frameBuffers: List<ByteBuffer> = List(3) {
         ByteBuffer.allocateDirect(frameByteCount).order(ByteOrder.nativeOrder())
     }
     val outputFile: File = requestedOutputPath?.let { path ->
@@ -116,6 +117,7 @@ internal class AndroidVideoExportSession(
                 fps = fps,
                 bitrate = videoBitrate,
                 codecName = videoCodecName,
+                mimeType = videoMimeType,
                 outputFile = videoOnlyFile,
                 pvVideoPath = pvVideoPath,
                 pvRect = pvRect,
@@ -123,13 +125,36 @@ internal class AndroidVideoExportSession(
         }
     }
 
-    fun submitFrame(slot: Int, presentationTimeUs: Long, pvTimeUs: Long? = null) {
+    fun submitFrame(
+        slot: Int,
+        presentationTimeUs: Long,
+        pvTimeUs: Long? = null,
+        xOffset: Int = 0,
+        yOffset: Int = 0,
+        subWidth: Int = width,
+        subHeight: Int = height,
+    ) {
         checkCancelled()
         require(slot in frameBuffers.indices) { "Invalid frame buffer slot $slot" }
+        require(
+            xOffset >= 0 &&
+                yOffset >= 0 &&
+                subWidth > 0 &&
+                subHeight > 0 &&
+                xOffset + subWidth <= width &&
+                yOffset + subHeight <= height,
+        ) { "Invalid frame region: ($xOffset,$yOffset ${subWidth}x$subHeight) in ${width}x$height" }
         runOnEncoderThread {
             checkCancelled()
-            encoder?.submit(frameBuffers[slot], presentationTimeUs, pvTimeUs)
-                ?: error("Video encoder is not running.")
+            encoder?.submit(
+                rgba = frameBuffers[slot],
+                presentationTimeUs = presentationTimeUs,
+                pvTimeUs = pvTimeUs,
+                xOffset = xOffset,
+                yOffset = yOffset,
+                subWidth = subWidth,
+                subHeight = subHeight,
+            ) ?: error("Video encoder is not running.")
         }
     }
 

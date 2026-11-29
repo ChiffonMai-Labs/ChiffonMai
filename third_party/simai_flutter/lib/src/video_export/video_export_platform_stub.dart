@@ -42,6 +42,7 @@ class _UnsupportedVideoExportPlatform
     required int width,
     required int height,
     int fps = 60,
+    String codec = 'hevc',
   }) async => false;
 
   @override
@@ -49,6 +50,7 @@ class _UnsupportedVideoExportPlatform
     required int width,
     required int height,
     int fps = 60,
+    String codec = 'hevc',
     required int videoBitrate,
     required String? outputPath,
     required String? audioAsset,
@@ -69,6 +71,10 @@ class _UnsupportedVideoExportPlatform
     required int slot,
     required int presentationTimeUs,
     int? pvTimeUs,
+    int? xOffset,
+    int? yOffset,
+    int? subWidth,
+    int? subHeight,
   }) async => _unsupported();
 
   @override

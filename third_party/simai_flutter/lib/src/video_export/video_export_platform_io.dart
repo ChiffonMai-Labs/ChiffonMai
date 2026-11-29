@@ -14,7 +14,24 @@ class _MethodChannelVideoExportPlatform
     'simai_flutter/video_export',
   );
 
+  static final Expando<List<Uint8List>> _slotViewsCache =
+      Expando<List<Uint8List>>();
+
   bool get _isMobile => Platform.isAndroid || Platform.isIOS;
+
+  List<Uint8List> _slotViewsFor(SimaiNativeVideoSession session) {
+    final existing = _slotViewsCache[session];
+    if (existing != null) return existing;
+    final created = List<Uint8List>.generate(
+      session.bufferAddresses.length,
+      (index) => Pointer<Uint8>.fromAddress(
+        session.bufferAddresses[index],
+      ).asTypedList(session.bufferLength),
+      growable: false,
+    );
+    _slotViewsCache[session] = created;
+    return created;
+  }
 
   @override
   void copyFrameToSlot({
@@ -25,17 +42,16 @@ class _MethodChannelVideoExportPlatform
     if (slot < 0 || slot >= session.bufferAddresses.length) {
       throw RangeError.index(slot, session.bufferAddresses, 'slot');
     }
-    if (rgbaBytes.lengthInBytes != session.bufferLength) {
+    final byteCount = rgbaBytes.lengthInBytes;
+    if (byteCount <= 0 || byteCount > session.bufferLength) {
       throw ArgumentError.value(
-        rgbaBytes.lengthInBytes,
+        byteCount,
         'rgbaBytes.lengthInBytes',
-        'Expected ${session.bufferLength} bytes',
+        'Expected 1..${session.bufferLength} bytes',
       );
     }
-    final target = Pointer<Uint8>.fromAddress(
-      session.bufferAddresses[slot],
-    ).asTypedList(session.bufferLength);
-    target.setAll(0, rgbaBytes);
+    final target = _slotViewsFor(session)[slot];
+    target.setRange(0, byteCount, rgbaBytes);
   }
 
   @override
@@ -43,6 +59,7 @@ class _MethodChannelVideoExportPlatform
     required int width,
     required int height,
     int fps = 60,
+    String codec = 'hevc',
   }) async {
     if (!_isMobile) return false;
     try {
@@ -50,6 +67,7 @@ class _MethodChannelVideoExportPlatform
             'width': width,
             'height': height,
             'fps': fps,
+            'codec': codec,
           }) ??
           false;
     } on MissingPluginException {
@@ -62,6 +80,7 @@ class _MethodChannelVideoExportPlatform
     required int width,
     required int height,
     int fps = 60,
+    String codec = 'hevc',
     required int videoBitrate,
     required String? outputPath,
     required String? audioAsset,
@@ -84,6 +103,7 @@ class _MethodChannelVideoExportPlatform
       'width': width,
       'height': height,
       'fps': fps,
+      'codec': codec,
       'videoBitrate': videoBitrate,
       'outputPath': outputPath,
       'audioAsset': audioAsset,
@@ -120,13 +140,24 @@ class _MethodChannelVideoExportPlatform
     required int slot,
     required int presentationTimeUs,
     int? pvTimeUs,
+    int? xOffset,
+    int? yOffset,
+    int? subWidth,
+    int? subHeight,
   }) {
-    return _channel.invokeMethod<void>('submitFrame', {
+    final args = <String, Object?>{
       'sessionId': sessionId,
       'slot': slot,
       'presentationTimeUs': presentationTimeUs,
       'pvTimeUs': pvTimeUs,
-    });
+    };
+    if (xOffset != null && yOffset != null && subWidth != null && subHeight != null) {
+      args['xOffset'] = xOffset;
+      args['yOffset'] = yOffset;
+      args['subWidth'] = subWidth;
+      args['subHeight'] = subHeight;
+    }
+    return _channel.invokeMethod<void>('submitFrame', args);
   }
 
   @override
