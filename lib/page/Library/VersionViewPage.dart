@@ -350,15 +350,16 @@ class _VersionViewState extends State<VersionView> {
       code: '彩',
       chineseImagePath: 'assets/version/maimai_2026.webp',
     ),
-  };
-
-  static const List<VersionData> _japaneseTail = [
-    VersionData(
+    'maimai でらっくす CiRCLE': VersionData(
       key: 'maimai でらっくす CiRCLE',
       japaneseName: 'CiRCLE',
       imagePath: 'assets/version/maimai_DX_CiRCLE.webp',
       code: '丸',
+      chineseImagePath: 'assets/version/maimai_2027.webp',
     ),
+  };
+
+  static const List<VersionData> _japaneseTail = [
     VersionData(
       key: 'maimai でらっくす CiRCLE PLUS',
       japaneseName: 'CiRCLE PLUS',
@@ -373,8 +374,15 @@ class _VersionViewState extends State<VersionView> {
     ),
   ];
 
+  static const List<String> _chineseTailKeys = [
+    'maimai でらっくす CiRCLE',
+  ];
+
   List<VersionData> get _standardVersions => [
         for (final key in VersionListConstant.versionOrderList) _catalog[key]!,
+        for (final key in _chineseTailKeys)
+          if (!VersionListConstant.versionOrderList.contains(key))
+            _catalog[key]!,
       ];
 
   List<VersionData> get _versions {
