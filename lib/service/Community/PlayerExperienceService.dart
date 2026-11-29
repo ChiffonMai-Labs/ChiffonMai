@@ -17,6 +17,8 @@ class PlayerExperienceService extends ValueNotifier<Map<String, dynamic>?> {
   int _cacheGeneration = 0;
   String message = '';
   bool _started = false;
+  String? _lastFailedDay;
+  DateTime? _lastFailedAt;
 
   /// AWMC 按 QQ 匹配账号，水鱼和落雪沿用各自的登录或管理凭据。
   static Future<Map<String, String>> ownerHeaders(String playerId) =>
@@ -80,6 +82,25 @@ class PlayerExperienceService extends ValueNotifier<Map<String, dynamic>?> {
     notifyListeners();
   }
 
+  /// App 从后台回到前台时调用：若已跨北京时间自然日（或当天此前未签成功），自动补签。
+  Future<void> onAppResumed() async {
+    if (!_started) return;
+    final today = _today();
+    if (_lastFailedDay == today &&
+        _lastFailedAt != null &&
+        DateTime.now().difference(_lastFailedAt!) <
+            const Duration(seconds: 30)) {
+      return;
+    }
+    try {
+      final player = await _currentPlayer();
+      if (player == null) return;
+      await _checkIn(player);
+    } catch (_) {
+      // 失败状态已由 _performCheckIn 处理。
+    }
+  }
+
   /// 本机登录或身份验证成功后调用，不依赖目标账号是否正在前台显示。
   Future<void> onAccountAuthenticated(String player) async {
     if (!RegExp(r'^(shuiyu|luoxue|awmc):[1-9]\d*$').hasMatch(player)) return;
@@ -114,9 +135,16 @@ class PlayerExperienceService extends ValueNotifier<Map<String, dynamic>?> {
       } on FormatException {
         // 损坏的缓存不妨碍服务端签到。
       }
-      if (value == null && player == await _currentPlayer()) {
-        message = appL10n.svcCheckingIn;
-        notifyListeners();
+      final isCurrent = player == await _currentPlayer();
+      if (isCurrent) {
+        if (value == null) {
+          message = appL10n.svcCheckingIn;
+          notifyListeners();
+        } else if (value!['date'] != _today()) {
+          // 后台保留进程跨自然日返回时，先清掉昨日过时的提示。
+          message = '';
+          notifyListeners();
+        }
       }
       final response = await ApiClient.post(
           Uri.parse('${ApiUrls.BackendBaseUrl}/api/me/experience/checkin'),
@@ -130,6 +158,8 @@ class PlayerExperienceService extends ValueNotifier<Map<String, dynamic>?> {
       final data = Map<String, dynamic>.from(body['data'] as Map);
       if (data['playerId'] != player) throw StateError(appL10n.svcCheckInAccountDoesNotMatch);
       await prefs.setString('player_experience_v1:$player', jsonEncode(data));
+      _lastFailedDay = null;
+      _lastFailedAt = null;
       if (player != await _currentPlayer()) return;
       ++_cacheGeneration;
       message = (data['awarded'] as num) > 0
@@ -137,6 +167,8 @@ class PlayerExperienceService extends ValueNotifier<Map<String, dynamic>?> {
           : appL10n.svcCheckedInToday;
       value = data;
     } catch (e) {
+      _lastFailedDay = _today();
+      _lastFailedAt = DateTime.now();
       if (player != await _currentPlayer()) return;
       message = e.toString().replaceFirst('Bad state: ', '');
       notifyListeners();

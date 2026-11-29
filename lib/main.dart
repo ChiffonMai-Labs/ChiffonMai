@@ -32,6 +32,7 @@ import 'package:my_first_flutter_app/widgets/PortablePlayerBadge.dart';
 import 'package:my_first_flutter_app/utils/NavigationPreferences.dart';
 import 'service/Account/AccountSwitchService.dart';
 import 'service/System/AppFontService.dart';
+import 'service/System/AppRemoteConfigService.dart';
 import 'service/System/LogExportService.dart';
 import 'utils/WindowDiagnostics.dart';
 import 'widgets/AppToast.dart';
@@ -67,6 +68,7 @@ Future<void> _initStartupServices() async {
       RatingSegmentPreferences.instance.load(),
       AppModePreferences.instance.load(),
       RankingAnonymousFilter.load(),
+      AppRemoteConfigService.instance.loadCached(),
     ]);
   } catch (e) {
     debugPrint('[Startup] 后台初始化失败（不影响首页交互）: $e');
@@ -162,6 +164,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       unawaited(PlayerExperienceService.instance.start());
+      unawaited(AppRemoteConfigService.instance.refresh());
       unawaited(_initFileOpenHandling());
       _checkUpdateForBadge();
       unawaited(CrashReportService.checkPreviousCrash());
@@ -183,6 +186,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         '[Window] 生命周期 $state，framesEnabled=${WidgetsBinding.instance.framesEnabled}');
     if (state == AppLifecycleState.resumed) {
       unawaited(NavigationPreferences.instance.applySystemUiMode());
+      unawaited(AppRemoteConfigService.instance.refresh());
+      unawaited(PlayerExperienceService.instance.onAppResumed());
       if (!AppTheme.debugLocalFontFamily &&
           !AppFontService.instance.isCjkLoaded) {
         unawaited(AppFontService.instance.ensureLoaded());
