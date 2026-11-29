@@ -521,8 +521,8 @@ void _drawSlideStarsSpritePass(
     }
   }
 
-  // 2) 沿轨移动滑星（仅 chartTime >= noteTime 时出现）
-  if (game.chartTime < noteTime) return;
+  // 2) 沿轨移动滑星（仅 chartTime >= noteTime 时出现；开启隐藏滑条时一并隐藏，仅保留 TAP 时的星星头）
+  if (game.hideSlideTrack || game.chartTime < noteTime) return;
 
   final session = game.gameplaySession;
   final double drawScale = game.chartRadius / 300.0;

@@ -2294,7 +2294,7 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
                         _buildSwitchSetting(
                           context,
                           label: '隐藏 SLIDE 滑条',
-                          subtitle: '开启后隐藏 SLIDE 的轨道箭头与 WiFi 滑条，仅保留星星头与移动星星，便于攻克星星段',
+                          subtitle: '开启后隐藏 SLIDE 的滑条轨道与运动中的星星，仅保留作为 TAP 的星星头，便于攻克星星段',
                           icon: Icons.visibility_off_outlined,
                           value: controller.hideSlideTrack,
                           onChanged: (v) => controller.hideSlideTrack = v,

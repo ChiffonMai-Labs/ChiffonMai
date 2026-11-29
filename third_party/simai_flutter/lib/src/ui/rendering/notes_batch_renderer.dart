@@ -254,6 +254,7 @@ class NotesBatchRenderer {
                         chartTime <=
                             collection.time +
                                 SimaiTapJudgementRules.maximumWindowSeconds));
+            if (game.hideSlideTrack && !headPotentiallyVisible) continue;
 
             BaseNoteDrawState? state;
             if (headPotentiallyVisible) {
