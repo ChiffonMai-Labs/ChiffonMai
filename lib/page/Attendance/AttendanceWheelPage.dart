@@ -38,8 +38,12 @@ class _AttendanceWheelPageState extends State<AttendanceWheelPage>
         AnimationController(vsync: this, duration: const Duration(seconds: 4))
           ..addStatusListener((status) {
             if (status == AnimationStatus.completed && mounted) {
+              // 停转后将角度规范化到 [0, 2π)，避免多轮旋转后产生浮点累积误差。
+              const fullTurn = math.pi * 2;
+              final normalized = _rotation.value % fullTurn;
               setState(() {
-                _angle = _rotation.value;
+                _angle = normalized;
+                _rotation = AlwaysStoppedAnimation(normalized);
                 _result = _target;
               });
             }
@@ -72,17 +76,21 @@ class _AttendanceWheelPageState extends State<AttendanceWheelPage>
   void _spin() {
     if (_controller.isAnimating || _prefs == null) return;
     final winner = _random.nextInt(_count);
-    final fullTurn = math.pi * 2;
+    const fullTurn = math.pi * 2;
+    // 在中奖扇区内随机落点偏移；格数越多扇区越窄，安全边距适当放大以避开分割线、消除压线歧义。
+    final margin = (0.04 + (_count / 100) * 0.14).clamp(0.05, 0.18);
+    final offset = margin + _random.nextDouble() * (1 - margin * 2);
     final targetAngle =
-        (fullTurn - (winner + .5) * fullTurn / _count) % fullTurn;
+        (fullTurn - (winner + offset) * fullTurn / _count) % fullTurn;
+    final extraTurns = 4 + _random.nextInt(3);
     final end = _angle +
-        5 * fullTurn +
+        extraTurns * fullTurn +
         (targetAngle - _angle % fullTurn + fullTurn) % fullTurn;
     setState(() {
       _result = null;
       _target = winner + 1;
       _rotation = Tween<double>(begin: _angle, end: end).animate(
-          CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+          CurvedAnimation(parent: _controller, curve: Curves.easeOutQuart));
       _controller.forward(from: 0);
     });
   }
