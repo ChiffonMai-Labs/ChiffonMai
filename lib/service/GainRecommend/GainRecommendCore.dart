@@ -13,6 +13,8 @@
 /// 侧拿不到，按原实现 `tier_refs=None` 的行为降级。
 library;
 
+import '../../utils/RatingFormula.dart';
+
 const String gainRouteConfigVersion = 'gain-routes-v3';
 const List<double> gainTargetLadder = [97.0, 98.0, 99.0, 99.5, 100.0, 100.5];
 /// Rating 计算用的达成率封顶：超过 100.5% 一律按 100.5% 折算单曲 RA。
@@ -86,6 +88,7 @@ class GainChartRecord {
   final String type;
   final double ds;
   final double achievements;
+  final String fc;
   final bool? isNew;
 
   /// 由 [computeGainBaseline] 按达成率重算；上游 ra 字段不作权威。
@@ -100,11 +103,17 @@ class GainChartRecord {
     required this.achievements,
     required this.isNew,
     this.type = '',
+    this.fc = '',
   });
 
   GainChartKey get key => GainChartKey(songId, levelIndex);
 
-  GainChartRecord copyWith({double? achievements, double? ds}) => GainChartRecord(
+  GainChartRecord copyWith({
+    double? achievements,
+    double? ds,
+    String? fc,
+  }) =>
+      GainChartRecord(
         songId: songId,
         levelIndex: levelIndex,
         title: title,
@@ -112,6 +121,7 @@ class GainChartRecord {
         type: type,
         ds: ds ?? this.ds,
         achievements: achievements ?? this.achievements,
+        fc: fc ?? this.fc,
         isNew: isNew,
       );
 }
@@ -148,10 +158,14 @@ class GainInput {
   final bool complete;
   final List<GainExploreChart> explorePool;
 
+  /// 是否启用 DX 2027 AP / AP+ 单曲 +1 规则（由主线程显式传入以兼容 isolate）。
+  final bool apBonusEnabled;
+
   const GainInput({
     required this.records,
     this.complete = false,
     this.explorePool = const [],
+    this.apBonusEnabled = false,
   });
 }
 
@@ -198,41 +212,19 @@ class GainCandidate {
 // RA 与量化
 // ---------------------------------------------------------------------------
 
-/// 单曲 Rating（与 bot 端 computeRa 同公式）。
-int gainRaOf(double ds, double achv) {
-  final double base;
-  if (achv < 50) {
-    base = 7.0;
-  } else if (achv < 60) {
-    base = 8.0;
-  } else if (achv < 70) {
-    base = 9.6;
-  } else if (achv < 75) {
-    base = 11.2;
-  } else if (achv < 80) {
-    base = 12.0;
-  } else if (achv < 90) {
-    base = 13.6;
-  } else if (achv < 94) {
-    base = 15.2;
-  } else if (achv < 97) {
-    base = 16.8;
-  } else if (achv < 98) {
-    base = 20.0;
-  } else if (achv < 99) {
-    base = 20.3;
-  } else if (achv < 99.5) {
-    base = 20.8;
-  } else if (achv < 100) {
-    base = 21.1;
-  } else if (achv < 100.5) {
-    base = 21.6;
-  } else {
-    base = 22.4;
-  }
-  final ratio = achv >= 100.5 ? 1.005 : achv / 100;
-  return (ds * ratio * base).floor();
-}
+/// 单曲 Rating（统一委托 [RatingFormula.singleChartRa]）。
+int gainRaOf(
+  double ds,
+  double achv, {
+  String? fc,
+  bool apBonusEnabled = false,
+}) =>
+    RatingFormula.singleChartRa(
+      ds,
+      achv,
+      fc: fc,
+      apBonusEnabled: apBonusEnabled,
+    );
 
 /// 向上量化到 0.0001 刻度；恰好落在刻度上的值不额外进一格。
 ///
@@ -261,7 +253,10 @@ double? quantizeGainTarget(double value) {
 // ---------------------------------------------------------------------------
 
 /// 去重（同谱取最佳）、剔除未知定数/达成率，按谱面键升序返回。
-List<GainChartRecord> normalizeGainRecords(Iterable<GainChartRecord> raw) {
+List<GainChartRecord> normalizeGainRecords(
+  Iterable<GainChartRecord> raw, {
+  bool apBonusEnabled = false,
+}) {
   final best = <GainChartKey, GainChartRecord>{};
   for (final r in raw) {
     if (!r.ds.isFinite ||
@@ -272,7 +267,20 @@ List<GainChartRecord> normalizeGainRecords(Iterable<GainChartRecord> raw) {
       continue;
     }
     final prev = best[r.key];
-    if (prev == null || r.achievements > prev.achievements) {
+    if (prev == null) {
+      best[r.key] = r.copyWith();
+      continue;
+    }
+    final ra = gainRaOf(r.ds, r.achievements,
+        fc: r.fc, apBonusEnabled: apBonusEnabled);
+    final prevRa = gainRaOf(prev.ds, prev.achievements,
+        fc: prev.fc, apBonusEnabled: apBonusEnabled);
+    if (ra > prevRa ||
+        (ra == prevRa &&
+            (r.achievements > prev.achievements ||
+                (r.achievements == prev.achievements &&
+                    RatingFormula.isApCombo(r.fc) &&
+                    !RatingFormula.isApCombo(prev.fc))))) {
       best[r.key] = r.copyWith();
     }
   }
@@ -304,10 +312,18 @@ class GainBaseline {
 ///
 /// [records] 需先经 [normalizeGainRecords]（按键升序）；同 RA 时按键升序
 /// 稳定排序，与 bot 端 Python `sorted` 的稳定性一致。
-GainBaseline computeGainBaseline(List<GainChartRecord> records) {
+GainBaseline computeGainBaseline(
+  List<GainChartRecord> records, {
+  bool apBonusEnabled = false,
+}) {
   final hasUnknown = records.any((r) => r.isNew == null);
   for (final r in records) {
-    r.ra = gainRaOf(r.ds, r.achievements);
+    r.ra = gainRaOf(
+      r.ds,
+      r.achievements,
+      fc: r.fc,
+      apBonusEnabled: apBonusEnabled,
+    );
   }
   List<GainChartRecord> top(bool isNew, int size) {
     final list = records.where((r) => r.isNew == isNew).toList();
@@ -332,10 +348,19 @@ GainBaseline computeGainBaseline(List<GainChartRecord> records) {
 ///
 /// 已入槽替换自身；未入槽替换满槽底线（未满槽直接补空位）。
 int gainIndependentNetGain(
-    GainBaseline baseline, GainChartRecord record, double target) {
+  GainBaseline baseline,
+  GainChartRecord record,
+  double target, {
+  bool apBonusEnabled = false,
+}) {
   final isNew = record.isNew;
   if (baseline.hasUnknownPartition || isNew == null) return 0;
-  final targetRa = gainRaOf(record.ds, target);
+  final targetRa = gainRaOf(
+    record.ds,
+    target,
+    fc: record.fc,
+    apBonusEnabled: apBonusEnabled,
+  );
   final bucket = baseline.bucket(isNew);
   final member = _findByKey(bucket, record.key);
   if (member != null) return _positive(targetRa - member.ra);
@@ -358,7 +383,10 @@ GainChartRecord? _findByKey(List<GainChartRecord> bucket, GainChartKey key) {
 
 /// 返回 [(target, netGain)]（按目标升序）：档位 + 下一有效 RA 跳点。
 List<(double, int)> enumerateGainTargets(
-    GainChartRecord record, GainBaseline baseline) {
+  GainChartRecord record,
+  GainBaseline baseline, {
+  bool apBonusEnabled = false,
+}) {
   final isNew = record.isNew;
   if (!record.ds.isFinite ||
       record.ds <= 0 ||
@@ -375,7 +403,12 @@ List<(double, int)> enumerateGainTargets(
     final q = quantizeGainTarget(target);
     if (q == null || q <= record.achievements || seen.contains(q)) return;
     seen.add(q);
-    final net = gainIndependentNetGain(baseline, record, q);
+    final net = gainIndependentNetGain(
+      baseline,
+      record,
+      q,
+      apBonusEnabled: apBonusEnabled,
+    );
     if (net > 0) out.add((q, net));
   }
 
@@ -383,7 +416,12 @@ List<(double, int)> enumerateGainTargets(
     if (t > record.achievements) tryTarget(t);
   }
   // 满槽且不在槽内时，要跨过分区底线才算跳点，而不只是超过本谱自己的 RA。
-  var threshold = gainRaOf(record.ds, record.achievements);
+  var threshold = gainRaOf(
+    record.ds,
+    record.achievements,
+    fc: record.fc,
+    apBonusEnabled: apBonusEnabled,
+  );
   final bucket = baseline.bucket(isNew);
   if (bucket.length >= baseline.capacity(isNew) &&
       _findByKey(bucket, record.key) == null) {
@@ -395,7 +433,13 @@ List<(double, int)> enumerateGainTargets(
   for (var i = 0; i < 60; i++) {
     if (hi - lo < 1e-6) break;
     final mid = (lo + hi) / 2;
-    if (gainRaOf(record.ds, mid) > threshold) {
+    if (gainRaOf(
+          record.ds,
+          mid,
+          fc: record.fc,
+          apBonusEnabled: apBonusEnabled,
+        ) >
+        threshold) {
       hi = mid;
     } else {
       lo = mid;
@@ -460,7 +504,11 @@ class GainBasis {
 }
 
 GainBasis gainBasis(
-    GainChartRecord record, GainBaseline baseline, double target) {
+  GainChartRecord record,
+  GainBaseline baseline,
+  double target, {
+  bool apBonusEnabled = false,
+}) {
   final isNew = record.isNew ?? false;
   final bucket = baseline.bucket(isNew);
   final member = _findByKey(bucket, record.key);
@@ -470,7 +518,12 @@ GainBasis gainBasis(
     targetGrade: targetGrade,
     raisesGrade: targetGrade != gainGradeOf(record.achievements),
     zone: isNew ? 'B15' : 'B35',
-    targetRa: gainRaOf(record.ds, target),
+    targetRa: gainRaOf(
+      record.ds,
+      target,
+      fc: record.fc,
+      apBonusEnabled: apBonusEnabled,
+    ),
     memberRa: member?.ra,
     floorTitle: full ? bucket.last.title : null,
     floorRa: full ? bucket.last.ra : null,
@@ -478,8 +531,15 @@ GainBasis gainBasis(
 }
 
 List<GainCandidate> _targetRoutes(
-    GainChartRecord record, GainBaseline baseline) {
-  final targets = enumerateGainTargets(record, baseline);
+  GainChartRecord record,
+  GainBaseline baseline, {
+  bool apBonusEnabled = false,
+}) {
+  final targets = enumerateGainTargets(
+    record,
+    baseline,
+    apBonusEnabled: apBonusEnabled,
+  );
   final out = <GainCandidate>[];
   if (targets.isEmpty) return out;
   // 稳妥：最小达成率的正收益目标（提升 ≤ 0.20）。
@@ -491,7 +551,12 @@ List<GainCandidate> _targetRoutes(
       target: firstTarget,
       netGain: firstNet,
       need: firstTarget - record.achievements,
-      basis: gainBasis(record, baseline, firstTarget),
+      basis: gainBasis(
+        record,
+        baseline,
+        firstTarget,
+        apBonusEnabled: apBonusEnabled,
+      ),
     ));
   }
   // 挑战：≤ 0.80 内净收益最大，并列取提升最小。
@@ -512,7 +577,12 @@ List<GainCandidate> _targetRoutes(
       target: target,
       netGain: net,
       need: target - record.achievements,
-      basis: gainBasis(record, baseline, target),
+      basis: gainBasis(
+        record,
+        baseline,
+        target,
+        apBonusEnabled: apBonusEnabled,
+      ),
     ));
   }
   return out;
@@ -552,8 +622,15 @@ class GainBuildResult {
 /// 生成三路线候选：每谱每路线唯一目标，同谱只占一张卡（稳妥优先，
 /// 更高的挑战目标作为可选项挂在稳妥卡上，不累加收益）。
 GainBuildResult buildGainCandidates(GainInput input) {
-  final records = normalizeGainRecords(input.records);
-  final baseline = computeGainBaseline(records);
+  final apBonusEnabled = input.apBonusEnabled;
+  final records = normalizeGainRecords(
+    input.records,
+    apBonusEnabled: apBonusEnabled,
+  );
+  final baseline = computeGainBaseline(
+    records,
+    apBonusEnabled: apBonusEnabled,
+  );
   var unknownPartition = 0;
   var exploreNoGain = 0;
   final perChart = <GainChartKey, Map<GainRoute, GainCandidate>>{};
@@ -563,7 +640,11 @@ GainBuildResult buildGainCandidates(GainInput input) {
       unknownPartition++;
       continue;
     }
-    final routes = _targetRoutes(record, baseline);
+    final routes = _targetRoutes(
+      record,
+      baseline,
+      apBonusEnabled: apBonusEnabled,
+    );
     if (routes.isEmpty) continue;
     final slot = perChart.putIfAbsent(record.key, () => {});
     for (final c in routes) {
@@ -591,7 +672,12 @@ GainBuildResult buildGainCandidates(GainInput input) {
         achievements: 0,
         isNew: chart.isNew,
       );
-      final net = gainIndependentNetGain(baseline, missing, ceiling);
+      final net = gainIndependentNetGain(
+        baseline,
+        missing,
+        ceiling,
+        apBonusEnabled: apBonusEnabled,
+      );
       if (net <= 0) {
         exploreNoGain++;
         continue;
@@ -775,9 +861,13 @@ GainPage selectGainPage(
 /// 本页正收益候选全部达成主目标后的 B50 总变化（逐步重算，已扣除互相
 /// 顶替，不是 +N 直接相加）。分区未知时返回 null。
 int? combinedGainOfPage(
-    List<GainChartRecord> records, List<GainCandidate> page) {
-  final normalized = normalizeGainRecords(records);
-  final before = computeGainBaseline(normalized);
+  List<GainChartRecord> records,
+  List<GainCandidate> page, {
+  bool? apBonusEnabled,
+}) {
+  final enabled = apBonusEnabled ?? RatingFormula.apBonusEnabled;
+  final normalized = normalizeGainRecords(records, apBonusEnabled: enabled);
+  final before = computeGainBaseline(normalized, apBonusEnabled: enabled);
   if (before.hasUnknownPartition) return null;
   final after = {for (final r in normalized) r.key: r};
   for (final c in page) {
@@ -792,10 +882,12 @@ int? combinedGainOfPage(
       type: c.type,
       ds: c.ds,
       achievements: c.target,
+      fc: prev?.fc ?? '',
       isNew: c.isNew,
     );
   }
   final afterList = after.values.toList()
     ..sort((a, b) => a.key.compareTo(b.key));
-  return computeGainBaseline(afterList).raSum - before.raSum;
+  return computeGainBaseline(afterList, apBonusEnabled: enabled).raSum -
+      before.raSum;
 }

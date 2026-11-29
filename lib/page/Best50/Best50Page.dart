@@ -36,6 +36,8 @@ import '../../utils/MusicDataIndex.dart';
 import '../../utils/JsonIsolate.dart';
 import '../../utils/Best50Order.dart';
 import '../../utils/Best50Tie.dart';
+import '../../utils/RatingFormula.dart';
+import '../../service/System/AppRemoteConfigService.dart';
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 class B50Page extends StatefulWidget {
@@ -86,12 +88,21 @@ class _B50PageState extends State<B50Page> {
   @override
   void initState() {
     super.initState();
+    AppRemoteConfigService.instance.dx2027ApRatingBonus
+        .addListener(_onRatingRuleChanged);
     _loadB50Data();
   }
 
   @override
   void dispose() {
+    AppRemoteConfigService.instance.dx2027ApRatingBonus
+        .removeListener(_onRatingRuleChanged);
     super.dispose();
+  }
+
+  void _onRatingRuleChanged() {
+    if (!mounted) return;
+    _calculateTheoreticalBest50();
   }
 
   @override
@@ -340,8 +351,8 @@ class _B50PageState extends State<B50Page> {
         int maxScore = notesSum * 3;
         double ds = double.parse(song['ds'][levelIndex].toString());
 
-        // 计算理论Rating：ds * 0.224 * 100.5 向下取整
-        int ra = (ds * 0.224 * 100.5).floor();
+        // 计算单张谱面理论 Rating（含远程规则开关下的 AP+ 额外加分）
+        int ra = RatingFormula.theoreticalChartRa(ds);
 
         allSongs.add({
           'song_id': songId,
@@ -990,7 +1001,9 @@ class _B50PageState extends State<B50Page> {
 
     int rating =
         _isTheoreticalMode ? best35Sum + best15Sum : (_b50Data?['rating'] ?? 0);
-    double ratingAverage = (best35Sum + best15Sum) / 50;
+    final int actualCount = currentSdSongs.length + currentDxSongs.length;
+    double ratingAverage =
+        actualCount > 0 ? (best35Sum + best15Sum) / actualCount : 0.0;
 
     // 理论模式下使用固定值
     double best50AchievementAverage;

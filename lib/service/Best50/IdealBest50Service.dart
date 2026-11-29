@@ -3,7 +3,7 @@ import '../../entity/DivingFish/Song.dart';
 import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
 import '../../manager/DivingFish/UserPlayDataManager.dart';
 import '../../utils/StringUtil.dart';
-import 'DiffBest50Service.dart';
+import '../../utils/RatingFormula.dart';
 import '../../utils/SongFilterUtil.dart';
 import '../../utils/Best50Tie.dart';
 import '../../utils/Best50Order.dart';
@@ -49,20 +49,13 @@ class IdealBest50Service {
       for (final s in songs) s.id: s.basicInfo.isNew,
     };
 
-    final calc = DiffBest50Service();
-
-    final idealOld = <Map<String, dynamic>>[];
-    final idealNew = <Map<String, dynamic>>[];
-    final origOld = <Map<String, dynamic>>[];
-    final origNew = <Map<String, dynamic>>[];
-    final origRaByKey = <String, int>{};
-
     for (final r in records) {
       // 宴会场谱面没有正式 Rating，不能因为缓存里带有高分就进入 Ideal Best50。
       if (SongFilterUtil.isUtageSong(r.songId.toString())) continue;
       final isNew = isNewById[r.songId.toString()] ?? false;
       final idealAch = bumpTier(r.achievements.toDouble());
-      final idealRa = calc.calculateSingleRating(r.ds, idealAch);
+      final idealRa =
+          RatingFormula.singleChartRa(r.ds, idealAch, fc: r.fc);
       final key = '${r.songId}_${r.levelIndex}';
 
       final idealMap = {

@@ -4764,5 +4764,9 @@
   "collectionOwnedUnsyncedHint": "所持コレクションを同期するとここで確認できます",
   "collectionOwnedSyncedAt": "{time} に同期",
   "collectionOwnedSyncAction": "同期へ",
-  "collectionOwnedResyncAction": "更新"
+  "collectionOwnedResyncAction": "更新",
+  "ratingApBonusOption": "AP / AP+（RA +1）",
+  "ratingApBonusFormulaHint": "単曲 Rating = 定数 × 乗数 × 達成率（切り捨て）+ 1（AP / AP+）",
+  "ratingApBonusOpportunity": "AP / AP+（+1 ボーナス）達成で{best}を{action}",
+  "ratingApBonusTableNote": "現行ルールでは AP / AP+ 記録に Rating +1 が加算されます"
 }

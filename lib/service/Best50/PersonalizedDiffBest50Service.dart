@@ -7,6 +7,7 @@ import '../AWMC/AwmcChartTagService.dart';
 import '../Library/CustomTagStore.dart';
 import '../../utils/Best50Tie.dart';
 import '../../utils/Best50Order.dart';
+import '../../utils/RatingFormula.dart';
 
 class PersonalizedDiffBest50Service {
   // 单例模式
@@ -67,30 +68,21 @@ class PersonalizedDiffBest50Service {
     }
   }
 
-  // 计算单曲Rating
-  int calculateSingleRating(double difficulty, double completion) {
-    // 特别处理：如果达成率大于100.5，则按100.5计算
-    double adjustedCompletion = completion > 100.5 ? 100.5 : completion;
-    double calculationCompletion = completion > 100.5 ? 100.5 : completion;
-
-    // 查找对应的评级和乘数
-    Map<String, dynamic>? selectedRating;
-
-    for (var item in maimaiRatingMultiplier) {
-      if (adjustedCompletion >= item['completion']) {
-        selectedRating = item;
-        break;
-      }
-    }
-
-    selectedRating ??= {"rating": "D", "multiplier": 0.016};
-
-    double multiplier = selectedRating['multiplier'];
-
-    // 计算单曲Rating
-    double singleRating = difficulty * multiplier * calculationCompletion;
-    return singleRating.floor();
-  }
+  /// 计算单曲 Rating，委托给 [RatingFormula.singleChartRa] 保持全仓口径一致。
+  int calculateSingleRating(
+    double difficulty,
+    double completion, {
+    String? fc,
+    bool? isAp,
+    bool? apBonusEnabled,
+  }) =>
+      RatingFormula.singleChartRa(
+        difficulty,
+        completion,
+        fc: fc,
+        isAp: isAp,
+        apBonusEnabled: apBonusEnabled,
+      );
 
   // 获取标签对应的个性化拟合Best50数据
   Future<Map<String, dynamic>?> getTagDiffBest50Data(int tagId) async {
@@ -173,7 +165,11 @@ class PersonalizedDiffBest50Service {
         }
 
         // 计算DiffRating
-        int diffRating = calculateSingleRating(fitDiff, achievements);
+        int diffRating = calculateSingleRating(
+          fitDiff,
+          achievements,
+          fc: record['fc']?.toString(),
+        );
 
         // 获取ds值
         double dsValue = 0.0;

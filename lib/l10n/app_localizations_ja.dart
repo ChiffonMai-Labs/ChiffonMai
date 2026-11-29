@@ -16440,4 +16440,19 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get collectionOwnedResyncAction => '更新';
+
+  @override
+  String get ratingApBonusOption => 'AP / AP+（RA +1）';
+
+  @override
+  String get ratingApBonusFormulaHint =>
+      '単曲 Rating = 定数 × 乗数 × 達成率（切り捨て）+ 1（AP / AP+）';
+
+  @override
+  String ratingApBonusOpportunity(String action, String best) {
+    return 'AP / AP+（+1 ボーナス）達成で$bestを$action';
+  }
+
+  @override
+  String get ratingApBonusTableNote => '現行ルールでは AP / AP+ 記録に Rating +1 が加算されます';
 }

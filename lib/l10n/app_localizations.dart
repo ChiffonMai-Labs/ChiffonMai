@@ -28233,6 +28233,30 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'更新'**
   String get collectionOwnedResyncAction;
+
+  /// No description provided for @ratingApBonusOption.
+  ///
+  /// In zh, this message translates to:
+  /// **'AP / AP+（RA +1）'**
+  String get ratingApBonusOption;
+
+  /// No description provided for @ratingApBonusFormulaHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'单曲 Rating = 定数 × 乘数 × 达成率（向下取整）+ 1（AP / AP+）'**
+  String get ratingApBonusFormulaHint;
+
+  /// No description provided for @ratingApBonusOpportunity.
+  ///
+  /// In zh, this message translates to:
+  /// **'达成 AP / AP+（额外 +1）即可{action}{best}'**
+  String ratingApBonusOpportunity(String action, String best);
+
+  /// No description provided for @ratingApBonusTableNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前规则下 AP / AP+ 成绩额外 +1 Rating'**
+  String get ratingApBonusTableNote;
 }
 
 class _AppLocalizationsDelegate

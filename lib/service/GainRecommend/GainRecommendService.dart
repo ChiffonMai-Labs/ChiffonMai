@@ -4,6 +4,7 @@ import '../../entity/DivingFish/RecordItem.dart';
 import '../../entity/DivingFish/Song.dart';
 import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
 import '../../manager/DivingFish/UserPlayDataManager.dart';
+import '../../utils/RatingFormula.dart';
 import '../../utils/SongFilterUtil.dart';
 import 'GainRecommendCore.dart';
 
@@ -77,7 +78,10 @@ class GainRecommendService {
   /// 返回 (输入, 未匹配曲库的成绩数)。
   @visibleForTesting
   static (GainInput, int) buildInput(
-      List<RecordItem> records, List<Song> songs) {
+    List<RecordItem> records,
+    List<Song> songs, {
+    bool? apBonusEnabled,
+  }) {
     final index = {for (final s in songs) s.id: s};
     var unmatched = 0;
     final chartRecords = <GainChartRecord>[];
@@ -95,6 +99,7 @@ class GainRecommendService {
         type: song?.type ?? r.type,
         ds: r.ds,
         achievements: r.achievements.toDouble(),
+        fc: r.fc,
         isNew: song?.basicInfo.isNew ?? false,
       ));
     }
@@ -122,7 +127,12 @@ class GainRecommendService {
     }
     // 水鱼 / 落雪返回的是全量成绩列表，缺记录可视为「未记录成绩」。
     return (
-      GainInput(records: chartRecords, complete: true, explorePool: pool),
+      GainInput(
+        records: chartRecords,
+        complete: true,
+        explorePool: pool,
+        apBonusEnabled: apBonusEnabled ?? RatingFormula.apBonusEnabled,
+      ),
       unmatched,
     );
   }

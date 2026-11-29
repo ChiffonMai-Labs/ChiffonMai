@@ -14,11 +14,13 @@ import 'package:my_first_flutter_app/manager/DivingFish/MaimaiMusicDataManager.d
 import 'package:my_first_flutter_app/manager/DivingFish/UserPlayDataManager.dart';
 import 'package:my_first_flutter_app/manager/DivingFish/DiffMusicDataManager.dart';
 import 'package:my_first_flutter_app/manager/LuoXue/CollectionsManager.dart';
+import 'package:my_first_flutter_app/entity/DivingFish/Song.dart';
 import 'package:my_first_flutter_app/entity/LuoXue/Collection.dart';
 import 'package:my_first_flutter_app/utils/ApiClient.dart';
 import 'package:my_first_flutter_app/utils/AppError.dart';
 import 'package:my_first_flutter_app/utils/ExternalLaunchUtil.dart';
 import 'package:my_first_flutter_app/utils/CurrentDataSourceNotifier.dart';
+import 'package:my_first_flutter_app/utils/RatingFormula.dart';
 import 'package:my_first_flutter_app/utils/ScoreInputValidator.dart';
 import '../../utils/CommunityProfileUtil.dart';
 import '../../utils/LuoXueSongUtil.dart';
@@ -444,32 +446,21 @@ class SongInfoService {
     }
   }
 
-  // 计算单曲Rating
-  int calculateSingleRating(double difficulty, double completion) {
-    // 特别处理：如果达成率大于100.5，则按100.5计算
-    double adjustedCompletion = completion > 100.5 ? 100.5 : completion;
-    double calculationCompletion = completion > 100.5 ? 100.5 : completion;
-
-    // 查找对应的评级和乘数
-    Map<String, dynamic>? selectedRating;
-
-    // 遍历表格查找正确的区间
-    for (var item in maimaiRatingMultiplier) {
-      if (adjustedCompletion >= item['completion']) {
-        selectedRating = item;
-        break;
-      }
-    }
-
-    // 如果没有找到（不应该发生），使用默认值
-    selectedRating ??= {"rating": "D", "multiplier": 0.016};
-
-    double multiplier = selectedRating['multiplier'];
-
-    // 计算单曲Rating
-    double singleRating = difficulty * multiplier * calculationCompletion;
-    return singleRating.floor(); // 取整数部分（向下取整）
-  }
+  /// 计算单曲 Rating，委托给 [RatingFormula.singleChartRa] 保持全仓口径一致。
+  int calculateSingleRating(
+    double difficulty,
+    double completion, {
+    String? fc,
+    bool? isAp,
+    bool? apBonusEnabled,
+  }) =>
+      RatingFormula.singleChartRa(
+        difficulty,
+        completion,
+        fc: fc,
+        isAp: isAp,
+        apBonusEnabled: apBonusEnabled,
+      );
 
   // 计算maxScore
   int calculateMaxScore(Map<String, dynamic>? songData, int levelIndex) {
@@ -1335,22 +1326,32 @@ class SongInfoService {
   /// 拆开是因为录入校验要**分别**卡住 B35 与 B15 —— 只给总和的话，
   /// 用户可以把 B35 填成 99999 而总和仍然"合法"。
   ///
-  /// 口径：所有谱面按达成率 SSS+ 计（`ds × 0.224 × 100.5`），
-  /// 旧曲取前 35、新曲取前 15 求和；宴会场 / maidata 谱面 / extra 不参与，
+  /// 口径：所有谱面按达成率 SSS+ AP+ 计（由 [RatingFormula.theoreticalChartRa] 逐张计算，
+  /// 开启新规则时单张谱面额外 +1），旧曲取前 35、新曲取前 15 逐张求和；
+  /// 宴会场 / maidata 谱面 / extra 不参与，
   /// 另外 [SongFilterUtil.theoreticalRatingExcludedIds] 里的曲目强制排除
   /// （见该常量的注释）。
   /// 拿不到歌曲缓存时返回 [unknownRatingLimits]（三档全 0）。
-  static Future<RatingLimits> getTheoreticalRatingParts() async {
+  static Future<RatingLimits> getTheoreticalRatingParts({
+    List<Song>? songs,
+    bool? apBonusEnabled,
+  }) async {
     final override = debugTheoreticalRatingOverride;
     if (override != null) return override;
     try {
-      final songs = await MaimaiMusicDataManager().getCachedSongs();
-      if (songs == null) return unknownRatingLimits;
+      final resolvedSongs =
+          songs != null && songs.isNotEmpty
+              ? songs
+              : await MaimaiMusicDataManager().getCachedSongs();
+      if (resolvedSongs == null || resolvedSongs.isEmpty) {
+        return unknownRatingLimits;
+      }
 
       List<Map<String, dynamic>> allSongs = [];
 
-      for (var song in songs) {
-        int songId = int.parse(song.id);
+      for (var song in resolvedSongs) {
+        final songId = int.tryParse(song.id);
+        if (songId == null) continue;
         bool isNew = song.basicInfo.isNew;
         List<dynamic> cids = song.cids;
 
@@ -1368,7 +1369,10 @@ class SongInfoService {
           double ds = song.ds.length > levelIndex
               ? double.parse(song.ds[levelIndex].toString())
               : 0.0;
-          int ra = (ds * 0.224 * 100.5).floor();
+          int ra = RatingFormula.theoreticalChartRa(
+            ds,
+            apBonusEnabled: apBonusEnabled,
+          );
 
           allSongs.add({
             'ra': ra,

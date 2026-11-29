@@ -4,39 +4,14 @@ import 'package:flutter/services.dart';
 import 'package:my_first_flutter_app/utils/AppTheme.dart';
 import 'package:my_first_flutter_app/utils/CoverUtil.dart';
 import '../../utils/AppDesignTokens.dart';
+import '../../utils/RatingFormula.dart';
 import 'AchievementFullReverseCalculatorPage.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 import '../../widgets/MarqueeText.dart';
 
-// ============================================================================
-// 共享：达成率-评级-倍率对照表（与 SongInfoPage 行 100-119 /
-// SingleRatingCalculatorPage 行 29-52 完全一致）
-// ============================================================================
-const List<Map<String, dynamic>> _maimaiRatingMultiplier = [
-  {"completion": 100.5, "rating": "SSS+", "multiplier": 0.224},
-  {"completion": 100.4999, "rating": "SSS", "multiplier": 0.222},
-  {"completion": 100.0, "rating": "SSS", "multiplier": 0.216},
-  {"completion": 99.9999, "rating": "SS+", "multiplier": 0.214},
-  {"completion": 99.5, "rating": "SS+", "multiplier": 0.211},
-  {"completion": 99.0, "rating": "SS", "multiplier": 0.208},
-  {"completion": 98.9999, "rating": "S+", "multiplier": 0.206},
-  {"completion": 98.0, "rating": "S+", "multiplier": 0.203},
-  {"completion": 97.0, "rating": "S", "multiplier": 0.2},
-  {"completion": 96.9999, "rating": "AAA", "multiplier": 0.176},
-  {"completion": 94.0, "rating": "AAA", "multiplier": 0.168},
-  {"completion": 90.0, "rating": "AA", "multiplier": 0.152},
-  {"completion": 80.0, "rating": "A", "multiplier": 0.136},
-  {"completion": 79.9999, "rating": "BBB", "multiplier": 0.128},
-  {"completion": 75.0, "rating": "BBB", "multiplier": 0.120},
-  {"completion": 70.0, "rating": "BB", "multiplier": 0.112},
-  {"completion": 60.0, "rating": "B", "multiplier": 0.096},
-  {"completion": 50.0, "rating": "C", "multiplier": 0.08},
-  {"completion": 40.0, "rating": "D", "multiplier": 0.064},
-  {"completion": 30.0, "rating": "D", "multiplier": 0.048},
-  {"completion": 20.0, "rating": "D", "multiplier": 0.032},
-  {"completion": 10.0, "rating": "D", "multiplier": 0.016},
-];
+const List<Map<String, dynamic>> _maimaiRatingMultiplier =
+    RatingFormula.maimaiRatingMultiplier;
 
 // ============================================================================
 // 共享权重常量（与 SongInfoPage 行 158-162 / AchievementRateCalculatorPage
@@ -71,25 +46,18 @@ const List<Color> _judgmentFillColors = [
 // 行标签和表头角落的底色：半透明中性色，深浅色都能用。
 Color _noteRowFillColor(Brightness brightness) => const Color(0x1A808080);
 
-// ============================================================================
-// 共享算法：定数 + 达成率 → 单曲 Rating（与 SongInfoPage 行 1587-1611 一致）
-// ============================================================================
-int _calculateSingleRating(double difficulty, double completion) {
-  // 达成率 >100.5 按 100.5 算
-  final double effectiveCompletion = completion > 100.5 ? 100.5 : completion;
-
-  Map<String, dynamic>? selectedRating;
-  for (final item in _maimaiRatingMultiplier) {
-    if (effectiveCompletion >= (item['completion'] as num).toDouble()) {
-      selectedRating = item;
-      break;
-    }
-  }
-  selectedRating ??= const {"rating": "D", "multiplier": 0.016};
-
-  final double multiplier = (selectedRating['multiplier'] as num).toDouble();
-  return (difficulty * multiplier * completion).floor();
-}
+/// 共享算法：定数 + 达成率 → 单曲 Rating（委托 [RatingFormula.singleChartRa]）。
+int _calculateSingleRating(
+  double difficulty,
+  double completion, {
+  bool isAp = false,
+}) =>
+    RatingFormula.singleChartRa(
+      difficulty,
+      completion,
+      isAp: isAp,
+      apBonusEnabled: isAp,
+    );
 
 // ============================================================================
 // 共享算法：基础部分 + 额外部分 → 总达成率
@@ -379,6 +347,7 @@ class _RatingLineTabState extends State<_RatingLineTab> {
   late final TextEditingController _errorCtrl;
   // 结果表格：达成率排序方向（true=倒序↓，false=正序↑）
   bool _sortDescending = true;
+  bool _isAp = false;
 
   @override
   void initState() {
@@ -514,6 +483,12 @@ class _RatingLineTabState extends State<_RatingLineTab> {
                   ],
                 ],
               ),
+              const SizedBox(height: 10),
+              FilterPill(
+                label: context.l10n.ratingApBonusOption,
+                selected: _isAp,
+                onTap: () => setState(() => _isAp = !_isAp),
+              ),
             ],
           ),
         ),
@@ -574,7 +549,7 @@ class _RatingLineTabState extends State<_RatingLineTab> {
         int iters = 0;
         while (hi - lo > 0.0001 && iters < 100) {
           mid = (lo + hi) / 2;
-          int currentRating = _calculateSingleRating(ds, mid);
+          int currentRating = _calculateSingleRating(ds, mid, isAp: _isAp);
           if (currentRating < targetRating) {
             lo = mid;
           } else {
@@ -585,9 +560,10 @@ class _RatingLineTabState extends State<_RatingLineTab> {
         return mid;
       }
 
+      final apBonus = _isAp && ds > 0 ? 1 : 0;
       for (int i = 0; i < _maimaiRatingMultiplier.length; i++) {
         final c = (_maimaiRatingMultiplier[i]['completion'] as num).toDouble();
-        final rating = _calculateSingleRating(ds, c);
+        final rating = _calculateSingleRating(ds, c, isAp: _isAp);
         rows.add([
           _formatDs(ds),
           '${c.toStringAsFixed(4)}%',
@@ -601,9 +577,9 @@ class _RatingLineTabState extends State<_RatingLineTab> {
           final nextMult =
               (_maimaiRatingMultiplier[i + 1]['multiplier'] as num).toDouble();
           // 在 (nextC, c) 开区间内，倍率是 entry[i+1] 的（c' < c 时 lookup 命中 entry[i+1]）
-          // rating 范围 = [floor(ds*nextMult*nextC), floor(ds*nextMult*c)]
-          final lowerRating = (ds * nextMult * nextC).floor();
-          final upperRating = (ds * nextMult * c).floor();
+          // rating 范围 = [floor(ds*nextMult*nextC)+apBonus, floor(ds*nextMult*c)+apBonus]
+          final lowerRating = (ds * nextMult * nextC).floor() + apBonus;
+          final upperRating = (ds * nextMult * c).floor() + apBonus;
 
           if (upperRating > lowerRating) {
             double lowerBound = nextC;
@@ -612,7 +588,7 @@ class _RatingLineTabState extends State<_RatingLineTab> {
             // 用的不是 nextMult，所以仍然可能在表里有遗漏），故循环包含 upperRating
             for (int target = lowerRating + 1; target <= upperRating; target++) {
               final midC = binarySearchMinCompletion(lowerBound, c, target);
-              if (_calculateSingleRating(ds, midC) < target) break;
+              if (_calculateSingleRating(ds, midC, isAp: _isAp) < target) break;
               rows.add([
                 _formatDs(ds),
                 '${midC.toStringAsFixed(4)}%',
@@ -632,7 +608,7 @@ class _RatingLineTabState extends State<_RatingLineTab> {
       }
       dsList.sort((a, b) => b.compareTo(a)); // 降序
       for (final ds in dsList) {
-        final rating = _calculateSingleRating(ds, c);
+        final rating = _calculateSingleRating(ds, c, isAp: _isAp);
         rows.add([
           _formatDs(ds),
           '${c.toStringAsFixed(4)}%',
@@ -651,7 +627,7 @@ class _RatingLineTabState extends State<_RatingLineTab> {
       for (final ds in dsList) {
         for (final m in _maimaiRatingMultiplier) {
           final c = (m['completion'] as num).toDouble();
-          final rating = _calculateSingleRating(ds, c);
+          final rating = _calculateSingleRating(ds, c, isAp: _isAp);
           if (rating >= targetR && rating <= targetR + errorTolerance) {
             rows.add([
               _formatDs(ds),

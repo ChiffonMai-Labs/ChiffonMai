@@ -7,6 +7,7 @@ import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
 import '../../utils/SongFilterUtil.dart';
 import '../../utils/Best50Tie.dart';
 import '../../utils/Best50Order.dart';
+import '../../utils/RatingFormula.dart';
 import '../Account/AccountStore.dart';
 
 class DiffBest50Service {
@@ -79,32 +80,21 @@ class DiffBest50Service {
     }
   }
 
-  // 计算单曲Rating
-  int calculateSingleRating(double difficulty, double completion) {
-    // 特别处理：如果达成率大于100.5，则按100.5计算
-    double adjustedCompletion = completion > 100.5 ? 100.5 : completion;
-    double calculationCompletion = completion > 100.5 ? 100.5 : completion;
-
-    // 查找对应的评级和乘数
-    Map<String, dynamic>? selectedRating;
-
-    // 遍历表格查找正确的区间
-    for (var item in maimaiRatingMultiplier) {
-      if (adjustedCompletion >= item['completion']) {
-        selectedRating = item;
-        break;
-      }
-    }
-
-    // 如果没有找到（不应该发生），使用默认值
-    selectedRating ??= {"rating": "D", "multiplier": 0.016};
-
-    double multiplier = selectedRating['multiplier'];
-
-    // 计算单曲Rating
-    double singleRating = difficulty * multiplier * calculationCompletion;
-    return singleRating.floor(); // 取整数部分（向下取整）
-  }
+  /// 计算单曲 Rating，委托给 [RatingFormula.singleChartRa] 保持全仓口径一致。
+  int calculateSingleRating(
+    double difficulty,
+    double completion, {
+    String? fc,
+    bool? isAp,
+    bool? apBonusEnabled,
+  }) =>
+      RatingFormula.singleChartRa(
+        difficulty,
+        completion,
+        fc: fc,
+        isAp: isAp,
+        apBonusEnabled: apBonusEnabled,
+      );
 
   // 计算DiffBest50数据（模式A：使用拟合定数重新计算Rating并取前50）
   Future<Map<String, dynamic>> calculateDiffBest50() async {
@@ -147,7 +137,11 @@ class DiffBest50Service {
             double fitDiff = chartData['fit_diff'] ?? 0.0;
 
             // 计算DiffRating
-            int diffRating = calculateSingleRating(fitDiff, achievements);
+            int diffRating = calculateSingleRating(
+              fitDiff,
+              achievements,
+              fc: record['fc']?.toString(),
+            );
 
             // 添加到结果列表
             diffBest50.add({
@@ -530,7 +524,11 @@ class DiffBest50Service {
         }
 
         // 计算DiffRating（没有拟合定数时fitDiff为0，Rating也为0）
-        int diffRating = calculateSingleRating(fitDiff, achievements);
+        int diffRating = calculateSingleRating(
+          fitDiff,
+          achievements,
+          fc: record['fc']?.toString(),
+        );
 
         // 根据is_new分类
         Map<String, dynamic> songData = {
@@ -654,7 +652,11 @@ class DiffBest50Service {
     }
 
     // 计算DiffRating
-    int diffRating = calculateSingleRating(fitDiff, achievements);
+    int diffRating = calculateSingleRating(
+      fitDiff,
+      achievements,
+      fc: (record['fc'] ?? chart['fc'])?.toString(),
+    );
 
     // 添加到结果列表
     resultList.add({

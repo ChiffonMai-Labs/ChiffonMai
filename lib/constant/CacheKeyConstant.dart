@@ -110,6 +110,9 @@ class CacheKeyConstant {
   // 自定义 Best50 手动录入数据（50 个固定卡位）
   static const String customBest50Data = 'custom_best50_data_v1';
 
+  /// 服务端下发的全局应用配置缓存（如 DX 2027 AP 额外加分开关）。
+  static const String appRemoteConfigCache = 'app_remote_config_v1';
+
   /// Best50 系列页的显示模式。
   static const String best50DisplayMode = 'best50_display_mode';
 

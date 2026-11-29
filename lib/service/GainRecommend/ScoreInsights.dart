@@ -6,6 +6,7 @@ import '../../manager/DXRating/DXDataManager.dart';
 import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
 import '../../manager/DivingFish/UserPlayDataManager.dart';
 import '../../utils/ChartDifficulty.dart';
+import '../../utils/RatingFormula.dart';
 import '../../utils/SongFilterUtil.dart';
 import '../AWMC/AwmcChartTagService.dart';
 import 'GainRecommendCore.dart';
@@ -72,17 +73,26 @@ class CooperativeBest50 {
     try {
       final songs = await MaimaiMusicDataManager().getCachedSongs();
       if (songs == null || songs.isEmpty) return null;
-      return await compute(_build, (mine, friend, songs));
+      return await compute(
+          _build, (mine, friend, songs, RatingFormula.apBonusEnabled));
     } on Exception {
       return null;
     }
   }
 
-  static CooperativeBest50? _build((List, List, List<Song>) input) {
-    final (mine, friend, songs) = input;
+  static CooperativeBest50? _build((List, List, List<Song>, bool) input) {
+    final (mine, friend, songs, apBonusEnabled) = input;
     final index = {for (final song in songs) int.tryParse(song.id): song};
-    final myRecords = ScoreInsights.comparableRecords(mine, index);
-    final friendRecords = ScoreInsights.comparableRecords(friend, index);
+    final myRecords = ScoreInsights.comparableRecords(
+      mine,
+      index,
+      apBonusEnabled: apBonusEnabled,
+    );
+    final friendRecords = ScoreInsights.comparableRecords(
+      friend,
+      index,
+      apBonusEnabled: apBonusEnabled,
+    );
     if (myRecords.isEmpty || friendRecords.isEmpty) return null;
     final best = {for (final record in myRecords) record.key: record};
     final contributors = {
@@ -90,16 +100,32 @@ class CooperativeBest50 {
     };
     for (final record in friendRecords) {
       final previous = best[record.key];
-      if (previous != null && previous.achievements == record.achievements) {
-        contributors[record.key] = CooperativeContributor.both;
-      } else if (previous == null ||
-          record.achievements > previous.achievements) {
+      if (previous == null) {
         best[record.key] = record;
         contributors[record.key] = CooperativeContributor.friend;
+        continue;
+      }
+      final friendRa = gainRaOf(record.ds, record.achievements,
+          fc: record.fc, apBonusEnabled: apBonusEnabled);
+      final myRa = gainRaOf(previous.ds, previous.achievements,
+          fc: previous.fc, apBonusEnabled: apBonusEnabled);
+      if (friendRa > myRa ||
+          (friendRa == myRa && record.achievements > previous.achievements)) {
+        best[record.key] = record;
+        contributors[record.key] = CooperativeContributor.friend;
+      } else if (friendRa == myRa &&
+          record.achievements == previous.achievements) {
+        contributors[record.key] = CooperativeContributor.both;
       }
     }
-    final normalized = normalizeGainRecords(best.values);
-    final baseline = computeGainBaseline(normalized);
+    final normalized = normalizeGainRecords(
+      best.values,
+      apBonusEnabled: apBonusEnabled,
+    );
+    final baseline = computeGainBaseline(
+      normalized,
+      apBonusEnabled: apBonusEnabled,
+    );
     List<GainChartRecord> remainingOf(
         List<GainChartRecord> shown, bool isNew) {
       if (shown.isEmpty) return const [];
@@ -144,6 +170,7 @@ class ScoreInsights {
     required this.history,
     this.weaknesses = const [],
     this.hasAwmcCachedTags = false,
+    this.apBonusEnabled = false,
   });
 
   final List<GainChartRecord> records;
@@ -154,6 +181,7 @@ class ScoreInsights {
   final DXDataEntity? history;
   final List<WeaknessTagItem> weaknesses;
   final bool hasAwmcCachedTags;
+  final bool apBonusEnabled;
 
   List<String> get historicalVersions {
     final versions = history?.versions.toList() ?? [];
@@ -174,7 +202,9 @@ class ScoreInsights {
     } catch (_) {}
 
     final chartTags = _buildChartTags(songs, awmcTags);
-    final calculated = await compute(_build, (songs, raw, chartTags));
+    final apBonusEnabled = RatingFormula.apBonusEnabled;
+    final calculated =
+        await compute(_build, (songs, raw, chartTags, apBonusEnabled));
     return ScoreInsights(
       records: calculated.records,
       coverage: calculated.coverage,
@@ -184,6 +214,7 @@ class ScoreInsights {
       history: await DXDataManager().readCached(),
       weaknesses: calculated.weaknesses,
       hasAwmcCachedTags: awmcTags.isNotEmpty,
+      apBonusEnabled: apBonusEnabled,
     );
   }
 
@@ -220,11 +251,11 @@ class ScoreInsights {
     int fullCombo,
     int sss,
     List<WeaknessTagItem> weaknesses,
-  }) _build((List<Song>, List, Map<GainChartKey, Set<String>>) input) {
-    final (songs, raw, chartTags) = input;
+  }) _build((List<Song>, List, Map<GainChartKey, Set<String>>, bool) input) {
+    final (songs, raw, chartTags, apBonusEnabled) = input;
     final index = {for (final song in songs) int.tryParse(song.id): song};
     final saved = _readComparableRecords(raw, index);
-    final records = normalizeGainRecords(saved);
+    final records = normalizeGainRecords(saved, apBonusEnabled: apBonusEnabled);
     final played = saved.map((record) => record.key).toSet();
     final combos = <GainChartKey>{};
     for (final row in raw.whereType<Map>()) {
@@ -307,6 +338,7 @@ class ScoreInsights {
         records: records,
         songs: songs,
         chartTags: chartTags,
+        apBonusEnabled: apBonusEnabled,
       ),
     );
   }
@@ -316,6 +348,7 @@ class ScoreInsights {
     required List<GainChartRecord> records,
     required List<Song> songs,
     required Map<GainChartKey, Set<String>> chartTags,
+    bool apBonusEnabled = false,
   }) {
     if (records.isEmpty || chartTags.isEmpty) return const [];
     final playedByKey = {for (final r in records) r.key: r};
@@ -371,7 +404,10 @@ class ScoreInsights {
     final weakOnly = qualified.where((e) => e.delta < -0.05).toList();
     final selectedTags = (weakOnly.isNotEmpty ? weakOnly : qualified).take(5);
 
-    final baseline = computeGainBaseline(records);
+    final baseline = computeGainBaseline(
+      records,
+      apBonusEnabled: apBonusEnabled,
+    );
     final b50 = [...baseline.b35, ...baseline.b15];
     final pool = b50.isNotEmpty ? b50 : records;
     final dsList = [for (final r in pool) r.ds]..sort();
@@ -441,9 +477,13 @@ class ScoreInsights {
   /// 统一用当前曲库的谱面定数和分区，以便比较来自不同查分器的成绩。
   static List<GainChartRecord> comparableRecords(
     List raw,
-    Map<int?, Song> songs,
-  ) =>
-      normalizeGainRecords(_readComparableRecords(raw, songs));
+    Map<int?, Song> songs, {
+    bool apBonusEnabled = false,
+  }) =>
+      normalizeGainRecords(
+        _readComparableRecords(raw, songs),
+        apBonusEnabled: apBonusEnabled,
+      );
 
   static List<GainChartRecord> _readComparableRecords(
     List raw,
@@ -476,6 +516,7 @@ class ScoreInsights {
         level: level < song.level.length ? song.level[level] : '',
         ds: constant,
         achievements: achievement,
+        fc: '${row['fc'] ?? ''}',
         isNew: song.basicInfo.isNew,
         type: song.type,
       ));
@@ -483,13 +524,14 @@ class ScoreInsights {
     return parsed;
   }
 
-  Future<B50Audit> audit(String? version) =>
-      compute(_audit, (records, version == null ? null : history, version));
+  Future<B50Audit> audit(String? version) => compute(
+      _audit,
+      (records, version == null ? null : history, version, apBonusEnabled));
 
   static B50Audit _audit(
-    (List<GainChartRecord>, DXDataEntity?, String?) input,
+    (List<GainChartRecord>, DXDataEntity?, String?, bool) input,
   ) {
-    final (current, history, version) = input;
+    final (current, history, version, apBonusEnabled) = input;
     final constants = <(GainChartKey, String), double>{};
     final ambiguous = <(GainChartKey, String)>{};
     (GainChartKey, String) keyFor(GainChartRecord record) =>
@@ -528,7 +570,10 @@ class ScoreInsights {
       if (version != null && historical == null) fallback.add(record.key);
       records.add(record.copyWith(ds: historical));
     }
-    final baseline = computeGainBaseline(records);
+    final baseline = computeGainBaseline(
+      records,
+      apBonusEnabled: apBonusEnabled,
+    );
     final edges = <B50Edge>[];
     for (final isNew in [false, true]) {
       final bucket = baseline.bucket(isNew);
@@ -547,7 +592,11 @@ class ScoreInsights {
         final inside = selected.contains(record.key);
         final sameRaEnters =
             bucket.isNotEmpty && record.key.compareTo(bucket.last.key) < 0;
-        final target = enumerateGainTargets(record, baseline).firstOrNull;
+        final target = enumerateGainTargets(
+          record,
+          baseline,
+          apBonusEnabled: apBonusEnabled,
+        ).firstOrNull;
         edges.add((
           record: record,
           selected: inside,
@@ -562,8 +611,9 @@ class ScoreInsights {
     final currentRating = version == null
         ? baseline.raSum
         : computeGainBaseline(
-                current.map((record) => record.copyWith()).toList())
-            .raSum;
+            current.map((record) => record.copyWith()).toList(),
+            apBonusEnabled: apBonusEnabled,
+          ).raSum;
     return (
       baseline: baseline,
       edges: edges,

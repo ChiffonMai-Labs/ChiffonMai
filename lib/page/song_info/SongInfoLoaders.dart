@@ -505,12 +505,14 @@ extension _SongInfoLoaders on _SongInfoPageState {
     final current = _getUserBestRecord();
     final currentAchievement =
         (current?['achievements'] as num?)?.toDouble() ?? 0;
+    final currentFc = current?['fc']?.toString() ?? '';
+    final currentIsAp = RatingFormula.isApCombo(currentFc);
     final currentRa = (current?['ra'] as num?)?.toInt() ?? 0;
     final bestLabel = 'Best${isNew ? 15 : 35}';
     // 下限成绩也属于 Best 区间，不能只比较「进入区间需要的下一分」。
     final alreadyInBest = current != null && currentRa >= cutoff;
-    final maxRa = _calculateSingleRating(ds, 100.5);
-    if (alreadyInBest && maxRa <= currentRa) {
+    final maxRa = RatingFormula.theoreticalChartRa(ds);
+    if (alreadyInBest && currentRa >= maxRa) {
       publish(
           appL10n.flowThisChartIsAlreadyWithinP0With((bestLabel).toString()));
       return;
@@ -520,16 +522,39 @@ extension _SongInfoLoaders on _SongInfoPageState {
       ds,
       alreadyInBest ? currentRa + 1 : threshold,
       currentAchievement,
+      isAp: currentIsAp,
     );
+    final baseline = alreadyInBest ? currentRa : cutoff;
     if (targetAchievement == null) {
+      if (RatingFormula.apBonusEnabled &&
+          !currentIsAp &&
+          maxRa >= (alreadyInBest ? currentRa + 1 : threshold)) {
+        final action = alreadyInBest
+            ? appL10n.flowImprovement
+            : appL10n.flowEnter;
+        publish(
+          appL10n.ratingApBonusOpportunity(action, bestLabel),
+          math.max(0, maxRa - baseline),
+          const [],
+          alreadyInBest
+              ? appL10n.flowThisChartHasRAP0ReachingThe(
+                  (currentRa).toString(), (bestLabel).toString())
+              : appL10n.flowThisChartIsNotInP0The(
+                  (bestLabel).toString(), (cutoff).toString()),
+        );
+        return;
+      }
       publish(alreadyInBest
           ? appL10n.flowThisChartIsAlreadyWithinP0With((bestLabel).toString())
           : appL10n.flowThisChartCannotEnterP0((bestLabel).toString()));
       return;
     }
-    final targetRa = _calculateSingleRating(ds, targetAchievement);
+    final targetRa = _calculateSingleRating(
+      ds,
+      targetAchievement,
+      isAp: currentIsAp,
+    );
     // 区间外谱面替换的是末位成绩，区间内谱面提升的是自己的成绩。
-    final baseline = alreadyInBest ? currentRa : cutoff;
     final increase = targetRa - baseline;
     publish(
       appL10n.flowReachP0ToP1P2(
@@ -539,7 +564,12 @@ extension _SongInfoLoaders on _SongInfoPageState {
           (bestLabel).toString()),
       increase < 0 ? 0 : increase,
       increase > 0
-          ? _buildOpportunityTiers(ds, targetAchievement, baseline)
+          ? _buildOpportunityTiers(
+              ds,
+              targetAchievement,
+              baseline,
+              isAp: currentIsAp,
+            )
           : const [],
       alreadyInBest
           ? appL10n.flowThisChartHasRAP0ReachingThe(
@@ -563,9 +593,13 @@ extension _SongInfoLoaders on _SongInfoPageState {
 
   /// 从 [start] 起，Rating 每多 1 分一档，一直到 100.5%；按达成率从高到低排列。
   List<Best50OpportunityTier> _buildOpportunityTiers(
-      double ds, double start, int baseline) {
+    double ds,
+    double start,
+    int baseline, {
+    bool isAp = false,
+  }) {
     Best50OpportunityTier tierAt(double achievement) {
-      final rating = _calculateSingleRating(ds, achievement);
+      final rating = _calculateSingleRating(ds, achievement, isAp: isAp);
       return Best50OpportunityTier(
         achievement: achievement,
         rank: _rankLabelFor(achievement),
@@ -585,7 +619,11 @@ extension _SongInfoLoaders on _SongInfoPageState {
     final tiers = <Best50OpportunityTier>[tierAt(start)];
     while (true) {
       final next = _findMinimumAchievementForRating(
-          ds, tiers.last.rating + 1, tiers.last.achievement);
+        ds,
+        tiers.last.rating + 1,
+        tiers.last.achievement,
+        isAp: isAp,
+      );
       if (next == null) break;
       tiers.add(tierAt(next));
     }
@@ -595,16 +633,25 @@ extension _SongInfoLoaders on _SongInfoPageState {
 
   /// 按分段设置找目标达成率：详细分段逐分反查，常用分段只取对照表里的标准档。
   double? _findTargetAchievement(
-      double difficulty, int targetRating, double currentAchievement) {
+    double difficulty,
+    int targetRating,
+    double currentAchievement, {
+    bool isAp = false,
+  }) {
     if (RatingSegmentPreferences.instance.isDetailed) {
       return _findMinimumAchievementForRating(
-          difficulty, targetRating, currentAchievement);
+        difficulty,
+        targetRating,
+        currentAchievement,
+        isAp: isAp,
+      );
     }
     if (difficulty <= 0 || targetRating <= 0) return null;
     for (final item in _displayedRatingSegments.reversed) {
       final completion = (item['completion'] as num).toDouble();
       if (completion > currentAchievement + 1e-9 &&
-          _calculateSingleRating(difficulty, completion) >= targetRating) {
+          _calculateSingleRating(difficulty, completion, isAp: isAp) >=
+              targetRating) {
         return completion;
       }
     }
@@ -614,7 +661,11 @@ extension _SongInfoLoaders on _SongInfoPageState {
   /// 按下方「达成率 - Rating」表中的全部倍率区间，寻找达到目标 Rating 的最小达成率。
   /// 不能只尝试 100% / 100.5%，因为不少谱面在 97%～100% 的区间就能跨过门槛。
   double? _findMinimumAchievementForRating(
-      double difficulty, int targetRating, double currentAchievement) {
+    double difficulty,
+    int targetRating,
+    double currentAchievement, {
+    bool isAp = false,
+  }) {
     if (difficulty <= 0 || targetRating <= 0) return null;
     final lower = math.max(0.0, currentAchievement + 0.0001);
     if (lower > 100.5) return null;
@@ -632,19 +683,23 @@ extension _SongInfoLoaders on _SongInfoPageState {
               0.0001;
       if (upper < threshold || upper < lower) continue;
 
+      final apAdjust = (RatingFormula.apBonusEnabled && isAp) ? 1 : 0;
+      final baseTarget = math.max(0, targetRating - apAdjust);
       var candidate = math.max(
         math.max(threshold, lower),
-        targetRating / (difficulty * multiplier),
+        baseTarget / (difficulty * multiplier),
       );
       candidate = (candidate * 10000).ceil() / 10000;
       if (candidate > upper) continue;
       // floor 取整可能让理论边界差 1 分，向上补一个最小可显示步进。
       while (candidate <= upper &&
-          _calculateSingleRating(difficulty, candidate) < targetRating) {
+          _calculateSingleRating(difficulty, candidate, isAp: isAp) <
+              targetRating) {
         candidate += 0.0001;
       }
       if (candidate <= upper &&
-          _calculateSingleRating(difficulty, candidate) >= targetRating) {
+          _calculateSingleRating(difficulty, candidate, isAp: isAp) >=
+              targetRating) {
         if (best == null || candidate < best) best = candidate;
       }
     }
@@ -1426,32 +1481,19 @@ extension _SongInfoLoaders on _SongInfoPageState {
         brightness: brightness);
   }
 
-  // 计算单曲Rating
-  int _calculateSingleRating(double difficulty, double completion) {
-    // 特别处理：如果达成率大于100.5，则按100.5计算
-    double adjustedCompletion = completion > 100.5 ? 100.5 : completion;
-    double calculationCompletion = completion > 100.5 ? 100.5 : completion;
-
-    // 查找对应的评级和乘数
-    Map<String, dynamic>? selectedRating;
-
-    // 遍历表格查找正确的区间
-    for (var item in maimaiRatingMultiplier) {
-      if (adjustedCompletion >= item['completion']) {
-        selectedRating = item;
-        break;
-      }
-    }
-
-    // 如果没有找到（不应该发生），使用默认值
-    selectedRating ??= {"rating": "D", "multiplier": 0.016};
-
-    double multiplier = selectedRating['multiplier'];
-
-    // 计算单曲Rating
-    double singleRating = difficulty * multiplier * calculationCompletion;
-    return singleRating.floor(); // 取整数部分（向下取整）
-  }
+  /// 计算单曲 Rating，委托给 [RatingFormula.singleChartRa]。
+  int _calculateSingleRating(
+    double difficulty,
+    double completion, {
+    String? fc,
+    bool? isAp,
+  }) =>
+      RatingFormula.singleChartRa(
+        difficulty,
+        completion,
+        fc: fc,
+        isAp: isAp,
+      );
 
   // 获取Break统计显示值，maidata解析失败时使用兜底方案
   String _getBreakCountDisplay(int index) {

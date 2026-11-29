@@ -16,6 +16,7 @@ import 'package:my_first_flutter_app/manager/DivingFish/UserPlayDataManager.dart
 import 'package:my_first_flutter_app/service/AWMC/AwmcChartTagService.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../constant/CacheKeyConstant.dart';
+import '../../utils/RatingFormula.dart';
 import 'RatingRecommendService.dart';
 
 class RecommendByTagsService {
@@ -343,27 +344,10 @@ Future<List<RecordItem>> getBestNRecords(
 }
 
 /**
- * 计算单曲Rating
- * @param ds 谱面难度
- * @param achievement 玩家达成率 只考虑100.0 - 101.0的范围
- * @return 单曲Rating
+ * 计算单曲Rating（委托 [RatingFormula.singleChartRa]，推荐达标线按基础达成率计算）
  */
-int calculateSingleRating(double ds, double achievement) {
-  // 达成率大于等于100.5 SSS+
-  if (achievement >= 100.5) {
-    return (ds * 100.5 * RecommendByTagsService.RATING_WEIGHT[0]).truncate();
-  }
-  // 100.4999 SSS
-  if (achievement == 100.4999) {
-    return (ds * 100.4999 * RecommendByTagsService.RATING_WEIGHT[1]).truncate();
-  }
-  // 100.0 - 100.4998 SSS
-  if (achievement >= 100.0 && achievement < 100.4999) {
-    return (ds * achievement * RecommendByTagsService.RATING_WEIGHT[2])
-        .truncate();
-  }
-  return 0;
-}
+int calculateSingleRating(double ds, double achievement) =>
+    RatingFormula.singleChartRa(ds, achievement, apBonusEnabled: false);
 
 /**
  * 计算单个谱面的向量

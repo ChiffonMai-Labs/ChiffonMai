@@ -18,6 +18,7 @@ import '../../utils/AppError.dart';
 import '../../utils/MusicDataIndex.dart';
 import '../../utils/ExportDiagnostics.dart';
 import '../../utils/ExportUserInfoWidget.dart';
+import '../../utils/RatingFormula.dart';
 
 class B50ConvertToImg {
   // 全局Key，用于获取widget的渲染对象
@@ -952,44 +953,12 @@ class B50ConvertToImg {
     );
   }
 
-  // 计算 RA 在指定定数与达成率下（与 DiffBest50Service.calculateSingleRating 等价）
-  static int _raAt(double ds, double completion) {
-    const table = <Map<String, dynamic>>[
-      {"completion": 100.5, "rating": "SSS+", "multiplier": 0.224},
-      {"completion": 100.0, "rating": "SSS", "multiplier": 0.216},
-      {"completion": 99.5, "rating": "SS+", "multiplier": 0.211},
-      {"completion": 99.0, "rating": "SS", "multiplier": 0.208},
-      {"completion": 98.0, "rating": "S+", "multiplier": 0.203},
-      {"completion": 97.0, "rating": "S", "multiplier": 0.200},
-      {"completion": 96.9999, "rating": "AAA", "multiplier": 0.176},
-      {"completion": 94.0, "rating": "AAA", "multiplier": 0.168},
-      {"completion": 90.0, "rating": "AA", "multiplier": 0.152},
-      {"completion": 80.0, "rating": "A", "multiplier": 0.136},
-      {"completion": 79.9999, "rating": "BBB", "multiplier": 0.128},
-      {"completion": 75.0, "rating": "BBB", "multiplier": 0.120},
-      {"completion": 70.0, "rating": "BB", "multiplier": 0.112},
-      {"completion": 60.0, "rating": "B", "multiplier": 0.096},
-      {"completion": 50.0, "rating": "C", "multiplier": 0.080},
-      {"completion": 40.0, "rating": "D", "multiplier": 0.064},
-      {"completion": 30.0, "rating": "D", "multiplier": 0.048},
-      {"completion": 20.0, "rating": "D", "multiplier": 0.032},
-      {"completion": 10.0, "rating": "D", "multiplier": 0.016},
-    ];
-    double adj = completion > 100.5 ? 100.5 : completion;
-    Map<String, dynamic>? selected;
-    for (final row in table) {
-      if (adj >= (row['completion'] as num).toDouble()) {
-        selected = row;
-        break;
-      }
-    }
-    selected ??= const {"rating": "D", "multiplier": 0.016};
-    return (ds * (selected['multiplier'] as num).toDouble() * completion)
-        .floor();
-  }
+  // 计算 RA 在指定定数与达成率下（统一复用 RatingFormula；推分参考按基础达成率计算）
+  static int _raAt(double ds, double completion) =>
+      RatingFormula.singleChartRa(ds, completion, apBonusEnabled: false);
 
   // 计算指定数量的定数列表（步长按 minDs 分段：<10 用 0.5、≤14 用 0.2、>14 用 0.1，上限 15.0）
-  // 算法：先找池子中最低单曲 ra，再找最小 ds 使 floor(ds*0.224*100.5) > minRa
+  // 算法：先找池子中最低单曲 ra，再找最小 ds 使非 AP 满达成率 RA > minRa
   static List<double> _computeTargetDiffList(
       List<Map<String, dynamic>> songs, int count) {
     // 找池子中最低的单曲 ra
@@ -1002,13 +971,14 @@ class B50ConvertToImg {
       }
     }
 
-    // 找最小 ds（0.1 粒度）使 floor(ds * 0.224 * 100.5) > minRa
+    // 找最小 ds（0.1 粒度）使基础满达成率 RA > minRa
     double? minDsAt01;
     if (minRa != null) {
       for (int i = 10; i <= 150; i++) {
         // i/10 表示 ds，从 1.0 到 15.0
         final ds = i / 10.0;
-        if ((ds * 0.224 * 100.5).floor() > minRa) {
+        if (RatingFormula.singleChartRa(ds, 100.5, apBonusEnabled: false) >
+            minRa) {
           minDsAt01 = ds;
           break;
         }

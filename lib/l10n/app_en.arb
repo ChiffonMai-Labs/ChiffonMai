@@ -4764,5 +4764,9 @@
   "collectionOwnedUnsyncedHint": "Sync your collectibles to check ownership here",
   "collectionOwnedSyncedAt": "Synced {time}",
   "collectionOwnedSyncAction": "Sync",
-  "collectionOwnedResyncAction": "Refresh"
+  "collectionOwnedResyncAction": "Refresh",
+  "ratingApBonusOption": "AP / AP+ (RA +1)",
+  "ratingApBonusFormulaHint": "Song Rating = floor(Constant × Multiplier × Achievement) + 1 (AP / AP+)",
+  "ratingApBonusOpportunity": "Reach AP / AP+ (+1 bonus) to {action} {best}",
+  "ratingApBonusTableNote": "AP / AP+ scores receive an extra +1 Rating under the active rule"
 }

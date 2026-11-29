@@ -18,6 +18,7 @@ import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
 import '../../manager/DivingFish/DivingFishProbeManager.dart';
 import '../../manager/LuoXue/LuoXueOAuthManager.dart';
 import '../../service/Best50/DiffBest50Service.dart';
+import '../../utils/RatingFormula.dart';
 import '../../service/Library/SongSearchService.dart';
 import '../../service/Sync/DivingFishScoreUploadService.dart';
 import '../../service/Sync/LuoXueScoreUploadService.dart';
@@ -988,7 +989,7 @@ class _ScoreOcrPageState extends State<ScoreOcrPage> {
                     return Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(
-                        'RA：${DiffBest50Service().calculateSingleRating(ds, ach)}',
+                        'RA：${RatingFormula.singleChartRa(ds, ach, fc: _fcOf(item))}',
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,

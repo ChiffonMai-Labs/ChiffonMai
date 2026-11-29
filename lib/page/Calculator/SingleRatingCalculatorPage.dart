@@ -4,14 +4,14 @@ import 'package:flutter/services.dart';
 
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppTheme.dart';
+import '../../utils/RatingFormula.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 
 /// 单曲 Rating 计算。
 ///
 /// 2026-11 重构：输入合法时**实时出结果**（不再需要点「计算」），
-/// 并提供常用达成率快捷填入；乘数表与旧版逐项一致，当前命中的那一档高亮。
-/// 算法沿用旧版：`floor(定数 × 乘数 × min(达成率, 100.5))`。
+/// 并提供常用达成率快捷填入与 AP / AP+（+1）预演开关；乘数表统一复用 [RatingFormula]。
 class SingleRatingCalculator extends StatefulWidget {
   const SingleRatingCalculator({super.key});
 
@@ -27,32 +27,10 @@ class _SingleRatingCalculatorState extends State<SingleRatingCalculator> {
 
   String? _difficultyError;
   String? _completionError;
+  bool _isAp = false;
 
-  // 舞萌DX 完成度-评级-乘数对照表（与旧版一致）
-  static const List<Map<String, dynamic>> maimaiRatingMultiplier = [
-    {"completion": 100.5, "rating": "SSS+", "multiplier": 0.224},
-    {"completion": 100.4999, "rating": "SSS", "multiplier": 0.222},
-    {"completion": 100.0, "rating": "SSS", "multiplier": 0.216},
-    {"completion": 99.9999, "rating": "SS+", "multiplier": 0.214},
-    {"completion": 99.5, "rating": "SS+", "multiplier": 0.211},
-    {"completion": 99.0, "rating": "SS", "multiplier": 0.208},
-    {"completion": 98.9999, "rating": "S+", "multiplier": 0.206},
-    {"completion": 98.0, "rating": "S+", "multiplier": 0.203},
-    {"completion": 97.0, "rating": "S", "multiplier": 0.2},
-    {"completion": 96.9999, "rating": "AAA", "multiplier": 0.176},
-    {"completion": 94.0, "rating": "AAA", "multiplier": 0.168},
-    {"completion": 90.0, "rating": "AA", "multiplier": 0.152},
-    {"completion": 80.0, "rating": "A", "multiplier": 0.136},
-    {"completion": 79.9999, "rating": "BBB", "multiplier": 0.128},
-    {"completion": 75.0, "rating": "BBB", "multiplier": 0.120},
-    {"completion": 70.0, "rating": "BB", "multiplier": 0.112},
-    {"completion": 60.0, "rating": "B", "multiplier": 0.096},
-    {"completion": 50.0, "rating": "C", "multiplier": 0.08},
-    {"completion": 40.0, "rating": "D", "multiplier": 0.064},
-    {"completion": 30.0, "rating": "D", "multiplier": 0.048},
-    {"completion": 20.0, "rating": "D", "multiplier": 0.032},
-    {"completion": 10.0, "rating": "D", "multiplier": 0.016},
-  ];
+  static const List<Map<String, dynamic>> maimaiRatingMultiplier =
+      RatingFormula.maimaiRatingMultiplier;
 
   static const List<String> _quickCompletions = [
     '100.5',
@@ -100,25 +78,22 @@ class _SingleRatingCalculatorState extends State<SingleRatingCalculator> {
     final completion = double.tryParse(_completionController.text);
     if (difficulty == null || completion == null) return null;
 
-    // 特别处理：如果达成率大于100.5，则按100.5计算
-    final adjusted = completion > 100.5 ? 100.5 : completion;
-    final row = maimaiRatingMultiplier
-        .indexWhere((item) => adjusted >= (item['completion'] as double));
-    final rating =
-        row < 0 ? 'D' : maimaiRatingMultiplier[row]['rating'] as String;
-    final multiplier = row < 0
-        ? 0.016
-        : maimaiRatingMultiplier[row]['multiplier'] as double;
-    final singleRating = (difficulty * multiplier * adjusted).floorToDouble();
+    final tier = RatingFormula.lookupTier(completion);
+    final singleRating = RatingFormula.singleChartRa(
+      difficulty,
+      completion,
+      isAp: _isAp,
+      apBonusEnabled: _isAp,
+    ).toDouble();
     return (
-      rating: rating,
-      multiplier: multiplier,
+      rating: tier.rating,
+      multiplier: tier.multiplier,
       singleRating: singleRating,
-      row: row,
+      row: tier.row,
     );
   }
 
-  /// 等效定数对照（与旧版一致：超过 15.0 的不显示）。
+  /// 等效定数对照（与旧版一致：超过 15.0 的不显示；开启 AP +1 预演时扣除 1 分再换算）。
   List<String> _equivalents(double singleRating) {
     const tiers = [
       ('100.5%', 0.224, 100.5),
@@ -126,11 +101,14 @@ class _SingleRatingCalculatorState extends State<SingleRatingCalculator> {
       ('99.5%', 0.211, 99.5),
       ('99.0%', 0.208, 99.0),
     ];
+    final baseRating = (_isAp && singleRating > 0) ? singleRating - 1 : singleRating;
+    if (baseRating <= 0) return const [];
     final out = <String>[];
     for (final (label, multiplier, completion) in tiers) {
-      final equivalent = singleRating / (multiplier * completion);
+      final equivalent = baseRating / (multiplier * completion);
       if (equivalent > 15.0) continue;
-      out.add(context.l10n.flowP1ForP0((equivalent.toStringAsFixed(1)).toString(), (label).toString()));
+      out.add(context.l10n.flowP1ForP0(
+          (equivalent.toStringAsFixed(1)).toString(), (label).toString()));
     }
     return out;
   }
@@ -184,6 +162,12 @@ class _SingleRatingCalculatorState extends State<SingleRatingCalculator> {
                           onTap: () => _fillCompletion(v),
                         ),
                     ],
+                  ),
+                  const SizedBox(height: 12),
+                  FilterPill(
+                    label: context.l10n.ratingApBonusOption,
+                    selected: _isAp,
+                    onTap: () => setState(() => _isAp = !_isAp),
                   ),
                 ],
               ),
@@ -299,7 +283,10 @@ class _SingleRatingCalculatorState extends State<SingleRatingCalculator> {
           Text(
             result == null
                 ? context.l10n.flowEnterConstantAndAchievementToCalculateSong
-                : context.l10n.flowSongRatingConstantMultiplierAchievementRoundedDown,
+                : (_isAp
+                    ? context.l10n.ratingApBonusFormulaHint
+                    : context.l10n
+                        .flowSongRatingConstantMultiplierAchievementRoundedDown),
             style: TextStyle(fontSize: 12, color: muted),
           ),
           if (equivalents.isNotEmpty) ...[

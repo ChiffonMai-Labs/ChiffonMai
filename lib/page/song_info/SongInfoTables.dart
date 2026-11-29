@@ -545,6 +545,15 @@ extension _SongInfoTables on _SongInfoPageState {
       scoreData.sort((a, b) => b['completion'].compareTo(a['completion']));
     }
 
+    // 开启 AP 额外加分规则时，在对照表顶部补充 AP 满 Rating 参考行
+    if (RatingFormula.apBonusEnabled && !isSixDigitId && difficulty > 0) {
+      scoreData.insert(0, {
+        "completion": 100.5,
+        "rating": "SSS+ · AP",
+        "score": RatingFormula.theoreticalChartRa(difficulty),
+      });
+    }
+
     // 获取玩家最佳成绩
     final userRecord = _getUserBestRecord();
 
@@ -623,6 +632,19 @@ extension _SongInfoTables on _SongInfoPageState {
               children: [
                 // 表格内容（根据展开状态显示）
                 if (_achievementScoreTableExpanded) ...[
+                  if (RatingFormula.apBonusEnabled &&
+                      !isSixDigitId &&
+                      difficulty > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Text(
+                        context.l10n.ratingApBonusTableNote,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
                   // 表头
                   Container(
                     padding: const EdgeInsets.symmetric(vertical: 10),

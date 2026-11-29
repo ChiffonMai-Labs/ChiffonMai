@@ -4764,5 +4764,9 @@
   "collectionOwnedUnsyncedHint": "同步已有收藏品後即可在此查看是否持有",
   "collectionOwnedSyncedAt": "同步於 {time}",
   "collectionOwnedSyncAction": "去同步",
-  "collectionOwnedResyncAction": "更新"
+  "collectionOwnedResyncAction": "更新",
+  "ratingApBonusOption": "AP / AP+（RA +1）",
+  "ratingApBonusFormulaHint": "單曲 Rating = 定數 × 乘數 × 達成率（向下取整）+ 1（AP / AP+）",
+  "ratingApBonusOpportunity": "達成 AP / AP+（額外 +1）即可{action}{best}",
+  "ratingApBonusTableNote": "當前規則下 AP / AP+ 成績額外 +1 Rating"
 }

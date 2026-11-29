@@ -16107,6 +16107,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get collectionOwnedResyncAction => '更新';
+
+  @override
+  String get ratingApBonusOption => 'AP / AP+（RA +1）';
+
+  @override
+  String get ratingApBonusFormulaHint =>
+      '单曲 Rating = 定数 × 乘数 × 达成率（向下取整）+ 1（AP / AP+）';
+
+  @override
+  String ratingApBonusOpportunity(String action, String best) {
+    return '达成 AP / AP+（额外 +1）即可$action$best';
+  }
+
+  @override
+  String get ratingApBonusTableNote => '当前规则下 AP / AP+ 成绩额外 +1 Rating';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -32215,4 +32230,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get collectionOwnedResyncAction => '更新';
+
+  @override
+  String get ratingApBonusOption => 'AP / AP+（RA +1）';
+
+  @override
+  String get ratingApBonusFormulaHint =>
+      '單曲 Rating = 定數 × 乘數 × 達成率（向下取整）+ 1（AP / AP+）';
+
+  @override
+  String ratingApBonusOpportunity(String action, String best) {
+    return '達成 AP / AP+（額外 +1）即可$action$best';
+  }
+
+  @override
+  String get ratingApBonusTableNote => '當前規則下 AP / AP+ 成績額外 +1 Rating';
 }

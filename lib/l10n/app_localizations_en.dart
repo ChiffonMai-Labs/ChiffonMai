@@ -17079,4 +17079,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get collectionOwnedResyncAction => 'Refresh';
+
+  @override
+  String get ratingApBonusOption => 'AP / AP+ (RA +1)';
+
+  @override
+  String get ratingApBonusFormulaHint =>
+      'Song Rating = floor(Constant × Multiplier × Achievement) + 1 (AP / AP+)';
+
+  @override
+  String ratingApBonusOpportunity(String action, String best) {
+    return 'Reach AP / AP+ (+1 bonus) to $action $best';
+  }
+
+  @override
+  String get ratingApBonusTableNote =>
+      'AP / AP+ scores receive an extra +1 Rating under the active rule';
 }
