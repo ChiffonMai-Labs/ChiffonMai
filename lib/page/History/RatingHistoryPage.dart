@@ -13,6 +13,7 @@ import '../../service/System/BackgroundExportService.dart';
 import '../../utils/ExportQualitySelector.dart';
 import '../../utils/ImageEncodeUtil.dart';
 import '../../service/SongInfo/SongInfoService.dart';
+import '../../service/System/AppRemoteConfigService.dart';
 import '../../utils/AppTheme.dart';
 import '../../utils/CommonWidgetUtil.dart';
 import '../../utils/CurrentDataSourceNotifier.dart';
@@ -73,7 +74,7 @@ class _RatingHistoryPageState extends State<RatingHistoryPage> {
   ///
   /// 存档在页面 State 上、随 [_load] 刷新：算一次要遍历整个曲库，
   /// 不能每开一次弹窗都算。拿不到歌曲缓存时是 [unknownRatingLimits]（三档全 0），
-  /// 此时弹窗退化成只校验硬上限。
+  /// 此时弹窗不设人工预设上限，仅校验基础数值合法性。
   RatingLimits _limits = unknownRatingLimits;
 
   @override
@@ -81,6 +82,8 @@ class _RatingHistoryPageState extends State<RatingHistoryPage> {
     super.initState();
     CurrentDataSourceNotifier.instance.addListener(_onSourceChanged);
     UserProfileNotifier.instance.addListener(_onSourceChanged);
+    AppRemoteConfigService.instance.dx2027ApRatingBonus
+        .addListener(_onRatingRuleChanged);
     _load();
   }
 
@@ -88,7 +91,17 @@ class _RatingHistoryPageState extends State<RatingHistoryPage> {
   void dispose() {
     CurrentDataSourceNotifier.instance.removeListener(_onSourceChanged);
     UserProfileNotifier.instance.removeListener(_onSourceChanged);
+    AppRemoteConfigService.instance.dx2027ApRatingBonus
+        .removeListener(_onRatingRuleChanged);
     super.dispose();
+  }
+
+  void _onRatingRuleChanged() {
+    if (!mounted) return;
+    _loadLimits().then((limits) {
+      if (!mounted) return;
+      setState(() => _limits = limits);
+    });
   }
 
   void _onSourceChanged() {
@@ -139,11 +152,16 @@ class _RatingHistoryPageState extends State<RatingHistoryPage> {
   }
 
   Future<void> _addManualPoint() async {
+    final limits = _limits.total > 0 ? _limits : await _loadLimits();
+    if (!mounted) return;
+    if (limits.total > 0 && limits != _limits) {
+      setState(() => _limits = limits);
+    }
     // 输入框的 controller 由弹窗自己持有（见 [_ManualRatingDialog]），
     // 这里**不要**去碰它们 —— 在 pop 那一刻就 dispose 会把弹窗的退场动画炸掉。
     final input = await showDialog<_ManualRatingInput>(
       context: context,
-      builder: (_) => _ManualRatingDialog(limits: _limits),
+      builder: (_) => _ManualRatingDialog(limits: limits),
     );
     if (!mounted || input == null) return;
     try {
@@ -805,8 +823,8 @@ class _RatingHistoryPageState extends State<RatingHistoryPage> {
 /// 合法值校验（口径与自定义 Best50 一致，见 [checkNumberInput]）：
 ///   * Rating ≤ **当前理论 Rating**（全谱面 SSS+ 的总和）；
 ///   * Best35 ≤ 当前理论 B35、Best15 ≤ 当前理论 B15 —— 只卡总和是不够的，
-///     用户完全可以把 B35 填成 99999 而总和看着"还行"；
-///   * 拿不到理论值（没有歌曲缓存）时退化成 [ratingHardMax] 兜底，不挡用户录入。
+///     用户完全可以把 B35 填得异常高而总和看着"还行"；
+///   * 仅以计算出的理论值为上限，不再设置 `99999` 预设兜底硬上限；拿不到理论值时仅校验基础数值合法性。
 class _ManualRatingDialog extends StatefulWidget {
   const _ManualRatingDialog({required this.limits});
 
@@ -818,10 +836,6 @@ class _ManualRatingDialog extends StatefulWidget {
 }
 
 class _ManualRatingDialogState extends State<_ManualRatingDialog> {
-  /// 拿不到理论值（没有歌曲缓存）时的上限提示：如实说明在按硬上限兜底。
-  static String get _unknownLimitHint => appL10n
-      .flowLimitP0TheoreticalValueUnavailable((ratingHardMax).toString());
-
   final TextEditingController _ratingController = TextEditingController();
   final TextEditingController _best35Controller = TextEditingController();
   final TextEditingController _best15Controller = TextEditingController();
@@ -854,20 +868,17 @@ class _ManualRatingDialogState extends State<_ManualRatingDialog> {
     setState(() {
       _ratingError = checkNumberInput(
         _ratingController.text,
-        hardMax: ratingHardMax,
         limit: limits.total,
         limitLabel: context.l10n.flowCurrentTheoreticalRating,
       ).error;
       _best35Error = checkNumberInput(
         _best35Controller.text,
-        hardMax: ratingHardMax,
         limit: limits.best35,
         limitLabel: context.l10n.flowCurrentTheoreticalB35,
         allowZero: true,
       ).error;
       _best15Error = checkNumberInput(
         _best15Controller.text,
-        hardMax: ratingHardMax,
         limit: limits.best15,
         limitLabel: context.l10n.flowCurrentTheoreticalB15,
         allowZero: true,
@@ -924,9 +935,8 @@ class _ManualRatingDialogState extends State<_ManualRatingDialog> {
               onChanged: (_) => _revalidate(),
               decoration: InputDecoration(
                 labelText: 'Rating',
-                helperText: limitHelperText(limits.total,
-                        context.l10n.flowCurrentTheoreticalRating) ??
-                    _unknownLimitHint,
+                helperText: limitHelperText(
+                    limits.total, context.l10n.flowCurrentTheoreticalRating),
                 helperMaxLines: 3,
                 helperStyle: const TextStyle(fontSize: 11),
                 errorText: _ratingError,
@@ -941,9 +951,8 @@ class _ManualRatingDialogState extends State<_ManualRatingDialog> {
               onChanged: (_) => _revalidate(),
               decoration: InputDecoration(
                 labelText: context.l10n.flowBest35Optional,
-                helperText: limitHelperText(limits.best35,
-                        context.l10n.flowCurrentTheoreticalB35) ??
-                    _unknownLimitHint,
+                helperText: limitHelperText(
+                    limits.best35, context.l10n.flowCurrentTheoreticalB35),
                 helperMaxLines: 3,
                 helperStyle: const TextStyle(fontSize: 11),
                 errorText: _best35Error,
@@ -958,9 +967,8 @@ class _ManualRatingDialogState extends State<_ManualRatingDialog> {
               onChanged: (_) => _revalidate(),
               decoration: InputDecoration(
                 labelText: context.l10n.flowBest15Optional,
-                helperText: limitHelperText(limits.best15,
-                        context.l10n.flowCurrentTheoreticalB15) ??
-                    _unknownLimitHint,
+                helperText: limitHelperText(
+                    limits.best15, context.l10n.flowCurrentTheoreticalB15),
                 helperMaxLines: 3,
                 helperStyle: const TextStyle(fontSize: 11),
                 errorText: _best15Error,

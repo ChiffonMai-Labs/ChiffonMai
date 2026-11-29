@@ -670,9 +670,6 @@ class _SongSearchPageState extends State<SongSearchPage> {
         if (minNotes == null && maxNotes != null) {
           minNotes = 0;
         }
-        if (minNotes != null && maxNotes == null) {
-          maxNotes = 99999;
-        }
 
         filteredResults = filteredResults.where((song) {
           for (final index in _selectedDifficultyIndices(song)) {
@@ -697,9 +694,6 @@ class _SongSearchPageState extends State<SongSearchPage> {
         int? maxBpm = int.tryParse(_maxBpmController.text);
         if (minBpm == null && maxBpm != null) {
           minBpm = 0;
-        }
-        if (minBpm != null && maxBpm == null) {
-          maxBpm = 99999;
         }
 
         filteredResults = filteredResults.where((song) {
@@ -3050,7 +3044,6 @@ class _SongSearchPageState extends State<SongSearchPage> {
       int? minNotes = int.tryParse(_minNotesController.text);
       int? maxNotes = int.tryParse(_maxNotesController.text);
       if (minNotes == null && maxNotes != null) minNotes = 0;
-      if (minNotes != null && maxNotes == null) maxNotes = 99999;
 
       for (final i in _selectedDifficultyIndices(song)) {
         if (i >= song.level.length) continue;
@@ -3074,7 +3067,6 @@ class _SongSearchPageState extends State<SongSearchPage> {
       int? minBpm = int.tryParse(_minBpmController.text);
       int? maxBpm = int.tryParse(_maxBpmController.text);
       if (minBpm == null && maxBpm != null) minBpm = 0;
-      if (minBpm != null && maxBpm == null) maxBpm = 99999;
 
       int bpm = song.basicInfo.bpm;
       bool meetsMin = minBpm == null || bpm >= minBpm;

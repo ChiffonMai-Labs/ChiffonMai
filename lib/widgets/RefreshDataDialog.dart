@@ -35,6 +35,7 @@ import '../service/Score/PersonalizedScoreService.dart';
 import '../service/Recommend/RecommendByTagsService.dart';
 import '../service/RankingList/SongRankingService.dart';
 import '../service/RankingList/RankingUploadGuard.dart';
+import '../service/SongInfo/SongInfoService.dart';
 import '../utils/ApiClient.dart';
 import '../utils/AppError.dart';
 import '../utils/CacheSourceRegistry.dart';
@@ -54,17 +55,6 @@ export '../utils/CurrentDataSourceNotifier.dart';
 // 对话框内部的所有状态写入通过 UserProfileNotifier 共享，
 // 调用方只要监听 UserProfileNotifier 即可拿到最新昵称 / Rating / QQ。
 // ============================================================
-
-class RatingLimits {
-  final int best35Limit;
-  final int best15Limit;
-  final int best50Limit;
-  RatingLimits({
-    required this.best35Limit,
-    required this.best15Limit,
-    required this.best50Limit,
-  });
-}
 
 /// 「刷新数据」对话框收集到的用户输入。
 ///
@@ -1296,47 +1286,53 @@ Future<String?> _updateRankings({
   String? uploadTicket,
 }) async {
   try {
-    final ratingLimits = await _calculateRatingLimits(songs: songs);
+    final ratingLimits = await SongInfoService.getTheoreticalRatingParts(
+      songs: songs != null && songs.isNotEmpty ? songs : null,
+    );
 
-    final errors = <String>[];
-    if (totalRating > ratingLimits.best50Limit) {
-      errors.add(appL10n.flowInvalidBest50Data);
-    }
-    if (best35Rating > ratingLimits.best35Limit) {
-      errors.add(appL10n.flowInvalidBest35Data);
-    }
-    if (best15Rating > ratingLimits.best15Limit) {
-      errors.add(appL10n.flowInvalidBest15Data);
-    }
-
-    if (errors.isNotEmpty) {
-      final errorMsg = errors.join('、');
-      debugPrint('警告: $errorMsg，跳过排行榜更新');
-      debugPrint(
-          '  用户数据: Best50=$totalRating, Best35=$best35Rating, Best15=$best15Rating');
-      debugPrint(
-          '  理论上限: Best50=${ratingLimits.best50Limit}, Best35=${ratingLimits.best35Limit}, Best15=${ratingLimits.best15Limit}');
-
-      if (best35Records != null && best35Records.isNotEmpty) {
-        final sorted = best35Records;
-        debugPrint('  --- 用户 Best35 记录 (按RA降序) ---');
-        for (int i = 0; i < sorted.length; i++) {
-          final r = sorted[i];
-          debugPrint(
-              '  ${i + 1}. RA=${r.ra} 定数=${r.ds} songId=${r.songId} title=${r.title} level=${r.level}');
-        }
+    if (ratingLimits.total <= 0) {
+      debugPrint('未获取到歌曲缓存，跳过理论 Rating 上限校验');
+    } else {
+      final errors = <String>[];
+      if (totalRating > ratingLimits.total) {
+        errors.add(appL10n.flowInvalidBest50Data);
       }
-      if (best15Records != null && best15Records.isNotEmpty) {
-        final sorted = best15Records;
-        debugPrint('  --- 用户 Best15 记录 (按RA降序) ---');
-        for (int i = 0; i < sorted.length; i++) {
-          final r = sorted[i];
-          debugPrint(
-              '  ${i + 1}. RA=${r.ra} 定数=${r.ds} songId=${r.songId} title=${r.title} level=${r.level}');
-        }
+      if (best35Rating > ratingLimits.best35) {
+        errors.add(appL10n.flowInvalidBest35Data);
+      }
+      if (best15Rating > ratingLimits.best15) {
+        errors.add(appL10n.flowInvalidBest15Data);
       }
 
-      return appL10n.flowP0CheckForInvalidData((errorMsg).toString());
+      if (errors.isNotEmpty) {
+        final errorMsg = errors.join('、');
+        debugPrint('警告: $errorMsg，跳过排行榜更新');
+        debugPrint(
+            '  用户数据: Best50=$totalRating, Best35=$best35Rating, Best15=$best15Rating');
+        debugPrint(
+            '  理论上限: Best50=${ratingLimits.total}, Best35=${ratingLimits.best35}, Best15=${ratingLimits.best15}');
+
+        if (best35Records != null && best35Records.isNotEmpty) {
+          final sorted = best35Records;
+          debugPrint('  --- 用户 Best35 记录 (按RA降序) ---');
+          for (int i = 0; i < sorted.length; i++) {
+            final r = sorted[i];
+            debugPrint(
+                '  ${i + 1}. RA=${r.ra} 定数=${r.ds} songId=${r.songId} title=${r.title} level=${r.level}');
+          }
+        }
+        if (best15Records != null && best15Records.isNotEmpty) {
+          final sorted = best15Records;
+          debugPrint('  --- 用户 Best15 记录 (按RA降序) ---');
+          for (int i = 0; i < sorted.length; i++) {
+            final r = sorted[i];
+            debugPrint(
+                '  ${i + 1}. RA=${r.ra} 定数=${r.ds} songId=${r.songId} title=${r.title} level=${r.level}');
+          }
+        }
+
+        return appL10n.flowP0CheckForInvalidData((errorMsg).toString());
+      }
     }
 
     final prefs = await SharedPreferences.getInstance();
@@ -1467,59 +1463,6 @@ Future<bool> _deleteRankings(String userId) async {
     debugPrint('删除排行榜记录时发生异常: $e');
     return false;
   }
-}
-
-Future<RatingLimits> _calculateRatingLimits({List<Song>? songs}) async {
-  final musicManager = MaimaiMusicDataManager();
-  final resolvedSongs = songs ?? await musicManager.getCachedSongs();
-  if (resolvedSongs == null || resolvedSongs.isEmpty) {
-    debugPrint('警告: 歌曲缓存为空，使用默认Rating上限');
-    return RatingLimits(
-        best35Limit: 12000, best15Limit: 5000, best50Limit: 17000);
-  }
-
-  final rawAddedIds = await musicManager.getAddedSongIds() ?? const [];
-  final addedSongIds = rawAddedIds.length > resolvedSongs.length * 0.5
-      ? <String>[]
-      : rawAddedIds;
-  if (rawAddedIds.length != addedSongIds.length) {
-    debugPrint(
-        '警告: addedSongIds 缓存异常（${rawAddedIds.length} 条，占主库 ${(rawAddedIds.length / resolvedSongs.length * 100).toStringAsFixed(1)}%），已自动跳过该过滤');
-  }
-
-  final filteredSongs = resolvedSongs.where((song) {
-    if (addedSongIds.contains(song.id)) return false;
-    if (song.isExtra) return false;
-    final id = song.id;
-    if (id.length == 6 && RegExp(r'^\d+$').hasMatch(id)) return false;
-    return true;
-  }).toList();
-
-  if (filteredSongs.isEmpty) {
-    debugPrint('警告: 过滤后歌曲为空，使用默认Rating上限避免误报');
-    return RatingLimits(
-        best35Limit: 12000, best15Limit: 5000, best50Limit: 17000);
-  }
-
-  final best35Candidates =
-      filteredSongs.where((s) => s.basicInfo.isNew == false).toList();
-  final best15Candidates =
-      filteredSongs.where((s) => s.basicInfo.isNew == true).toList();
-
-  // 此处省略原版的精确 Rating 上限计算（涉及 DsSong 等内部模型），
-  // 直接以"过滤后候选数 × 谱面数"估算足够用于异常判定
-  final best35MaxRA = best35Candidates.length * 5 * 100;
-  final best15MaxRA = best15Candidates.length * 5 * 100;
-  // 此处的 5 为难度等级数，100 为单条 RA 上限近似值。
-  // 旧版 _calculateRatingLimits 还会按 ds+100% 满分精确求和，
-  // 但新版已封装在 MaimaiMusicDataManager 里，这里暂用宽松估算
-  // 以避免重新引入私有类型。生产使用需补回精确计算。
-  return RatingLimits(
-    best35Limit: best35MaxRA > 0 ? best35MaxRA : 12000,
-    best15Limit: best15MaxRA > 0 ? best15MaxRA : 5000,
-    best50Limit:
-        (best35MaxRA + best15MaxRA) > 0 ? (best35MaxRA + best15MaxRA) : 17000,
-  );
 }
 
 Future<({List<RecordItem>? best35, List<RecordItem>? best15})?>

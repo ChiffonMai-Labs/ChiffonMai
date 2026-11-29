@@ -18,7 +18,6 @@ import 'package:my_first_flutter_app/page/History/RatingHistoryPage.dart';
 import 'package:my_first_flutter_app/service/History/ChartHistoryCore.dart';
 import 'package:my_first_flutter_app/service/History/ChartHistoryStore.dart';
 import 'package:my_first_flutter_app/service/SongInfo/SongInfoService.dart';
-import 'package:my_first_flutter_app/utils/ScoreInputValidator.dart';
 import 'package:my_first_flutter_app/widgets/AppDialogs.dart';
 
 RatingPoint point(DateTime t, int rating, [int b35 = 11500, int b15 = 4853]) =>
@@ -376,6 +375,12 @@ void main() {
     expect(find.text('不得超过 17000（当前理论 Rating）'), findsOneWidget);
     expect(saveEnabled(tester), isFalse);
 
+    // 输入超过原预设 99999 的数值也应直接提示理论 Rating 上限，而非 99999
+    await tester.enterText(fieldWithLabel('Rating'), '100000');
+    await tester.pump();
+    expect(find.text('不得超过 17000（当前理论 Rating）'), findsOneWidget);
+    expect(saveEnabled(tester), isFalse);
+
     // 正好等于理论值是合法的（理论上限就是"打得出来的最好成绩"）
     await tester.enterText(fieldWithLabel('Rating'), '17000');
     await tester.pump();
@@ -419,23 +424,38 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('手动录入：拿不到理论值时退化成硬上限，不挡用户补录', (tester) async {
+  testWidgets('手动录入：拿不到理论值时不显示预设 99999 上限，仅校验基础数值合法性', (tester) async {
     seed([point(DateTime(2026, 9, 3, 10), 16353)]);
     // 不注入理论值 → 没有歌曲缓存，理论值三档全 0
     await pump(tester);
     await openManualDialog(tester);
 
-    expect(find.text('上限 $ratingHardMax（理论值未取到）'), findsNWidgets(3),
-        reason: '三个框都要如实说明在按硬上限兜底');
+    expect(find.textContaining('99999'), findsNothing,
+        reason: '移除预设 99999 上限后，不应显示 99999 兜底提示');
 
     await tester.enterText(fieldWithLabel('Rating'), '17500');
     await tester.pump();
     expect(saveEnabled(tester), isTrue,
         reason: '理论值不知道时不能凭空拦人（离线录历史是常见场景）');
 
-    await tester.enterText(fieldWithLabel('Rating'), '${ratingHardMax}0');
+    await tester.enterText(fieldWithLabel('Rating'), '100000');
     await tester.pump();
-    expect(find.text('不得超过 $ratingHardMax'), findsOneWidget);
+    expect(saveEnabled(tester), isTrue,
+        reason: '没有理论值时不应被预设 99999 上限拦截');
+
+    await tester.enterText(fieldWithLabel('Rating'), '0');
+    await tester.pump();
+    expect(find.text('必须大于 0'), findsOneWidget);
+    expect(saveEnabled(tester), isFalse);
+
+    await tester.enterText(fieldWithLabel('Rating'), '-5');
+    await tester.pump();
+    expect(find.text('不能为负数'), findsOneWidget);
+    expect(saveEnabled(tester), isFalse);
+
+    await tester.enterText(fieldWithLabel('Rating'), 'abc');
+    await tester.pump();
+    expect(find.text('请输入数字'), findsOneWidget);
     expect(saveEnabled(tester), isFalse);
   });
 

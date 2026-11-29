@@ -1,54 +1,43 @@
 // 成绩录入的合法值校验（达成率 / DX / Rating / B35 / B15）。
 //
-// 规则本体在 `lib/utils/ScoreInputValidator.dart`，**三个入口共用一份**：
-// 自定义 Best50、曲目详情页的成绩历史、Rating 历史。这里把口径钉死，
-// 免得哪天一个入口放宽、另一个没跟上（同一个数在一处合法、另一处非法最难查）。
+// 规则本体在 `lib/utils/ScoreInputValidator.dart`，录入校验统一只使用计算出的
+// 实际/理论上限，不再设置额外的预设兜底硬上限。
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_first_flutter_app/utils/ScoreInputValidator.dart';
 
 void main() {
   group('数值输入校验', () {
     test('还没填：不算错，由调用方决定要不要提示"请输入"', () {
-      final empty = checkNumberInput('   ', hardMax: 9999);
+      final empty = checkNumberInput('   ');
       expect(empty.value, isNull);
       expect(empty.error, isNull);
     });
 
-    test('非数字 / 负数 / 0', () {
-      expect(checkNumberInput('abc', hardMax: 9999).error, '请输入数字');
-      expect(checkNumberInput('12a', hardMax: 9999).error, '请输入数字');
-      expect(checkNumberInput('-1', hardMax: 9999).error, '不能为负数');
-      expect(checkNumberInput('0', hardMax: 9999).error, '必须大于 0');
-      expect(checkNumberInput('0', hardMax: 9999, allowZero: true).error, isNull,
+    test('非数字 / 非有限数 / 负数 / 0', () {
+      expect(checkNumberInput('abc').error, '请输入数字');
+      expect(checkNumberInput('12a').error, '请输入数字');
+      expect(checkNumberInput('Infinity').error, '请输入数字');
+      expect(checkNumberInput('-1').error, '不能为负数');
+      expect(checkNumberInput('0').error, '必须大于 0');
+      expect(checkNumberInput('0', allowZero: true).error, isNull,
           reason: 'B35 / B15 / DX 允许为 0');
     });
 
-    test('硬上限：整数不拖小数点', () {
-      expect(checkNumberInput('10000', hardMax: dxScoreHardMax).error,
-          '不得超过 9999');
-      expect(checkNumberInput('9999', hardMax: dxScoreHardMax).value, 9999);
-      expect(checkNumberInput('1000', hardMax: achievementHardMax).error,
-          '不得超过 999.9999');
-      expect(checkNumberInput('999.9999', hardMax: achievementHardMax).error,
-          isNull);
-    });
-
-    test('语义上限：带说明；上限未知（0）时不卡', () {
-      final over = checkNumberInput('101.5',
-          hardMax: achievementHardMax, limit: 101, limitLabel: '谱面上限');
+    test('语义上限：按计算出的上限校验；上限未知（0 或 null）时不设预设上限', () {
+      final over = checkNumberInput('101.5', limit: 101, limitLabel: '谱面上限');
       expect(over.error, '不得超过 101（谱面上限）');
       expect(over.value, isNull);
 
       expect(
-        checkNumberInput('101',
-                hardMax: achievementHardMax, limit: 101, limitLabel: '谱面上限')
-            .error,
+        checkNumberInput('101', limit: 101, limitLabel: '谱面上限').error,
         isNull,
         reason: '正好等于上限是合法的',
       );
 
-      expect(checkNumberInput('9999', hardMax: 9999, limit: 0).error, isNull,
-          reason: '拿不到上限时退化成只校验硬上限，不能把人挡在录入外面');
+      expect(checkNumberInput('10000', limit: 0).error, isNull,
+          reason: '拿不到上限时不设人工预设上限，不能把人挡在录入外面');
+      expect(checkNumberInput('12345').error, isNull,
+          reason: '未提供上限时仅校验基础数值合法性');
     });
 
     test('达成率上限：普通曲 101%，宴会场按子谱数', () {

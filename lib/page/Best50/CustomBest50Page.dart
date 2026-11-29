@@ -19,6 +19,7 @@ import '../../utils/AppTheme.dart';
 import '../../utils/CoverUtil.dart';
 import '../../utils/ExportQualitySelector.dart';
 import '../../utils/ImageEncodeUtil.dart';
+import '../../utils/RatingFormula.dart';
 import '../../utils/ScoreInputValidator.dart';
 import '../../utils/SongFilterUtil.dart';
 import '../../utils/StringUtil.dart';
@@ -36,7 +37,7 @@ enum _SortMode { raDesc, raAsc, dsDesc, dsAsc }
 /// 自定义 Best50：手动录入最多 50 张成绩卡片（谱面可重复）。
 ///
 /// 定数 / RA / 评级图 / 星数均由所选谱面与达成率自动计算。
-/// 达成率可超过 101%、DX 分数可超过谱面上限（硬上限分别为 999.9999 / 9999），
+/// 达成率与 DX 分数可超出计算出的谱面上限，
 /// 超上限的条目视为非法数据，在统计区与导出图片中以红字告警。
 class CustomBest50Page extends StatefulWidget {
   const CustomBest50Page({super.key});
@@ -46,10 +47,6 @@ class CustomBest50Page extends StatefulWidget {
 }
 
 class _CustomBest50PageState extends State<CustomBest50Page> {
-  // 硬上限（达成率 / DX 分数）与成绩历史的录入校验共用一份，见 ScoreInputValidator。
-  static const double _achievementHardMax = achievementHardMax;
-  static const int _dxScoreHardMax = dxScoreHardMax;
-
   final CustomBest50Store _store = CustomBest50Store();
   final ListEntrance _entrance = ListEntrance();
 
@@ -139,8 +136,11 @@ class _CustomBest50PageState extends State<CustomBest50Page> {
     return _singleMaxScore(song, e.levelIndex);
   }
 
-  int _raOf(CustomBest50Entry e) => DiffBest50Service()
-      .calculateSingleRating(_effectiveDs(e), e.achievements);
+  int _raOf(CustomBest50Entry e) => RatingFormula.singleChartRa(
+        _effectiveDs(e),
+        e.achievements,
+        fc: e.fc,
+      );
 
   /// 达成率上限：普通曲 101%；宴会场（6 位 id）内部多张子谱相加，
   /// 上限 = 101 × 谱面数（2 个谱面即 202%）。
@@ -496,7 +496,6 @@ class _CustomBest50PageState extends State<CustomBest50Page> {
                           label: context.l10n.flowAchievement,
                           hint: context.l10n.flowEG1005,
                           initial: existing?.achievements.toString(),
-                          hardMax: _achievementHardMax,
                           helperText: context.l10n.flowMaximumP0(
                               (maxAchievement.toStringAsFixed(0)).toString()),
                           onChanged: (v) => setSheetState(() {
@@ -511,7 +510,6 @@ class _CustomBest50PageState extends State<CustomBest50Page> {
                           label: context.l10n.flowDXScore,
                           hint: context.l10n.flowEG3000,
                           initial: existing?.dxScore.toString(),
-                          hardMax: _dxScoreHardMax.toDouble(),
                           helperText: maxDx > 0
                               ? context.l10n.flowMaximumP02((maxDx).toString())
                               : null,
@@ -576,7 +574,7 @@ class _CustomBest50PageState extends State<CustomBest50Page> {
                   // RA 预览
                   if (achievements != null && ds > 0)
                     Text(
-                      'RA：${DiffBest50Service().calculateSingleRating(ds, achievements!)}',
+                      'RA：${RatingFormula.singleChartRa(ds, achievements!, fc: fc)}',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
@@ -1197,15 +1195,14 @@ class _CustomBest50PageState extends State<CustomBest50Page> {
   }
 }
 
-/// 带硬上限校验的数字输入框。
+/// 带基础数值校验的数字输入框。
 ///
-/// 超过 [hardMax] 直接拒绝输入并提示；解析成功的值通过 [onChanged] 回传。
-/// 是否属于"非法数据"（如达成率 > 101%）由调用方判断并另行提示。
+/// 仅校验非负有限数字，不再设额外预设硬上限；解析成功的值通过 [onChanged] 回传。
+/// 是否属于"非法数据"（如达成率 > 谱面上限）由调用方按谱面计算上限判断并另行提示。
 class _NumberInputField extends StatefulWidget {
   final String label;
   final String hint;
   final String? initial;
-  final double hardMax;
   final String? helperText;
   final ValueChanged<double?> onChanged;
 
@@ -1213,7 +1210,6 @@ class _NumberInputField extends StatefulWidget {
     required this.label,
     required this.hint,
     required this.initial,
-    required this.hardMax,
     required this.onChanged,
     this.helperText,
   });
@@ -1241,7 +1237,7 @@ class _NumberInputFieldState extends State<_NumberInputField> {
       return;
     }
     final v = double.tryParse(t);
-    if (v == null) {
+    if (v == null || !v.isFinite) {
       setState(() => _error = context.l10n.flowEnterANumber);
       return;
     }
@@ -1249,17 +1245,9 @@ class _NumberInputFieldState extends State<_NumberInputField> {
       setState(() => _error = context.l10n.flowCannotBeNegative);
       return;
     }
-    if (v > widget.hardMax) {
-      setState(() => _error = context.l10n
-          .flowMustNotExceedP0((_formatMax(widget.hardMax)).toString()));
-      return;
-    }
     setState(() => _error = null);
     widget.onChanged(v);
   }
-
-  static String _formatMax(double v) =>
-      v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 
   @override
   Widget build(BuildContext context) {

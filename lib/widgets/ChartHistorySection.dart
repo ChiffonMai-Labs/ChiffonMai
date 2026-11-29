@@ -707,10 +707,10 @@ class _ChartHistorySectionState extends State<ChartHistorySection> {
 /// 「Tried to build dirty widget in the wrong build scope」），表现就是**红屏**。
 /// 回归测试：`test/chart_history_section_test.dart` 的「取消关闭」两例。
 ///
-/// 合法值校验（口径与自定义 Best50 一致，见 [checkNumberInput]）：
-///   * 达成率：> 0、≤ 谱面上限（普通曲 101% / 宴会场 202%）、≤ [achievementHardMax]；
-///   * DX 分数：≥ 0、≤ 谱面满分（物量 × 3）、≤ [dxScoreHardMax]；
-///   * 上限拿不到时（[maxDxScore] 为 0）只做硬上限校验，不挡用户录入。
+/// 合法值校验（见 [checkNumberInput]）：
+///   * 达成率：> 0、≤ 谱面上限（普通曲 101% / 宴会场 202%）；
+///   * DX 分数：≥ 0、≤ 谱面满分（物量 × 3）；
+///   * 拿不到 DX 满分时（[maxDxScore] 为 0）仅校验基础数值合法性（非负有限数字），不设人工预设上限。
 class _ManualChartPointDialog extends StatefulWidget {
   const _ManualChartPointDialog({
     required this.maxAchievement,
@@ -753,13 +753,11 @@ class _ManualChartPointDialogState extends State<_ManualChartPointDialog> {
     setState(() {
       _achievementError = checkNumberInput(
         _achievementController.text,
-        hardMax: achievementHardMax,
         limit: widget.maxAchievement,
         limitLabel: context.l10n.flowChartLimit,
       ).error;
       _dxError = checkNumberInput(
         _dxController.text,
-        hardMax: dxScoreHardMax,
         limit: widget.maxDxScore > 0 ? widget.maxDxScore : null,
         limitLabel: context.l10n.flowChartLimit,
         allowZero: true,

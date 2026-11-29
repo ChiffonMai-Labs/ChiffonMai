@@ -1,26 +1,14 @@
 /// 成绩录入（达成率 / DX 分数 / Rating / Best35 / Best15）的**上限口径与校验**。
 ///
 /// 为什么单独一层：同一份成绩在多个入口被录入 —— 自定义 Best50、曲目详情页的
-/// 成绩历史、Rating 历史 —— 三处各写一套阈值，迟早会出现「同一个数在一个入口
-/// 合法、在另一个入口非法」这种最难查的问题。规则只写一份，改也只改这里。
+/// 成绩历史、Rating 历史 —— 规则统一收口在这里，录入校验统一只使用计算出的
+/// 实际/理论上限 [limit]，避免多处各自写死阈值导致口径不一致。
 ///
 /// 口径来源：`lib/page/Best50/CustomBest50Page.dart`（自定义 Best50 的
-/// `_NumberInputField` 与 `_maxAchievementFor`），这里原样搬过来供它和新代码共用。
+/// `_maxAchievementFor`），这里抽离出来供各入口共用。
 library;
 
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
-
-/// 达成率硬上限：游戏里不存在更高的成绩，输入框直接拒绝。
-const double achievementHardMax = 999.9999;
-
-/// DX 分数硬上限（同上）。
-const int dxScoreHardMax = 9999;
-
-/// Rating / Best35 / Best15 的兜底硬上限。
-///
-/// 拿得到理论值时以理论值为准（见 [RatingLimits]）；这一档只在**没有歌曲缓存**
-/// （新装、从没刷新过数据）时兜底，防的是 163530 这种手滑。
-const int ratingHardMax = 99999;
 
 /// 达成率上限。
 ///
@@ -33,7 +21,7 @@ double maxAchievementFor({required bool isUtage, required int chartCount}) =>
 /// 理论 Rating 的三个数（全部谱面 SSS+ 时的 Best35 / Best15 / 总和）。
 typedef RatingLimits = ({int best35, int best15, int total});
 
-/// 拿不到歌曲缓存时的占位值：三档全为 0，校验退化成硬上限。
+/// 拿不到歌曲缓存时的占位值：三档全为 0，校验退化为仅检查基础数值合法性（不设人工预设上限）。
 const RatingLimits unknownRatingLimits = (best35: 0, best15: 0, total: 0);
 
 /// 一个数值输入的校验结果。
@@ -42,13 +30,12 @@ const RatingLimits unknownRatingLimits = (best35: 0, best15: 0, total: 0);
 /// `error != null` = 这一格不能保存，[error] 直接当 `InputDecoration.errorText` 用。
 typedef NumberCheck = ({double? value, String? error});
 
-/// 校验一个带上下限的数值输入。
+/// 校验一个带语义上限的数值输入。
 ///
-/// 判定顺序与自定义 Best50 的 `_NumberInputField` 一致：
-/// 非数字 → 负数 → 0（不允许时）→ 超硬上限 → 超语义上限（[limit]）。
+/// 判定顺序：非数字 / 非有限数 → 负数 → 0（不允许时）→ 超计算出的实际/理论上限（[limit]）。
+/// 不再设置额外的预设兜底硬上限，拿不到上限（[limit] == null 或 <= 0）时仅校验基础数值合法性。
 NumberCheck checkNumberInput(
   String raw, {
-  required num hardMax,
   num? limit,
   String limitLabel = '',
   bool allowZero = false,
@@ -56,16 +43,12 @@ NumberCheck checkNumberInput(
   final text = raw.trim();
   if (text.isEmpty) return (value: null, error: null);
   final value = double.tryParse(text);
-  if (value == null) return (value: null, error: appL10n.flowEnterANumber);
+  if (value == null || !value.isFinite) {
+    return (value: null, error: appL10n.flowEnterANumber);
+  }
   if (value < 0) return (value: null, error: appL10n.flowCannotBeNegative);
   if (!allowZero && value == 0)
     return (value: null, error: appL10n.flowMustBeGreaterThan0);
-  if (value > hardMax) {
-    return (
-      value: null,
-      error: appL10n.flowMustNotExceedP0((formatLimit(hardMax)).toString())
-    );
-  }
   if (limit != null && limit > 0 && value > limit) {
     return (
       value: null,

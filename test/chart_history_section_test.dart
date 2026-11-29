@@ -397,10 +397,10 @@ void main() {
     expect(find.text('不得超过 101（谱面上限）'), findsOneWidget);
     expect(saveEnabled(tester), isFalse);
 
-    // 手滑多打一位：离谱到超过硬上限时先报硬上限
+    // 超大数值同样直接提示谱面上限，不再先触发预设硬上限
     await tester.enterText(fieldWithLabel('达成率（%）'), '1005');
     await tester.pump();
-    expect(find.text('不得超过 999.9999'), findsOneWidget);
+    expect(find.text('不得超过 101（谱面上限）'), findsOneWidget);
     expect(saveEnabled(tester), isFalse);
 
     await tester.enterText(fieldWithLabel('达成率（%）'), 'abc');
@@ -448,7 +448,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('手动录入：上限拿不到时（没有物量数据）只做硬上限校验', (tester) async {
+  testWidgets('手动录入：DX 上限拿不到时（没有物量数据）不设 9999 预设上限，仅做基础数值校验', (tester) async {
     seed(const []);
     await pump(tester); // maxDxScore 不给
     await openAddDialog(tester);
@@ -463,8 +463,12 @@ void main() {
 
     await tester.enterText(fieldWithLabel('DX 分数（可选）'), '10000');
     await tester.pump();
-    expect(find.text('不得超过 9999'), findsOneWidget,
-        reason: '硬上限始终生效');
+    expect(saveEnabled(tester), isTrue,
+        reason: '高物量谱面或无物量数据时不应被 9999 预设上限拦截');
+
+    await tester.enterText(fieldWithLabel('DX 分数（可选）'), '-1');
+    await tester.pump();
+    expect(find.text('不能为负数'), findsOneWidget);
     expect(saveEnabled(tester), isFalse);
   });
 
