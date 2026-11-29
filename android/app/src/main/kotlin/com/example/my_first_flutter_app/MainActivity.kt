@@ -442,7 +442,10 @@ class MainActivity : AudioServiceActivity() {
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DISPLAY_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
-                "setHighRefreshRate" -> result.success(setHighRefreshRate())
+                "setHighRefreshRate" -> {
+                    val targetRate = call.argument<Number>("targetRate")?.toFloat()
+                    result.success(setHighRefreshRate(targetRate))
+                }
                 "restoreRefreshRate" -> {
                     restoreRefreshRate()
                     result.success(null)
@@ -565,8 +568,8 @@ class MainActivity : AudioServiceActivity() {
     // 高刷新率
     // ---------------------------------------------------------------------
 
-    /** 让窗口按屏幕支持的最高刷新率合成，返回实际生效的信息。 */
-    private fun setHighRefreshRate(): Map<String, Any?> {
+    /** 让窗口按指定刷新率（为空时取屏幕支持的最高刷新率）合成，返回实际生效的信息。 */
+    private fun setHighRefreshRate(targetRate: Float? = null): Map<String, Any?> {
         val info = mutableMapOf<String, Any?>()
         try {
             val display = currentDisplay()
@@ -577,11 +580,11 @@ class MainActivity : AudioServiceActivity() {
             }
 
             val lp = window.attributes
-            val rates = display.supportedModes
-                ?.map { it.refreshRate }
-                ?.distinct()
-                ?.sorted()
-                ?: emptyList()
+            val pool = sameResolutionModes(display)
+            val rates = pool
+                .map { it.refreshRate }
+                .distinct()
+                .sorted()
             info["supportedRates"] = rates
 
             val currentId = display.mode?.modeId ?: 0
@@ -593,30 +596,34 @@ class MainActivity : AudioServiceActivity() {
             }
 
             // 目标刷新率必须取自**实际选中的 mode**，不能用全局最高值：
-            // 分辨率一致性约束可能让 120Hz 的 mode 落选，此时却说 FIXED_SOURCE 120，
+            // 分辨率一致性约束可能让部分刷新率的 mode 落选，此时如果给 Surface 报不匹配的值，
             // 就会和真实 mode 对不上。
-            val bestMode = bestHighRefreshMode(display)
-            val targetRate = bestMode?.refreshRate ?: display.refreshRate
+            val chosenMode = if (targetRate != null && targetRate > 0f) {
+                pool.minByOrNull { kotlin.math.abs(it.refreshRate - targetRate) }
+            } else {
+                pool.maxByOrNull { it.refreshRate }
+            }
+            val effectiveRate = chosenMode?.refreshRate ?: display.refreshRate
 
             // preferredDisplayModeId 是 API 23+ 的窗口属性，会一直生效到窗口销毁，
             // 比给 Surface 投票更稳，是这里的主力手段。
-            if (bestMode != null && bestMode.modeId != 0) {
-                lp.preferredDisplayModeId = bestMode.modeId
-                info["modeId"] = bestMode.modeId
-                info["modeRate"] = targetRate
-                info["modeResolution"] = "${bestMode.physicalWidth}x${bestMode.physicalHeight}"
+            if (chosenMode != null && chosenMode.modeId != 0) {
+                lp.preferredDisplayModeId = chosenMode.modeId
+                info["modeId"] = chosenMode.modeId
+                info["modeRate"] = effectiveRate
+                info["modeResolution"] = "${chosenMode.physicalWidth}x${chosenMode.physicalHeight}"
             }
             // preferredRefreshRate 作为附加提示一起给上；两者一致时不会被系统当成冲突
-            lp.preferredRefreshRate = targetRate
+            lp.preferredRefreshRate = effectiveRate
             window.attributes = lp
-            info["appliedRate"] = targetRate
+            info["appliedRate"] = effectiveRate
             info["currentModeId"] = currentId
             info["currentRate"] = display.refreshRate
             highRefreshActive = true
-            appliedRefreshRate = targetRate
+            appliedRefreshRate = effectiveRate
 
             // API 30+ 再直接给 Surface 投一票（SurfaceFlinger 的官方入口），双保险
-            applySurfaceFrameRate(targetRate)
+            applySurfaceFrameRate(effectiveRate)
             info["ok"] = true
         } catch (e: Exception) {
             info["ok"] = false
@@ -779,7 +786,7 @@ class MainActivity : AudioServiceActivity() {
         val info = mutableMapOf<String, Any?>()
         try {
             val display = currentDisplay()
-            info["supportedRates"] = display?.supportedModes
+            info["supportedRates"] = display?.let { sameResolutionModes(it) }
                 ?.map { it.refreshRate }
                 ?.distinct()
                 ?.sorted()
@@ -807,25 +814,19 @@ class MainActivity : AudioServiceActivity() {
     }
 
     /**
-     * 挑一个高刷的 display mode。
-     *
-     * 优先在「分辨率与当前一致」的模式里挑，避免为了刷高率把分辨率也一起换掉
-     * （部分设备的高刷模式挂在不同的分辨率上）。
-     *
-     * 返回整个 Mode 而不只是 modeId：后面设 preferredRefreshRate 和给 Surface
-     * 投票时都必须用**这个 mode 的**刷新率，用全局最高值会和实际选中的 mode 对不上。
+     * 获取与当前分辨率一致的可用显示模式列表，避免为凑高刷切换物理分辨率；
+     * 若过滤后为空则退回全部模式。
      */
-    private fun bestHighRefreshMode(display: Display): Display.Mode? {
-        val modes = display.supportedModes ?: return null
-        if (modes.isEmpty()) return null
+    private fun sameResolutionModes(display: Display): List<Display.Mode> {
+        val modes = display.supportedModes ?: return emptyList()
+        if (modes.isEmpty()) return emptyList()
 
         val current = display.mode
         val sameResolution = modes.filter {
             it.physicalWidth == current.physicalWidth &&
                 it.physicalHeight == current.physicalHeight
         }
-        val pool = if (sameResolution.isNotEmpty()) sameResolution else modes.toList()
-        return pool.maxByOrNull { it.refreshRate }
+        return if (sameResolution.isNotEmpty()) sameResolution else modes.toList()
     }
 
     /** API 30+ 直接给 Flutter 的 Surface 设置刷新率；rate <= 0 表示清除偏好。 */

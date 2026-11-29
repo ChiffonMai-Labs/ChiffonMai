@@ -95,6 +95,7 @@ class ChartPlaySettings {
   final bool highlightExNotes;
   final bool showCornerInfo;
   final bool showDetailedPerformanceInfo;
+  final int? preferredRefreshRateHz;
   final bool metronomeEnabled;
   final double metronomeSpeed;
 
@@ -139,6 +140,7 @@ class ChartPlaySettings {
     this.highlightExNotes = true,
     this.showCornerInfo = true,
     this.showDetailedPerformanceInfo = false,
+    this.preferredRefreshRateHz,
     this.metronomeEnabled = true,
     this.metronomeSpeed = 1.0,
     this.hitSoundEnabled = true,
@@ -157,6 +159,7 @@ class ChartPlaySettings {
   /// 读取控制器当前的全部设置。
   factory ChartPlaySettings.capture(
     SimaiPlayerController c, {
+    int? preferredRefreshRateHz,
     bool metronomeEnabled = true,
     double metronomeSpeed = 1.0,
     bool metronomeSoundEnabled = false,
@@ -190,6 +193,7 @@ class ChartPlaySettings {
       highlightExNotes: c.highlightExNotes,
       showCornerInfo: c.showCornerInfo,
       showDetailedPerformanceInfo: c.showDetailedPerformanceInfo,
+      preferredRefreshRateHz: preferredRefreshRateHz,
       metronomeEnabled: metronomeEnabled,
       metronomeSpeed: safeMetronomeSpeed,
       hitSoundEnabled: c.hitSoundEnabled,
@@ -274,6 +278,8 @@ class ChartPlaySettings {
         'highlightExNotes': highlightExNotes,
         'showCornerInfo': showCornerInfo,
         'showDetailedPerformanceInfo': showDetailedPerformanceInfo,
+        if (preferredRefreshRateHz != null)
+          'preferredRefreshRateHz': preferredRefreshRateHz,
         'metronomeEnabled': metronomeEnabled,
         'metronomeSpeed': metronomeSpeed,
         'hitSoundEnabled': hitSoundEnabled,
@@ -369,6 +375,8 @@ class ChartPlaySettings {
       showCornerInfo: _bool(json['showCornerInfo'], fallback.showCornerInfo),
       showDetailedPerformanceInfo: _bool(json['showDetailedPerformanceInfo'],
           fallback.showDetailedPerformanceInfo),
+      preferredRefreshRateHz:
+          _nullableRefreshRateHz(json['preferredRefreshRateHz']),
       metronomeEnabled:
           _bool(json['metronomeEnabled'], fallback.metronomeEnabled),
       metronomeSpeed: _clampDouble(
@@ -429,6 +437,13 @@ class ChartPlaySettings {
   static int _clampInt(Object? raw, int min, int max, int fallback) {
     if (raw is! num) return fallback;
     return raw.toInt().clamp(min, max);
+  }
+
+  static int? _nullableRefreshRateHz(Object? raw) {
+    if (raw is! num || !raw.isFinite) return null;
+    final hz = raw.round();
+    if (hz < 30 || hz > 480) return null;
+    return hz;
   }
 }
 
@@ -520,6 +535,7 @@ class ChartPlaySettingsStore {
     if (controller == null) return;
     await save(ChartPlaySettings.capture(
       controller,
+      preferredRefreshRateHz: _settings.preferredRefreshRateHz,
       metronomeEnabled: _settings.metronomeEnabled,
       metronomeSpeed: _settings.metronomeSpeed,
       metronomeSoundEnabled: _settings.metronomeSoundEnabled,
@@ -628,6 +644,7 @@ class ChartVideoExportSettingsStore {
   static Map<String, dynamic> _toJson(SimaiVideoExportSettings s) => {
         'quality': s.quality.name,
         'frameRate': s.frameRate.name,
+        'codec': s.codec.name,
         'showHeader': s.showHeader,
         'includeMusic': s.includeMusic,
         'mirrorMode': s.mirrorMode.name,
@@ -685,6 +702,8 @@ class ChartVideoExportSettingsStore {
           SimaiVideoQuality.values, json['quality'], fallback.quality),
       frameRate: ChartPlaySettings._enumByName(
           SimaiVideoFrameRate.values, json['frameRate'], fallback.frameRate),
+      codec: ChartPlaySettings._enumByName(
+          SimaiVideoCodec.values, json['codec'], fallback.codec),
       showHeader:
           ChartPlaySettings._bool(json['showHeader'], fallback.showHeader),
       includeMusic:

@@ -22,22 +22,55 @@ class RefreshRateUtil {
   /// 当前是否已经请求了高刷。
   static bool get isActive => _active;
 
-  /// 请求按屏幕支持的最高刷新率渲染。
+  /// 请求按指定或屏幕支持的最高刷新率渲染。
   ///
+  /// 传入 [targetRate]（如 `90` / `120` / `144`）时优先匹配最接近的同分辨率档位；
+  /// 为空时自动请求最高刷新率。
   /// 返回平台的诊断信息（支持的刷新率列表、实际应用的刷新率等）；
   /// 非 Android 平台或调用失败时返回 null。重复调用是安全的。
-  static Future<Map<String, dynamic>?> requestMax() async {
+  static Future<Map<String, dynamic>?> requestMax({double? targetRate}) async {
     if (!Platform.isAndroid) return null;
     try {
-      final info =
-          await _channel.invokeMapMethod<String, dynamic>('setHighRefreshRate');
+      final info = await _channel.invokeMapMethod<String, dynamic>(
+        'setHighRefreshRate',
+        targetRate != null && targetRate > 0 ? {'targetRate': targetRate} : null,
+      );
       _active = info?['ok'] == true;
-      debugPrint('[RefreshRate] 请求高刷结果: $info');
+      debugPrint('[RefreshRate] 请求刷新率(target=$targetRate)结果: $info');
       return info;
     } on MissingPluginException {
       debugPrint('[RefreshRate] 平台通道不存在，忽略');
     } catch (e) {
-      debugPrint('[RefreshRate] 请求高刷失败: $e');
+      debugPrint('[RefreshRate] 请求刷新率失败: $e');
+    }
+    return null;
+  }
+
+  /// 从原生返回信息中解析同分辨率下可用的刷新率档位（去重、升序整数 Hz）。
+  static List<int> parseSupportedRates(Map<String, dynamic>? info) {
+    final raw = info?['supportedRates'];
+    if (raw is! List) return const <int>[];
+    final rates = <int>{};
+    for (final item in raw) {
+      if (item is num && item.isFinite) {
+        final hz = item.round();
+        if (hz >= 30 && hz <= 480) {
+          rates.add(hz);
+        }
+      }
+    }
+    final sorted = rates.toList()..sort();
+    return sorted;
+  }
+
+  /// 从原生返回信息中解析当前实际屏幕刷新率（四舍五入为整数 Hz，不合法返回 null）。
+  static int? parseCurrentRate(Map<String, dynamic>? info) {
+    final raw = info?['currentRate'];
+    if (raw is num && raw.isFinite) {
+      final hz = raw.round();
+      if (hz >= 30 && hz <= 480) {
+        return hz;
+      }
     }
     return null;
   }

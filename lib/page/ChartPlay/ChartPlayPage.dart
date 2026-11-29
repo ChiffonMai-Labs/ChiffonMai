@@ -26,6 +26,7 @@ import 'package:my_first_flutter_app/widgets/SmoothLinearProgressIndicator.dart'
 import 'package:my_first_flutter_app/widgets/MarqueeText.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppTheme.dart';
+import '../../widgets/AnimatedChoiceBar.dart';
 import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppSwitch.dart';
 import '../../widgets/AppToast.dart';
@@ -84,6 +85,17 @@ class _ChartPlayPageState extends State<ChartPlayPage>
   final ValueNotifier<double> _metronomeSpeedNotifier =
       ValueNotifier<double>(1.0);
   bool _metronomeSoundEnabled = false;
+  int? _preferredRefreshRateHz;
+  final ValueNotifier<int?> _refreshRateNotifier = ValueNotifier<int?>(null);
+  final ValueNotifier<List<int>> _supportedRefreshRatesNotifier =
+      ValueNotifier<List<int>>(const <int>[]);
+  final ValueNotifier<({int? actualHz, bool checking})>
+      _refreshRateStatusNotifier =
+      ValueNotifier<({int? actualHz, bool checking})>(
+    (actualHz: null, checking: false),
+  );
+  Timer? _refreshRateVerifyTimer;
+  int _refreshRateRequestId = 0;
   Timer? _loadingDiagnosticTimer;
   Timer? _loadingTipTimer;
   String _loadingStage = appL10n.flowPreparingChart;
@@ -200,13 +212,15 @@ class _ChartPlayPageState extends State<ChartPlayPage>
     VideoExportBackgroundService.instance.ensureInitialized();
     VideoExportBackgroundService.instance.openExportRequestNonce
         .addListener(_handleOpenExportRequest);
-    // 谱面播放对帧率敏感：Flutter 引擎不会主动向系统要高刷，
-    // 不投这一票就会一直在「几秒 120 → 掉 60」之间反复。
-    RefreshRateUtil.requestMax();
-    // 默认竖屏，只有明确点击全屏才主动请求横屏。
+    // 谱面播放对帧率敏感：提前投票高刷并按预设切换屏幕刷新率，同时锁竖屏。
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     // 提前把上次的侧边栏、视频导出与游玩设置读进内存，等控制器建好就能直接套用
-    ChartPlaySettingsStore().load();
+    unawaited(ChartPlaySettingsStore().load().then((settings) {
+      if (!mounted || _isLeaving) return;
+      _preferredRefreshRateHz = settings.preferredRefreshRateHz;
+      _refreshRateNotifier.value = _preferredRefreshRateHz;
+      unawaited(_applyPlayerRefreshRate());
+    }));
     ChartVideoExportSettingsStore().load();
     ChartGameplaySettingsStore().load();
     // 短期心跳仅输出到调试日志：计时器也停住时，说明 Dart 主线程被阻塞，
@@ -278,12 +292,49 @@ class _ChartPlayPageState extends State<ChartPlayPage>
     return '${(bytesPerSecond / (1024 * 1024)).toStringAsFixed(1)} MB/s';
   }
 
+  Future<void> _applyPlayerRefreshRate() async {
+    final requestId = ++_refreshRateRequestId;
+    _refreshRateVerifyTimer?.cancel();
+    if (Platform.isAndroid) {
+      _refreshRateStatusNotifier.value = (
+        actualHz: _refreshRateStatusNotifier.value.actualHz,
+        checking: true,
+      );
+    }
+    final info = await RefreshRateUtil.requestMax(
+      targetRate: _preferredRefreshRateHz?.toDouble(),
+    );
+    if (!mounted || _isLeaving || requestId != _refreshRateRequestId) return;
+    final rates = RefreshRateUtil.parseSupportedRates(info);
+    if (rates.isNotEmpty) {
+      _supportedRefreshRatesNotifier.value = rates;
+    }
+    if (!Platform.isAndroid) return;
+    _refreshRateVerifyTimer = Timer(const Duration(milliseconds: 350), () async {
+      if (!mounted || _isLeaving || requestId != _refreshRateRequestId) return;
+      final queryInfo = await RefreshRateUtil.query();
+      if (!mounted || _isLeaving || requestId != _refreshRateRequestId) return;
+      final queryRates = RefreshRateUtil.parseSupportedRates(queryInfo);
+      if (queryRates.isNotEmpty) {
+        _supportedRefreshRatesNotifier.value = queryRates;
+      }
+      final actualHz = RefreshRateUtil.parseCurrentRate(queryInfo);
+      _refreshRateStatusNotifier.value = (
+        actualHz: actualHz,
+        checking: false,
+      );
+      debugPrint(
+        '[RefreshRate] 生效校验(target=${_preferredRefreshRateHz ?? 'auto'}): actual=${actualHz}Hz',
+      );
+    });
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       // 从后台回来时渲染 Surface 可能已经重建，补投票一次；
       // 仅本页处于路由栈顶时才对齐 PV，防止游玩期间切后台再切回时底层隐藏页强制同步 PV。
-      RefreshRateUtil.requestMax();
+      unawaited(_applyPlayerRefreshRate());
       if (mounted && ModalRoute.of(context)?.isCurrent == true) {
         _pvWantPlaying = false;
         _pvForceSeek = true;
@@ -426,7 +477,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
     if (!mounted || _isLeaving || !_inGameplay) return;
     await RefreshRateUtil.setGameplayEdgeProtection(true);
     if (!mounted || _isLeaving || !_inGameplay) return;
-    await RefreshRateUtil.requestMax();
+    await _applyPlayerRefreshRate();
   }
 
   /// 退出游玩后恢复边沿手势保护、状态栏与高刷投票，并按需重启 PV 周期对齐。
@@ -435,7 +486,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
     await RefreshRateUtil.setGameplayEdgeProtection(false);
     await NavigationPreferences.instance.setGameplayStatusBarHidden(false);
     if (!mounted || _isLeaving || _inGameplay) return;
-    await RefreshRateUtil.requestMax();
+    await _applyPlayerRefreshRate();
     if (_pvReady) {
       _startPvPeriodicSyncTimer();
     }
@@ -824,6 +875,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
     // 这样即使中途重建了控制器，也不会读到已经过期的旧设置。
     ChartPlaySettingsStore().remember(ChartPlaySettings.capture(
       controller,
+      preferredRefreshRateHz: _preferredRefreshRateHz,
       metronomeEnabled: _metronomeEnabled,
       metronomeSpeed: _metronomeSpeed,
       metronomeSoundEnabled: _metronomeSoundEnabled,
@@ -1177,6 +1229,8 @@ class _ChartPlayPageState extends State<ChartPlayPage>
     _metronomeSpeed = settings.metronomeSpeed;
     _metronomeSpeedNotifier.value = _metronomeSpeed;
     _metronomeSoundEnabled = settings.metronomeSoundEnabled;
+    _preferredRefreshRateHz = settings.preferredRefreshRateHz;
+    _refreshRateNotifier.value = _preferredRefreshRateHz;
     debugPrint('[ChartPlay] settings-ready');
     final Future<void>? pvLoadFuture =
         _canLoadRemotePv ? _loadPvBackground() : null;
@@ -1732,8 +1786,260 @@ E
     _gameplayController?.removeListener(_onGameplayControllerChanged);
     _gameplayController?.dispose();
     _controller?.dispose();
+    _refreshRateVerifyTimer?.cancel();
     _metronomeSpeedNotifier.dispose();
+    _refreshRateNotifier.dispose();
+    _supportedRefreshRatesNotifier.dispose();
+    _refreshRateStatusNotifier.dispose();
     super.dispose();
+  }
+
+  void _onPreferredRefreshRateChanged(int? hz) {
+    if (!mounted || _isLeaving || _preferredRefreshRateHz == hz) return;
+    _preferredRefreshRateHz = hz;
+    _refreshRateNotifier.value = hz;
+    _scheduleSettingsSave();
+    unawaited(_applyPlayerRefreshRate());
+  }
+
+  /// 构建侧边栏「显示设置」中的设备刷新率选择器（仅多档可用时展示）。
+  Widget _buildRefreshRateSetting() {
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        _supportedRefreshRatesNotifier,
+        _refreshRateNotifier,
+        _refreshRateStatusNotifier,
+      ]),
+      builder: (context, _) {
+        final rates = _supportedRefreshRatesNotifier.value;
+        if (rates.length < 2) return const SizedBox.shrink();
+        final theme = Theme.of(context);
+        final colorScheme = theme.colorScheme;
+        final selected = _refreshRateNotifier.value;
+        final effectiveSelected =
+            selected != null && rates.contains(selected) ? selected : null;
+        final activeLabel = effectiveSelected != null
+            ? '${effectiveSelected}Hz'
+            : '自动 (${rates.last}Hz)';
+        final options = <int>[0, ...rates];
+        final selectedOption = effectiveSelected ?? 0;
+        final targetHz = effectiveSelected ?? rates.last;
+        final status = _refreshRateStatusNotifier.value;
+
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.display_settings_outlined,
+                      size: 20,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        '屏幕刷新率',
+                        style: theme.textTheme.bodyLarge,
+                      ),
+                    ),
+                    Text(
+                      activeLabel,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                child: options.length <= 5
+                    ? AnimatedChoiceBar<int>(
+                        compact: true,
+                        values: options,
+                        value: selectedOption,
+                        label: (v) => v == 0 ? '自动' : '${v}Hz',
+                        onChanged: (v) =>
+                            _onPreferredRefreshRateChanged(v == 0 ? null : v),
+                      )
+                    : _buildRefreshRateFallbackPills(
+                        context,
+                        options: options,
+                        selectedOption: selectedOption,
+                      ),
+              ),
+              if (status.checking || status.actualHz != null) ...[
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: _buildRefreshRateStatusHint(
+                    context,
+                    targetHz: targetHz,
+                    status: status,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  /// 多档 LTPO 机型（>5 档）使用无对勾、固定字重的紧凑胶囊，避免选中时撑宽换行。
+  Widget _buildRefreshRateFallbackPills(
+    BuildContext context, {
+    required List<int> options,
+    required int selectedOption,
+  }) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final motionDuration =
+        AppDesignTokens.motion(context, const Duration(milliseconds: 180));
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final option in options)
+          _buildRefreshRatePill(
+            theme: theme,
+            colorScheme: colorScheme,
+            motionDuration: motionDuration,
+            label: option == 0 ? '自动' : '${option}Hz',
+            selected: option == selectedOption,
+            onTap: () =>
+                _onPreferredRefreshRateChanged(option == 0 ? null : option),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildRefreshRatePill({
+    required ThemeData theme,
+    required ColorScheme colorScheme,
+    required Duration motionDuration,
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: AnimatedContainer(
+        duration: motionDuration,
+        curve: Curves.easeOutCubic,
+        decoration: ShapeDecoration(
+          color: selected
+              ? colorScheme.primaryContainer
+              : colorScheme.onSurface.withValues(alpha: 0.08),
+          shape: StadiumBorder(
+            side: BorderSide(
+              color: selected ? colorScheme.primary : colorScheme.outlineVariant,
+            ),
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            splashFactory: NoSplash.splashFactory,
+            highlightColor: Colors.transparent,
+            hoverColor: Colors.transparent,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              child: Text(
+                label,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: selected
+                      ? colorScheme.onPrimaryContainer
+                      : colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 展示系统实际生效的屏幕刷新率及限频提示。
+  Widget _buildRefreshRateStatusHint(
+    BuildContext context, {
+    required int targetHz,
+    required ({int? actualHz, bool checking}) status,
+  }) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final IconData icon;
+    final Color iconColor;
+    final Color textColor;
+    final String hintText;
+
+    if (status.checking) {
+      icon = Icons.sync_rounded;
+      iconColor = colorScheme.onSurfaceVariant;
+      textColor = colorScheme.onSurfaceVariant;
+      hintText = '正在同步屏幕刷新率…';
+    } else {
+      final actualHz = status.actualHz!;
+      if (actualHz < targetHz - 1) {
+        icon = Icons.info_outline_rounded;
+        iconColor = colorScheme.tertiary;
+        textColor = colorScheme.tertiary;
+        hintText = '当前实际 ${actualHz}Hz（受系统策略限制）';
+      } else if (actualHz > targetHz + 1) {
+        icon = Icons.info_outline_rounded;
+        iconColor = colorScheme.onSurfaceVariant;
+        textColor = colorScheme.onSurfaceVariant;
+        hintText = '当前实际 ${actualHz}Hz（系统保持当前档位）';
+      } else {
+        icon = Icons.check_circle_outline_rounded;
+        iconColor = colorScheme.primary;
+        textColor = colorScheme.onSurfaceVariant;
+        hintText = '当前实际 ${actualHz}Hz';
+      }
+    }
+
+    return AnimatedSwitcher(
+      duration:
+          AppDesignTokens.motion(context, const Duration(milliseconds: 180)),
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeIn,
+      child: Row(
+        key: ValueKey<String>(hintText),
+        children: [
+          Icon(icon, size: 14, color: iconColor),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              hintText,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: textColor,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildExtraDisplaySettings() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildRefreshRateSetting(),
+        _buildMetronomeSpeedSetting(),
+      ],
+    );
   }
 
   /// 更新节拍器流速并实时通知抽屉滑块与节拍器轨道重绘，同时防抖落盘。
@@ -1860,7 +2166,7 @@ E
                   value: value,
                   onChanged: onChanged,
                 ),
-                extraDisplaySettings: _buildMetronomeSpeedSetting(),
+                extraDisplaySettings: _buildExtraDisplaySettings(),
                 customNoteSkinSettingBuilder: (_, c, onChanged) =>
                     ChartPlayCustomNoteSkinTile(
                       controller: c,
