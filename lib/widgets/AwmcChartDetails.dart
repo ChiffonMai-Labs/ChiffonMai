@@ -7,7 +7,7 @@ import '../utils/AppTheme.dart';
 import 'AppUi.dart';
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
-/// 歌曲详情页内嵌的 AWMC 谱面分析、社区评分、评论与成绩纠错卡片。
+/// 歌曲详情页内嵌的 AWMC 谱面分析、社区评分、评论与社区统计卡片。
 class AwmcChartDetails extends StatefulWidget {
   final String chartKey;
   final AwmcChartDetailsSection section;
@@ -388,9 +388,6 @@ class _AwmcChartDetailsState extends State<AwmcChartDetails> {
     final scores =
         (data['scores'] as List?)?.whereType<Map>().take(8).toList() ??
             const <Map>[];
-    final corrections =
-        (data['corrections'] as List?)?.whereType<Map>().take(8).toList() ??
-            const <Map>[];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -477,44 +474,6 @@ class _AwmcChartDetailsState extends State<AwmcChartDetails> {
             ],
           ],
         ],
-        const SizedBox(height: 14),
-        Text(
-          l10n.awmcChartCorrections,
-          style: TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-            color: scheme.onSurface,
-          ),
-        ),
-        const SizedBox(height: 8),
-        if (corrections.isEmpty)
-          Text(
-            l10n.flowNoData,
-            style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
-          )
-        else
-          for (final (index, item) in corrections.indexed) ...[
-            if (index > 0) const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppSurfaces.inset(context),
-                borderRadius:
-                    BorderRadius.circular(AppDesignTokens.radiusSmall),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _byline(item),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${item['body'] ?? item['description'] ?? item['reason'] ?? item['status'] ?? l10n.awmcChartCorrections}',
-                    style: const TextStyle(fontSize: 13, height: 1.4),
-                  ),
-                ],
-              ),
-            ),
-          ],
       ],
     );
   }

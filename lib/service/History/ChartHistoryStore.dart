@@ -342,6 +342,72 @@ class ChartHistoryStore {
     await _persist(source, doc);
   }
 
+  /// 批量合并单张谱面历史（主要用于「从 AWMC NET 云端同步」）。
+  ///
+  /// 写入 `manualEvents` 以保留基线并避免被自动采集降采样裁剪，同时按同秒及同日同分幂等去重。
+  Future<int> recordChartHistorySeries({
+    required int songId,
+    required int levelIndex,
+    required List<ChartHistoryEvent> newEvents,
+    String? sourceKey,
+    String? accountId,
+  }) async {
+    if (isRecordingSuppressed) return 0;
+    if (songId <= 0 || levelIndex < 0 || newEvents.isEmpty) return 0;
+
+    final valid = <ChartHistoryEvent>[
+      for (final e in newEvents)
+        if (e.achievement.isFinite &&
+            e.achievement >= 0 &&
+            e.achievement <= 202 &&
+            e.dxScore >= 0 &&
+            historySecond(e.tMs) > 0)
+          ChartHistoryEvent(
+            tMs: historySecond(e.tMs),
+            achievement: e.achievement,
+            dxScore: e.dxScore,
+          ),
+    ];
+    if (valid.isEmpty) return 0;
+
+    final source = await storageKey(sourceKey: sourceKey, accountId: accountId);
+    final doc = await _load(source);
+    final key = chartKeyOf(songId, levelIndex);
+    final existingAll = _chartEvents(doc, key);
+    final existingSeconds = <int>{
+      for (final item in existingAll) historySecond(item.tMs),
+    };
+    final bySecond = <int, List<num>>{
+      for (final e in doc.manualEvents[key] ?? <List<num>>[])
+        historySecond(e[0].toInt()): e,
+    };
+
+    var added = 0;
+    for (final point in valid) {
+      final sec = point.tMs;
+      if (existingSeconds.contains(sec) || bySecond.containsKey(sec)) {
+        continue;
+      }
+      final sameDaySameScore = existingAll.any((existing) =>
+          isSameRatingDay(existing.tMs, sec) &&
+          (existing.achievement - point.achievement).abs() < 0.00005 &&
+          existing.dxScore == point.dxScore);
+      if (sameDaySameScore) continue;
+
+      bySecond[sec] = [sec, point.achievement, point.dxScore];
+      existingSeconds.add(sec);
+      existingAll.add(point);
+      added++;
+    }
+
+    if (added == 0) return 0;
+    doc.manualEvents[key] = bySecond.values.toList()
+      ..sort((a, b) => a[0].compareTo(b[0]));
+    doc.updatedAtMs = DateTime.now().millisecondsSinceEpoch;
+    await _persist(source, doc);
+    return added;
+  }
+
   // ==================== 删除 ====================
 
   /// 删除一个 Rating 记录点（按整秒匹配，自动采集与手动补录都删）。

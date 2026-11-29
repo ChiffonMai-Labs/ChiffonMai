@@ -1,15 +1,21 @@
+import 'dart:async';
+
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:my_first_flutter_app/widgets/NoRipple.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../service/AWMC/AwmcNetSongService.dart';
+import '../service/Account/AccountStore.dart';
 import '../service/History/ChartHistoryCore.dart';
 import '../service/History/ChartHistoryStore.dart';
 import '../utils/AppTheme.dart';
+import '../utils/AwmcIdMap.dart';
 import '../utils/CurrentDataSourceNotifier.dart';
 import '../utils/ScoreInputValidator.dart';
 import '../utils/UserProfileNotifier.dart';
+import 'ExpressiveLoadingIndicator.dart';
 import 'HistoryDateTimeDialog.dart';
 import 'HistoryLineChart.dart';
 import 'HistoryPointDelete.dart';
@@ -110,11 +116,18 @@ class _ChartHistorySectionState extends State<ChartHistorySection> {
   /// [_changeListPreview] 条 —— 手动补录了七八个点却删不掉最早那个，说不过去。
   bool _expandedChangeList = false;
 
+  String? _awmcQq;
+  bool _awmcSyncing = false;
+  DateTime? _awmcRetryAt;
+  int _awmcSyncGen = 0;
+
   @override
   void initState() {
     super.initState();
     CurrentDataSourceNotifier.instance.addListener(_onSourceChanged);
     UserProfileNotifier.instance.addListener(_onSourceChanged);
+    AccountStore.revision.addListener(_loadAwmcAccount);
+    unawaited(_loadAwmcAccount());
     _load();
   }
 
@@ -122,12 +135,28 @@ class _ChartHistorySectionState extends State<ChartHistorySection> {
   void dispose() {
     CurrentDataSourceNotifier.instance.removeListener(_onSourceChanged);
     UserProfileNotifier.instance.removeListener(_onSourceChanged);
+    AccountStore.revision.removeListener(_loadAwmcAccount);
     super.dispose();
   }
 
   void _onSourceChanged() {
     if (mounted) _load();
   }
+
+  Future<void> _loadAwmcAccount() async {
+    try {
+      final accounts = await AccountStore.loadAll();
+      if (!mounted) return;
+      final id = accounts[RefreshDataSource.awmc.key]?.id.trim() ?? '';
+      final qq = AwmcNetSongService.isQq(id) ? id : null;
+      if (qq != _awmcQq) {
+        setState(() => _awmcQq = qq);
+      }
+    } catch (_) {}
+  }
+
+  bool get _canSyncAwmcCloud =>
+      _awmcQq != null && AwmcIdMap.fromSongId(widget.songId) != null;
 
   @override
   void didUpdateWidget(ChartHistorySection oldWidget) {
@@ -136,6 +165,8 @@ class _ChartHistorySectionState extends State<ChartHistorySection> {
     if (oldWidget.songId != widget.songId ||
         oldWidget.levelIndex != widget.levelIndex) {
       _expandedChangeList = false;
+      _awmcSyncGen++;
+      _awmcSyncing = false;
       _load();
     }
   }
@@ -253,6 +284,89 @@ class _ChartHistorySectionState extends State<ChartHistorySection> {
     return (max != null && max > 0) ? max : null;
   }
 
+  int get _awmcRetrySeconds {
+    final ms = _awmcRetryAt?.difference(DateTime.now()).inMilliseconds ?? 0;
+    return ms <= 0 ? 0 : (ms + 999) ~/ 1000;
+  }
+
+  Future<void> _syncFromAwmcCloud() async {
+    final qq = _awmcQq;
+    if (_awmcSyncing || qq == null || AwmcIdMap.fromSongId(widget.songId) == null) {
+      return;
+    }
+    final l10n = context.l10n;
+    final cooldownSec = _awmcRetrySeconds;
+    if (cooldownSec > 0) {
+      AppToast.show(l10n.awmcNetSongRetryIn('$cooldownSec'),
+          tone: AppToastTone.warning);
+      return;
+    }
+    final gen = ++_awmcSyncGen;
+    setState(() => _awmcSyncing = true);
+    try {
+      final history = await AwmcNetSongService.publicHistory(qq, widget.songId);
+      if (!mounted || gen != _awmcSyncGen) return;
+      final cloudEvents =
+          history[widget.levelIndex] ?? const <ChartHistoryEvent>[];
+      if (cloudEvents.isEmpty) {
+        AppToast.show(l10n.awmcNetSyncChartHistoryEmpty,
+            tone: AppToastTone.warning);
+        return;
+      }
+      final sourceKey = await ChartHistoryStore.storageKey();
+      final added = await ChartHistoryStore.instance.recordChartHistorySeries(
+        songId: widget.songId,
+        levelIndex: widget.levelIndex,
+        newEvents: cloudEvents,
+        sourceKey: sourceKey,
+      );
+      if (!mounted || gen != _awmcSyncGen) return;
+      await _load();
+      if (!mounted || gen != _awmcSyncGen) return;
+      AppToast.show(
+        added > 0
+            ? l10n.awmcNetSyncChartHistoryAdded('$added')
+            : l10n.awmcNetSyncChartHistoryUpToDate('${cloudEvents.length}'),
+        tone: AppToastTone.success,
+      );
+    } on AwmcNetSongException catch (error) {
+      if (!mounted || gen != _awmcSyncGen) return;
+      if (error.statusCode == 404) {
+        AppToast.show(l10n.awmcNetSongHistoryHidden,
+            tone: AppToastTone.warning);
+      } else if (error.statusCode == 429) {
+        final cooldown = error.retryAfter ?? const Duration(seconds: 60);
+        _awmcRetryAt = DateTime.now().add(cooldown);
+        AppToast.show(l10n.awmcNetSongRetryIn('${cooldown.inSeconds}'),
+            tone: AppToastTone.warning);
+      } else {
+        AppToast.show(l10n.awmcChartUnavailable, tone: AppToastTone.error);
+      }
+    } catch (_) {
+      if (mounted && gen == _awmcSyncGen) {
+        AppToast.show(l10n.awmcChartUnavailable, tone: AppToastTone.error);
+      }
+    } finally {
+      if (mounted && gen == _awmcSyncGen) {
+        setState(() => _awmcSyncing = false);
+      }
+    }
+  }
+
+  Widget _buildAwmcSyncIconButton(BuildContext context) {
+    return IconButton(
+      tooltip: context.l10n.awmcNetSyncChartHistory,
+      icon: _awmcSyncing
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: ExpressiveLoadingIndicator(size: 16),
+            )
+          : const Icon(Icons.cloud_download_outlined, size: 18),
+      onPressed: _awmcSyncing ? null : _syncFromAwmcCloud,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) return const SizedBox.shrink();
@@ -262,13 +376,18 @@ class _ChartHistorySectionState extends State<ChartHistorySection> {
     if (events.isEmpty) {
       return _wrap(
         widget.textPadding,
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: _addManualPoint,
-            icon: const Icon(Icons.add_chart_outlined),
-            label: Text(context.l10n.flowAddScoreHistory),
-          ),
+        Row(
+          children: [
+            TextButton.icon(
+              onPressed: _addManualPoint,
+              icon: const Icon(Icons.add_chart_outlined),
+              label: Text(context.l10n.flowAddScoreHistory),
+            ),
+            if (_canSyncAwmcCloud) ...[
+              const Spacer(),
+              _buildAwmcSyncIconButton(context),
+            ],
+          ],
         ),
       );
     }
@@ -286,15 +405,19 @@ class _ChartHistorySectionState extends State<ChartHistorySection> {
               Icon(Icons.history_rounded,
                   size: 15, color: AppColors.secondaryText(brightness)),
               const SizedBox(width: 6),
-              Text(
-                context.l10n.flowScoreHistoryP0((eventCountLabel).toString()),
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primaryText(brightness),
+              Expanded(
+                child: Text(
+                  context.l10n.flowScoreHistoryP0((eventCountLabel).toString()),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primaryText(brightness),
+                  ),
                 ),
               ),
-              const Spacer(),
+              if (_canSyncAwmcCloud) _buildAwmcSyncIconButton(context),
               IconButton(
                 tooltip: context.l10n.flowAddScoreHistory,
                 icon: const Icon(Icons.add_chart_outlined, size: 18),

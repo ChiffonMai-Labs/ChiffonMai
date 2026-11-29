@@ -1711,7 +1711,7 @@ extension _SongInfoLayout on _SongInfoPageState {
     ];
   }
 
-  /// 标签页「数据」：全站评级 / 连击分布、星级与达成率对照表，仅在有数据时附带 AWMC 补充参考与纠错。
+  /// 标签页「数据」：全站评级 / 连击分布、星级与达成率对照表，仅在有数据时附带 AWMC 补充参考。
   List<Widget> _buildDataTab(dynamic currentDiffData) {
     final scheme = Theme.of(context).colorScheme;
     final hasRating = _hasDistributionData(currentDiffData, false);
@@ -1719,10 +1719,6 @@ extension _SongInfoLayout on _SongInfoPageState {
     final awmcStats = _awmcCommunity?['stats'] as Map?;
     final awmcCount = (awmcStats?['submissionCount'] as num?)?.toInt() ?? 0;
     final awmcAvg = awmcStats?['averageAchievement'] as num?;
-    final awmcCorrections = (_awmcCommunity?['corrections'] as List?)
-            ?.whereType<Map>()
-            .toList() ??
-        const <Map>[];
     return [
       // 评级分布
       if (hasRating) ...[
@@ -1768,29 +1764,6 @@ extension _SongInfoLayout on _SongInfoPageState {
         ),
         const SizedBox(height: 12),
       ],
-      if (awmcCorrections.isNotEmpty) ...[
-        AppCard(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          onTap: () => _showAwmcCorrectionsDialog(awmcCorrections),
-          child: Row(
-            children: [
-              Icon(Icons.fact_check_outlined,
-                  size: 18, color: scheme.primary),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '${context.l10n.awmcChartCorrections}（${awmcCorrections.length}）',
-                  style: const TextStyle(
-                      fontSize: 14, fontWeight: FontWeight.w600),
-                ),
-              ),
-              Icon(Icons.chevron_right_rounded,
-                  size: 18, color: scheme.onSurfaceVariant),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-      ],
       // 星星等级最低DX分对照表
       AppCard(child: _buildStarScoreTable()),
       const SizedBox(height: 12),
@@ -1804,87 +1777,10 @@ extension _SongInfoLayout on _SongInfoPageState {
     ];
   }
 
-  void _showAwmcCorrectionsDialog(List<Map> corrections) {
-    final l10n = context.l10n;
-    final scheme = Theme.of(context).colorScheme;
-    final locale = MaterialLocalizations.of(context);
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AppAlertDialog(
-        title: Text(l10n.awmcChartCorrections),
-        content: ConstrainedBox(
-          constraints:
-              BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.6),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (index, item) in corrections.indexed) ...[
-                  if (index > 0) const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppSurfaces.inset(context),
-                      borderRadius:
-                          BorderRadius.circular(AppDesignTokens.radiusSmall),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            if (item['author'] case final String author
-                                when author.isNotEmpty)
-                              Expanded(
-                                child: Text(
-                                  author,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700),
-                                ),
-                              )
-                            else
-                              const Spacer(),
-                            if (item['createdAt'] case final String created
-                                when DateTime.tryParse(created) != null)
-                              Text(
-                                locale.formatShortDate(
-                                    DateTime.parse(created).toLocal()),
-                                style: TextStyle(
-                                    fontSize: 11.5,
-                                    color: scheme.onSurfaceVariant),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${item['body'] ?? item['description'] ?? item['reason'] ?? item['status'] ?? l10n.awmcChartCorrections}',
-                          style: const TextStyle(fontSize: 13, height: 1.4),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n.featureClose),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// 标签页「工具」：容错计算 + 计算工具入口。
+  /// 标签页「工具」：容错计算 + 本地别名 + 计算工具入口。
   List<Widget> _buildToolsTab() {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
     final counts = _getNoteCounts(_songData!['charts'][_currentDiffIndex]);
     final weight = counts[0] * _tapWeight +
         counts[1] * _holdWeight +
@@ -1893,6 +1789,9 @@ extension _SongInfoLayout on _SongInfoPageState {
         counts[4] * _breakWeight;
     // 一个 TAP GREAT 丢掉的达成率（百分点）
     final tapGreatLoss = weight == 0 ? 0.0 : 0.2 * _tapWeight / weight * 100;
+    final songTitle = _songData?['basic_info']?['title']?.toString() ?? '';
+    final localAliasCount =
+        SongAliasManager.instance.localAliasesFor(songTitle).length;
     Widget toleranceTile(String label, double margin) => Expanded(
           child: AppCard(
             radius: 18,
@@ -1909,7 +1808,7 @@ extension _SongInfoLayout on _SongInfoPageState {
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
                         color: scheme.onSurface)),
-                Text(context.l10n.flowTAPGREATsAllBREAKsCriticalPerfect,
+                Text(l10n.flowTAPGREATsAllBREAKsCriticalPerfect,
                     style: TextStyle(
                         fontSize: 11, color: scheme.onSurfaceVariant)),
               ],
@@ -1917,6 +1816,21 @@ extension _SongInfoLayout on _SongInfoPageState {
           ),
         );
     return [
+      // 容错速览（宴谱的达成率口径不同，不显示）
+      if (tapGreatLoss > 0 && widget.songId.length != 6) ...[
+        Row(
+          children: [
+            toleranceTile(l10n.flowSSSAllowance, 0.5),
+            const SizedBox(width: 10),
+            toleranceTile(l10n.flowSSSAllowance2, 1.0),
+          ],
+        ),
+        const SizedBox(height: 12),
+      ],
+      // 容错计算
+      AppCard(child: _buildToleranceCalculation()),
+      const SizedBox(height: 12),
+      // 本地别名管理（位于计算工具上方）
       AppCard(
         onTap: _editLocalSongAliases,
         child: Row(
@@ -1936,11 +1850,14 @@ extension _SongInfoLayout on _SongInfoPageState {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(context.l10n.awmcLocalAliases,
+                  Text(l10n.awmcLocalAliases,
                       style: const TextStyle(
                           fontSize: 15, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 2),
-                  Text(context.l10n.awmcLocalAliasHint,
+                  Text(
+                      localAliasCount > 0
+                          ? l10n.songLocalAliasManageSubtitle('$localAliasCount')
+                          : l10n.songLocalAliasEmpty,
                       style: TextStyle(
                           fontSize: 12, color: scheme.onSurfaceVariant)),
                 ],
@@ -1950,20 +1867,6 @@ extension _SongInfoLayout on _SongInfoPageState {
           ],
         ),
       ),
-      const SizedBox(height: 12),
-      // 容错速览（宴谱的达成率口径不同，不显示）
-      if (tapGreatLoss > 0 && widget.songId.length != 6) ...[
-        Row(
-          children: [
-            toleranceTile(context.l10n.flowSSSAllowance, 0.5),
-            const SizedBox(width: 10),
-            toleranceTile(context.l10n.flowSSSAllowance2, 1.0),
-          ],
-        ),
-        const SizedBox(height: 12),
-      ],
-      // 容错计算
-      AppCard(child: _buildToleranceCalculation()),
       const SizedBox(height: 12),
       AppCard(
         onTap: _openCalculator,
@@ -1984,11 +1887,11 @@ extension _SongInfoLayout on _SongInfoPageState {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(context.l10n.featureCalculators2,
+                  Text(l10n.featureCalculators2,
                       style:
                           TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 2),
-                  Text(context.l10n.flowOpenCalculatorWithThisChartSNotes,
+                  Text(l10n.flowOpenCalculatorWithThisChartSNotes,
                       style: TextStyle(
                           fontSize: 12, color: scheme.onSurfaceVariant)),
                 ],
@@ -2007,47 +1910,23 @@ extension _SongInfoLayout on _SongInfoPageState {
     if (title == null || title.isEmpty) return;
     await manager.loadLocalAliases();
     if (!mounted) return;
-    var value = manager.localAliasesFor(title).join('\n');
     final l10n = context.l10n;
-    final result = await showDialog<String>(
+    final result = await showDialog<List<String>>(
       context: context,
-      builder: (dialogContext) => AppAlertDialog(
-        icon: appDialogIconTile(
-          Icons.edit_note_rounded,
-          Theme.of(dialogContext).colorScheme.primary,
-        ),
-        title: Text(l10n.awmcLocalAliases),
-        content: TextFormField(
-          initialValue: value,
-          minLines: 3,
-          maxLines: 6,
-          maxLength: 600,
-          decoration: InputDecoration(
-            labelText: l10n.awmcLocalAliases,
-            helperText: l10n.awmcLocalAliasHint,
-            filled: true,
-            fillColor: AppSurfaces.inset(dialogContext),
-          ).insetLabel(dialogContext),
-          onChanged: (text) => value = text,
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(l10n.featureCancel)),
-          FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, value),
-              child: Text(l10n.flowConfirm)),
-        ],
+      builder: (_) => _LocalSongAliasesDialog(
+        songTitle: title,
+        initialAliases: manager.localAliasesFor(title),
       ),
     );
     if (result == null || !mounted) return;
     try {
-      await manager.saveLocalAliases(title, result.split('\n'));
+      await manager.saveLocalAliases(title, result);
       if (mounted) _update(() {});
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         AppToast.show(l10n.flowSaveFailedP0(l10n.awmcLocalAliases),
             tone: AppToastTone.error);
+      }
     }
   }
 
@@ -2821,6 +2700,313 @@ class _OpportunityTextSwitcherState extends State<_OpportunityTextSwitcher>
           ),
         );
       },
+    );
+  }
+}
+
+/// 歌曲本地别名管理对话框：支持添加、编辑、删除该歌曲的多条本机别名。
+class _LocalSongAliasesDialog extends StatefulWidget {
+  const _LocalSongAliasesDialog({
+    required this.songTitle,
+    required this.initialAliases,
+  });
+
+  final String songTitle;
+  final List<String> initialAliases;
+
+  @override
+  State<_LocalSongAliasesDialog> createState() =>
+      _LocalSongAliasesDialogState();
+}
+
+class _LocalSongAliasesDialogState extends State<_LocalSongAliasesDialog> {
+  static const int _maxAliases = 16;
+  static const int _maxAliasLength = 80;
+
+  late final List<String> _aliases = List<String>.from(widget.initialAliases);
+  final TextEditingController _addController = TextEditingController();
+  final TextEditingController _editController = TextEditingController();
+
+  String? _inputError;
+  int? _editingIndex;
+  String? _editError;
+
+  @override
+  void dispose() {
+    _addController.dispose();
+    _editController.dispose();
+    super.dispose();
+  }
+
+  bool _addAlias() {
+    final l10n = context.l10n;
+    final trimmed = _addController.text.trim();
+    if (trimmed.isEmpty) {
+      setState(() => _inputError = l10n.songLocalAliasEmptyInput);
+      return false;
+    }
+    if (_aliases.length >= _maxAliases) {
+      setState(
+          () => _inputError = l10n.songLocalAliasLimitReached('$_maxAliases'));
+      return false;
+    }
+    if (_aliases.any((item) => item == trimmed)) {
+      setState(() => _inputError = l10n.songLocalAliasDuplicate);
+      return false;
+    }
+    setState(() {
+      _aliases.add(trimmed);
+      _addController.clear();
+      _inputError = null;
+    });
+    return true;
+  }
+
+  void _startEdit(int index) {
+    _editController.text = _aliases[index];
+    setState(() {
+      _editingIndex = index;
+      _editError = null;
+    });
+  }
+
+  void _cancelEdit() {
+    setState(() {
+      _editingIndex = null;
+      _editError = null;
+    });
+  }
+
+  bool _commitEdit() {
+    final index = _editingIndex;
+    if (index == null) return true;
+    final l10n = context.l10n;
+    final trimmed = _editController.text.trim();
+    if (trimmed.isEmpty) {
+      setState(() => _editError = l10n.songLocalAliasEmptyInput);
+      return false;
+    }
+    final duplicate = _aliases.indexed
+        .any((entry) => entry.$1 != index && entry.$2 == trimmed);
+    if (duplicate) {
+      setState(() => _editError = l10n.songLocalAliasDuplicate);
+      return false;
+    }
+    setState(() {
+      _aliases[index] = trimmed;
+      _editingIndex = null;
+      _editError = null;
+    });
+    return true;
+  }
+
+  void _deleteAt(int index) {
+    setState(() {
+      _aliases.removeAt(index);
+      if (_editingIndex == index) {
+        _editingIndex = null;
+        _editError = null;
+      } else if (_editingIndex != null && _editingIndex! > index) {
+        _editingIndex = _editingIndex! - 1;
+      }
+      _inputError = null;
+    });
+  }
+
+  void _save() {
+    if (_editingIndex != null && !_commitEdit()) return;
+    if (_addController.text.trim().isNotEmpty && !_addAlias()) return;
+    Navigator.of(context).pop(List<String>.from(_aliases));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final screenHeight = MediaQuery.sizeOf(context).height;
+
+    return AppAlertDialog(
+      icon: appDialogIconTile(
+        Icons.edit_note_rounded,
+        scheme.primary,
+      ),
+      title: Text(l10n.awmcLocalAliases),
+      subtitle: widget.songTitle,
+      content: SizedBox(
+        width: 420,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _addController,
+                    maxLength: _maxAliasLength,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _addAlias(),
+                    onChanged: (_) {
+                      if (_inputError != null) {
+                        setState(() => _inputError = null);
+                      }
+                    },
+                    decoration: InputDecoration(
+                      labelText: l10n.songLocalAliasAddHint,
+                      counterText: '',
+                      errorText: _inputError,
+                      filled: true,
+                      fillColor: AppSurfaces.inset(context),
+                    ).insetLabel(context),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: FilledButton.tonal(
+                    onPressed:
+                        _aliases.length >= _maxAliases ? null : _addAlias,
+                    child: Text(l10n.songLocalAliasAdd),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Text(
+                  l10n.songLocalAliasCount('${_aliases.length}', '$_maxAliases'),
+                  style: AppTheme.number(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: screenHeight * 0.36),
+              child: _aliases.isEmpty
+                  ? Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 18),
+                      decoration: BoxDecoration(
+                        color: AppSurfaces.inset(context),
+                        borderRadius:
+                            BorderRadius.circular(AppDesignTokens.radiusSmall),
+                      ),
+                      child: Text(
+                        l10n.songLocalAliasEmpty,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      shrinkWrap: true,
+                      padding: EdgeInsets.zero,
+                      itemCount: _aliases.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 6),
+                      itemBuilder: (context, index) {
+                        final alias = _aliases[index];
+                        final editing = _editingIndex == index;
+                        return Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: AppSurfaces.inset(context),
+                            borderRadius: BorderRadius.circular(
+                                AppDesignTokens.radiusSmall),
+                          ),
+                          child: editing
+                              ? Row(
+                                  children: [
+                                    Expanded(
+                                      child: TextField(
+                                        controller: _editController,
+                                        autofocus: true,
+                                        maxLength: _maxAliasLength,
+                                        textInputAction: TextInputAction.done,
+                                        onSubmitted: (_) => _commitEdit(),
+                                        onChanged: (_) {
+                                          if (_editError != null) {
+                                            setState(() => _editError = null);
+                                          }
+                                        },
+                                        decoration: InputDecoration(
+                                          isDense: true,
+                                          counterText: '',
+                                          errorText: _editError,
+                                        ),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: l10n.flowConfirm,
+                                      visualDensity: VisualDensity.compact,
+                                      onPressed: _commitEdit,
+                                      icon: Icon(Icons.check_rounded,
+                                          size: 18, color: scheme.primary),
+                                    ),
+                                    IconButton(
+                                      tooltip: l10n.featureCancel,
+                                      visualDensity: VisualDensity.compact,
+                                      onPressed: _cancelEdit,
+                                      icon: Icon(Icons.close_rounded,
+                                          size: 18,
+                                          color: scheme.onSurfaceVariant),
+                                    ),
+                                  ],
+                                )
+                              : Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        alias,
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w500,
+                                          color: scheme.onSurface,
+                                        ),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: l10n.songLocalAliasEdit,
+                                      visualDensity: VisualDensity.compact,
+                                      onPressed: () => _startEdit(index),
+                                      icon: Icon(Icons.edit_outlined,
+                                          size: 18,
+                                          color: scheme.onSurfaceVariant),
+                                    ),
+                                    IconButton(
+                                      tooltip: l10n.songLocalAliasDelete,
+                                      visualDensity: VisualDensity.compact,
+                                      onPressed: () => _deleteAt(index),
+                                      icon: Icon(Icons.delete_outline_rounded,
+                                          size: 18, color: scheme.error),
+                                    ),
+                                  ],
+                                ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.featureCancel),
+        ),
+        FilledButton(
+          onPressed: _save,
+          child: Text(l10n.save),
+        ),
+      ],
     );
   }
 }

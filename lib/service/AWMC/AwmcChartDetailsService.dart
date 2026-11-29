@@ -18,7 +18,7 @@ class AwmcChartDetailsService {
   }) async {
     if (section == AwmcChartDetailsSection.community) {
       final results = await Future.wait([
-        for (final path in ['scores/stats', 'scores', 'corrections'])
+        for (final path in ['scores/stats', 'scores'])
           _read(Uri.https('v.wmc.pub', '/api/chart-community/$path', {
             'chartKey': chartKey,
           })),
@@ -26,7 +26,6 @@ class AwmcChartDetailsService {
       return {
         'stats': results[0],
         'scores': results[1],
-        'corrections': results[2],
         'loadedAt': DateTime.now().toIso8601String()
       };
     }

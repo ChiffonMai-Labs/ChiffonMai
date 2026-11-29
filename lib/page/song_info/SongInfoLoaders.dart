@@ -352,7 +352,7 @@ extension _SongInfoLoaders on _SongInfoPageState {
     _updateCoalesced(() => _awmcChartTags = groups);
   }
 
-  /// 加载 AWMC 谱面分析与社区统计/纠错补充信息（静默失败，不占错误态）。
+  /// 加载 AWMC 谱面分析与社区统计补充信息（静默失败，不占错误态）。
   Future<void> _loadAwmcChartSupplements() async {
     final key = AwmcChartTagService.chartKey(widget.songId, _currentDiffIndex);
     if (key == null) {
