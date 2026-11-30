@@ -113,5 +113,4 @@
 ## 下载
 
 - **iOS**。正式版可从 App Store 下载，测试版可通过 TestFlight 加入。[App Store](https://apps.apple.com/cn/app/chiffonmai/id6832199686) · [TestFlight](https://testflight.apple.com/join/MB5CGtv4)
-- **Android**。提供 `arm64-v8a`、`armeabi-v7a` 和 `x86_64` 安装包。绝大多数手机请选择 `arm64-v8a`。
-- **自行签名安装**。Release 提供 iOS 无签名 IPA 和 SHA-256 校验文件。
+- **Android**。仅提供 `arm64-v8a` 安装包。
