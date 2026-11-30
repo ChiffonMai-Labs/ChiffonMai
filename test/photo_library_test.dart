@@ -14,6 +14,19 @@ void main() {
 
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
+  test('提前申请添加权限时使用原生通道并尊重系统授权结果', () async {
+    var granted = true;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'requestAddPermission');
+      expect(call.arguments, isNull);
+      return granted;
+    });
+
+    expect(await PhotoLibrary.requestAddPermission(), isTrue);
+    granted = false;
+    expect(await PhotoLibrary.requestAddPermission(), isFalse);
+  });
+
   test('相册通道读取原始文件，保留导出的文件副本', () async {
     final directory = await Directory.systemTemp.createTemp('photo_test_');
     addTearDown(() => directory.delete(recursive: true));

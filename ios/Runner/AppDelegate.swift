@@ -85,6 +85,7 @@ private let chiffonCrashSignalHandler: @convention(c) (Int32) -> Void = { sig in
   private static var openFileChannel: FlutterMethodChannel?
   private static var pendingImportPath: String?
   private static var dartImportReady = false
+  private static var photoAddPermissionWaiters: [(Bool) -> Void] = []
 
   override func application(
     _ application: UIApplication,
@@ -114,6 +115,10 @@ private let chiffonCrashSignalHandler: @convention(c) (Int32) -> Void = { sig in
       binaryMessenger: messenger
     )
     photosChannel.setMethodCallHandler { call, result in
+      if call.method == "requestAddPermission" {
+        Self.requestPhotoAddPermission { result($0) }
+        return
+      }
       guard call.method == "saveImage" else {
         result(FlutterMethodNotImplemented)
         return
@@ -402,6 +407,34 @@ private let chiffonCrashSignalHandler: @convention(c) (Int32) -> Void = { sig in
     }
   }
 
+  private static func requestPhotoAddPermission(_ completion: @escaping (Bool) -> Void) {
+    DispatchQueue.main.async {
+      if !Self.photoAddPermissionWaiters.isEmpty {
+        Self.photoAddPermissionWaiters.append(completion)
+        return
+      }
+      switch PHPhotoLibrary.authorizationStatus(for: .addOnly) {
+      case .authorized, .limited:
+        completion(true)
+      case .notDetermined:
+        guard UIApplication.shared.applicationState == .active else {
+          completion(false)
+          return
+        }
+        Self.photoAddPermissionWaiters.append(completion)
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+          DispatchQueue.main.async {
+            let waiters = Self.photoAddPermissionWaiters
+            Self.photoAddPermissionWaiters.removeAll()
+            for waiter in waiters { waiter(status == .authorized || status == .limited) }
+          }
+        }
+      default:
+        completion(false)
+      }
+    }
+  }
+
   private static func saveImageToPhotos(_ file: URL, result: @escaping FlutterResult) {
     func finish(_ error: FlutterError?) {
       DispatchQueue.main.async { result(error) }
@@ -420,16 +453,12 @@ private let chiffonCrashSignalHandler: @convention(c) (Int32) -> Void = { sig in
       })
     }
 
-    if #available(iOS 14, *) {
-      PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
-        if status == .authorized || status == .limited {
-          writeAsset()
-        } else {
-          finish(FlutterError(code: "PERMISSION_DENIED", message: nil, details: nil))
-        }
+    requestPhotoAddPermission { granted in
+      if granted {
+        writeAsset()
+      } else {
+        finish(FlutterError(code: "PERMISSION_DENIED", message: nil, details: nil))
       }
-    } else {
-      writeAsset()
     }
   }
 }

@@ -53,6 +53,10 @@ class SimaiVideoExportPage extends StatefulWidget {
   final String? initialPvVideoPath;
   final SimaiVideoExportTask? task;
   final ValueChanged<SimaiVideoExportResult>? onVideoExported;
+
+  /// 返回 null 表示已获授权，否则返回由宿主提供的权限提示。
+  final Future<String?> Function()? requestGalleryPermission;
+
   final TextStyle? displayFont;
   final SimaiTextStyleResolver? textStyleResolver;
   final Future<void> Function()? prepareFonts;
@@ -76,6 +80,7 @@ class SimaiVideoExportPage extends StatefulWidget {
     this.initialPvVideoPath,
     this.task,
     this.onVideoExported,
+    this.requestGalleryPermission,
     this.displayFont,
     this.textStyleResolver,
     this.prepareFonts,
@@ -162,6 +167,7 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
   Object? _taskError;
   StreamSubscription<SimaiVideoExportProgress>? _taskSubscription;
   Timer? _elapsedTimer;
+  bool _startingExport = false;
   bool _savingToGallery = false;
   bool _sharingVideo = false;
   bool _savedToGallery = false;
@@ -1475,6 +1481,17 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
     if (result == null || _savingToGallery || _localFileDeleted) return;
     setState(() => _savingToGallery = true);
     try {
+      final requestPermission = widget.requestGalleryPermission;
+      if (requestPermission != null) {
+        final permissionMessage = await requestPermission();
+        if (!mounted) return;
+        if (permissionMessage != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(permissionMessage)),
+          );
+          return;
+        }
+      }
       await SimaiVideoExporter.instance.saveToGallery(result);
       SimaiVideoExporter.instance.clearLastCompletedTask(_task);
       if (!mounted) return;
@@ -1536,25 +1553,34 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
 
   Future<void> _startExport() async {
     if (_task != null ||
+        _startingExport ||
         _loadingSupport ||
         _resolvingAudio ||
         _resolvingPv ||
         !_selectedQualitySupported) {
       return;
     }
-    _notifySettingsChanged();
-    _previewSettingsGeneration++;
-    _previewRebuildTimer?.cancel();
-    await _previewRebuildChain;
-    await _pausePreviewAudioPlayback();
-    await _disposePreviewAudio();
-    await _releasePreview();
-    if (!mounted) return;
+    setState(() => _startingExport = true);
     try {
+      final requestPermission = widget.requestGalleryPermission;
+      final permissionMessage = requestPermission == null
+          ? null
+          : await requestPermission();
+      if (!mounted || _task != null) return;
+      _notifySettingsChanged();
+      _previewSettingsGeneration++;
+      _previewRebuildTimer?.cancel();
+      await _previewRebuildChain;
+      await _pausePreviewAudioPlayback();
+      await _disposePreviewAudio();
+      await _releasePreview();
+      if (!mounted) return;
       final task = SimaiVideoExporter.instance.export(
         controller: _settingsController,
         metadata: widget.metadata,
-        options: _selectedOptions,
+        options: permissionMessage == null
+            ? _selectedOptions
+            : _selectedOptions.copyWith(saveToGallery: false),
         displayFont: widget.displayFont,
         textStyleResolver: widget.textStyleResolver,
         prepareFonts: widget.prepareFonts,
@@ -1575,6 +1601,8 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
           context,
         ).showSnackBar(SnackBar(content: Text('无法开始导出：$error')));
       }
+    } finally {
+      if (mounted) setState(() => _startingExport = false);
     }
   }
 
@@ -1647,7 +1675,8 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
     ButtonStyle? style;
     if (task == null) {
       onPressed =
-          _loadingSupport ||
+          _startingExport ||
+              _loadingSupport ||
               _resolvingAudio ||
               _resolvingPv ||
               !_selectedQualitySupported

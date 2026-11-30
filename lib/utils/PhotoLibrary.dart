@@ -10,6 +10,16 @@ import '../l10n/AppMessages.dart';
 class PhotoLibrary {
   static const _channel = MethodChannel('com.example.app/photo_library');
 
+  /// 用户发起导出时提前申请，避免任务进入后台后才弹系统授权。
+  static Future<bool> requestAddPermission() async {
+    try {
+      return await _channel.invokeMethod<bool>('requestAddPermission') ?? false;
+    } on Exception catch (error) {
+      debugPrint('申请相册添加权限失败：$error');
+      return false;
+    }
+  }
+
   static Future<void> saveFile(File file) =>
       _channel.invokeMethod<void>('saveImage', {'path': file.absolute.path});
 

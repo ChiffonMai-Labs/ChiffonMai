@@ -26,6 +26,7 @@ import 'package:my_first_flutter_app/widgets/SmoothLinearProgressIndicator.dart'
 import 'package:my_first_flutter_app/widgets/MarqueeText.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppTheme.dart';
+import '../../utils/PhotoLibrary.dart';
 import '../../widgets/AnimatedChoiceBar.dart';
 import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppSwitch.dart';
@@ -1480,6 +1481,8 @@ class _ChartPlayPageState extends State<ChartPlayPage>
               onChanged: onChanged,
             ),
             onVideoExported: _onVideoExported,
+            requestGalleryPermission:
+                Platform.isIOS ? _requestVideoGalleryPermission : null,
           ),
         ),
       ),
@@ -1504,6 +1507,11 @@ class _ChartPlayPageState extends State<ChartPlayPage>
       debugPrint('[ChartPlay] 准备导出字体失败（继续使用已加载字体）: $e');
     }
   }
+
+  Future<String?> _requestVideoGalleryPermission() async =>
+      await PhotoLibrary.requestAddPermission()
+          ? null
+          : appL10n.flowPhotoLibraryAddPermissionRequired;
 
   void _onVideoExported(SimaiVideoExportResult result) {
     final sizeMb = (result.fileSizeBytes / (1024 * 1024)).toStringAsFixed(1);
@@ -2157,6 +2165,8 @@ E
                 downloadPvFilePath: _downloadVideoExportPv,
                 pvPreviewBuilder: _buildVideoExportPvPreview,
                 onVideoExported: _onVideoExported,
+                requestGalleryPermission:
+                    Platform.isIOS ? _requestVideoGalleryPermission : null,
                 onBack: _leavePlayerPage,
                 disposeController: false,
                 displayFont: AppTheme.font(fontWeight: FontWeight.w700),

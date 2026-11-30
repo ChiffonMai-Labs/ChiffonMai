@@ -36,6 +36,8 @@ class BackgroundExport {
     required String label,
     required Future<File?> Function(BuildContext context) task,
   }) {
+    final photoPermission =
+        Platform.isIOS ? PhotoLibrary.requestAddPermission() : null;
     AppToast.show(
         appL10n.flowExportingP0InTheBackgroundYouCan((label).toString()),
         tone: AppToastTone.info);
@@ -43,10 +45,13 @@ class BackgroundExport {
     final queued = Stopwatch()..start();
     debugPrint('[ExportQueue] 图片导出入队：$label');
     _queue = _queue
-        .then((_) => ExportDiagnostics.run(label, (log) {
-              log.note('开始执行，排队耗时=${queued.elapsedMilliseconds}ms');
-              return _runOne(label, task, log);
-            }))
+        .then((_) async {
+          final canSaveToPhotos = photoPermission != null && await photoPermission;
+          await ExportDiagnostics.run(label, (log) {
+            log.note('开始执行，排队耗时=${queued.elapsedMilliseconds}ms');
+            return _runOne(label, task, log, canSaveToPhotos);
+          });
+        })
         .whenComplete(finish);
   }
 
@@ -83,6 +88,7 @@ class BackgroundExport {
     String label,
     Future<File?> Function(BuildContext context) task,
     ExportDiagnostics log,
+    bool canSaveToPhotos,
   ) async {
     final overlay = navigatorKey.currentState?.overlay;
     if (overlay == null) {
@@ -131,10 +137,14 @@ class BackgroundExport {
       log.note('生成服务已返回文件：${file.path}');
       String? photosWarning;
       if (Platform.isIOS) {
-        try {
-          await log.step('写入 iOS 照片图库', () => PhotoLibrary.saveFile(file));
-        } catch (error) {
-          photosWarning = PhotoLibrary.failureMessage(error);
+        if (canSaveToPhotos) {
+          try {
+            await log.step('写入 iOS 照片图库', () => PhotoLibrary.saveFile(file));
+          } catch (error) {
+            photosWarning = PhotoLibrary.failureMessage(error);
+          }
+        } else {
+          photosWarning = appL10n.flowPhotoLibraryAddPermissionRequired;
         }
       }
       await _notifySystem(label, log);

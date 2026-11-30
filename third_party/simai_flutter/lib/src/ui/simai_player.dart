@@ -1569,6 +1569,7 @@ class SimaiPlayerPage extends StatefulWidget {
   )?
   pvPreviewBuilder;
   final ValueChanged<SimaiVideoExportResult>? onVideoExported;
+  final Future<String?> Function()? requestGalleryPermission;
   final Widget? beforeTimeline;
   final Widget? extraDisplaySettings;
   final SimaiCustomSettingBuilder? customNoteSkinSettingBuilder;
@@ -1601,6 +1602,7 @@ class SimaiPlayerPage extends StatefulWidget {
     this.downloadPvFilePath,
     this.pvPreviewBuilder,
     this.onVideoExported,
+    this.requestGalleryPermission,
     this.beforeTimeline,
     this.extraDisplaySettings,
     this.customNoteSkinSettingBuilder,
@@ -1802,6 +1804,7 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
             displayFont: widget.displayFont,
             textStyleResolver: widget.textStyleResolver,
             prepareFonts: widget.prepareFonts,
+            requestGalleryPermission: widget.requestGalleryPermission,
             onVideoExported: (result) {
               if (onVideoExported != null) {
                 onVideoExported(result);
