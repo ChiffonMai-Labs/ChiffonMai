@@ -1478,7 +1478,12 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
 
   Future<void> _saveCompletedVideoToGallery() async {
     final result = _taskResult ?? _task?.completedResult;
-    if (result == null || _savingToGallery || _localFileDeleted) return;
+    if (result == null ||
+        _savingToGallery ||
+        _sharingVideo ||
+        _localFileDeleted) {
+      return;
+    }
     setState(() => _savingToGallery = true);
     try {
       final requestPermission = widget.requestGalleryPermission;
@@ -1524,17 +1529,19 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
   Future<void> _shareCompletedVideo() async {
     final task = _task;
     final result = _taskResult ?? task?.completedResult;
-    if (result == null || _sharingVideo || !_canShareResult(result)) return;
+    if (result == null ||
+        _sharingVideo ||
+        _savingToGallery ||
+        !_canShareResult(result)) {
+      return;
+    }
     setState(() => _sharingVideo = true);
     try {
-      await SimaiVideoExporter.instance.share(
+      final shared = await SimaiVideoExporter.instance.share(
         result,
         text: task?.metadata.title,
       );
-      if (!result.savedToGallery) {
-        SimaiVideoExporter.instance.clearLastCompletedTask(_task);
-      }
-      if (!mounted) return;
+      if (!mounted || !shared) return;
       setState(() {
         _shareSheetOpened = true;
         if (!result.savedToGallery) {
@@ -1545,7 +1552,7 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('无法打开分享面板：$error')));
+      ).showSnackBar(SnackBar(content: Text('分享视频时出错：$error')));
     } finally {
       if (mounted) setState(() => _sharingVideo = false);
     }
@@ -1897,7 +1904,8 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
       children: [
         Expanded(
           child: OutlinedButton.icon(
-            onPressed: _savingToGallery || saved || _localFileDeleted
+            onPressed:
+                _savingToGallery || _sharingVideo || saved || _localFileDeleted
                 ? null
                 : _saveCompletedVideoToGallery,
             icon: _savingToGallery
@@ -1913,7 +1921,9 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
         const SizedBox(width: 12),
         Expanded(
           child: FilledButton.tonalIcon(
-            onPressed: _sharingVideo || !canShare ? null : _shareCompletedVideo,
+            onPressed: _sharingVideo || _savingToGallery || !canShare
+                ? null
+                : _shareCompletedVideo,
             icon: _sharingVideo
                 ? actionProgressIndicator()
                 : Icon(
@@ -1921,7 +1931,13 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
                         ? Icons.check_circle_outline
                         : Icons.ios_share_outlined,
                   ),
-            label: Text(_shareSheetOpened ? '已打开分享' : '分享'),
+            label: Text(
+              !_shareSheetOpened
+                  ? '分享'
+                  : defaultTargetPlatform == TargetPlatform.iOS
+                  ? '已分享'
+                  : '已打开分享',
+            ),
           ),
         ),
       ],

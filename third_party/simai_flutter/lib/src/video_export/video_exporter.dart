@@ -118,23 +118,21 @@ class SimaiVideoExporter with WidgetsBindingObserver {
     }
   }
 
-  /// Opens the system share sheet for a completed export.
-  ///
-  /// The exported file at [SimaiVideoExportResult.path] is deleted after the
-  /// share sheet opens. The platform keeps a separate temporary copy for the
-  /// receiving app when necessary.
-  Future<void> share(SimaiVideoExportResult result, {String? text}) async {
+  /// 分享已导出的视频。iOS 取消分享时返回 false 并保留原文件。
+  Future<bool> share(SimaiVideoExportResult result, {String? text}) async {
     try {
       final shareTarget = result.savedToGallery &&
               result.galleryUri != null &&
               result.galleryUri!.isNotEmpty
           ? result.galleryUri!
           : result.path;
-      await _platform.shareVideo(path: shareTarget, text: text);
-      if (!result.savedToGallery &&
+      final shared = await _platform.shareVideo(path: shareTarget, text: text);
+      if (shared &&
+          !result.savedToGallery &&
           _lastCompletedTask?.completedResult?.path == result.path) {
         _lastCompletedTask = null;
       }
+      return shared;
     } on PlatformException catch (error) {
       throw SimaiVideoExportException(
         error.code,

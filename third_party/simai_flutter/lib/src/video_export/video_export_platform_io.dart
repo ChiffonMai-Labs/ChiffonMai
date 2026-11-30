@@ -226,15 +226,18 @@ class _MethodChannelVideoExportPlatform
   }
 
   @override
-  Future<void> shareVideo({required String path, String? text}) {
+  Future<bool> shareVideo({required String path, String? text}) async {
     if (!_isMobile) {
       throw UnsupportedError(
         'Sharing exported videos is supported only on Android and iOS.',
       );
     }
-    return _channel.invokeMethod<void>('shareVideo', {
-      'path': path,
-      'text': text,
-    });
+    final arguments = {'path': path, 'text': text};
+    if (Platform.isIOS) {
+      return await _channel.invokeMethod<bool>('shareVideo', arguments) ??
+          false;
+    }
+    await _channel.invokeMethod<void>('shareVideo', arguments);
+    return true;
   }
 }

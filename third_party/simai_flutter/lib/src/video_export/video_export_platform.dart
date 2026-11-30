@@ -77,9 +77,8 @@ abstract class SimaiNativeVideoExportPlatform {
   /// Deletes [path] after the media-library copy succeeds.
   Future<String?> saveToGallery(String path);
 
-  /// Opens the platform share sheet for an exported MP4 and then deletes
-  /// [path]. Platforms may retain a separate temporary sharing copy.
-  Future<void> shareVideo({required String path, String? text});
+  /// 返回分享是否完成。Android 以系统分享面板成功打开为准。
+  Future<bool> shareVideo({required String path, String? text});
 }
 
 class SimaiNativeVideoSession {

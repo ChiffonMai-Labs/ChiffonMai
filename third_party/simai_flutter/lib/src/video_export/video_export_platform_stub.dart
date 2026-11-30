@@ -87,6 +87,6 @@ class _UnsupportedVideoExportPlatform
   Future<String?> saveToGallery(String path) async => _unsupported();
 
   @override
-  Future<void> shareVideo({required String path, String? text}) async =>
+  Future<bool> shareVideo({required String path, String? text}) async =>
       _unsupported();
 }

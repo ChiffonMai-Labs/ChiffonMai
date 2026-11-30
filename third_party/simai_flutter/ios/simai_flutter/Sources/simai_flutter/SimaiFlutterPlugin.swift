@@ -284,7 +284,10 @@ public final class SimaiFlutterPlugin: NSObject, FlutterPlugin {
     let sharedURL = try createShareCopy(of: url)
     let text = arguments["text"] as? String
     DispatchQueue.main.async { [weak self] in
-      guard let self, let presenter = self.currentViewController() else {
+      guard let self, let presenter = self.currentViewController(),
+        presenter.viewIfLoaded?.window != nil,
+        !presenter.isBeingPresented, !presenter.isBeingDismissed
+      else {
         try? FileManager.default.removeItem(at: sharedURL)
         result(
           FlutterError(
@@ -301,8 +304,30 @@ public final class SimaiFlutterPlugin: NSObject, FlutterPlugin {
         activityItems: activityItems,
         applicationActivities: nil
       )
-      activityController.completionWithItemsHandler = { _, _, _, _ in
+      activityController.completionWithItemsHandler = { _, completed, _, error in
         try? FileManager.default.removeItem(at: sharedURL)
+        if let error {
+          result(
+            FlutterError(code: "share_failed", message: error.localizedDescription, details: nil)
+          )
+          return
+        }
+        guard completed else {
+          result(false)
+          return
+        }
+        do {
+          try FileManager.default.removeItem(at: url)
+          result(true)
+        } catch {
+          result(
+            FlutterError(
+              code: "local_cleanup_failed",
+              message: "The video was shared, but the local export file could not be deleted: \(error.localizedDescription)",
+              details: nil
+            )
+          )
+        }
       }
       if let popover = activityController.popoverPresentationController {
         popover.sourceView = presenter.view
@@ -314,20 +339,7 @@ public final class SimaiFlutterPlugin: NSObject, FlutterPlugin {
         )
         popover.permittedArrowDirections = []
       }
-      presenter.present(activityController, animated: true) {
-        do {
-          try FileManager.default.removeItem(at: url)
-          result(nil)
-        } catch {
-          result(
-            FlutterError(
-              code: "local_cleanup_failed",
-              message: "The share sheet was opened, but the local export file could not be deleted: \(error.localizedDescription)",
-              details: nil
-            )
-          )
-        }
-      }
+      presenter.present(activityController, animated: true)
     }
   }
 
