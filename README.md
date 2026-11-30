@@ -6,7 +6,7 @@
   <a href="https://apps.apple.com/cn/app/chiffonmai/id6832199686"><img src="https://img.shields.io/badge/App%20Store-下载-0D96F6.svg?logo=appstore&logoColor=white" alt="App Store"></a>
   <img src="https://img.shields.io/badge/Platform-Android%20%7C%20iOS-blue.svg" alt="Platform">
   <img src="https://img.shields.io/badge/Flutter-3.41%2B-02569B.svg?logo=flutter&logoColor=white" alt="Flutter">
-  <img src="https://img.shields.io/badge/Version-3.1.0%2B61-6C63FF.svg" alt="Version">
+  <img src="https://img.shields.io/badge/Version-3.1.0%2B62-6C63FF.svg" alt="Version">
   <img src="https://img.shields.io/badge/License-MPL--2.0-brightgreen.svg" alt="License">
   <a href="https://github.com/ChiffonMai-Labs/ChiffonMai/actions/workflows/build_ios.yml"><img src="https://github.com/ChiffonMai-Labs/ChiffonMai/actions/workflows/build_ios.yml/badge.svg" alt="Build iOS"></a>
 </div>
