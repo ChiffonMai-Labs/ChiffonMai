@@ -2,6 +2,7 @@ import '../l10n/LocalizationsExtension.dart';
 import '../l10n/FeatureLocalizations.dart';
 import 'package:flutter/material.dart';
 import '../service/Community/PlayerExperienceService.dart';
+import '../utils/AppTheme.dart';
 import 'SmoothLinearProgressIndicator.dart';
 import '../widgets/AppDialogs.dart';
 
@@ -21,24 +22,55 @@ class PlayerExperienceStrip extends StatelessWidget {
     final next = (data['nextLevelExperience'] as num?) ?? 100;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Text('Lv.${data['level'] ?? 1}',
-            style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: scheme.primary)),
+        Text(
+          'Lv.${data['level'] ?? 1}',
+          style: AppTheme.number(
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            height: 1.0,
+            color: scheme.primary,
+          ),
+        ),
         const SizedBox(width: 10),
         Expanded(
-          child: Wrap(
-              spacing: 10,
-              runSpacing: 2,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(context.l10n.homeStreak((data['streak'] as num?)?.toInt() ?? 0),
-                    style: TextStyle(color: scheme.onSurfaceVariant)),
-                Text('$current / $next EXP',
-                    style: TextStyle(
-                        fontSize: 12, color: scheme.onSurfaceVariant)),
-              ]),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text.rich(
+                TextSpan(
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    height: 1.2,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  children: [
+                    TextSpan(
+                      text: context.l10n
+                          .homeStreak((data['streak'] as num?)?.toInt() ?? 0),
+                    ),
+                    const WidgetSpan(
+                      alignment: PlaceholderAlignment.baseline,
+                      baseline: TextBaseline.alphabetic,
+                      child: SizedBox(width: 10),
+                    ),
+                    TextSpan(
+                      text: '$current / $next EXP',
+                      style: AppTheme.number(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        height: 1.2,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+                maxLines: 1,
+                softWrap: false,
+              ),
+            ),
+          ),
         ),
         if (trailing != null) trailing!,
       ]),
