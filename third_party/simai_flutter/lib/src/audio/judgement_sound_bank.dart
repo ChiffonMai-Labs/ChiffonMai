@@ -341,9 +341,11 @@ List<SimaiScheduledJudgeSfxEvent> buildSimaiJudgementSoundEvents({
       record: record,
       note: note,
     );
+    // 模拟时间线在 HOLD 尾部计分，绝赞 HOLD 的判定音效由头部触发。
+    final soundTime = isSimaiBreakHold(record, note) ? col.time : record.judgedTime;
     list.add(
       SimaiScheduledJudgeSfxEvent(
-        timeUs: ((record.judgedTime + offsetSeconds) * 1000000).round(),
+        timeUs: ((soundTime + offsetSeconds) * 1000000).round(),
         kind: kind,
         isHanabi: isHanabi,
       ),
@@ -353,7 +355,12 @@ List<SimaiScheduledJudgeSfxEvent> buildSimaiJudgementSoundEvents({
   return list;
 }
 
-/// 根据判定记录与音符属性映射走完判定时刻的音效；
+bool isSimaiBreakHold(SimaiJudgementRecord record, Note note) =>
+    record.slidePathIndex == null &&
+    record.scoringType == SimaiGameplayScoringType.breakNote &&
+    (note.length ?? 0.0) > 0.0;
+
+/// 根据判定记录与音符属性映射命中音效；
 /// 普通滑条在开始启动时播放 `slide`，故走完仅在绝赞滑条 2600 Critical Perfect 时发 `breakSlide`。
 SimaiJudgementSoundKind? resolveSimaiJudgementSoundKind({
   required SimaiJudgementRecord record,

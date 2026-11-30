@@ -2129,60 +2129,17 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       _judgeSfxEventIndex = 0;
       return;
     }
-    final timeline = autoPlayTimeline;
-    final list = <_ScheduledJudgeSfxEvent>[];
-    for (final record in timeline.events) {
-      if (record.collectionIndex < 0 ||
-          record.collectionIndex >= chart.noteCollections.length) {
-        continue;
-      }
-      final col = chart.noteCollections[record.collectionIndex];
-      if (record.noteIndex < 0 || record.noteIndex >= col.length) continue;
-      final note = col[record.noteIndex];
-      final slideIdx = record.slidePathIndex;
-      if (slideIdx != null) {
-        if (record.grade == SimaiJudgeGrade.miss) continue;
-        if (slideIdx >= 0 && slideIdx < note.slidePaths.length) {
-          final startTime = col.time + max(0.0, note.slidePaths[slideIdx].delay);
-          list.add(
-            _ScheduledJudgeSfxEvent(
-              timeMs: (startTime * 1000).round(),
-              kind: SimaiJudgementSoundKind.slide,
-              isHanabi: false,
-            ),
-          );
-        }
-        final endKind = resolveSimaiJudgementSoundKind(
-          record: record,
-          note: note,
-        );
-        if (endKind != null) {
-          list.add(
-            _ScheduledJudgeSfxEvent(
-              timeMs: (record.judgedTime * 1000).round(),
-              kind: endKind,
-              isHanabi: false,
-            ),
-          );
-        }
-        continue;
-      }
-      final kind = resolveSimaiJudgementSoundKind(record: record, note: note);
-      if (kind == null) continue;
-      final bool isHanabi = shouldPlaySimaiHanabiSound(
-        record: record,
-        note: note,
-      );
-      list.add(
+    _judgeSfxEvents = [
+      for (final event in buildSimaiJudgementSoundEvents(
+        chart: chart,
+        autoPlayTimeline: autoPlayTimeline,
+      ))
         _ScheduledJudgeSfxEvent(
-          timeMs: (record.judgedTime * 1000).round(),
-          kind: kind,
-          isHanabi: isHanabi,
+          timeMs: (event.timeUs / 1000).round(),
+          kind: event.kind,
+          isHanabi: event.isHanabi,
         ),
-      );
-    }
-    list.sort((a, b) => a.timeMs.compareTo(b.timeMs));
-    _judgeSfxEvents = list;
+    ];
     _resyncJudgeSfxPosition();
   }
 
@@ -2307,6 +2264,13 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       final col = chart.noteCollections[record.collectionIndex];
       if (record.noteIndex < 0 || record.noteIndex >= col.length) continue;
       final note = col[record.noteIndex];
+      if (isSimaiBreakHold(record, note) &&
+          !identical(
+            record,
+            session.headFeedbackFor(record.collectionIndex, record.noteIndex),
+          )) {
+        continue;
+      }
       final kind = resolveSimaiJudgementSoundKind(record: record, note: note);
       if (kind != null) {
         final kindVolume = judgementSoundVolumes.volumeFor(kind);
