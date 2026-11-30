@@ -29,6 +29,11 @@ class _SingleRatingCalculatorState extends State<SingleRatingCalculator> {
   String? _completionError;
   bool _isAp = false;
 
+  bool get _canPreviewAp {
+    final completion = double.tryParse(_completionController.text);
+    return completion != null && completion >= 100.5 && completion <= 101;
+  }
+
   static const List<Map<String, dynamic>> maimaiRatingMultiplier =
       RatingFormula.maimaiRatingMultiplier;
 
@@ -60,6 +65,7 @@ class _SingleRatingCalculatorState extends State<SingleRatingCalculator> {
     setState(() {
       _difficultyError = _validate(_difficultyController.text, 1, 15, context.l10n.flowSongConstant);
       _completionError = _validate(_completionController.text, 0, 101, context.l10n.flowAchievement2);
+      if (!_canPreviewAp) _isAp = false;
     });
   }
 
@@ -167,7 +173,9 @@ class _SingleRatingCalculatorState extends State<SingleRatingCalculator> {
                   FilterPill(
                     label: context.l10n.ratingApBonusOption,
                     selected: _isAp,
-                    onTap: () => setState(() => _isAp = !_isAp),
+                    onTap: _canPreviewAp
+                        ? () => setState(() => _isAp = !_isAp)
+                        : null,
                   ),
                 ],
               ),

@@ -349,6 +349,12 @@ class _RatingLineTabState extends State<_RatingLineTab> {
   bool _sortDescending = true;
   bool _isAp = false;
 
+  bool get _canPreviewAp {
+    if (_mode != 1) return false;
+    final achievement = double.tryParse(_inputController.text);
+    return achievement != null && achievement >= 100.5 && achievement <= 101;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -369,6 +375,7 @@ class _RatingLineTabState extends State<_RatingLineTab> {
   void _selectMode(int mode) {
     setState(() {
       _mode = mode;
+      _isAp = false;
       switch (mode) {
         case 0:
           _inputController.text = _formatDs(widget.ds);
@@ -445,6 +452,9 @@ class _RatingLineTabState extends State<_RatingLineTab> {
                   Expanded(
                     child: TextField(
                       controller: _inputController,
+                      onChanged: (_) => setState(() {
+                        if (!_canPreviewAp) _isAp = false;
+                      }),
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
                       inputFormatters: [
@@ -486,8 +496,10 @@ class _RatingLineTabState extends State<_RatingLineTab> {
               const SizedBox(height: 10),
               FilterPill(
                 label: context.l10n.ratingApBonusOption,
-                selected: _isAp,
-                onTap: () => setState(() => _isAp = !_isAp),
+                selected: _canPreviewAp && _isAp,
+                onTap: _canPreviewAp
+                    ? () => setState(() => _isAp = !_isAp)
+                    : null,
               ),
             ],
           ),

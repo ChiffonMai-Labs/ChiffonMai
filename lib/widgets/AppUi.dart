@@ -1701,7 +1701,7 @@ extension InsetLabelDecoration on InputDecoration {
 class FilterPill extends StatelessWidget {
   final String label;
   final String? value;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   /// 开关型胶囊（仅 DX、只搜歌名）：直接给选中状态，不显示下拉箭头。
   final bool? selected;
@@ -1729,15 +1729,18 @@ class FilterPill extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final hasValue = value != null && value!.isNotEmpty;
     final active = selected ?? (hasValue || expanded);
-    final fg = active
-        ? (selectedForeground ?? scheme.onSecondaryContainer)
-        : scheme.onSurfaceVariant;
+    final fg = onTap == null
+        ? scheme.onSurface.withValues(alpha: 0.38)
+        : active
+            ? (selectedForeground ?? scheme.onSecondaryContainer)
+            : scheme.onSurfaceVariant;
     final duration =
         AppDesignTokens.motion(context, AppDesignTokens.fastMotion);
     final text = hasValue ? '$label：$value' : label;
     return RepaintBoundary(
       child: Semantics(
         button: true,
+        enabled: onTap != null,
         selected: active,
         label: text,
         onTap: onTap,
