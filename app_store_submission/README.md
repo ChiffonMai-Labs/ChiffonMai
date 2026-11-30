@@ -1,6 +1,6 @@
 # App Store 提交资料包
 
-版本 3.0.3（60）。本目录是给 App Store Connect 用的成稿；源码说明见 `docs/app-store-review-notes.md`。
+版本 **3.1.0（构建 61）**。本目录为面向 App Store Connect 的提交成稿；完整历史分析见 `docs/app-store-review-notes.md`。
 
 ## 目录
 
@@ -13,23 +13,18 @@
 | `04-app-privacy.md` | App 隐私问卷逐项答案 |
 | `05-age-rating.md` | 年龄分级问卷答案（建议 13+） |
 | `06-recording-and-demo.md` | 演示账号准备 + 录屏分镜 |
-| `07-release-notes.md` | 版本说明（中英） |
+| `07-release-notes.md` | v3.1.0 版本说明（中英） |
 | `08-checklist.md` | 提交前清单与字段表 |
-| `screenshots/` | 11 张模拟器截图（1320×2868） |
-| `simulator-walkthrough.mp4` | 23 秒模拟器走查草稿 |
-| `build/` | 未签名 IPA、SHA-256、构建说明 |
+| `screenshots/` | 11 张模拟器截图（1320×2868，6.9" 规格，可先占位）；另 `promo/3.0.0/appstore/` 下有 iPhone 大屏 / 中屏 / iPad 13 寸各 8 张合成宣传图 |
 
 ## 当前状态
 
-- 代码已补：删除账号、评论举报、用户屏蔽、屏蔽管理；`flutter analyze` 零 error，数据源测试 30 项通过。
-- iOS：3.0.3（60）已签名、校验并上传 App Store Connect，处理状态 VALID，已进入 TestFlight。**未真机验证。**
-- Android：Dart/Kotlin 编译通过，release 只差 keystore 签名；已附可安装的 debug APK。
-- 截图与 23 秒走查视频来自 iPhone 18 Pro Max 模拟器，不是真机；可先占位，提交前建议重拍。
+- 代码已齐备：App 内「删除账号」、评论举报与屏蔽、已屏蔽用户管理、关于页 MPL-2.0 开源协议与 SEGA 非隶属关系声明、AWMC 论坛 OAuth、免 Token 同步、舞萌 DX 2027 Rating 新规、谱面视频导出与 iOS 适配均已落地。
+- iOS 工程已就绪：`ios/Runner/PrivacyInfo.xcprivacy` 已补齐并注册至 Xcode 工程，`Info.plist` 的 `$(DEVELOPMENT_LANGUAGE)` 拼写已修正。
+- 上架仍需在 macOS / Xcode 侧完成 `3.1.0 (61)` 的正式签名归档与上传（`.github/workflows/build_ios.yml` 产出的为未签名 IPA）。
 
-## 你必须补的三样
+## 你必须补的事项
 
-1. 正式签名与 TestFlight 上传。
-2. 演示水鱼小号 + 真机录屏链接。
-3. 联系人信息，以及逐项核对隐私答案。
-
-其余字段均可直接从本目录复制。
+1. 在 macOS + Xcode 完成 `3.1.0 (61)` 正式签名并上传 App Store Connect / TestFlight。
+2. 准备演示水鱼小号（填入 `{{DEMO_ACCOUNT}}` / `{{DEMO_PASSWORD}}`）；若本轮仍需回复 2.1「需要更多信息」，同时录制真机走查视频并提供链接。
+3. 在 App Store Connect 填写可接通的审核联系人电话，并确认商店截图（使用 `promo/3.0.0/appstore/` 或真机重拍）与隐私问卷一致。
