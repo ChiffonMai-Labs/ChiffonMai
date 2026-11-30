@@ -118,6 +118,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
   double _chartAnchorTime = 0.0;
   // 以 41-bit 位掩码维护单指按压状态，触控热路径零集合分配。
   final Map<int, int> _gameplayPointerMasks = <int, int>{};
+  final Map<int, int> _gameplayPointerCenterSensors = <int, int>{};
   final Map<int, Offset> _gameplayPointerContacts = <int, Offset>{};
   final Map<int, ({double visualTime, double judgeTime})>
   _gameplayPointerLastTimes = <int, ({double visualTime, double judgeTime})>{};
@@ -1631,6 +1632,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
         session: session,
         pointerId: pointerId,
         mask: _gameplayMaskAt(position),
+        position: position,
         judgeTime: times.judgeTime,
         visualTime: times.visualTime,
         allowOuterButtonHeadJudge: true,
@@ -1687,6 +1689,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
               session: session,
               pointerId: pointerId,
               mask: _gameplayMaskAt(samplePos),
+              position: samplePos,
               judgeTime: sampleJudge,
               visualTime: sampleVisual,
               allowOuterButtonHeadJudge: false,
@@ -1699,6 +1702,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
             session: session,
             pointerId: pointerId,
             mask: _gameplayMaskAt(position),
+            position: position,
             judgeTime: times.judgeTime,
             visualTime: times.visualTime,
             allowOuterButtonHeadJudge: false,
@@ -1709,6 +1713,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
           session: session,
           pointerId: pointerId,
           mask: _gameplayMaskAt(position),
+          position: position,
           judgeTime: times.judgeTime,
           visualTime: times.visualTime,
           allowOuterButtonHeadJudge: false,
@@ -1732,6 +1737,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       final session = gameplaySession;
       _gameplayPointerContacts.remove(pointerId);
       _gameplayPointerLastTimes.remove(pointerId);
+      _gameplayPointerCenterSensors.remove(pointerId);
       if (session == null) return;
       final times = _gameplayTimesForEvent(
         eventTimestamp,
@@ -1760,10 +1766,27 @@ class SimaiGame extends FlameGame with KeyboardEvents {
     required int mask,
     required double judgeTime,
     required double visualTime,
+    Offset? position,
     bool allowOuterButtonHeadJudge = true,
   }) {
     final previousMask = _gameplayPointerMasks[pointerId] ?? 0;
-    if (previousMask == mask) return false;
+    var touchSweepMask = 0;
+    final coveredRunSensors = mask & session.touchRunSensorMask;
+    if (position != null && coveredRunSensors != 0) {
+      final target = gameplayTargetAt(position);
+      if (target is SimaiGameplaySensorTarget) {
+        final centerSensor = SimaiGameplayInputMapper.maskForTarget(target);
+        final previousCenter = _gameplayPointerCenterSensors[pointerId];
+        _gameplayPointerCenterSensors[pointerId] = centerSensor;
+        if (!allowOuterButtonHeadJudge && centerSensor != previousCenter) {
+          // 指腹可能领先触点中心跨区，补发中心真正进入已覆盖传感器的触发。
+          touchSweepMask = centerSensor & previousMask & coveredRunSensors;
+        }
+      }
+    } else if (position != null && session.touchRunSensorMask != 0) {
+      _gameplayPointerCenterSensors.remove(pointerId);
+    }
+    if (previousMask == mask && touchSweepMask == 0) return false;
 
     final releasedMask = previousMask & ~mask;
     final pressedMask = mask & ~previousMask;
@@ -1775,6 +1798,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       chartTime: judgeTime,
       displayTime: visualTime,
       allowOuterButtonHeadJudge: allowOuterButtonHeadJudge,
+      touchSweepMask: touchSweepMask,
     );
 
     if (mask == 0) {
@@ -1797,6 +1821,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
     final session = gameplaySession;
     if (session == null) return;
     _gameplayPointerMasks.clear();
+    _gameplayPointerCenterSensors.clear();
     _gameplayPointerContacts.clear();
     _gameplayPointerLastTimes.clear();
     if (!session.isPrepared) return;
