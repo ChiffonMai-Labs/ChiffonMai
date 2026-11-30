@@ -87,6 +87,23 @@ void main() {
       credential: 'synthetic-user-credential',
       userId: 12345);
 
+  test('服务端关闭手动保活时显示功能专属提示', () async {
+    await enable();
+    ApiClient.debugClient?.close();
+    ApiClient.debugClient = MockClient((request) async {
+      expect(request.method, 'POST');
+      expect(request.url.path, '/api/auto-sync/task/keepalive');
+      return http.Response('{"success":false,"error":"keepalive_disabled"}', 503);
+    });
+
+    await expectLater(
+      service.keepalive(SyncPlatform.divingFish),
+      throwsA(isA<AutoSyncException>()
+          .having((error) => error.code, 'code', 'keepalive_disabled')
+          .having((error) => error.message, 'message', '服务端暂未开放手动保活。')),
+    );
+  });
+
   test('AWMC 上传鉴权错误明确提示更新个人 Token', () {
     final message = AutoSyncService.errorMessage('upload_credential_invalid');
     expect(message, contains('Import-Token 无效'));

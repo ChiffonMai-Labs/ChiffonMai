@@ -1236,8 +1236,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get autoSyncKeepaliveExpired => '自動同期の期限が切れました。もう一度有効にしてください。';
 
   @override
-  String get autoSyncKeepalivePolicy =>
-      '7 日ごとに手動で延長してください。期限が切れるとキューから外れ、サーバーに保存した認証情報が削除されます。';
+  String get autoSyncKeepaliveDisabled => '現在、サーバー側で手動延長が無効になっています。';
+
+  @override
+  String get autoSyncKeepalivePolicy => '手動延長が完了すると、期限がその時点から 7 日後に更新されます。';
 
   @override
   String get featureAutoSync => '自動同期';

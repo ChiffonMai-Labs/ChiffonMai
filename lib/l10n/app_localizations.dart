@@ -2429,10 +2429,16 @@ abstract class AppLocalizations {
   /// **'自动同步已过期，请重新开启'**
   String get autoSyncKeepaliveExpired;
 
+  /// No description provided for @autoSyncKeepaliveDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务端暂未开放手动保活。'**
+  String get autoSyncKeepaliveDisabled;
+
   /// No description provided for @autoSyncKeepalivePolicy.
   ///
   /// In zh, this message translates to:
-  /// **'开启后须每 7 天手动保活。到期未续期会退出队列并清除服务端托管凭据。'**
+  /// **'手动保活成功后，保活时间会更新为本次操作的 7 天后。'**
   String get autoSyncKeepalivePolicy;
 
   /// No description provided for @featureAutoSync.

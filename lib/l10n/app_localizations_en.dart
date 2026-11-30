@@ -1345,8 +1345,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get autoSyncKeepaliveExpired => 'Auto Sync expired. Turn it on again.';
 
   @override
+  String get autoSyncKeepaliveDisabled =>
+      'Manual renewal is currently disabled on the server.';
+
+  @override
   String get autoSyncKeepalivePolicy =>
-      'Renew manually every 7 days. Expired tasks leave the queue and their hosted credentials are deleted.';
+      'Each successful renewal sets the renewal deadline to 7 days from now.';
 
   @override
   String get featureAutoSync => 'Auto sync';

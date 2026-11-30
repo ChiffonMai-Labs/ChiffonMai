@@ -1211,7 +1211,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get autoSyncKeepaliveExpired => '自动同步已过期，请重新开启';
 
   @override
-  String get autoSyncKeepalivePolicy => '开启后须每 7 天手动保活。到期未续期会退出队列并清除服务端托管凭据。';
+  String get autoSyncKeepaliveDisabled => '服务端暂未开放手动保活。';
+
+  @override
+  String get autoSyncKeepalivePolicy => '手动保活成功后，保活时间会更新为本次操作的 7 天后。';
 
   @override
   String get featureAutoSync => '自动同步';
@@ -17332,7 +17335,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get autoSyncKeepaliveExpired => '自動同步已過期，請重新開啟';
 
   @override
-  String get autoSyncKeepalivePolicy => '開啟後須每 7 天手動保活。到期未續期會退出佇列並清除伺服器託管憑證。';
+  String get autoSyncKeepaliveDisabled => '伺服器暫未開放手動保活。';
+
+  @override
+  String get autoSyncKeepalivePolicy => '手動保活成功後，保活時間會更新為本次操作的 7 天後。';
 
   @override
   String get featureAutoSync => '自動同步';

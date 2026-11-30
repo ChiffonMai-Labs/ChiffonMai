@@ -854,6 +854,7 @@ class AutoSyncService {
         'target_records_failed' => appL10n.svcCouldNotVerifyTheTargetAccountScores,
         'already_registered' => appL10n.svcAnAutoSyncTaskAlreadyExistsTrying,
         'task_not_found' => appL10n.svcNoMatchingAutoSyncTaskWasFound,
+        'keepalive_disabled' => appL10n.autoSyncKeepaliveDisabled,
         'keepalive_expired' => appL10n.autoSyncKeepaliveExpired,
         'task_running' => appL10n.svcTheTaskIsRunningRestoreManagementAccess,
         'account_changed' => appL10n.svcTheAccountLinkedToTheTaskChanged,
