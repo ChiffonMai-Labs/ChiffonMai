@@ -1956,23 +1956,31 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
 
   void _toggleFullScreen() {
     if (_isFullScreen) {
-      _isManualExit = true;
-      _exitFullScreen();
+      _exitFullScreenFromControls();
     } else {
-      _isManualExit = false;
       _enterFullScreen();
     }
   }
 
-  Future<void> _enterFullScreen() async {
+  bool get _isIOS => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+  Future<void> _enterFullScreen({bool fromDeviceRotation = false}) async {
     setState(() {
       _isFullScreen = true;
       _showControls = true;
       _isManualExit = false;
     });
     widget.controller.isFullScreen = true;
-    await FullScreenUtils.enterFullScreen();
+    // iOS 已经由设备转到横屏时只切换播放器布局，避免另行锁住横屏方向。
+    await FullScreenUtils.enterFullScreen(
+      requestLandscape: !(_isIOS && fromDeviceRotation),
+    );
     if (mounted && _isFullScreen) _startHideTimer();
+  }
+
+  void _exitFullScreenFromControls() {
+    _isManualExit = true;
+    unawaited(_exitFullScreen());
   }
 
   Future<void> _exitFullScreen() async {
@@ -3041,9 +3049,12 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
     final canRotate = !kIsWeb &&
         (defaultTargetPlatform == TargetPlatform.android ||
             defaultTargetPlatform == TargetPlatform.iOS);
-    final returningToPortrait = canRotate &&
-        _isManualExit &&
-        orientation == Orientation.landscape;
+    final isLandscape = canRotate && orientation == Orientation.landscape;
+    // iPad 的窗口尺寸可能保持横向，手动退出后仍应恢复普通播放器和正常返回键。
+    final showPortraitControls = _isIOS && _isManualExit;
+    final returningToPortrait = isLandscape && _isManualExit && !_isIOS;
+    final interceptBackToPortrait =
+        _isFullScreen || (isLandscape && !showPortraitControls);
 
     // 手动进入全屏时，等系统完成旋转；同一竖屏尺寸的重建不能撤销这次切换。
     // 仅当前页面位于路由栈顶时响应横竖屏切换，杜绝横屏游玩期间底层预览页误入全屏。
@@ -3061,7 +3072,7 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
         if (orientation == Orientation.landscape &&
             !_isFullScreen &&
             !_isManualExit) {
-          _enterFullScreen();
+          _enterFullScreen(fromDeviceRotation: true);
         } else if (orientation == Orientation.portrait) {
           if (_isFullScreen) {
             _exitFullScreen();
@@ -3314,10 +3325,7 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
                                   Icons.arrow_back,
                                   color: Colors.white,
                                 ),
-                                onPressed: () {
-                                  _isManualExit = true;
-                                  _exitFullScreen();
-                                },
+                                onPressed: _exitFullScreenFromControls,
                               ),
                             const SizedBox(width: 8),
                             Expanded(
@@ -3441,9 +3449,6 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
       );
     }
 
-    final bool interceptBackToPortrait =
-        _isFullScreen || (canRotate && orientation == Orientation.landscape);
-
     return PopScope(
       canPop: !interceptBackToPortrait,
       onPopInvokedWithResult: (didPop, _) {
@@ -3453,19 +3458,13 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
           return;
         }
         if (returningToPortrait) return;
-        if (_isFullScreen ||
-            (canRotate && orientation == Orientation.landscape)) {
-          _isManualExit = true;
-          _exitFullScreen();
-        }
+        if (interceptBackToPortrait) _exitFullScreenFromControls();
       },
       child: CallbackShortcuts(
         bindings: <ShortcutActivator, VoidCallback>{
           if (_isFullScreen)
-            const SingleActivator(LogicalKeyboardKey.escape): () {
-              _isManualExit = true;
-              _exitFullScreen();
-            },
+            const SingleActivator(LogicalKeyboardKey.escape):
+                _exitFullScreenFromControls,
         },
         child: Focus(
           autofocus: !canRotate,
