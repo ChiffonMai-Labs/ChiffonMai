@@ -79,7 +79,6 @@ dependencies:
   uuid: ^4.5.3
   pinyin: ^3.3.0
   kana_kit: ^2.1.1
-  jp_transliterate: ^1.0.5
   # 本地保留 0.5.0，用于定制谱面预览的控制区和字体。
   simai_flutter:
     path: third_party/simai_flutter

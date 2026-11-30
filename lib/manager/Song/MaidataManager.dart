@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:jp_transliterate/jp_transliterate.dart';
 import 'package:my_first_flutter_app/utils/ApiClient.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -681,35 +680,6 @@ class MaidataManager {
       }
     }
     return result;
-  }
-
-  Future<List<String>> findShortIdsForTitleKana(String title) async {
-    final result = findShortIdsForTitle(title);
-    if (result.isNotEmpty) return result;
-    try {
-      final katakanaTitle = await _tryTransliterate(title);
-      if (katakanaTitle != null && katakanaTitle != title) {
-        final katakanaResult = findShortIdsForTitle(katakanaTitle);
-        if (katakanaResult.isNotEmpty) return katakanaResult;
-      }
-    } catch (e) {
-      debugPrint('[MaidataManager] 日语音读匹配异常: $e');
-    }
-    return [];
-  }
-
-  Future<String?> _tryTransliterate(String title) async {
-    if (JpTransliterate.isKanji(input: title)) {
-      final data = await JpTransliterate.transliterate(kanji: title);
-      final katakana = data.katakana;
-      if (katakana.isNotEmpty) {
-        return katakana
-            .replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')
-            .replaceAll(RegExp(r'\s+'), '')
-            .toUpperCase();
-      }
-    }
-    return null;
   }
 
   String? getMaidataByShortIds(List<String> shortIds) {

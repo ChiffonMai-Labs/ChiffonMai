@@ -2,7 +2,6 @@ import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:jp_transliterate/jp_transliterate.dart';
 import '../../api/ApiUrls.dart';
 import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
 import '../../manager/Song/MaidataManager.dart';
@@ -106,80 +105,7 @@ class SongMaidataPageService {
             }
           }
         }
-        
-        // 策略2: 使用jp_transliterate将中文汉字转为日语音读
-        debugPrint('[DEBUG][Maidata] 执行策略2: jp_transliterate日语音读');
-        try {
-          if (JpTransliterate.isKanji(input: originalTitle)) {
-            final transliterationData = await JpTransliterate.transliterate(kanji: originalTitle);
-            String katakanaResult = transliterationData.katakana;
-            
-            debugPrint('[DEBUG][Maidata] jp_transliterate结果: "$originalTitle" -> "$katakanaResult"');
-            
-            if (katakanaResult.isNotEmpty && katakanaResult != originalTitle) {
-              String sanitizedResult = _sanitizeTitle(katakanaResult);
-              int originalIdLength = songId.length;
-              
-              bool foundSameLengthInStrategy1 = allMatches.any((m) => m.id.length == originalIdLength);
-              if (foundSameLengthInStrategy1) {
-                MatchResult strategy1Match = allMatches.firstWhere(
-                  (m) => m.id.length == originalIdLength,
-                  orElse: () => MatchResult('', '')
-                );
-                if (strategy1Match.id.isNotEmpty) {
-                  MatchResult newMatch = MatchResult(strategy1Match.id, strategy1Match.title, katakanaResult);
-                  if (!addedIds.contains(newMatch.key)) {
-                    allMatches.add(newMatch);
-                    addedIds.add(newMatch.key);
-                    debugPrint('[DEBUG][Maidata] 策略2匹配: 使用策略1的ID=${strategy1Match.id}(同位数), 使用片假名标题="$katakanaResult"');
-                  }
-                }
-              }
-              
-              List<MatchResult> tempMatches = [];
-              for (var entry in indexData.entries) {
-                String id = entry.key;
-                dynamic title = entry.value;
-                if (title is String) {
-                  MatchResult newMatch = MatchResult(id, title, katakanaResult);
-                  if (!addedIds.contains(newMatch.key)) {
-                    String indexTitle = _sanitizeTitle(title);
-                    if (indexTitle == sanitizedResult ||
-                        indexTitle.contains(sanitizedResult) ||
-                        sanitizedResult.contains(indexTitle)) {
-                      tempMatches.add(newMatch);
-                    }
-                  }
-                }
-              }
-              
-              if (tempMatches.isNotEmpty) {
-                for (var match in tempMatches) {
-                  allMatches.add(match);
-                  addedIds.add(match.key);
-                  debugPrint('[DEBUG][Maidata] 策略2匹配: ID=${match.id}, 使用片假名标题="$katakanaResult"');
-                }
-              }
-              
-              bool hasAnyMatch = allMatches.any((m) => m.id.length == originalIdLength);
-              if (!hasAnyMatch) {
-                MatchResult newMatch = MatchResult(songId, katakanaResult, katakanaResult);
-                if (!addedIds.contains(newMatch.key)) {
-                  debugPrint('[DEBUG][Maidata] 策略2: 未找到同位数匹配，直接使用片假名构建URL');
-                  allMatches.add(newMatch);
-                  addedIds.add(newMatch.key);
-                }
-              }
-            } else {
-              debugPrint('[DEBUG][Maidata] 策略2: 未产生有效片假名');
-            }
-          } else {
-            debugPrint('[DEBUG][Maidata] 策略2: 输入不包含汉字，跳过');
-          }
-        } catch (e) {
-          debugPrint('[DEBUG][Maidata] 策略2: jp_transliterate异常: $e');
-        }
-        
+
         if (allMatches.length > 1) {
           int originalIdLength = songId.length;
           debugPrint('[DEBUG][Maidata] 原ID位数: $originalIdLength');
