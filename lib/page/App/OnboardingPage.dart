@@ -411,107 +411,218 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   Widget _buildAgreementStep(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-          AppDesignTokens.gutter, 20, AppDesignTokens.gutter, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            context.l10n.flowAgreementsAndPermissions,
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.w800,
-              height: 1.25,
-              color: scheme.onSurface,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const verticalPadding = 32.0;
+        final minHeight =
+            (constraints.maxHeight - verticalPadding).clamp(0.0, double.infinity);
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+              AppDesignTokens.gutter, 20, AppDesignTokens.gutter, 12),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: minHeight),
+            child: IntrinsicHeight(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  EntranceAnimation(
+                    offset: const Offset(0, 12),
+                    scaleFrom: 0.96,
+                    child: _OnboardingHeroArt(
+                      hero: _OnboardingHero.agreement,
+                      height:
+                          (constraints.maxHeight * 0.24).clamp(150.0, 200.0),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  EntranceAnimation(
+                    baseDelay: const Duration(milliseconds: 80),
+                    child: Text(
+                      context.l10n.flowAgreementsAndPermissions,
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        height: 1.25,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  EntranceAnimation(
+                    baseDelay: const Duration(milliseconds: 120),
+                    child: Text(
+                      context.l10n.flowAgreeToTheDocumentsFirstYouCan,
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        height: 1.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Expanded(
+                    child: _buildAgreementInfoCard(context),
+                  ),
+                  const SizedBox(height: AppDesignTokens.cardGap),
+                  EntranceAnimation(
+                    baseDelay: const Duration(milliseconds: 280),
+                    offset: const Offset(0, 8),
+                    duration: const Duration(milliseconds: 320),
+                    child: _buildConsentCard(context),
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 6),
-          Text(
-            context.l10n.flowAgreeToTheDocumentsFirstYouCan,
-            style: TextStyle(
-                fontSize: 14.5, height: 1.5, color: scheme.onSurfaceVariant),
+        );
+      },
+    );
+  }
+
+  Widget _buildAgreementInfoCard(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final bodyStyle = TextStyle(
+      fontSize: 13,
+      height: 1.45,
+      color: scheme.onSurfaceVariant,
+    );
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          EntranceAnimation(
+            index: 0,
+            baseDelay: const Duration(milliseconds: 160),
+            offset: const Offset(0, 8),
+            duration: const Duration(milliseconds: 320),
+            child: _buildAgreementInfoRow(
+              context,
+              icon: Icons.storage_rounded,
+              content: Text(
+                context.l10n.flowToProvideTheGameServiceWeProcess,
+                style: bodyStyle,
+              ),
+            ),
           ),
-          const SizedBox(height: 16),
-          _buildAgreementSection(context),
-          const SizedBox(height: 12),
-          Text(
-            context.l10n.flowTheSystemManagesNetworkAccessBackgroundPlayback,
-            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+          Divider(height: 1, thickness: 1, color: scheme.outlineVariant),
+          EntranceAnimation(
+            index: 1,
+            baseDelay: const Duration(milliseconds: 160),
+            offset: const Offset(0, 8),
+            duration: const Duration(milliseconds: 320),
+            child: _buildAgreementInfoRow(
+              context,
+              icon: Icons.tune_rounded,
+              content: Text(
+                context.l10n.flowTheSystemManagesNetworkAccessBackgroundPlayback,
+                style: bodyStyle,
+              ),
+            ),
+          ),
+          Divider(height: 1, thickness: 1, color: scheme.outlineVariant),
+          EntranceAnimation(
+            index: 2,
+            baseDelay: const Duration(milliseconds: 160),
+            offset: const Offset(0, 8),
+            duration: const Duration(milliseconds: 320),
+            child: _buildAgreementInfoRow(
+              context,
+              icon: Icons.family_restroom_rounded,
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.l10n.flowUsersUnder18ShouldUseTheApp,
+                    style: bodyStyle,
+                  ),
+                  const SizedBox(height: 2),
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: _showGuardianConsent,
+                    child: Text(
+                      _guardianConsent
+                          ? context.l10n.flowGuardianHasGivenSeparateConsent
+                          : context.l10n.flowUnder14GuardianMustProvideConsent,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildAgreementSection(BuildContext context) {
+  Widget _buildAgreementInfoRow(
+    BuildContext context, {
+    required IconData icon,
+    required Widget content,
+  }) {
     final scheme = Theme.of(context).colorScheme;
-    final style = TextStyle(
-        fontSize: 13, height: 1.55, color: scheme.onSurfaceVariant);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+            ),
+            child: Icon(icon, size: 21, color: scheme.primary),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: content),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildConsentCard(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final linkStyle =
         TextStyle(color: scheme.primary, decoration: TextDecoration.underline);
     return AppCard(
-      padding: const EdgeInsets.fromLTRB(6, 8, 14, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.fromLTRB(6, 10, 14, 10),
+      child: Row(
         children: [
-          Row(
-            children: [
-              Checkbox(
-                value: _hasAgreed,
-                onChanged: (value) => _setAgreement(value == true),
-                semanticLabel: context.l10n.flowIHaveReadAndAgreeToThe,
-              ),
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text.rich(
-                    TextSpan(children: [
-                       TextSpan(text: context.l10n.flowIHaveReadAndAgreeTo),
-                      TextSpan(
-                          text: context.l10n.flowUserAgreement,
-                          style: linkStyle,
-                          recognizer: _agreementTap),
-                       TextSpan(text: context.l10n.flowAnd),
-                      TextSpan(
-                          text: context.l10n.flowPrivacyPolicy,
-                          style: linkStyle,
-                          recognizer: _privacyTap),
-                    ]),
-                    style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: scheme.onSurface),
-                    maxLines: 1,
-                    softWrap: false,
-                  ),
-                ),
-              ),
-            ],
+          Checkbox(
+            value: _hasAgreed,
+            onChanged: (value) => _setAgreement(value == true),
+            semanticLabel: context.l10n.flowIHaveReadAndAgreeToThe,
           ),
-          Padding(
-            padding: const EdgeInsets.only(left: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 4),
-                Text(
-                    context.l10n.flowToProvideTheGameServiceWeProcess,
-                    style: style),
-                const SizedBox(height: 8),
-                Text(context.l10n.flowUsersUnder18ShouldUseTheApp, style: style),
-                TextButton(
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: const Size(0, 36),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  onPressed: _showGuardianConsent,
-                  child:
-                      Text(_guardianConsent ? context.l10n.flowGuardianHasGivenSeparateConsent : context.l10n.flowUnder14GuardianMustProvideConsent),
+          Expanded(
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: context.l10n.flowIHaveReadAndAgreeTo),
+                TextSpan(
+                  text: context.l10n.flowUserAgreement,
+                  style: linkStyle,
+                  recognizer: _agreementTap,
                 ),
-              ],
+                TextSpan(text: context.l10n.flowAnd),
+                TextSpan(
+                  text: context.l10n.flowPrivacyPolicy,
+                  style: linkStyle,
+                  recognizer: _privacyTap,
+                ),
+              ]),
+              style: TextStyle(
+                fontSize: 14,
+                height: 1.45,
+                fontWeight: FontWeight.w600,
+                color: scheme.onSurface,
+              ),
             ),
           ),
         ],
@@ -651,7 +762,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 }
 
-enum _OnboardingHero { navigation, sync, theme }
+enum _OnboardingHero { navigation, sync, theme, agreement }
 
 /// 每一步顶上的小插画，都用真实的界面元素拼出来，不占安装包体积。
 class _OnboardingHeroArt extends StatelessWidget {
@@ -681,6 +792,7 @@ class _OnboardingHeroArt extends StatelessWidget {
         _OnboardingHero.navigation => _navigation(context),
         _OnboardingHero.sync => _sync(context),
         _OnboardingHero.theme => _theme(context),
+        _OnboardingHero.agreement => _agreement(context),
       },
     );
   }
@@ -805,6 +917,67 @@ class _OnboardingHeroArt extends StatelessWidget {
         card(const Color(0xFFF7FAF9), const Color(0xFF1B2B2B), context.l10n.lightMode, -0.08, 6),
         card(const Color(0xFF1F2A2A), const Color(0xFFE6EEEE), context.l10n.darkMode, 0, -4),
         card(const Color(0xFF000000), const Color(0xFFFFFFFF), context.l10n.exportBlackTheme, 0.08, 6),
+      ],
+    );
+  }
+
+  /// 协议页顶部插画：盾牌图标配两枚可直达协议正文的胶囊。
+  Widget _agreement(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    Widget docPill(AppLegalDocument document, IconData icon) => PressScale(
+          scale: 0.96,
+          child: Material(
+            color: AppSurfaces.card(context),
+            borderRadius: BorderRadius.circular(AppDesignTokens.radiusPill),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => LegalDocumentPage.open(context, document),
+              splashFactory: NoSplash.splashFactory,
+              highlightColor: Colors.transparent,
+              hoverColor: Colors.transparent,
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 15, color: scheme.primary),
+                    const SizedBox(width: 5),
+                    Text(
+                      context.featureText(document.title),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Container(
+          width: 56,
+          height: 56,
+          decoration:
+              BoxDecoration(color: scheme.primary, shape: BoxShape.circle),
+          child: Icon(Icons.verified_user_rounded,
+              size: 30, color: scheme.onPrimary),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          alignment: WrapAlignment.center,
+          children: [
+            docPill(AppLegalDocument.userAgreement, Icons.description_outlined),
+            docPill(AppLegalDocument.privacyPolicy, Icons.privacy_tip_outlined),
+          ],
+        ),
       ],
     );
   }
