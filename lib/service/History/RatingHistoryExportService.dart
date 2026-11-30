@@ -103,7 +103,7 @@ class RatingHistoryExportService {
               scale: 0.7,
             ),
             const SizedBox(height: 32),
-            _overview(context, points),
+            ExportStatsPanel(child: _overview(context, points)),
             const SizedBox(height: 32),
             ExportSectionTitle(rangeLabel),
             const SizedBox(height: 16),
@@ -111,7 +111,7 @@ class RatingHistoryExportService {
             const SizedBox(height: 32),
             ExportSectionTitle(context.l10n.flowDataPoints),
             const SizedBox(height: 16),
-            ExportStatsPanel(child: _pointList(context, points)),
+            _pointGrid(context, points),
           ],
         ),
       ),
@@ -122,38 +122,35 @@ class RatingHistoryExportService {
     final current = points.last;
     final best = points.reduce((a, b) => a.rating >= b.rating ? a : b);
     final delta = points.length >= 2 ? current.rating - points.first.rating : 0;
-    return ExportStatsPanel(
-      child: Row(
-        children: [
-          Expanded(
-            child: ExportStatBlock(
-                label: context.l10n.flowCurrent, value: '${current.rating}'),
-          ),
-          Expanded(
-            child: ExportStatBlock(
-              label: context.l10n.flowChange2,
-              value: '${delta >= 0 ? '+' : ''}$delta',
-              positive: delta == 0 ? null : delta > 0,
-            ),
-          ),
-          Expanded(
-            child: ExportStatBlock(
-                label: context.l10n.flowHighest, value: '${best.rating}'),
-          ),
-          Expanded(
-            child: ExportStatBlock(
-              label: 'Best35',
-              value: current.best35 > 0 ? '${current.best35}' : '-',
-            ),
-          ),
-          Expanded(
-            child: ExportStatBlock(
-              label: 'Best15',
-              value: current.best15 > 0 ? '${current.best15}' : '-',
-            ),
-          ),
-        ],
-      ),
+    return ExportUniformStatRow(
+      children: [
+        ExportStatBlock(
+          label: context.l10n.flowCurrent,
+          value: '${current.rating}',
+          centered: true,
+        ),
+        ExportStatBlock(
+          label: context.l10n.flowChange2,
+          value: '${delta >= 0 ? '+' : ''}$delta',
+          positive: delta == 0 ? null : delta > 0,
+          centered: true,
+        ),
+        ExportStatBlock(
+          label: context.l10n.flowHighest,
+          value: '${best.rating}',
+          centered: true,
+        ),
+        ExportStatBlock(
+          label: 'Best35',
+          value: current.best35 > 0 ? '${current.best35}' : '-',
+          centered: true,
+        ),
+        ExportStatBlock(
+          label: 'Best15',
+          value: current.best15 > 0 ? '${current.best15}' : '-',
+          centered: true,
+        ),
+      ],
     );
   }
 
@@ -192,48 +189,85 @@ class RatingHistoryExportService {
     );
   }
 
-  static Widget _pointList(BuildContext context, List<RatingPoint> points) {
-    final c = ExportPalette.of(context);
+  static Widget _pointGrid(BuildContext context, List<RatingPoint> points) {
     final latest =
         points.reversed.take(_maxListedPoints).toList(growable: false);
+    const gap = 12.0;
     return Column(
+      spacing: gap,
       children: [
-        for (final (index, p) in latest.indexed)
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            decoration: BoxDecoration(
-              border: index == 0
-                  ? null
-                  : Border(top: BorderSide(color: c.cardBorder)),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    _formatDateTime(p.tMs),
-                    style: TextStyle(fontSize: 20, color: c.ink),
-                  ),
-                ),
-                if (p.best35 > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 24),
-                    child: Text(
-                      'B35 ${p.best35} / B15 ${p.best15}',
-                      style: TextStyle(fontSize: 18, color: c.muted),
-                    ),
-                  ),
-                Text(
-                  '${p.rating}',
-                  style: AppTheme.number(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                    color: c.ink,
-                  ),
-                ),
-              ],
-            ),
+        for (var i = 0; i < latest.length; i += 2)
+          ExportUniformStatRow(
+            gap: gap,
+            children: [
+              _pointCard(context, latest[i]),
+              if (i + 1 < latest.length)
+                _pointCard(context, latest[i + 1])
+              else
+                const SizedBox.shrink(),
+            ],
           ),
       ],
+    );
+  }
+
+  static Widget _pointCard(BuildContext context, RatingPoint point) {
+    final c = ExportPalette.of(context);
+    Widget splitRating(String label, int value) => Expanded(
+          flex: 2,
+          child: value > 0
+              ? FittedBox(
+                  alignment: Alignment.centerRight,
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '$label $value',
+                    style: AppTheme.number(fontSize: 18, color: c.muted),
+                  ),
+                )
+              : const SizedBox.shrink(),
+        );
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: c.panel,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        spacing: 12,
+        children: [
+          Expanded(
+            flex: 5,
+            child: FittedBox(
+              alignment: Alignment.centerLeft,
+              fit: BoxFit.scaleDown,
+              child: Text(
+                _formatDateTime(point.tMs),
+                style: TextStyle(fontSize: 20, color: c.ink),
+              ),
+            ),
+          ),
+          if (point.best35 > 0 || point.best15 > 0) ...[
+            splitRating('B35', point.best35),
+            splitRating('B15', point.best15),
+          ],
+          SizedBox(
+            width: 88,
+            child: FittedBox(
+              alignment: Alignment.centerRight,
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '${point.rating}',
+                style: AppTheme.number(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  color: c.ink,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
