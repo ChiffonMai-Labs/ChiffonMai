@@ -29,7 +29,7 @@
 	</dict>
 
 	<key>CFBundleDevelopmentRegion</key>
-	<string>$(DEVELOPMANT_LANGUAGE)</string>
+	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>zh-Hans</string>
