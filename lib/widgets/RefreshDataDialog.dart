@@ -1,4 +1,3 @@
-import '../service/Account/AccountAuthorizationStore.dart';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import '../service/Community/PlayerExperienceService.dart';
@@ -27,7 +26,6 @@ import '../manager/LuoXue/LuoXueOAuthManager.dart';
 import '../manager/Song/SongAliasManager.dart';
 import '../service/History/ChartHistoryStore.dart';
 import '../service/Account/AccountSwitchService.dart';
-import '../utils/SecureCredentialStore.dart';
 import '../utils/DivingFishMaskStatus.dart';
 import '../service/Community/CommunityNicknameSyncService.dart';
 import '../service/Score/PaiziProgressService.dart';
@@ -122,25 +120,13 @@ Future<RefreshDataRequest?> showRefreshDataDialog(
   if (_refreshDialogOpen || !context.mounted) return null;
   final origin = ModalRoute.of(context);
   if (origin?.isCurrent == false) return null;
-  // 首页和系统页共用入口，读取设置期间也不能再开一份表单。
+  // 首页和系统页共用入口，弹窗关闭前不能再开一份表单。
   _refreshDialogOpen = true;
   try {
-    AccountSwitchService.requireIdle();
-    final prefs = await SharedPreferences.getInstance();
-    final jwt =
-        await SecureCredentialStore.read(CacheKeyConstant.probeDivingFishToken);
-    final bindQQ =
-        prefs.getString(CacheKeyConstant.probeDivingFishBindQQ) ?? '';
-    // AWMC NET 使用自己的账号存档，不能用活动槽里的 cachedQQ。
-    final awmcQQ = await AccountAuthorizationStore.awmcQQ();
-    if (!context.mounted || origin?.isCurrent == false) return null;
     AccountSwitchService.requireIdle();
     return await showDialog<RefreshDataRequest>(
       context: context,
       builder: (_) => AdvancedRefreshDataPanel(
-        hasDivingFishLogin: jwt?.isNotEmpty == true,
-        bindQQ: bindQQ,
-        awmcQQ: awmcQQ,
         initialSource: initialSource,
       ),
     );

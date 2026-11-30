@@ -51,13 +51,20 @@ class PostSyncRefreshOptionsState extends State<PostSyncRefreshOptions> {
   }
 
   Future<_RefreshCredentials> _loadCredentials() async {
-    final prefs = await SharedPreferences.getInstance();
-    final jwt = await SecureCredentialStore.read(
-            CacheKeyConstant.probeDivingFishToken) ??
-        '';
+    final prefsFuture = SharedPreferences.getInstance();
+    final jwtFuture =
+        SecureCredentialStore.read(CacheKeyConstant.probeDivingFishToken);
+    final awmcFuture = AccountAuthorizationStore.readAwmcQQ();
+    final results = await Future.wait<Object?>([
+      prefsFuture,
+      jwtFuture,
+      awmcFuture,
+    ]);
+    final prefs = results[0]! as SharedPreferences;
+    final jwt = (results[1] as String?) ?? '';
+    final awmcId = results[2]! as String;
     final bindQQ =
         prefs.getString(CacheKeyConstant.probeDivingFishBindQQ) ?? '';
-    final awmcId = await AccountAuthorizationStore.awmcQQ();
     return _RefreshCredentials(
       hasDivingFishLogin: jwt.isNotEmpty,
       bindQQ: bindQQ,

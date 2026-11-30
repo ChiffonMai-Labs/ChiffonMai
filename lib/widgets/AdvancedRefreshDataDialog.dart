@@ -4,16 +4,20 @@ import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'RankingPrivacyOptions.dart';
 import '../widgets/AnimatedChoiceBar.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constant/CacheKeyConstant.dart';
 import '../manager/DivingFish/DivingFishProbeManager.dart';
 import '../manager/DivingFish/DivingFishOAuthManager.dart';
 import '../manager/LuoXue/LuoXueOAuthManager.dart';
+import '../service/Account/AccountAuthorizationStore.dart';
 import '../service/Account/AccountStore.dart';
 import '../utils/AppTheme.dart';
 import '../utils/ApiClient.dart';
 import '../utils/CacheSourceRegistry.dart';
 import '../utils/AppDesignTokens.dart';
+import '../utils/LoginStateNotifier.dart';
+import '../utils/SecureCredentialStore.dart';
 import 'RefreshDataDialog.dart'
     show CurrentDataSourceNotifier, RefreshDataRequest, RefreshDataSource;
 import 'DivingFishAccountSection.dart';
@@ -38,13 +42,13 @@ class _TestResult {
 
 class AdvancedRefreshDataPanel extends StatefulWidget {
   /// 只表示「有没有登录水鱼」（JWT 非空）；「登录了但没填 QQ」是另一档，见 [DivingFishQqState]。
-  final bool hasDivingFishLogin;
+  final bool? hasDivingFishLogin;
 
   /// 从水鱼 `/player/profile` 读到的 `bind_qq`（只认可信来源，不使用 `cachedQQ`）。
-  final String bindQQ;
+  final String? bindQQ;
 
   /// AWMC NET 账号存档里的 QQ（按源区分，不会串到别的账号）。
-  final String awmcQQ;
+  final String? awmcQQ;
 
   /// 打开对话框时预选的数据源（账号切换面板「去刷新」时传入）。
   final RefreshDataSource? initialSource;
@@ -53,9 +57,9 @@ class AdvancedRefreshDataPanel extends StatefulWidget {
 
   const AdvancedRefreshDataPanel({
     super.key,
-    required this.hasDivingFishLogin,
-    required this.bindQQ,
-    required this.awmcQQ,
+    this.hasDivingFishLogin,
+    this.bindQQ,
+    this.awmcQQ,
     this.initialSource,
     this.embedded = false,
     this.syncSources,
@@ -69,8 +73,18 @@ class AdvancedRefreshDataPanel extends StatefulWidget {
 class AdvancedRefreshDataPanelState extends State<AdvancedRefreshDataPanel> {
   late RefreshDataSource _currentDataSource;
 
+  late bool _hasDivingFishLogin;
+
   /// 当前生效的水鱼 QQ（「我已填好，重新读取」后可变）。
-  late String _bindQQ = widget.bindQQ;
+  late String _bindQQ;
+
+  late String _awmcQQ;
+  late bool _prefsLoaded;
+  late bool _divingFishLoginLoaded;
+  bool _luoxueTokenLoaded = false;
+  bool _authCheckStarted = false;
+  bool _hasExpandedForceRefresh = false;
+  bool _validitiesLoaded = false;
 
   /// 正在重新读取水鱼账号里的「绑定 QQ 号」。
   bool _reloadingQq = false;
@@ -88,7 +102,9 @@ class AdvancedRefreshDataPanelState extends State<AdvancedRefreshDataPanel> {
       <RefreshDataSource, ({bool participate, bool nickname, bool brief})>{};
   bool _hasSavedLuoXueToken = false;
   bool _confirming = false;
-  late final Future<void> _settingsReady;
+  late final Future<void> _prefsReady;
+  Future<void>? _divingFishLoginReady;
+  Future<void>? _luoxueTokenReady;
   late Future<void> _rankingSettingsReady;
 
   /// 是否强制刷新。默认关闭，勾选后才展开缓存源选择区域并默认全选。
@@ -97,7 +113,7 @@ class AdvancedRefreshDataPanelState extends State<AdvancedRefreshDataPanel> {
   /// 用户勾选要强制刷新的缓存源 ID 集合（仅在 [_forceRefresh] 开启时生效）。
   final Set<String> _checkedIds = <String>{};
 
-  /// 每个缓存源当前显示的剩余有效期文案（异步加载）
+  /// 每个缓存源当前显示的剩余有效期文案（按需异步加载）
   late Map<String, String> _validities;
 
   /// 正在测试的缓存源 ID（同一时刻只允许一个）
@@ -111,22 +127,115 @@ class AdvancedRefreshDataPanelState extends State<AdvancedRefreshDataPanel> {
     super.initState();
     _currentDataSource =
         widget.initialSource ?? CurrentDataSourceNotifier.instance.value;
-    _validities = {
-      for (final s in CacheSourceRegistry.all) s.id: appL10n.flowLoading2
-    };
+    _hasDivingFishLogin =
+        widget.hasDivingFishLogin ?? LoginStateNotifier.instance.value;
+    _bindQQ = widget.bindQQ ?? '';
+    _awmcQQ = widget.awmcQQ ?? AccountAuthorizationStore.awmcAccount.value;
+    _prefsLoaded = widget.bindQQ != null && widget.awmcQQ != null;
+    _divingFishLoginLoaded = widget.hasDivingFishLogin != null;
+    _validities = <String, String>{};
+    final initialSources =
+        widget.syncSources ?? <RefreshDataSource>{_currentDataSource};
     _rankingSettingsReady = _loadRankingSettings(widget.syncSources == null
         ? [_currentDataSource]
         : RefreshDataSource.values);
-    _settingsReady = _loadLuoXueToken();
-    _loadAllValidities();
-    if (_bindQQ.isNotEmpty) {
-      _checkAuthorization();
+    _prefsReady = _prefsLoaded ? Future.value() : _loadPrefsCredentials();
+    for (final source in initialSources) {
+      _ensureSourceCredentials(source);
+    }
+  }
+
+  Future<void> _loadPrefsCredentials() async {
+    try {
+      final prefsFuture = widget.bindQQ == null
+          ? SharedPreferences.getInstance()
+          : Future<SharedPreferences?>.value(null);
+      final awmcFuture = widget.awmcQQ == null
+          ? AccountAuthorizationStore.readAwmcQQ()
+          : Future.value(widget.awmcQQ!);
+      final results = await Future.wait<Object?>([prefsFuture, awmcFuture]);
+      final prefs = results[0] as SharedPreferences?;
+      final bindQQ = widget.bindQQ ??
+          (prefs?.getString(CacheKeyConstant.probeDivingFishBindQQ) ?? '');
+      final awmcQQ = results[1]! as String;
+      if (!mounted) return;
+      setState(() {
+        _bindQQ = bindQQ;
+        _awmcQQ = awmcQQ;
+        _prefsLoaded = true;
+      });
+      _maybeCheckAuthorization();
+    } catch (error) {
+      debugPrint('读取刷新账号配置失败: $error');
+      if (mounted) {
+        setState(() => _prefsLoaded = true);
+      }
+    }
+  }
+
+  void _ensureSourceCredentials(RefreshDataSource source) {
+    switch (source) {
+      case RefreshDataSource.shuiyu:
+        if (!_divingFishLoginLoaded) {
+          _divingFishLoginReady ??= _loadDivingFishLogin();
+        }
+        _maybeCheckAuthorization();
+        break;
+      case RefreshDataSource.luoxue:
+        if (!_luoxueTokenLoaded) {
+          _luoxueTokenReady ??= _loadLuoXueToken();
+        }
+        break;
+      case RefreshDataSource.awmc:
+        break;
+    }
+  }
+
+  void _maybeCheckAuthorization() {
+    final needsShuiyu = widget.syncSources == null
+        ? _currentDataSource == RefreshDataSource.shuiyu
+        : widget.syncSources!.contains(RefreshDataSource.shuiyu);
+    if (!needsShuiyu || _authCheckStarted || _bindQQ.isEmpty) return;
+    _authCheckStarted = true;
+    _checkAuthorization();
+  }
+
+  Future<void> _loadDivingFishLogin() async {
+    try {
+      final jwt = await SecureCredentialStore.read(
+          CacheKeyConstant.probeDivingFishToken);
+      if (!mounted) return;
+      setState(() {
+        _hasDivingFishLogin = jwt?.isNotEmpty == true;
+        _divingFishLoginLoaded = true;
+      });
+    } catch (error, stack) {
+      debugPrint('读取水鱼登录凭据失败: $error');
+      if (!mounted) return;
+      setState(() => _divingFishLoginLoaded = true);
+      AppToast.showError(
+        error,
+        stack: stack,
+        title: context.l10n.flowCouldNotRefreshData,
+        stage: '读取账号凭据',
+      );
     }
   }
 
   Future<void> _loadLuoXueToken() async {
-    final loggedIn = await LuoXueOAuthManager().isLoggedIn();
-    if (mounted) setState(() => _hasSavedLuoXueToken = loggedIn);
+    try {
+      final loggedIn = await LuoXueOAuthManager().isLoggedIn();
+      if (!mounted) return;
+      setState(() {
+        _hasSavedLuoXueToken = loggedIn;
+        _luoxueTokenLoaded = true;
+      });
+    } catch (error) {
+      debugPrint('读取落雪授权状态失败: $error');
+      if (mounted) {
+        setState(() => _luoxueTokenLoaded = true);
+      }
+    }
   }
 
   Future<void> _checkAuthorization() async {
@@ -234,16 +343,18 @@ class AdvancedRefreshDataPanelState extends State<AdvancedRefreshDataPanel> {
   }
 
   Future<void> _loadAllValidities() async {
-    // 并行预取所有缓存源的剩余有效期
-    final futures = <Future<void>>[];
-    for (final source in CacheSourceRegistry.all) {
-      futures.add(() async {
+    final entries = await Future.wait(
+      CacheSourceRegistry.all.map((source) async {
         final v = await formatRemainingValidity(source);
-        if (!mounted) return;
-        setState(() => _validities[source.id] = v);
-      }());
-    }
-    await Future.wait(futures);
+        return MapEntry(source.id, v);
+      }),
+    );
+    if (!mounted) return;
+    setState(() {
+      for (final entry in entries) {
+        _validities[entry.key] = entry.value;
+      }
+    });
   }
 
   /// 测试 [sourceId] 对应 API 的连通性：发 GET、测延迟、显示 ✓/✗ + 状态码/延迟。
@@ -283,15 +394,32 @@ class AdvancedRefreshDataPanelState extends State<AdvancedRefreshDataPanel> {
     }
   }
 
+  Future<void> _waitForSourceFutures(Iterable<RefreshDataSource> sources) async {
+    final sourceSet = sources.toSet();
+    for (final source in sourceSet) {
+      _ensureSourceCredentials(source);
+    }
+    final futures = <Future<void>>[_prefsReady, _rankingSettingsReady];
+    if (sourceSet.contains(RefreshDataSource.shuiyu) &&
+        _divingFishLoginReady != null) {
+      futures.add(_divingFishLoginReady!);
+    }
+    if (sourceSet.contains(RefreshDataSource.luoxue) &&
+        _luoxueTokenReady != null) {
+      futures.add(_luoxueTokenReady!);
+    }
+    await Future.wait(futures);
+  }
+
   Future<RefreshDataRequest?> collectRequest({bool validate = true}) async {
-    await Future.wait([_settingsReady, _rankingSettingsReady]);
+    await _waitForSourceFutures([_currentDataSource]);
     if (!mounted) return null;
     // 同步表单先收集配置；缺少刷新授权只影响同步后的刷新，不阻止成绩上传。
     if (validate) {
       // 水鱼：三态分别给不同交代（同 RefreshDataDialog）
       if (_currentDataSource == RefreshDataSource.shuiyu) {
         switch (resolveDivingFishQqState(
-          loggedIn: widget.hasDivingFishLogin,
+          loggedIn: _hasDivingFishLogin,
           bindQq: _bindQQ,
         )) {
           case DivingFishQqState.notLoggedIn:
@@ -315,7 +443,7 @@ class AdvancedRefreshDataPanelState extends State<AdvancedRefreshDataPanel> {
       }
       // AWMC NET 无需登录，但必须有 QQ 号才查得到
       if (_currentDataSource == RefreshDataSource.awmc) {
-        final qq = widget.awmcQQ.trim();
+        final qq = _awmcQQ.trim();
         if (qq.isEmpty) {
           AppToast.show(context.l10n.accountLinkAWMCFirst,
               tone: AppToastTone.warning);
@@ -336,7 +464,7 @@ class AdvancedRefreshDataPanelState extends State<AdvancedRefreshDataPanel> {
 
   Future<Map<RefreshDataSource, RefreshDataRequest>> collectSyncRequests(
       Set<RefreshDataSource> sources) async {
-    await Future.wait([_settingsReady, _rankingSettingsReady]);
+    await _waitForSourceFutures(sources);
     if (!mounted) return const {};
     final cacheIds = _selectedCacheIds;
     return {
@@ -349,7 +477,7 @@ class AdvancedRefreshDataPanelState extends State<AdvancedRefreshDataPanel> {
     final settings = _rankingSettings[source];
     return RefreshDataRequest(
       dataSource: source,
-      qq: source == RefreshDataSource.awmc ? widget.awmcQQ.trim() : _bindQQ,
+      qq: source == RefreshDataSource.awmc ? _awmcQQ.trim() : _bindQQ,
       authCode: '',
       participateRankings: settings?.participate ?? false,
       showNickname: settings?.nickname ?? false,
@@ -500,22 +628,47 @@ class AdvancedRefreshDataPanelState extends State<AdvancedRefreshDataPanel> {
                     _rankingSettings.remove(source);
                     _rankingSettingsReady = _loadRankingSettings([source]);
                   });
+                  _ensureSourceCredentials(source);
                 },
         ),
       ],
     );
   }
 
+  Widget _buildCredentialLoadingRow() {
+    final muted = AppColors.greyHint(Theme.of(context).brightness);
+    return Row(
+      children: [
+        const ExpressiveLoadingIndicator(size: 16),
+        const SizedBox(width: 8),
+        Text(
+          context.l10n.flowLoading2,
+          style: TextStyle(fontSize: 12, color: muted),
+        ),
+      ],
+    );
+  }
+
   /// AWMC NET（net.wmc.pub）面板：只显示独立绑定入口保存的 QQ。
-  Widget _buildAwmcPanel() => Text(widget.awmcQQ.isEmpty
-      ? context.l10n.accountLinkAWMCFirst
-      : '${context.l10n.flowQQID}：${widget.awmcQQ}');
+  Widget _buildAwmcPanel() {
+    if (!_prefsLoaded && _awmcQQ.isEmpty) {
+      return _buildCredentialLoadingRow();
+    }
+    return Text(_awmcQQ.isEmpty
+        ? context.l10n.accountLinkAWMCFirst
+        : '${context.l10n.flowQQID}：$_awmcQQ');
+  }
 
   /// 水鱼面板：整个委托给共享的 [DivingFishAccountSection]（同 RefreshDataDialog）。
   Widget _buildShuiyuPanel() {
+    if (!_prefsLoaded ||
+        (!_divingFishLoginLoaded &&
+            (!_hasDivingFishLogin || _bindQQ.isEmpty))) {
+      return _buildCredentialLoadingRow();
+    }
     return DivingFishAccountSection(
       state: resolveDivingFishQqState(
-        loggedIn: widget.hasDivingFishLogin,
+        loggedIn: _hasDivingFishLogin,
         bindQq: _bindQQ,
       ),
       qq: _bindQQ,
@@ -530,9 +683,14 @@ class AdvancedRefreshDataPanelState extends State<AdvancedRefreshDataPanel> {
     );
   }
 
-  Widget _buildLuoXuePanel() => Text(_hasSavedLuoXueToken
-      ? context.l10n.flowLXNSAuthorizationSavedItRenewsAutomaticallyNo
-      : context.l10n.accountAuthorizeLXNSFirst);
+  Widget _buildLuoXuePanel() {
+    if (!_luoxueTokenLoaded && !_hasSavedLuoXueToken) {
+      return _buildCredentialLoadingRow();
+    }
+    return Text(_hasSavedLuoXueToken
+        ? context.l10n.flowLXNSAuthorizationSavedItRenewsAutomaticallyNo
+        : context.l10n.accountAuthorizeLXNSFirst);
+  }
 
   Widget _buildAccountOptions(RefreshDataSource source) => switch (source) {
         RefreshDataSource.shuiyu => _buildShuiyuPanel(),
@@ -564,30 +722,51 @@ class AdvancedRefreshDataPanelState extends State<AdvancedRefreshDataPanel> {
 
   /// 「强制刷新」开关 + 展开后的缓存源选择列表（默认收起）。
   Widget _buildCacheSourceSection() {
-    final brightness = Theme.of(context).brightness;
-    final mutedColor = AppColors.greyHint(brightness);
+    final theme = Theme.of(context);
+    final mutedColor = AppColors.greyHint(theme.brightness);
+    // 长清单展开时会很快达到弹窗高度上限，放缓起步让过渡更明显。
+    const revealCurve = Curves.easeInOutCubic;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         CheckboxListTile(
           title: Text(context.l10n.flowForceFullRefreshIgnoreStaticCaches),
           value: _forceRefresh,
+          secondary: AnimatedRotation(
+            turns: _forceRefresh ? 0.5 : 0,
+            duration:
+                AppDesignTokens.motion(context, AppDesignTokens.mediumMotion),
+            curve: revealCurve,
+            child: Icon(
+              Icons.expand_more_rounded,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
           onChanged: (value) {
+            final expanded = value ?? false;
             setState(() {
-              _forceRefresh = value ?? false;
-              // 每次勾选都从全选开始，用户再按需取消。
-              if (_forceRefresh) {
+              _forceRefresh = expanded;
+              if (expanded) {
+                _hasExpandedForceRefresh = true;
+                // 每次勾选都从全选开始，用户再按需取消。
                 _checkedIds
                   ..clear()
                   ..addAll(CacheSourceRegistry.all.map((s) => s.id));
               }
             });
+            if (expanded && !_validitiesLoaded) {
+              _validitiesLoaded = true;
+              _loadAllValidities();
+            }
           },
           controlAffinity: ListTileControlAffinity.leading,
         ),
         AnimatedReveal(
           visible: _forceRefresh,
-          child: _buildCacheSourceList(mutedColor),
+          curve: revealCurve,
+          child: _hasExpandedForceRefresh
+              ? _buildCacheSourceList(mutedColor)
+              : const SizedBox.shrink(),
         ),
       ],
     );

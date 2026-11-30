@@ -20,6 +20,18 @@ class AccountAuthorizationStore {
     _awmcOAuthAuthorized.value = value;
   }
 
+  static Future<String> readAwmcQQ() async {
+    final revision = _revision;
+    final prefs = await SharedPreferences.getInstance();
+    final qq = prefs.getString(CacheKeyConstant.awmcLookupQQ) ??
+        (await AccountStore.loadAll())[RefreshDataSource.awmc.key]?.id ??
+        '';
+    if (revision == _revision) {
+      _awmcAccount.value = qq;
+    }
+    return qq;
+  }
+
   static Future<String> awmcQQ() async {
     final request = ++_readRequest;
     final revision = _revision;

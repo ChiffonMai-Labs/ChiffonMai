@@ -1202,9 +1202,15 @@ class FeatureIconTile extends StatelessWidget {
 /// 展开 / 收起一块内容：高度和透明度一起过渡，子树一直保留，不会重新入场。
 class AnimatedReveal extends StatefulWidget {
   final bool visible;
+  final Curve curve;
   final Widget child;
 
-  const AnimatedReveal({super.key, required this.visible, required this.child});
+  const AnimatedReveal({
+    super.key,
+    required this.visible,
+    this.curve = AppDesignTokens.emphasizedCurve,
+    required this.child,
+  });
 
   @override
   State<AnimatedReveal> createState() => _AnimatedRevealState();
@@ -1219,7 +1225,7 @@ class _AnimatedRevealState extends State<AnimatedReveal>
   );
   late final CurvedAnimation _curve = CurvedAnimation(
     parent: _controller,
-    curve: AppDesignTokens.emphasizedCurve,
+    curve: widget.curve,
   );
 
   @override
@@ -1250,6 +1256,7 @@ class _AnimatedRevealState extends State<AnimatedReveal>
   @override
   void didUpdateWidget(covariant AnimatedReveal oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _curve.curve = widget.curve;
     if (widget.visible == oldWidget.visible) return;
     if (_controller.duration == Duration.zero) {
       _controller.value = widget.visible ? 1 : 0;
