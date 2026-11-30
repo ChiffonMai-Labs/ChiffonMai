@@ -106,7 +106,7 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
   late final bool _wasPlaying;
   late final Future<void> _pauseSourceFuture;
 
-  final Map<(SimaiVideoQuality, SimaiVideoFrameRate, SimaiVideoCodec), bool>
+  final Map<(SimaiVideoQuality, SimaiVideoFrameRate, SimaiVideoCodec, bool), bool>
   _specSupport = {};
   int _supportCheckGeneration = 0;
 
@@ -188,7 +188,7 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
     SimaiVideoQuality quality,
     SimaiVideoFrameRate frameRate, [
     SimaiVideoCodec? codec,
-  ]) => _specSupport[(quality, frameRate, codec ?? _codec)] == true;
+  ]) => _specSupport[(quality, frameRate, codec ?? _codec, _showHeader)] == true;
 
   bool _isQualitySupported(SimaiVideoQuality quality) => SimaiVideoFrameRate
       .values
@@ -399,13 +399,15 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
 
   Future<void> _loadQualitySupport() async {
     final generation = ++_supportCheckGeneration;
-    final showHeader = _showHeader;
-    final specs = <(SimaiVideoQuality, SimaiVideoFrameRate, SimaiVideoCodec)>[
-      for (final codec in SimaiVideoCodec.values)
-        for (final quality in SimaiVideoQuality.values)
-          for (final frameRate in SimaiVideoFrameRate.values)
-            (quality, frameRate, codec),
-    ];
+    // 一次检查有信息栏和无信息栏的实际尺寸，切换时直接使用对应结果。
+    final specs =
+        <(SimaiVideoQuality, SimaiVideoFrameRate, SimaiVideoCodec, bool)>[
+          for (final showHeader in [_showHeader, !_showHeader])
+            for (final codec in SimaiVideoCodec.values)
+              for (final quality in SimaiVideoQuality.values)
+                for (final frameRate in SimaiVideoFrameRate.values)
+                  (quality, frameRate, codec, showHeader),
+        ];
     late final List<bool> support;
     try {
       support = await Future.wait(
@@ -414,7 +416,7 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
             quality: spec.$1,
             frameRate: spec.$2,
             codec: spec.$3,
-            showHeader: showHeader,
+            showHeader: spec.$4,
           ),
         ),
       );
@@ -427,42 +429,46 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
       return;
     }
     if (!mounted || generation != _supportCheckGeneration) return;
-    _specSupport.clear();
-    for (int index = 0; index < specs.length; index++) {
-      _specSupport[specs[index]] = support[index];
+    setState(() {
+      _specSupport.clear();
+      for (var index = 0; index < specs.length; index++) {
+        _specSupport[specs[index]] = support[index];
+      }
+      _selectSupportedQuality();
+      _loadingSupport = false;
+    });
+  }
+
+  void _selectSupportedQuality() {
+    if (_selectedQualitySupported) return;
+    // 优先保留当前画面规格与编码器，再回落到另一编码器或其它画面规格。
+    const fallbackRate = SimaiVideoFrameRate.fps60;
+    if (_isSpecSupported(_quality, fallbackRate, _codec)) {
+      _frameRate = fallbackRate;
+      return;
     }
-    if (!_selectedQualitySupported) {
-      // 优先保持当前编码器并回落到 60fps；仍不支持再尝试回落到另一种编码器。
-      if (_isSpecSupported(_quality, SimaiVideoFrameRate.fps60, _codec)) {
-        _frameRate = SimaiVideoFrameRate.fps60;
-      } else {
-        final otherCodec = _codec == SimaiVideoCodec.hevc
-            ? SimaiVideoCodec.h264
-            : SimaiVideoCodec.hevc;
-        if (_isSpecSupported(_quality, _frameRate, otherCodec)) {
-          _codec = otherCodec;
-        } else {
-          for (final quality in SimaiVideoQuality.values) {
-            if (_isSpecSupported(quality, SimaiVideoFrameRate.fps60, _codec)) {
-              _quality = quality;
-              _frameRate = SimaiVideoFrameRate.fps60;
-              break;
-            }
-          }
-          if (!_selectedQualitySupported) {
-            for (final spec in specs) {
-              if (_specSupport[spec] == true) {
-                _quality = spec.$1;
-                _frameRate = spec.$2;
-                _codec = spec.$3;
-                break;
-              }
-            }
-          }
-        }
+    final otherCodec = _codec == SimaiVideoCodec.hevc
+        ? SimaiVideoCodec.h264
+        : SimaiVideoCodec.hevc;
+    if (_isSpecSupported(_quality, _frameRate, otherCodec)) {
+      _codec = otherCodec;
+      return;
+    }
+    for (final quality in SimaiVideoQuality.values) {
+      if (_isSpecSupported(quality, fallbackRate, _codec)) {
+        _quality = quality;
+        _frameRate = fallbackRate;
+        return;
       }
     }
-    setState(() => _loadingSupport = false);
+    for (final entry in _specSupport.entries) {
+      final (quality, frameRate, codec, showHeader) = entry.key;
+      if (showHeader != _showHeader || !entry.value) continue;
+      _quality = quality;
+      _frameRate = frameRate;
+      _codec = codec;
+      return;
+    }
   }
 
   Future<void> _resolveInitialPvBackground() async {
@@ -770,13 +776,18 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
 
   void _setShowHeader(bool value) {
     if (_showHeader == value) return;
+    final retrySupport = _supportError != null;
     setState(() {
       _showHeader = value;
-      _loadingSupport = true;
-      _supportError = null;
+      if (retrySupport) {
+        _loadingSupport = true;
+        _supportError = null;
+      } else if (!_loadingSupport) {
+        _selectSupportedQuality();
+      }
     });
     _notifySettingsChanged();
-    unawaited(_loadQualitySupport());
+    if (retrySupport) unawaited(_loadQualitySupport());
     _schedulePreviewRebuild();
   }
 
@@ -1692,10 +1703,6 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
       icon = const Icon(Icons.file_upload_outlined);
       label = _loadingSupport
           ? '正在检查编码器…'
-          : _resolvingAudio
-          ? '正在准备音源…'
-          : _resolvingPv
-          ? '正在准备 PV…'
           : _supportError != null
           ? '无法检测硬件编码器'
           : _selectedQualitySupported
