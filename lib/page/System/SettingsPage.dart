@@ -591,49 +591,10 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
       );
 
-  Future<void> _showBlockedUsers() async {
-    final users = await CommentBlockStore.syncWithServer();
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AppAlertDialog(
-          icon: appDialogIconTile(
-              Icons.block_outlined, Theme.of(ctx).colorScheme.primary),
-          title: Text(ctx.l10n.blockedUsersTitle),
-          subtitle: ctx.l10n.blockedUsersHint,
-          content: users.isEmpty
-              ? Text(ctx.l10n.blockedUsersEmpty)
-              : Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final user in List<BlockedCommentUser>.from(users))
-                      AppDialogOption(
-                        title: user.label,
-                        subtitle: user.key,
-                        trailing: Text(ctx.l10n.commentUnblock,
-                            style: TextStyle(
-                                fontSize: 12,
-                                color: Theme.of(ctx).colorScheme.primary)),
-                        onTap: () async {
-                          await CommentBlockStore.unblock(
-                              user.dataSource, user.originalId);
-                          if (!ctx.mounted) return;
-                          setLocal(() => users.remove(user));
-                        },
-                      ),
-                  ],
-                ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(ctx.l10n.featureClose),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Future<void> _showBlockedUsers() => showDialog<void>(
+        context: context,
+        builder: (_) => const _BlockedUsersDialog(),
+      );
 
   Widget _buildOtherTab() => _tabColumn([
         _buildLanguageSection(),
@@ -1147,6 +1108,84 @@ class _SettingsPageState extends State<SettingsPage> {
 }
 
 /// AWMC 网关检测超时的输入对话框（默认 15 秒，允许 5–60 秒）。
+class _BlockedUsersDialog extends StatefulWidget {
+  const _BlockedUsersDialog();
+
+  @override
+  State<_BlockedUsersDialog> createState() => _BlockedUsersDialogState();
+}
+
+class _BlockedUsersDialogState extends State<_BlockedUsersDialog> {
+  late final _users = CommentBlockStore.syncWithServer();
+  String? _unblockingKey;
+
+  Future<void> _unblock(
+    BlockedCommentUser user,
+    List<BlockedCommentUser> users,
+  ) async {
+    if (_unblockingKey != null) return;
+    setState(() => _unblockingKey = user.key);
+    try {
+      await CommentBlockStore.unblock(user.dataSource, user.originalId);
+      if (mounted) setState(() => users.remove(user));
+    } catch (error, stack) {
+      if (mounted) AppToast.showError(error, stack: stack);
+    } finally {
+      if (mounted) setState(() => _unblockingKey = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = Theme.of(context).colorScheme;
+    return AppAlertDialog(
+      icon: appDialogIconTile(Icons.block_outlined, colors.primary),
+      title: Text(l10n.blockedUsersTitle),
+      subtitle: l10n.blockedUsersHint,
+      animateHeight: true,
+      scrollable: true,
+      content: FutureBuilder<List<BlockedCommentUser>>(
+        future: _users,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: ExpressiveLoadingIndicator(size: 24));
+          }
+          if (snapshot.hasError) return Text(l10n.featureUnknownError);
+          final users = snapshot.data!;
+          if (users.isEmpty) return Text(l10n.blockedUsersEmpty);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final user in users)
+                AppDialogOption(
+                  key: ValueKey(user.key),
+                  title: user.label,
+                  subtitle: user.key,
+                  trailing: _unblockingKey == user.key
+                      ? const ExpressiveLoadingIndicator(size: 16)
+                      : Text(
+                          l10n.commentUnblock,
+                          style: TextStyle(fontSize: 12, color: colors.primary),
+                        ),
+                  onTap: _unblockingKey == null
+                      ? () => _unblock(user, users)
+                      : null,
+                ),
+            ],
+          );
+        },
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.featureClose),
+        ),
+      ],
+    );
+  }
+}
+
 class _AwmcProbeTimeoutDialog extends StatefulWidget {
   final int initial;
 
