@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -18,6 +19,8 @@ class ChartPlayCustomAssetsService {
   static const int maxAudioFileBytes = 10 * 1024 * 1024;
   static const int maxImageFileBytes = 8 * 1024 * 1024;
   static const int maxZipFileBytes = 32 * 1024 * 1024;
+  static const int _maxSkinManifestBytes = 64 * 1024;
+  static const int _maxSkinImagesBytes = 64 * 1024 * 1024;
 
   static const List<String> allowedAudioExtensions = <String>[
     'wav',
@@ -173,69 +176,39 @@ class ChartPlayCustomAssetsService {
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: const <String>['zip'],
-      withData: true,
+      withData: false,
     );
     if (result == null || result.files.isEmpty) return null;
     final picked = result.files.single;
-    final bytes = await _readPickedBytes(picked);
-    if (bytes == null || bytes.isEmpty) {
-      throw const FormatException('无法读取所选皮肤包文件');
-    }
-    if (bytes.length > maxZipFileBytes) {
+    if (picked.size > maxZipFileBytes) {
       throw const FormatException('皮肤包体积不能超过 32 MB');
     }
-
-    final archive = ZipDecoder().decodeBytes(bytes);
-    final Map<String, String> explicitByFile = <String, String>{};
-    for (final entry in archive.files) {
-      if (!entry.isFile) continue;
-      if (p.basename(entry.name).toLowerCase() == 'skin.json') {
-        try {
-          final raw = json.decode(utf8.decode(entry.content as List<int>));
-          if (raw is Map) {
-            raw.forEach((k, v) {
-              if (k is String && v is String) {
-                final cleanKey = SimaiCustomNoteSkin.matchSlotKeyFromFileName(k);
-                final fileName = p.basename(v).toLowerCase();
-                if (cleanKey != null && fileName.isNotEmpty) {
-                  explicitByFile[fileName] = cleanKey;
-                }
-              }
-            });
-          }
-        } catch (_) {}
-        break;
-      }
+    final path = picked.path;
+    if (path == null || path.isEmpty) {
+      throw const FormatException('无法读取所选皮肤包文件');
     }
-
-    final dir = await _notesDir();
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final Map<String, String> additions = <String, String>{};
-    var idx = 0;
-
-    for (final entry in archive.files) {
-      if (!entry.isFile) continue;
-      final baseName = p.basename(entry.name);
-      if (baseName.startsWith('.') || baseName.startsWith('__MACOSX')) continue;
-      final ext = p.extension(baseName).toLowerCase();
-      if (!_imageExtensions.contains(ext)) continue;
-
-      final slotKey = explicitByFile[baseName.toLowerCase()] ??
-          SimaiCustomNoteSkin.matchSlotKeyFromFileName(baseName);
-      if (slotKey == null) continue;
-
-      final content = entry.content as List<int>;
-      if (content.isEmpty || content.length > maxImageFileBytes) continue;
-
-      final dest = File(p.join(dir.path, '${slotKey}_${now}_${idx++}$ext'));
-      await dest.writeAsBytes(content, flush: true);
-      additions[slotKey] = dest.path;
-    }
-
-    if (additions.isEmpty) {
+    final images = await Isolate.run(() => _readSkinZip(path));
+    if (images.isEmpty) {
       throw const FormatException(
         '压缩包内未找到可识别的 NOTE 贴图（如 tap.png / tap_each.png / star.png / slide.png / touch.png）',
       );
+    }
+
+    final dir = await _notesDir();
+    final now = DateTime.now().microsecondsSinceEpoch;
+    final additions = <String, String>{};
+    try {
+      for (final MapEntry(key: slotKey, value: image) in images.entries) {
+        final dest =
+            File(p.join(dir.path, '${slotKey}_$now${image.extension}'));
+        additions[slotKey] = dest.path;
+        await dest.writeAsBytes(image.bytes, flush: true);
+      }
+    } catch (_) {
+      for (final path in additions.values) {
+        await deleteManagedFileIfOwned(path);
+      }
+      rethrow;
     }
 
     for (final slotKey in additions.keys) {
@@ -248,5 +221,107 @@ class ChartPlayCustomAssetsService {
       skin: current.merge(additions),
       importedCount: additions.length,
     );
+  }
+
+  static Map<String, ({String extension, Uint8List bytes})> _readSkinZip(
+    String path,
+  ) {
+    final input = InputFileStream(path);
+    try {
+      if (input.length > maxZipFileBytes) {
+        throw const FormatException('皮肤包体积不能超过 32 MB');
+      }
+      if (input.length == 0) {
+        throw const FormatException('无法读取所选皮肤包文件');
+      }
+
+      // 按需读取目录项，跳过无关文件和符号链接，再解压命中槽位的贴图。
+      final directory = ZipDirectory();
+      final explicitByFile = <String, String>{};
+      for (final entry in directory.headers(input, verify: true)) {
+        final name = _zipFileBasename(entry);
+        if (name?.toLowerCase() != 'skin.json') continue;
+        try {
+          final bytes = _readZipEntry(entry, _maxSkinManifestBytes);
+          final mapping = bytes == null ? null : jsonDecode(utf8.decode(bytes));
+          if (mapping is Map) {
+            for (final MapEntry(key: slot, value: path) in mapping.entries) {
+              if (slot is! String || path is! String) continue;
+              final slotKey =
+                  SimaiCustomNoteSkin.matchSlotKeyFromFileName(slot);
+              final fileName = p.posix.basename(path.replaceAll('\\', '/'));
+              if (slotKey != null && fileName.isNotEmpty) {
+                explicitByFile[fileName.toLowerCase()] = slotKey;
+              }
+            }
+          }
+        } on FormatException {
+          // 无法读取清单时仍支持标准文件名。
+        }
+        break;
+      }
+
+      final entries = <String, ({String extension, ZipFileHeader header})>{};
+      for (final entry in directory.headers(input, verify: true)) {
+        final name = _zipFileBasename(entry);
+        if (name == null ||
+            name.startsWith('.') ||
+            name.startsWith('__MACOSX')) {
+          continue;
+        }
+        final ext = p.extension(name).toLowerCase();
+        if (!_imageExtensions.contains(ext) ||
+            entry.uncompressedSize <= 0 ||
+            entry.uncompressedSize > maxImageFileBytes) {
+          continue;
+        }
+        final slotKey = explicitByFile[name.toLowerCase()] ??
+            SimaiCustomNoteSkin.matchSlotKeyFromFileName(name);
+        if (slotKey != null) entries[slotKey] = (extension: ext, header: entry);
+      }
+
+      final totalBytes = entries.values.fold(
+        0,
+        (total, entry) => total + entry.header.uncompressedSize,
+      );
+      if (totalBytes > _maxSkinImagesBytes) {
+        throw const FormatException('皮肤包内的 NOTE 贴图解压后合计不能超过 64 MB');
+      }
+      final images = <String, ({String extension, Uint8List bytes})>{};
+      for (final MapEntry(key: slotKey, value: entry) in entries.entries) {
+        final bytes = _readZipEntry(entry.header, maxImageFileBytes);
+        if (bytes == null) continue;
+        images[slotKey] = (extension: entry.extension, bytes: bytes);
+      }
+      return images;
+    } on ArchiveException {
+      throw const FormatException('无法读取皮肤包，ZIP 文件可能已损坏');
+    } finally {
+      input.closeSync();
+    }
+  }
+
+  static String? _zipFileBasename(ZipFileHeader entry) {
+    final name = entry.filename.replaceAll('\\', '/');
+    final attributes = entry.externalFileAttributes;
+    final type = (attributes >> 16) & 0xf000;
+    if (name.endsWith('/') ||
+        attributes & 0x10 != 0 ||
+        (type != 0 && type != 0x8000)) {
+      return null;
+    }
+    return p.posix.basename(name);
+  }
+
+  static Uint8List? _readZipEntry(ZipFileHeader entry, int maxBytes) {
+    final size = entry.uncompressedSize;
+    if (size <= 0 || size > maxBytes) return null;
+    final file = entry.file;
+    if (file == null || file.uncompressedSize != size) {
+      throw const FormatException('皮肤包内的文件大小与 ZIP 目录不一致');
+    }
+    final output = OutputMemoryStream(size: size);
+    file.decompress(output);
+    return output.getBytes();
   }
 }

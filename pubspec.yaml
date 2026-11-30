@@ -51,7 +51,7 @@ dependencies:
   media_scanner: ^2.2.0
   # 图表库
   fl_chart: ^1.1.1
-  archive: ^4.0.9
+  archive: ^4.7.1
   marquee: ^2.3.0
   flutter_screenutil: ^5.2.0 # 屏幕适配
   # 网络连接监听（离线横幅与在线功能门控）
