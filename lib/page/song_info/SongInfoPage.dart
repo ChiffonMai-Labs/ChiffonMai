@@ -77,6 +77,7 @@ import 'package:my_first_flutter_app/service/Library/CustomTagStore.dart';
 import 'package:my_first_flutter_app/widgets/CustomTagUi.dart';
 import 'package:my_first_flutter_app/utils/ScoreInputValidator.dart';
 import 'package:my_first_flutter_app/utils/RatingFormula.dart';
+import '../../service/System/AppRemoteConfigService.dart';
 import 'package:my_first_flutter_app/utils/SongFilterUtil.dart';
 import 'package:my_first_flutter_app/widgets/BackgroundPageScaffold.dart';
 import 'package:my_first_flutter_app/widgets/AppHeader.dart';
@@ -389,6 +390,8 @@ class _SongInfoPageState extends State<_SongInfoView> {
     _commentInputController.addListener(_onCommentInputChanged);
     CurrentDataSourceNotifier.instance.addListener(_refreshAwmcUtageScore);
     AccountStore.revision.addListener(_refreshAwmcUtageScore);
+    AppRemoteConfigService.instance.dx2027ApRatingBonus
+        .addListener(_loadBest50Opportunity);
     _startSongLoaders();
   }
 
@@ -403,6 +406,8 @@ class _SongInfoPageState extends State<_SongInfoView> {
     _pendingCoalescedUpdates.clear();
     CurrentDataSourceNotifier.instance.removeListener(_refreshAwmcUtageScore);
     AccountStore.revision.removeListener(_refreshAwmcUtageScore);
+    AppRemoteConfigService.instance.dx2027ApRatingBonus
+        .removeListener(_loadBest50Opportunity);
     if (!_difficultyRememberedOnPop) _rememberCurrentDifficulty(widget.songId);
     _songScrollController
       ..removeListener(_updateSongTitleVisibility)

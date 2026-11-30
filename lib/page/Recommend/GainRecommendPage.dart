@@ -1,6 +1,7 @@
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:flutter/material.dart';
+import '../../service/System/AppRemoteConfigService.dart';
 
 import '../../service/GainRecommend/GainFeedbackStore.dart';
 import '../../service/GainRecommend/GainRecommendCore.dart';
@@ -54,20 +55,24 @@ class _GainRecommendPageState extends State<GainRecommendPage> {
   Set<GainChartKey> _feedbackExcluded = {};
   GainPage? _page;
   int _batch = 1;
+  int _loadGeneration = 0;
 
   @override
   void initState() {
     super.initState();
+    AppRemoteConfigService.instance.dx2027ApRatingBonus.addListener(_load);
     _load();
   }
 
   @override
   void dispose() {
+    AppRemoteConfigService.instance.dx2027ApRatingBonus.removeListener(_load);
     _scrollController.dispose();
     super.dispose();
   }
 
   Future<void> _load() async {
+    final generation = ++_loadGeneration;
     setState(() {
       _loading = true;
       _error = null;
@@ -75,7 +80,7 @@ class _GainRecommendPageState extends State<GainRecommendPage> {
     try {
       final snapshot = await GainRecommendService.load();
       final excluded = await GainFeedbackStore.instance.excludedKeys();
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _snapshot = snapshot;
         _feedbackExcluded = excluded;
@@ -83,7 +88,7 @@ class _GainRecommendPageState extends State<GainRecommendPage> {
         _selectPage();
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _loading = false;
         _error = e is GainRecommendLoadException ? e.message : appL10n.flowCouldNotGenerateRecommendationsP0((e).toString());
@@ -507,7 +512,10 @@ class _GainRecommendPageState extends State<GainRecommendPage> {
 
   Widget _buildPageHeader(
       BuildContext context, GainRecommendSnapshot snapshot, GainPage page) {
-    final combined = combinedGainOfPage(snapshot.result.records, page.items);
+    final combined = combinedGainOfPage(
+      snapshot.result.records, page.items,
+      apBonusEnabled: snapshot.result.apBonusEnabled,
+    );
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -762,7 +770,8 @@ class _CandidateCard extends StatelessWidget {
                       ? onPractice()
                       : onFeedback(action),
                   itemBuilder: (_) =>  [
-                    PopupMenuItem(value: 'practice', child: Text(context.l10n.awmcPracticeTarget)),
+                    if (!c.requiresAp)
+                      PopupMenuItem(value: 'practice', child: Text(context.l10n.awmcPracticeTarget)),
                     PopupMenuItem(value: 'skip', child: Text(context.l10n.flowSkipThisTime)),
                     PopupMenuItem(value: 'stuck', child: Text(context.l10n.flowTemporarilyStuck14Days)),
                     PopupMenuItem(value: 'dislike', child: Text(context.l10n.flowDislikeThisChart)),
@@ -785,7 +794,9 @@ class _CandidateCard extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      achv == null
+                      c.requiresAp
+                          ? context.l10n.ratingApBonusOption
+                          : achv == null
                           ? context.l10n.flowNoScoreRecordedReferenceTargetP0((c.target.toStringAsFixed(4)).toString())
                           : context.l10n.flowP0P1GainP2((achv.toStringAsFixed(4)).toString(), (c.target.toStringAsFixed(4)).toString(), (c.need.toStringAsFixed(4)).toString()),
                       maxLines: 1,
@@ -969,6 +980,9 @@ String _routeLabel(BuildContext context, GainRoute route) => switch (route) {
 /// 推分理由：核心只给数据，这里按当前语言拼句。
 String _reasonText(BuildContext context, GainCandidate c) {
   final l10n = context.l10n;
+  if (c.requiresAp) {
+    return l10n.gainNetGainReason(c.netGain.toString(), l10n.ratingApBonusOption);
+  }
   final basis = c.basis;
   if (basis == null) {
     return l10n.gainExploreReason(

@@ -480,34 +480,33 @@ extension _SongInfoLoaders on _SongInfoPageState {
     }
     final isNew = sourceSong.basicInfo.isNew;
     final limit = isNew ? 15 : 35;
-    final categoryRecords = <Map<String, dynamic>>[];
+    final songsById = {for (final item in allSongs) item.id: item};
+    final categoryRatings = <int>[];
     for (final raw in (user['records'] as List)) {
       if (raw is! Map) continue;
       final id = raw['song_id']?.toString();
       final levelIndex = int.tryParse(raw['level_index']?.toString() ?? '');
       if (id == null || levelIndex == null) continue;
-      Song? matched;
-      for (final item in allSongs) {
-        if (item.id == id) {
-          matched = item;
-          break;
-        }
-      }
+      final matched = songsById[id];
       if (matched == null || matched.basicInfo.isNew != isNew) continue;
-      categoryRecords.add(Map<String, dynamic>.from(raw));
+      if (SongFilterUtil.isUtageSong(id) ||
+          levelIndex < 0 || levelIndex >= matched.ds.length) continue;
+      final ra = RatingFormula.singleChartRa(
+        matched.ds[levelIndex],
+        (raw['achievements'] as num?)?.toDouble() ?? 0,
+        fc: raw['fc']?.toString(),
+      );
+      if (ra > 0) categoryRatings.add(ra);
     }
-    categoryRecords.sort((a, b) => ((b['ra'] as num?)?.toInt() ?? 0)
-        .compareTo((a['ra'] as num?)?.toInt() ?? 0));
-    final cutoff = categoryRecords.length >= limit
-        ? ((categoryRecords[limit - 1]['ra'] as num?)?.toInt() ?? 0)
-        : 0;
+    categoryRatings.sort((a, b) => b.compareTo(a));
+    final cutoff = categoryRatings.length >= limit ? categoryRatings[limit - 1] : 0;
     final threshold = cutoff + 1;
     final current = _getUserBestRecord();
     final currentAchievement =
         (current?['achievements'] as num?)?.toDouble() ?? 0;
     final currentFc = current?['fc']?.toString() ?? '';
     final currentIsAp = RatingFormula.isApCombo(currentFc);
-    final currentRa = (current?['ra'] as num?)?.toInt() ?? 0;
+    final currentRa = RatingFormula.singleChartRa(ds, currentAchievement, fc: currentFc);
     final bestLabel = 'Best${isNew ? 15 : 35}';
     // 下限成绩也属于 Best 区间，不能只比较「进入区间需要的下一分」。
     final alreadyInBest = current != null && currentRa >= cutoff;

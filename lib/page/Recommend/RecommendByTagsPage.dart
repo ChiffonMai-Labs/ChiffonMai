@@ -573,7 +573,10 @@ class _RecommendByTagsState extends State<RecommendByTags> {
       highlight: result.ableRiseTotalRating ? result.riseTotalRating : null,
       singleLineDetails: true,
       details: [
-        context.l10n.flowCurrentP0TargetP1((result.nowAchievement.toStringAsFixed(4)).toString(), (result.minAchievement.toStringAsFixed(4)).toString()),
+        if (result.requiresAp)
+          context.l10n.ratingApBonusOption
+        else
+          context.l10n.flowCurrentP0TargetP1((result.nowAchievement.toStringAsFixed(4)).toString(), (result.minAchievement.toStringAsFixed(4)).toString()),
         if (!result.ableRiseTotalRating) result.riseTotalRating,
       ],
       onTap: () {

@@ -19,9 +19,9 @@ void main() {
   group('RA 与量化', () {
     // 期望值取自 bot 端 Python 同公式的输出。
     test('档位临界与 100.5 封顶', () {
-      expect(gainRaOf(13.0, 96.9999), 211);
+      expect(gainRaOf(13.0, 96.9999), 221);
       expect(gainRaOf(13.0, 97.0), 252);
-      expect(gainRaOf(13.0, 100.4999), 282);
+      expect(gainRaOf(13.0, 100.4999), 290);
       expect(gainRaOf(13.0, 100.5), 292);
       expect(gainRaOf(13.0, 101.0), 292);
     });
@@ -64,6 +64,22 @@ void main() {
       ]));
       expect(result.records.single.achievements, 100.5);
       expect(result.candidates, isEmpty);
+    });
+
+    test('已到 SSS+ 的非 AP 成绩可通过 AP 增加 1 点', () {
+      final records = [
+        rec(1, 14.0, 100.6).copyWith(fc: 'fc'),
+        rec(2, 14.0, 100.6).copyWith(fc: 'ap'),
+      ];
+      final result = buildGainCandidates(
+        GainInput(records: records, apBonusEnabled: true),
+      );
+      final candidate = result.candidates.single;
+      expect(candidate.songId, 1);
+      expect(candidate.requiresAp, isTrue);
+      expect(candidate.netGain, 1);
+      expect(combinedGainOfPage(records, [candidate], apBonusEnabled: true), 1);
+      expect(buildGainCandidates(GainInput(records: records)).candidates, isEmpty);
     });
   });
 

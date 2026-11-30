@@ -5,6 +5,7 @@ class RecommendationResult {
   final double similarity;
   final double nowAchievement;
   final double minAchievement;
+  final bool requiresAp;
   final bool ableRiseTotalRating;
   final String riseTotalRating;
   final String songId;
@@ -19,6 +20,7 @@ class RecommendationResult {
     required this.similarity,
     required this.nowAchievement,
     required this.minAchievement,
+    this.requiresAp = false,
     required this.ableRiseTotalRating,
     required this.riseTotalRating,
     required this.songId,
@@ -36,6 +38,7 @@ class RecommendationResult {
       'similarity': similarity,
       'nowAchievement': nowAchievement,
       'minAchievement': minAchievement,
+      'requiresAp': requiresAp,
       'ableRiseTotalRating': ableRiseTotalRating,
       'riseTotalRating': riseTotalRating,
       'songId': songId,
@@ -54,6 +57,7 @@ class RecommendationResult {
       similarity: json['similarity'] ?? 0.0,
       nowAchievement: json['nowAchievement'] ?? 0.0,
       minAchievement: json['minAchievement'] ?? 0.0,
+      requiresAp: json['requiresAp'] == true,
       ableRiseTotalRating: json['ableRiseTotalRating'] ?? false,
       riseTotalRating: json['riseTotalRating'] ?? '',
       songId: json['songId'] ?? '',

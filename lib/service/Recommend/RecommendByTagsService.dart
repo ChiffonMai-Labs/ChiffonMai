@@ -747,10 +747,6 @@ Future<List<RecommendationResult>> _calculateRecommendationsInternal(
       if (ds >= minDs && ds <= maxDs) {
         String recordKey = '${numericSongId}_$i';
         RecordItem? existingRecord = playerRecordMap[recordKey];
-        if (existingRecord != null && existingRecord.achievements > 100.5) {
-          continue;
-        }
-
         double currentAchievement =
             double.tryParse(existingRecord?.achievements.toString() ?? '0.0') ??
                 0.0;
@@ -763,6 +759,22 @@ Future<List<RecommendationResult>> _calculateRecommendationsInternal(
           minAchievements =
               calculateMinAchievements(ds, minRating, currentAchievement);
         }
+
+        final bestLookupKey = '${numericSongId}_$i';
+        final floorRa = isNewOnly ? minRating : best35minRating;
+        final existingBestRa = bestRecordRaMap[bestLookupKey] ?? 0;
+        final baseRating = existingBestRa > 0
+            ? RatingFormula.singleChartRa(
+                ds, currentAchievement, fc: existingRecord?.fc)
+            : floorRa;
+        final maxBaseRa = calculateSingleRating(ds, 100.5);
+        final maxApRa = RatingFormula.theoreticalChartRa(ds);
+        final requiresAp = maxApRa > baseRating &&
+            maxApRa > maxBaseRa &&
+            !RatingFormula.isApCombo(existingRecord?.fc) &&
+            (currentAchievement >= 100.5 || maxBaseRa <= baseRating);
+        if (requiresAp) minAchievements = 100.5;
+        if (!requiresAp && currentAchievement >= 100.5) continue;
 
         if (minAchievements > 100.5) {
           continue;
@@ -822,12 +834,10 @@ Future<List<RecommendationResult>> _calculateRecommendationsInternal(
         }
 
         if (eligible) {
-          int minAchievementsRating =
-              calculateSingleRating(ds, minAchievements);
-          String bestLookupKey = '${numericSongId}_$i';
-          int existingBestRa = bestRecordRaMap[bestLookupKey] ?? 0;
-          int fallbackBaseRating = isNewOnly ? minRating : best35minRating;
-          int baseRating = existingBestRa > 0 ? existingBestRa : fallbackBaseRating;
+          final minAchievementsRating = requiresAp
+              ? maxApRa
+              : RatingFormula.singleChartRa(
+                  ds, minAchievements, fc: existingRecord?.fc);
           if (minAchievementsRating > baseRating) {
             ableRiseTotalRating = true;
             riseToatalRating = minAchievementsRating - baseRating;
@@ -835,7 +845,7 @@ Future<List<RecommendationResult>> _calculateRecommendationsInternal(
 
           RecordItem? playerRecord = playerRecordMap[recordKey] ?? recordItem;
           double targetAchievement = minAchievements;
-          if (playerRecord.achievements >= minAchievements) {
+          if (!requiresAp && playerRecord.achievements >= minAchievements) {
             targetAchievement = playerRecord.achievements + 0.001;
           }
           recommendations.add(RecommendationResult(
@@ -848,6 +858,7 @@ Future<List<RecommendationResult>> _calculateRecommendationsInternal(
             nowAchievement:
                 double.tryParse(playerRecord.achievements.toString()) ?? 0.0,
             minAchievement: targetAchievement,
+            requiresAp: requiresAp,
             ableRiseTotalRating: ableRiseTotalRating,
             riseTotalRating: ableRiseTotalRating
                 ? "+" + riseToatalRating.toString()
@@ -976,18 +987,30 @@ Future<Map<String, List<RecommendationResult>>> recommendSongs({
     final songs = await MaimaiMusicDataManager().getCachedSongs() ?? const <Song>[];
     if (songs.isEmpty) return defaultResult;
 
+    final apBonusEnabled = RatingFormula.apBonusEnabled;
+    final ratedRecords = [
+      for (final record in userPlayDataRecords)
+        RecordItem.fromJson({
+          ...record.toJson(),
+          'ra': RatingFormula.singleChartRa(
+            record.ds, record.achievements.toDouble(),
+            fc: record.fc, apBonusEnabled: apBonusEnabled,
+          ),
+        }),
+    ].where((record) => record.ra > 0).toList();
+
     // 获取玩家的过往版本中的Best55和当前版本中的Best15
     List<RecordItem> best55 =
-        await getBestNRecords(userPlayDataRecords, 55, false);
+        await getBestNRecords(ratedRecords, 55, false);
     debugPrint('获取到 ${best55.length} 条Best55记录');
 
     List<RecordItem> best15 =
-        await getBestNRecords(userPlayDataRecords, 15, true);
+        await getBestNRecords(ratedRecords, 15, true);
     debugPrint('获取到 ${best15.length} 条Best15记录');
 
     // 计算过往版本中的Best35用于判断Best55推荐结果是否能够增长总Rating
     List<RecordItem> best35 =
-        await getBestNRecords(userPlayDataRecords, 35, false);
+        await getBestNRecords(ratedRecords, 35, false);
     debugPrint('获取到 ${best35.length} 条Best35记录');
 
     Map<String, int> best35RaMap = {

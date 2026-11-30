@@ -177,6 +177,7 @@ class GainCandidate {
   final double target;
   final int netGain;
   final double need;
+  final bool requiresAp;
 
   /// 推分依据（稳妥 / 挑战路线）；探索路线为 null。文案由页面按当前语言拼。
   final GainBasis? basis;
@@ -192,6 +193,7 @@ class GainCandidate {
     required this.target,
     required this.netGain,
     required this.need,
+    this.requiresAp = false,
     this.basis,
   });
 
@@ -541,6 +543,25 @@ List<GainCandidate> _targetRoutes(
     apBonusEnabled: apBonusEnabled,
   );
   final out = <GainCandidate>[];
+  if (apBonusEnabled &&
+      record.achievements >= gainAchvCap &&
+      !RatingFormula.isApCombo(record.fc)) {
+    final target = record.copyWith(fc: 'ap');
+    final net = gainIndependentNetGain(
+      baseline, target, target.achievements, apBonusEnabled: true,
+    );
+    if (net > 0) {
+      out.add(GainCandidate(
+        route: GainRoute.challenge,
+        record: record,
+        target: gainAchvCap,
+        netGain: net,
+        need: 0,
+        requiresAp: true,
+      ));
+    }
+    return out;
+  }
   if (targets.isEmpty) return out;
   // 稳妥：最小达成率的正收益目标（提升 ≤ 0.20）。
   final (firstTarget, firstNet) = targets.first;
@@ -606,6 +627,7 @@ class GainBuildResult {
   final List<GainChartRecord> records;
   final int unknownPartition;
   final int exploreFilteredNoGain;
+  final bool apBonusEnabled;
 
   const GainBuildResult({
     required this.candidates,
@@ -613,6 +635,7 @@ class GainBuildResult {
     required this.records,
     required this.unknownPartition,
     required this.exploreFilteredNoGain,
+    this.apBonusEnabled = false,
   });
 
   int count(GainRoute route) =>
@@ -715,6 +738,7 @@ GainBuildResult buildGainCandidates(GainInput input) {
   }
   return GainBuildResult(
     candidates: candidates,
+    apBonusEnabled: apBonusEnabled,
     baseline: baseline,
     records: records,
     unknownPartition: unknownPartition,
@@ -873,7 +897,7 @@ int? combinedGainOfPage(
   for (final c in page) {
     if (c.netGain <= 0 || c.isNew == null) continue;
     final prev = after[c.key];
-    if (prev != null && prev.achievements >= c.target) continue;
+    if (!c.requiresAp && prev != null && prev.achievements >= c.target) continue;
     after[c.key] = GainChartRecord(
       songId: c.songId,
       levelIndex: c.levelIndex,
@@ -881,8 +905,8 @@ int? combinedGainOfPage(
       level: c.level,
       type: c.type,
       ds: c.ds,
-      achievements: c.target,
-      fc: prev?.fc ?? '',
+      achievements: c.requiresAp ? (prev?.achievements ?? c.target) : c.target,
+      fc: c.requiresAp ? 'ap' : (prev?.fc ?? ''),
       isNew: c.isNew,
     );
   }

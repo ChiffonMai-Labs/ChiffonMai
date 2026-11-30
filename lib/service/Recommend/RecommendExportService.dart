@@ -94,6 +94,9 @@ class RecommendExportService {
   static String _reasonText(BuildContext context, GainCandidate c) {
     final l10n = context.l10n;
     final basis = c.basis;
+    if (c.requiresAp) {
+      return l10n.gainNetGainReason(c.netGain.toString(), l10n.ratingApBonusOption);
+    }
     if (basis == null) {
       return l10n.gainExploreReason(
           c.target.toStringAsFixed(4), c.netGain.toString());
@@ -142,8 +145,10 @@ class RecommendExportService {
           final baseline = snapshot.result.baseline;
           final b35Sum = baseline.b35.fold<int>(0, (s, r) => s + r.ra);
           final b15Sum = baseline.b15.fold<int>(0, (s, r) => s + r.ra);
-          final combined =
-              combinedGainOfPage(snapshot.result.records, page.items);
+          final combined = combinedGainOfPage(
+            snapshot.result.records, page.items,
+            apBonusEnabled: snapshot.result.apBonusEnabled,
+          );
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -281,7 +286,9 @@ class RecommendExportService {
               ),
               const SizedBox(height: 6),
               Text(
-                achv == null
+                item.requiresAp
+                    ? l10n.ratingApBonusOption
+                    : achv == null
                     ? l10n.flowNoScoreRecordedReferenceTargetP0(
                         item.target.toStringAsFixed(4))
                     : l10n.flowP0P1GainP2(
