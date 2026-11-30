@@ -124,6 +124,7 @@ class _AboutAppPageState extends State<AboutAppPage> {
     _Credit('Roid', '感谢对本项目的捐献支持', null, 'roid'),
     _Credit('Cartethyia～', '感谢对本项目的捐献支持', null, 'cartethyia'),
     _Credit('阳华', '感谢对本项目的捐献支持', null, 'yanghua'),
+    _Credit('Rosia*P', '感谢对本项目的捐献支持'),
   ];
 
   String _version = '';
