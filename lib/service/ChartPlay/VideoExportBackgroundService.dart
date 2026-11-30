@@ -153,24 +153,26 @@ class VideoExportBackgroundService {
     SimaiVideoExportProgress progress, {
     required bool cancelling,
   }) {
-    if (!_isAndroid) return;
+    if (!_isAndroid || !identical(_trackedTask, task) || !task.isRunning) {
+      return;
+    }
+    final phaseLabel = switch (progress.phase) {
+      SimaiVideoExportPhase.preparing => '正在准备渲染资源',
+      SimaiVideoExportPhase.rendering => '正在渲染并编码视频',
+      SimaiVideoExportPhase.mixingAudio => '正在混合音乐和正解音',
+      SimaiVideoExportPhase.muxing => '正在封装 MP4',
+      // 终态由 finish 通知，避免再启动 Android 的进度前台服务。
+      SimaiVideoExportPhase.completed ||
+      SimaiVideoExportPhase.cancelled ||
+      SimaiVideoExportPhase.failed => null,
+    };
+    if (phaseLabel == null) return;
+
     final permille = (progress.overallFraction * 1000).round().clamp(0, 1000);
     final percent = (progress.overallFraction * 100).clamp(0.0, 100.0);
-    final phaseLabel = cancelling
-        ? '正在取消导出…'
-        : switch (progress.phase) {
-            SimaiVideoExportPhase.preparing => '正在准备渲染资源',
-            SimaiVideoExportPhase.rendering => '正在渲染并编码视频',
-            SimaiVideoExportPhase.mixingAudio => '正在混合音乐和正解音',
-            SimaiVideoExportPhase.muxing => '正在封装 MP4',
-            SimaiVideoExportPhase.completed => '导出完成',
-            SimaiVideoExportPhase.cancelled => '导出已取消',
-            SimaiVideoExportPhase.failed => '导出失败',
-          };
-
     final remaining = progress.estimatedRemaining;
     final detailParts = <String>[
-      phaseLabel,
+      cancelling ? '正在取消导出…' : phaseLabel,
       if (!cancelling) '${percent.toStringAsFixed(0)}%',
       if (!cancelling && remaining != null) '剩余 ${_formatDuration(remaining)}',
     ];

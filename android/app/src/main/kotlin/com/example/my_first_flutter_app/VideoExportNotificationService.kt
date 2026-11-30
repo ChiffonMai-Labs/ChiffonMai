@@ -41,6 +41,10 @@ class VideoExportNotificationService : Service() {
         private const val EXTRA_PERMILLE = "progressPermille"
         private const val EXTRA_INDETERMINATE = "indeterminate"
         private const val EXTRA_CANCELLING = "cancelling"
+        private const val EXTRA_PROGRESS_GENERATION = "progressGeneration"
+
+        // MethodChannel 与服务命令都在主线程处理。结束后拒收已排队的旧进度。
+        private var progressGeneration = 0L
 
         private const val REQUEST_OPEN_EXPORT = 201
         private const val REQUEST_CANCEL = 202
@@ -64,6 +68,7 @@ class VideoExportNotificationService : Service() {
                 putExtra(EXTRA_PERMILLE, progressPermille.coerceIn(0, 1000))
                 putExtra(EXTRA_INDETERMINATE, indeterminate)
                 putExtra(EXTRA_CANCELLING, cancelling)
+                putExtra(EXTRA_PROGRESS_GENERATION, progressGeneration)
             }
             try {
                 ContextCompat.startForegroundService(context, intent)
@@ -118,6 +123,7 @@ class VideoExportNotificationService : Service() {
         }
 
         private fun stopServiceAndClearProgress(context: Context) {
+            progressGeneration++
             try {
                 context.stopService(Intent(context, VideoExportNotificationService::class.java))
             } catch (_: Exception) {
@@ -223,6 +229,10 @@ class VideoExportNotificationService : Service() {
                 }
             }
             ACTION_UPDATE_PROGRESS -> {
+                if (intent.getLongExtra(EXTRA_PROGRESS_GENERATION, -1L) != progressGeneration) {
+                    stopSelf(startId)
+                    return START_NOT_STICKY
+                }
                 acquireWakeLock()
                 val title = intent.getStringExtra(EXTRA_TITLE) ?: ""
                 val detail = intent.getStringExtra(EXTRA_DETAIL) ?: ""
