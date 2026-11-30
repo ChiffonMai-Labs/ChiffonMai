@@ -7,6 +7,7 @@ import '../service/System/LogExportService.dart';
 import '../utils/AppDesignTokens.dart';
 import '../utils/AppError.dart';
 import '../utils/AppTheme.dart';
+import '../utils/ExportPathUtil.dart';
 import 'AppDialogs.dart';
 import 'AppToast.dart';
 import 'AppUi.dart';
@@ -117,6 +118,13 @@ class _DiagnosticErrorDialogState extends State<_DiagnosticErrorDialog> {
     if (_exportingLogs) return;
     setState(() => _exportingLogs = true);
     try {
+      final confirmed = await ExportPathUtil.prepareForExport(
+        context,
+        subDir: '日志',
+        title: context.l10n.flowChooseWhereToSaveLogs,
+      );
+      if (!confirmed || !mounted) return;
+
       final file = await LogExportService.instance.export();
       if (!mounted) return;
       await showExportSuccessDialog(
