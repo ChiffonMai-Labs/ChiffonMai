@@ -786,6 +786,7 @@ class B50ConvertToImg {
     required double headerIconSize,
     int? minRa,
   }) {
+    final showAp = RatingFormula.apBonusEnabled;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -822,6 +823,7 @@ class B50ConvertToImg {
                       context, context.l10n.flowConstant, cellFontSize,
                       bold: true),
                   for (final t in tiers) _buildTierIconCell(t, headerIconSize),
+                  if (showAp) _buildHeaderCell(context, 'AP / AP+', cellFontSize),
                 ],
               ),
               // 数据行
@@ -846,6 +848,17 @@ class B50ConvertToImg {
                           // 提升值 = RA - 池子最低 RA（仅在有数据时显示）
                           improvement:
                               showRa && minRa != null ? ra - minRa : null,
+                        );
+                      }(),
+                    if (showAp)
+                      () {
+                        final ra = RatingFormula.theoreticalChartRa(diffList[i]);
+                        final showRa = minRa == null || ra > minRa;
+                        return _buildDataCell(
+                          context,
+                          showRa ? ra.toString() : '',
+                          cellFontSize,
+                          improvement: showRa && minRa != null ? ra - minRa : null,
                         );
                       }(),
                   ],
@@ -977,8 +990,7 @@ class B50ConvertToImg {
       for (int i = 10; i <= 150; i++) {
         // i/10 表示 ds，从 1.0 到 15.0
         final ds = i / 10.0;
-        if (RatingFormula.singleChartRa(ds, 100.5, apBonusEnabled: false) >
-            minRa) {
+        if (RatingFormula.theoreticalChartRa(ds) > minRa) {
           minDsAt01 = ds;
           break;
         }

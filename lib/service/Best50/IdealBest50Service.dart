@@ -49,6 +49,12 @@ class IdealBest50Service {
       for (final s in songs) s.id: s.basicInfo.isNew,
     };
 
+    final idealOld = <Map<String, dynamic>>[];
+    final idealNew = <Map<String, dynamic>>[];
+    final origOld = <Map<String, dynamic>>[];
+    final origNew = <Map<String, dynamic>>[];
+    final origRaByKey = <String, int>{};
+
     for (final r in records) {
       // 宴会场谱面没有正式 Rating，不能因为缓存里带有高分就进入 Ideal Best50。
       if (SongFilterUtil.isUtageSong(r.songId.toString())) continue;
@@ -56,6 +62,8 @@ class IdealBest50Service {
       final idealAch = bumpTier(r.achievements.toDouble());
       final idealRa =
           RatingFormula.singleChartRa(r.ds, idealAch, fc: r.fc);
+      final originalRa =
+          RatingFormula.singleChartRa(r.ds, r.achievements.toDouble(), fc: r.fc);
       final key = '${r.songId}_${r.levelIndex}';
 
       final idealMap = {
@@ -67,6 +75,7 @@ class IdealBest50Service {
       };
       final origMap = {
         ...r.toJson(),
+        'ra': originalRa,
         'is_new': isNew,
       };
 
@@ -77,7 +86,7 @@ class IdealBest50Service {
         idealOld.add(idealMap);
         origOld.add(origMap);
       }
-      origRaByKey[key] = r.ra;
+      origRaByKey[key] = originalRa;
     }
 
     final order = Best50Order.fromSongs(songs);

@@ -11,6 +11,7 @@ import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
 import '../../service/Account/AccountStore.dart';
 import '../../service/Best50/Best50ConvertToImgService.dart';
 import '../../service/Best50/IdealBest50Service.dart';
+import '../../service/System/AppRemoteConfigService.dart';
 import '../../utils/Best50Order.dart';
 import '../../utils/Best50Tie.dart';
 import '../../utils/ExportQualitySelector.dart';
@@ -47,20 +48,29 @@ class _IdealBest50PageState extends State<IdealBest50Page> {
   Best50TiePool<Map<String, dynamic>>? _sdTiePool;
   Best50TiePool<Map<String, dynamic>>? _dxTiePool;
   bool _isLoading = true;
+  int _loadGeneration = 0;
 
   @override
   void initState() {
     super.initState();
+    AppRemoteConfigService.instance.dx2027ApRatingBonus.addListener(_load);
     _load();
   }
 
+  @override
+  void dispose() {
+    AppRemoteConfigService.instance.dx2027ApRatingBonus.removeListener(_load);
+    super.dispose();
+  }
+
   Future<void> _load() async {
+    final generation = ++_loadGeneration;
     final data = await IdealBest50Service().calculate();
     final songs = await MaimaiMusicDataManager().getCachedSongs() ?? <Song>[];
     final accountKey = await AccountStore.accountKey();
     final sdSaved = await Best50TieSelectionStore.load(accountKey, 'ideal_sd');
     final dxSaved = await Best50TieSelectionStore.load(accountKey, 'ideal_dx');
-    if (!mounted) return;
+    if (!mounted || generation != _loadGeneration) return;
 
     final songIndex = {for (final s in songs) s.id: s};
     Best50TiePool<Map<String, dynamic>>? sdPool;

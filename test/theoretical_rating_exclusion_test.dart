@@ -21,15 +21,17 @@ import 'package:my_first_flutter_app/service/SongInfo/SongInfoService.dart';
 import 'package:my_first_flutter_app/utils/SongFilterUtil.dart';
 
 /// 造一首能被 `Song` 解析、且会参与理论 Rating 的常规曲。
+const chartCount = 5;
+
 Map<String, dynamic> song(String id, {required double ds, bool isNew = false}) => {
       'id': id,
       'title': 'song-$id',
       'type': 'DX',
-      'ds': <double>[ds, ds, ds, ds, ds],
+      'ds': List<double>.filled(chartCount, ds),
       'level': <String>['1', '2', '3', '4', '5'],
       'cids': <int>[1, 2, 3, 4],
       'charts': <Map<String, dynamic>>[
-        for (var i = 0; i < 5; i++)
+        for (var i = 0; i < chartCount; i++)
           {'notes': <int>[263, 14, 19, 6], 'charter': '譜面-$i'},
       ],
       'basic_info': {
@@ -66,19 +68,23 @@ void main() {
     SharedPreferences.setMockInitialValues({
       CacheKeyConstant.cachedSongs: json.encode([
         song('11878', ds: 13.6),
-        song('11879', ds: 15.0), // 不排除时会把总和顶到 643
+        song('11879', ds: 15.0),
         song('11900', ds: 12.0, isNew: true),
       ]),
     });
 
-    final limits = await SongInfoService.getTheoreticalRatingParts();
+    final limits =
+        await SongInfoService.getTheoreticalRatingParts(apBonusEnabled: false);
 
-    expect(limits.best35, theoreticalRa(13.6),
+    expect(limits.best35, chartCount * theoreticalRa(13.6),
         reason: '#11879 不得进入旧曲池');
-    expect(limits.best15, theoreticalRa(12.0),
-        reason: '新曲池不受影响');
-    expect(limits.total, theoreticalRa(13.6) + theoreticalRa(12.0));
-    expect(limits.total, isNot(theoreticalRa(13.6) + theoreticalRa(15.0) + theoreticalRa(12.0)),
-        reason: '把 #11879 算进来就是回归');
+    expect(limits.best15, chartCount * theoreticalRa(12.0));
+    expect(limits.total, limits.best35 + limits.best15);
+
+    final withAp =
+        await SongInfoService.getTheoreticalRatingParts(apBonusEnabled: true);
+    expect(withAp.best35, limits.best35 + chartCount);
+    expect(withAp.best15, limits.best15 + chartCount);
+    expect(withAp.total, limits.total + chartCount * 2);
   });
 }

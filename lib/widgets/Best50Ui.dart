@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../constant/CacheKeyConstant.dart';
 import '../utils/AppDesignTokens.dart';
 import '../utils/AppTheme.dart';
+import '../utils/RatingFormula.dart';
 import '../utils/ChartDifficulty.dart';
 import '../utils/ColorUtil.dart';
 import '../utils/CoverUtil.dart';
@@ -1487,6 +1488,11 @@ Future<void> showBest50SongSheet(BuildContext context, Best50CardData data) {
       final next = RatingSegmentPreferences.instance.isDetailed
           ? best50NextRatingPoint(ratingInput)
           : best50NextTier(ratingInput);
+      final canGainAp = RatingFormula.apBonusEnabled &&
+          !data.isUtage &&
+          data.ds > 0 &&
+          data.achievement >= 100.5 &&
+          !RatingFormula.isApCombo(data.fc);
       final success = AppColors.comboBadge('FC', brightness);
       final rank = StringUtil.rateCodeFromAchievement(data.achievement);
 
@@ -1594,7 +1600,14 @@ Future<void> showBest50SongSheet(BuildContext context, Best50CardData data) {
                       label: context.l10n.flowAchievement2,
                       value: data.achievementText),
                   const SizedBox(width: 10),
-                  next == null
+                  next == null && canGainAp
+                      ? tile(
+                          label: context.l10n.ratingApBonusOption,
+                          value: '+1',
+                          background: success.background,
+                          foreground: success.foreground,
+                        )
+                      : next == null
                       ? tile(
                           label: context.l10n.flowRatingHeadroom,
                           value: context.l10n.flowSongLimitReached)
