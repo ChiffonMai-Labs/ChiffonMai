@@ -967,6 +967,7 @@ class _NowPlayingPlayButtonState extends State<NowPlayingPlayButton> {
 /// 表盘下方的「接下来」条，点开播放队列。
 class NowPlayingNextBar extends StatelessWidget {
   final PortableSong? nextSong;
+  final bool shuffle;
   final String caption;
   final VoidCallback onTap;
 
@@ -975,6 +976,7 @@ class NowPlayingNextBar extends StatelessWidget {
   const NowPlayingNextBar({
     super.key,
     required this.nextSong,
+    this.shuffle = false,
     required this.caption,
     required this.onTap,
   });
@@ -1006,6 +1008,12 @@ class NowPlayingNextBar extends StatelessWidget {
                   radius: AppDesignTokens.radiusSmall - 2,
                 ),
                 const SizedBox(width: 10),
+              ] else if (shuffle) ...[
+                SizedBox(
+                  width: 36,
+                  child: Icon(Icons.shuffle_rounded, color: scheme.onSurface),
+                ),
+                const SizedBox(width: 10),
               ] else
                 const SizedBox(width: 6),
               Expanded(
@@ -1016,9 +1024,10 @@ class NowPlayingNextBar extends StatelessWidget {
                     Text(
                       caption,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: shuffle ? 14 : 11,
                         height: 1.25,
-                        color: scheme.onSurfaceVariant,
+                        fontWeight: shuffle ? FontWeight.w600 : null,
+                        color: shuffle ? scheme.onSurface : scheme.onSurfaceVariant,
                       ),
                     ),
                     if (song != null)

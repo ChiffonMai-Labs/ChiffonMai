@@ -73,7 +73,6 @@ class _PortableNowPlayingPageState extends State<PortableNowPlayingPage>
   double? _downloadProgress;
   double? _downloadSpeedBytesPerSecond;
   Duration? _lastDuration;
-  PortableSong? _nextSong;
 
   /// 当前曲绘取色任务的标识，迟到的旧结果不得覆盖新曲目。
   String? _artKey;
@@ -99,7 +98,6 @@ class _PortableNowPlayingPageState extends State<PortableNowPlayingPage>
     }));
     _publishPosition();
     _lastDuration = _player.duration;
-    _refreshNextSong();
   }
 
   @override
@@ -145,16 +143,9 @@ class _PortableNowPlayingPageState extends State<PortableNowPlayingPage>
     }
   }
 
-  void _refreshNextSong() {
-    // 切歌途中播放器还没定位，保留上一次的结果，避免这一条闪一下。
-    if (_player.isLoading) return;
-    _nextSong = _player.nextSong;
-  }
-
   void _onPlayerChanged() {
     if (!mounted) return;
     _lastDuration = _player.duration;
-    _refreshNextSong();
     _syncTicker();
     unawaited(_syncArt());
     _publishPosition();
@@ -384,6 +375,8 @@ class _PortableNowPlayingPageState extends State<PortableNowPlayingPage>
     final scheme = Theme.of(context).colorScheme;
     final queue = _player.queue;
     final showQueue = !_isPreparing && queue.length > 1;
+    final shuffle = _player.playbackMode == PortablePlaybackMode.shuffle;
+    final nextSong = _player.nextSong;
     final busy = _isPreparing
         ? widget.preparationError == null
         : _player.isLoading || _player.isBuffering;
@@ -538,8 +531,11 @@ class _PortableNowPlayingPageState extends State<PortableNowPlayingPage>
                   if (showQueue) ...[
                     const Spacer(),
                     NowPlayingNextBar(
-                      nextSong: _nextSong,
-                      caption: _nextCaption(song),
+                      nextSong: nextSong,
+                      caption: shuffle
+                          ? context.l10n.flowShuffle
+                          : _nextCaption(song, nextSong),
+                      shuffle: shuffle,
                       onTap: () => unawaited(showNowPlayingQueueSheet(context)),
                     ),
                   ],
@@ -559,8 +555,7 @@ class _PortableNowPlayingPageState extends State<PortableNowPlayingPage>
     return '${index + 1}/${queue.length}';
   }
 
-  String _nextCaption(PortableSong song) {
-    final next = _nextSong;
+  String _nextCaption(PortableSong song, PortableSong? next) {
     if (next == null) {
       return _player.isLoading
           ? context.l10n.flowSwitchingSongs

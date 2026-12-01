@@ -178,11 +178,18 @@ class PortablePlayerController extends ChangeNotifier {
         state == ProcessingState.buffering;
   }
 
-  /// 下一首要放的曲目，随机模式下也按实际播放顺序；没有下一首时为 null。
+  /// 全屏播放器显示的下一首，直接跟随当前模式、队列和已选曲目。
   PortableSong? get nextSong {
-    final index = _player.nextIndex;
+    if (_playbackMode == PortablePlaybackMode.shuffle) return null;
+    final index = _pendingIndex ?? _player.currentIndex;
     if (index == null || index < 0 || index >= _queue.length) return null;
-    return _queue[index];
+
+    final limit = _singleLoopCount;
+    if (_playbackMode == PortablePlaybackMode.single &&
+        (limit == null || _singlePlaysDone + 1 < limit)) {
+      return _queue[index];
+    }
+    return index + 1 < _queue.length ? _queue[index + 1] : null;
   }
 
   bool get hasNext => _player.hasNext;
@@ -355,6 +362,7 @@ class PortablePlayerController extends ChangeNotifier {
       //（单曲循环的次数是**按每首算的**），顺便把循环重新打开。
       _singlePlaysDone = 0;
       unawaited(_player.setLoopMode(LoopMode.one));
+      notifyListeners();
       return;
     }
     // 次数还没用完却往下走了：说明本曲的循环没生效，把它拽回来接着放
@@ -370,6 +378,7 @@ class PortablePlayerController extends ChangeNotifier {
     if (limit != null && _singlePlaysDone + 1 >= limit) {
       // 正在放的这一遍就是最后一遍
       unawaited(_player.setLoopMode(LoopMode.off));
+      notifyListeners();
     }
   }
 
@@ -400,7 +409,9 @@ class PortablePlayerController extends ChangeNotifier {
         : LoopMode.off);
     await _player
         .setShuffleModeEnabled(_playbackMode == PortablePlaybackMode.shuffle);
-    if (reshuffle && _player.audioSource != null) {
+    if (reshuffle &&
+        _playbackMode == PortablePlaybackMode.shuffle &&
+        _player.audioSource != null) {
       await _player.shuffle();
     }
   }

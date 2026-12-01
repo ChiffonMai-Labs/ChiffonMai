@@ -43,6 +43,7 @@ import 'package:my_first_flutter_app/page/Portable/PortablePlayerPage.dart';
 import 'package:my_first_flutter_app/page/Portable/PortableNowPlayingPage.dart';
 import 'package:my_first_flutter_app/page/Portable/SongPlayPage.dart';
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
+import 'package:my_first_flutter_app/widgets/NowPlayingUi.dart';
 import 'package:my_first_flutter_app/widgets/PortablePlayerBadge.dart';
 import 'package:my_first_flutter_app/service/Portable/PortablePlayerController.dart';
 import 'package:my_first_flutter_app/service/Portable/PortableSongLibrary.dart';
@@ -481,6 +482,46 @@ void main() {
     expect(controller.playbackMode, PortablePlaybackMode.single);
     expect(controller.singleLoopCount, isNull, reason: '「不设置次数」= 不设上限（一直循环）');
 
+    await quietDown(tester);
+  });
+
+  testWidgets('接下来一首即时跟随随机、单曲循环和顺序模式', (tester) async {
+    final controller = PortablePlayerController();
+    final songs = _buildSongs().take(4).toList();
+    unawaited(controller.playQueue(songs, 1));
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme(),
+      home: const PortableNowPlayingPage(),
+    ));
+
+    final next = find.byType(NowPlayingNextBar);
+    PortableSong? preview() => tester.widget<NowPlayingNextBar>(next).nextSong;
+    expect(preview(), songs[2]);
+
+    unawaited(controller.setPlaybackMode(PortablePlaybackMode.shuffle));
+    await tester.pump();
+    expect(preview(), isNull);
+    expect(
+      find.descendant(of: next, matching: find.text('随机播放')),
+      findsOneWidget,
+    );
+
+    unawaited(controller.setSingleLoopCount(2));
+    await tester.pump();
+    expect(preview(), songs[1]);
+    controller.debugNotifySinglePlayCompleted();
+    await tester.pump();
+    expect(preview(), songs[2]);
+
+    unawaited(controller.setPlaybackMode(PortablePlaybackMode.sequential));
+    await tester.pump();
+    expect(preview(), songs[2]);
+
+    unawaited(controller.playAt(2));
+    await tester.pump();
+    expect(preview(), songs[3]);
+
+    await tester.pumpWidget(const SizedBox.shrink());
     await quietDown(tester);
   });
 
