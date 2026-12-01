@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:my_first_flutter_app/api/ApiUrls.dart';
 import 'package:my_first_flutter_app/constant/CacheKeyConstant.dart';
 import 'package:my_first_flutter_app/entity/Portable/PortableSong.dart';
 import 'package:my_first_flutter_app/manager/Song/MaidataManager.dart';
@@ -188,6 +189,46 @@ void main() {
         urls: ['https://bad.invalid/8.mp3', 'https://good.invalid/8.mp3']);
     expect(sources, ['bad.invalid', 'good.invalid']);
     expect(await file.readAsBytes(), audio);
+  });
+
+  test('普通谱面完整音源优先 WMC，缺失时按落雪 ID 回退', () async {
+    final sources = <String>[];
+    final fallback = SongMediaCache(
+      documents: () async => documents,
+      temporary: () async => temporary,
+      readLegacyCache: false,
+      fetch: (uri, headers) async {
+        sources.add(uri.toString());
+        if (uri.host == 'download.wmc.pub') {
+          expect(headers['Referer'], 'https://download.wmc.pub/');
+          return http.StreamedResponse(const Stream.empty(), 404);
+        }
+        return http.StreamedResponse(
+          Stream.value(audio), 200, contentLength: audio.length);
+      },
+    );
+    final file = await fallback.ensureAudio(song.divingFishId, urls: song.audioUrls);
+    expect(sources, [
+      'https://download.wmc.pub/s/11466/track.mp3',
+      'https://assets2.lxns.net/maimai/music/1466.mp3',
+    ]);
+    expect(await file.readAsBytes(), audio);
+  });
+
+  test('宴谱沿用对应曲库的音源顺序', () {
+    const songId = '140429';
+    const audioId = 429;
+    expect(ApiUrls.songAudioUrls(songId, lxnsAudioId: audioId), [
+      'https://assets2.lxns.net/maimai/music/429.mp3',
+      'https://download.wmc.pub/s/140429/track.mp3',
+    ]);
+    expect(
+      ApiUrls.songAudioUrls(songId, lxnsAudioId: audioId, preferWmcForUtage: true),
+      [
+        'https://download.wmc.pub/s/140429/track.mp3',
+        'https://assets2.lxns.net/maimai/music/429.mp3',
+      ],
+    );
   });
 
   test('队列的字节范围请求读取同一份缓存，不会再次下载', () async {

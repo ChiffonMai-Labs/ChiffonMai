@@ -539,11 +539,10 @@ class _SongMaidataPageState extends State<SongMaidataPage> {
   Future<Uint8List?> _getAudioBytes() async {
     try {
       final id = SongMediaCache.audioIdFor(widget.songId);
-      final file =
-          await SongMediaCache.instance.ensureAudio(widget.songId, urls: [
-        if (id > 0) 'https://assets2.lxns.net/maimai/music/$id.mp3',
-        ApiUrls.wmcAudioUrl(widget.songId),
-      ]);
+      final file = await SongMediaCache.instance.ensureAudio(
+        widget.songId,
+        urls: ApiUrls.songAudioUrls(widget.songId, lxnsAudioId: id),
+      );
       return await file.readAsBytes();
     } catch (error) {
       debugPrint('导出谱面包时准备音源失败: $error');

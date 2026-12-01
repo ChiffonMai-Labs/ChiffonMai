@@ -487,15 +487,10 @@ class PortablePlayerController extends ChangeNotifier {
     final title = song?.title ?? appL10n.flowCurrentSong;
     debugPrint('[Portable] 音源加载失败 $title: $error');
 
-    // 单曲播放（队列里只有这一首）：先试一次 wmc.pub 兜底，再走 skip。
-    // 多首队列：直接 skip（避免打乱用户期望的连续播放顺序，wmc 兜底是单曲专属）。
+    // 下载器已按候选音源顺序尝试。单曲播放再通过 WMC 重试一次，多首队列继续下一首。
     if (song != null && _queue.length == 1 && !_triedWmcFallback) {
       _triedWmcFallback = true;
       debugPrint('[Portable] 单曲失败 → 试 wmc 兜底: ${song.wmcAudioUrl}');
-      _emit(PortablePlayerEvent(
-        appL10n.flowLXNSAudioFailedForP0TryingWmc((title).toString()),
-        isError: true,
-      ));
       unawaited(_retryWithWmcFallback(song));
       return;
     }
@@ -507,7 +502,7 @@ class PortablePlayerController extends ChangeNotifier {
     unawaited(_autoSkipAfterFailure());
   }
 
-  /// 单曲失败兜底：把当前曲换成 wmc URL 重播一次。失败的话回退到 skip。
+  /// 单曲播放失败后通过 WMC 重试一次。
   Future<void> _retryWithWmcFallback(PortableSong song) async {
     final request = _playRequest;
     _audioLoadProgress.value = null;

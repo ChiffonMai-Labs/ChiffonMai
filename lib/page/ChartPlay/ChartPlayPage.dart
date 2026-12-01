@@ -1557,10 +1557,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
   List<String> _buildRemoteAudioUrls() {
     if (!_hasNumericSongId) return const <String>[];
     final audioId = SongMediaCache.audioIdFor(_trimmedSongId);
-    return <String>[
-      if (audioId > 0) 'https://assets2.lxns.net/maimai/music/$audioId.mp3',
-      ApiUrls.wmcAudioUrl(_trimmedSongId),
-    ];
+    return ApiUrls.songAudioUrls(_trimmedSongId, lxnsAudioId: audioId);
   }
 
   Future<void> _loadAudioUrl() async {

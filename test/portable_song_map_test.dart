@@ -123,7 +123,10 @@ void main() {
       expect(song.divingFishId, '11001');
       // 音源文件名 = 水鱼 id % 10000
       expect(song.audioId, 1001);
-      expect(song.audioUrl, 'https://assets2.lxns.net/maimai/music/1001.mp3');
+      expect(song.audioUrls, [
+        'https://download.wmc.pub/s/11001/track.mp3',
+        'https://assets2.lxns.net/maimai/music/1001.mp3',
+      ]);
     });
 
     test('两条规则同时成立时优先取「落雪 id 原样」（id 更小、更规范）', () {
@@ -218,7 +221,7 @@ void main() {
         [_dfSong(id: '11466', title: '群青シグナル', type: 'DX')],
       )!;
       expect(song.audioId, 1466);
-      expect(song.audioUrl, 'https://assets2.lxns.net/maimai/music/1466.mp3');
+      expect(song.audioUrls.last, 'https://assets2.lxns.net/maimai/music/1466.mp3');
     });
 
     test('6 位宴会场**同样取余**：100018 → 18.mp3', () {

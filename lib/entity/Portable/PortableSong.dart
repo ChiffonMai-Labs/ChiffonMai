@@ -58,21 +58,16 @@ class PortableSong {
   });
 
   /// 音源候选 URL（**点击歌曲行时才使用**，不要在列表渲染阶段请求它）。
-  /// AWMC 额外条目优先走 WMC 音源，落雪基础条目仍优先走落雪。
-  List<String> get audioUrls => isAwmcExtra
-      ? <String>[wmcAudioUrl, _lxnsAudioUrl]
-      : <String>[_lxnsAudioUrl, wmcAudioUrl];
-
-  String get _lxnsAudioUrl =>
-      'https://assets2.lxns.net/maimai/music/$audioId.mp3';
+  List<String> get audioUrls => ApiUrls.songAudioUrls(
+        divingFishId,
+        lxnsAudioId: audioId,
+        preferWmcForUtage: isAwmcExtra,
+      );
 
   /// 首选音源 URL，兼容现有播放器和下载器调用点。
   String get audioUrl => audioUrls.first;
 
-  /// wmc.pub 兜底 URL：落雪 (`assets2.lxns.net`) 拉 404 时尝试这一条。
-  ///
-  /// URL 用的是 maimai 原 songId（[divingFishId] 字符串形式），不是落雪这边的取余 id。
-  /// 单曲播放失败时（`_handleSourceFailure`）会按这个 URL 重试一次。
+  /// 单曲播放失败后的 WMC 重试地址，使用原始歌曲 ID。
   String get wmcAudioUrl => ApiUrls.wmcAudioUrl(divingFishId);
 
   /// 本地曲绘 assets 用的 id（= [audioId]，因为本地 assets 按落雪 id 命名）。

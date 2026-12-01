@@ -23,7 +23,6 @@ import 'package:my_first_flutter_app/utils/CurrentDataSourceNotifier.dart';
 import 'package:my_first_flutter_app/utils/RatingFormula.dart';
 import 'package:my_first_flutter_app/utils/ScoreInputValidator.dart';
 import '../../utils/CommunityProfileUtil.dart';
-import '../../utils/LuoXueSongUtil.dart';
 import '../Media/SongMediaCache.dart';
 
 // 评论数据模型
@@ -130,10 +129,10 @@ class SongInfoService {
 
   static Future<int?> parseReferenceDuration(String songId) async {
     final audioId = SongMediaCache.audioIdFor(songId);
-    final file = await SongMediaCache.instance.ensureAudio(songId, urls: [
-      if (audioId > 0) LuoXueSongUtil().getMusicUrl('$audioId'),
-      ApiUrls.wmcAudioUrl(songId),
-    ]);
+    final file = await SongMediaCache.instance.ensureAudio(
+      songId,
+      urls: ApiUrls.songAudioUrls(songId, lxnsAudioId: audioId),
+    );
     final player = AudioPlayer();
     try {
       final durationEvent = player.onDurationChanged.first

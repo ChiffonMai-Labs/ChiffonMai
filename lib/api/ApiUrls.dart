@@ -232,15 +232,26 @@ class ApiUrls {
   static String wmcMaidataUrl(String songId) =>
       '$WmcMaidataFallbackBaseUrl/s/$songId/maidata.txt';
 
-  /// 单曲音源兜底（wmc.pub）
-  ///
-  /// 落雪 (`assets2.lxns.net`) 查不到 luoXue song id 时退到这里，
-  /// 直接按 maimai songId 拼 `track.mp3`。
-  ///
-  /// ⚠️ 音源与 maidata 的缓存生命周期不同：音源按随身听缓存策略管理，
-  /// 不在这里参与批量刷新。
+  /// WMC 使用原始歌曲 ID，音源和 maidata 分开缓存。
   static String wmcAudioUrl(String songId) =>
       '$WmcMaidataFallbackBaseUrl/s/$songId/track.mp3';
+
+  static String lxnsAudioUrl(int audioId) =>
+      'https://assets2.lxns.net/maimai/music/$audioId.mp3';
+
+  /// 完整音源优先使用 WMC。宴谱两家的录音可能不同，沿用各自原有顺序。
+  static List<String> songAudioUrls(
+    String songId, {
+    required int lxnsAudioId,
+    bool preferWmcForUtage = false,
+  }) {
+    final wmc = wmcAudioUrl(songId);
+    if (lxnsAudioId <= 0) return [wmc];
+
+    final lxns = lxnsAudioUrl(lxnsAudioId);
+    final isUtage = (int.tryParse(songId) ?? 0) >= 100000;
+    return isUtage && !preferWmcForUtage ? [lxns, wmc] : [wmc, lxns];
+  }
 
   /// 单曲 PV 地址（wmc.pub）
   static String wmcPvUrl(String songId) =>
