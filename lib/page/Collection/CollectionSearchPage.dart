@@ -803,7 +803,7 @@ class _CollectionSearchPageState extends State<CollectionSearchPage> {
     }
     final results = _searchResults;
     final key = ValueKey(
-        '$_selectedType-$_sortDescending-$_filterSongRequired-results');
+        '$_selectedType-$_sortDescending-$_filterSongRequired-$_filterOwnedOnly-results');
     return ListView.builder(
       key: key,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
