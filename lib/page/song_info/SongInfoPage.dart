@@ -759,17 +759,11 @@ class _BookmarkFolderSelectorDialogState
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
     final screenWidth = MediaQuery.of(context).size.width;
-    final levelNames = ChartDifficulty.labels;
-    final bool isUtage = widget.chart.songId.length == 6;
-    final String levelName;
-    if (isUtage) {
-      levelName = ChartDifficulty.utageLabel;
-    } else {
-      levelName = widget.chart.levelIndex >= 0 &&
-              widget.chart.levelIndex < levelNames.length
-          ? levelNames[widget.chart.levelIndex]
-          : 'Lv.${widget.chart.levelIndex}';
-    }
+    final chart = widget.chart;
+    final levelName = ChartDifficulty.labelOf(
+      chart.levelIndex,
+      isUtage: chart.songId.length == 6,
+    );
 
     return AppAlertDialog(
       scrollable: true,
@@ -780,7 +774,7 @@ class _BookmarkFolderSelectorDialogState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // 当前谱面信息：左侧曲绘 + 右侧歌名+定数
+            // 曲绘、单行歌名与谱面徽章
             Container(
               margin: const EdgeInsets.fromLTRB(20, 12, 20, 8),
               padding: const EdgeInsets.all(12),
@@ -798,44 +792,32 @@ class _BookmarkFolderSelectorDialogState
                     child: CoverUtil.buildCoverWidget(widget.chart.songId, 60),
                   ),
                   const SizedBox(width: 12),
-                  // 右侧：两行信息
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // 第一行：类型标签 + 歌名
-                        Row(
-                          children: [
-                            _buildTypeTag(
-                                widget.chart.songType, widget.chart.songId),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                widget.chart.songTitle,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
+                        MarqueeText(
+                          text: chart.songTitle,
+                          style: AppTheme.font(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
                         ),
-                        const SizedBox(height: 4),
-                        // 第二行：难度标签 + 定数
-                        Row(
+                        const SizedBox(height: 5),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            _buildDifficultyTag(levelName,
-                                widget.chart.levelIndex, widget.chart.songId),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Lv.${widget.chart.ds.toStringAsFixed(1)}',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                              ),
+                            SongTypeBadge(
+                              songId: chart.songId,
+                              type: chart.songType,
+                            ),
+                            ChartDifficultyBadge(
+                              levelIndex: chart.levelIndex,
+                              songId: chart.songId,
+                              label: '$levelName ${chart.ds.toStringAsFixed(1)}',
                             ),
                           ],
                         ),
@@ -933,96 +915,6 @@ class _BookmarkFolderSelectorDialogState
           child: Text(context.l10n.featureDone),
         ),
       ],
-    );
-  }
-
-  /// 构建类型标签（DX/ST/UT）
-  Widget _buildTypeTag(String type, String songId) {
-    final brightness = Theme.of(context).brightness;
-    final isUtage = songId.length == 6;
-    if (isUtage) {
-      return const Text(
-        'UT',
-        style: TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w600,
-          color: Colors.red,
-        ),
-      );
-    } else if (type == 'DX') {
-      return Text(
-        'DX',
-        style: TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w600,
-          color: AppColors.warningOrange(brightness),
-        ),
-      );
-    } else {
-      return Text(
-        'ST',
-        style: TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w600,
-          color: AppColors.linkBlue(brightness),
-        ),
-      );
-    }
-  }
-
-  /// 构建难度标签（Basic/Advanced/Expert/Master/Re:MASTER）
-  Widget _buildDifficultyTag(
-      String difficultyLabel, int levelIndex, String songId) {
-    final brightness = Theme.of(context).brightness;
-    final isDark = brightness == Brightness.dark;
-    Color bgColor;
-    Color textColor;
-
-    if (songId.length == 6) {
-      bgColor = isDark ? const Color(0xFF4A2020) : Colors.red.shade100;
-      textColor = isDark ? const Color(0xFFEF5350) : Colors.red;
-    } else {
-      switch (levelIndex) {
-        case ChartDifficulty.basic: // BASIC
-          bgColor = isDark ? const Color(0xFF1B3D1B) : Colors.green.shade100;
-          textColor = isDark ? const Color(0xFF66BB6A) : Colors.green.shade700;
-          break;
-        case ChartDifficulty.advanced: // ADVANCED
-          bgColor = isDark ? const Color(0xFF3D2E00) : Colors.orange.shade100;
-          textColor = isDark ? const Color(0xFFFFB74D) : Colors.orange.shade700;
-          break;
-        case ChartDifficulty.expert: // EXPERT
-          bgColor = isDark ? const Color(0xFF4A2020) : Colors.red.shade100;
-          textColor = isDark ? const Color(0xFFEF5350) : Colors.red;
-          break;
-        case ChartDifficulty.master: // MASTER
-          bgColor = isDark ? const Color(0xFF2A1A3D) : Colors.purple.shade100;
-          textColor = isDark ? const Color(0xFFCE93D8) : Colors.purple.shade700;
-          break;
-        case ChartDifficulty.reMaster: // Re:MASTER
-          bgColor = isDark ? const Color(0xFF2A1A3D) : Colors.purple.shade100;
-          textColor = isDark ? const Color(0xFFCE93D8) : Colors.purple.shade700;
-          break;
-        default:
-          bgColor = isDark ? const Color(0xFF2A2A2A) : Colors.grey.shade100;
-          textColor = isDark ? Colors.grey.shade400 : Colors.grey.shade700;
-      }
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        difficultyLabel.toUpperCase(),
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.bold,
-          color: textColor,
-        ),
-      ),
     );
   }
 }
