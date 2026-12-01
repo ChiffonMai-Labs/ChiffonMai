@@ -143,8 +143,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   static const MethodChannel _openFileChannel =
       MethodChannel('com.example.app/open_file');
 
-  /// 正在处理导入（避免冷启动时 pending + 实时推送把同一个文件导两次）
-  bool _handlingIncoming = false;
+  final Set<String> _incomingFiles = {};
+  Future<void> _incomingImports = Future<void>.value();
+  bool get _handlingIncoming => _incomingFiles.isNotEmpty;
   bool _initialImportChecked = false;
   String? _lastHandledPath;
 
@@ -175,6 +176,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _openFileChannel.setMethodCallHandler(null);
     _windowRepaintTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -310,23 +312,26 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     return null;
   }
 
-  Future<void> _handleIncomingFile(String path) async {
-    if (_handlingIncoming || path == _lastHandledPath) return;
-    _handlingIncoming = true;
-    _lastHandledPath = path;
-
-    try {
-      final ctx = await _awaitNavigatorContext();
-      if (ctx == null || !ctx.mounted) {
-        debugPrint('[open_file] 界面还没准备好，忽略导入: $path');
-        return;
-      }
-      await runFavoriteImportFlow(ctx, presetPath: path);
-    } catch (e) {
-      debugPrint('[open_file] 处理导入文件失败: $e');
-    } finally {
-      _handlingIncoming = false;
+  Future<void> _handleIncomingFile(String path) {
+    if (path == _lastHandledPath || !_incomingFiles.add(path)) {
+      return Future<void>.value();
     }
+    return _incomingImports = _incomingImports.then((_) async {
+      try {
+        if (!mounted) return;
+        final ctx = await _awaitNavigatorContext();
+        if (ctx == null || !ctx.mounted) {
+          debugPrint('[open_file] 界面还没准备好，忽略导入: $path');
+          return;
+        }
+        await runFavoriteImportFlow(ctx, presetPath: path);
+        _lastHandledPath = path;
+      } catch (error) {
+        debugPrint('[open_file] 处理导入文件失败: $error');
+      } finally {
+        _incomingFiles.remove(path);
+      }
+    });
   }
 
   Future<void> _initTheme() async {

@@ -16,19 +16,37 @@
 //   * `SearchPickerDialog`（个性化成绩查询的谱师 / 曲师选择，原来是 `.whenComplete(dispose)`）；
 //   * 收藏夹的「新建 / 重命名」弹窗（原来是 `addPostFrameCallback` 里 dispose）。
 // 它们与 `lib/widgets/SyncScoreDialogs.dart`（等 `Route.completed`）是同一个坑。
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import 'package:my_first_flutter_app/constant/CacheKeyConstant.dart';
+import 'package:my_first_flutter_app/entity/Favorite/FavoriteFolder.dart';
+import 'package:my_first_flutter_app/manager/DivingFish/MaimaiMusicDataManager.dart';
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 import 'package:my_first_flutter_app/page/Attendance/FavoriteFolderPage.dart';
 import 'package:my_first_flutter_app/page/Score/PersonalizedScorePage.dart';
 import 'package:my_first_flutter_app/service/Favorite/FavoriteFolderService.dart';
 import 'package:my_first_flutter_app/utils/CurrentDataSourceNotifier.dart';
 import 'package:my_first_flutter_app/widgets/SearchPickerDialog.dart';
+
+class _BlockingMusicPreferences extends InMemorySharedPreferencesStore {
+  _BlockingMusicPreferences() : super.withData({});
+
+  final gate = Completer<void>();
+  bool started = false;
+
+  @override
+  Future<Map<String, Object>> getAll() async {
+    started = true;
+    await gate.future;
+    return super.getAll();
+  }
+}
 
 /// pop 的瞬间 + 退场动画全程（含真机键盘收起触发的重建）都不能有异常。
 ///
@@ -149,6 +167,7 @@ void main() {
 
     testWidgets('「新建收藏夹」：取消关闭全程不报错', (tester) async {
       SharedPreferences.setMockInitialValues({});
+      FavoriteFolderService().invalidateCache();
       await pumpFolderPage(tester);
 
       await tester.tap(find.text('新建收藏夹'));
@@ -161,9 +180,11 @@ void main() {
     });
 
     testWidgets('「重命名」：输入框带出原名，取消关闭全程不报错', (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      // 直接落一个新收藏夹，不依赖上一个用例留下的单例状态
-      await FavoriteFolderService().createFolder('待重命名收藏夹');
+      final folder = FavoriteFolder(name: '待重命名收藏夹');
+      SharedPreferences.setMockInitialValues({
+        'favorite_folders_data': jsonEncode([folder.toJson()]),
+      });
+      FavoriteFolderService().invalidateCache();
       await pumpFolderPage(tester);
       expect(find.text('待重命名收藏夹'), findsOneWidget);
 
@@ -178,6 +199,29 @@ void main() {
       await tester.tap(find.text('取消'));
       await expectCleanDialogExit(tester);
       expect(find.widgetWithText(TextField, '待重命名收藏夹'), findsNothing);
+    });
+
+    testWidgets('收藏夹详情在曲库载入前销毁，异步回调不会访问页面', (tester) async {
+      final folder = FavoriteFolder(name: '待检查收藏夹');
+      SharedPreferences.setMockInitialValues({
+        'favorite_folders_data': jsonEncode([folder.toJson()]),
+      });
+      FavoriteFolderService().invalidateCache();
+      await FavoriteFolderService().loadFolders();
+      MaimaiMusicDataManager().invalidateCache();
+
+      final prefs = _BlockingMusicPreferences();
+      SharedPreferences.setMockInitialValues({});
+      SharedPreferencesStorePlatform.instance = prefs;
+      await pumpFolderPage(tester);
+      await tester.tap(find.text('待检查收藏夹'));
+      await tester.pump();
+      expect(prefs.started, isTrue);
+      await tester.pumpWidget(const SizedBox.shrink());
+
+      prefs.gate.complete();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
     });
   });
 

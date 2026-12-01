@@ -53,7 +53,7 @@ Future<bool> runFavoriteImportFlow(
 
       // ---- 2. 确认对话框（选合并 / 覆盖） ----
       final mode = await _showConfirmDialog(context, bundle);
-      if (mode == null) return false;
+      if (mode == null || !context.mounted) return false;
 
       // ---- 3. 执行导入 ----
       try {
@@ -61,7 +61,7 @@ Future<bool> runFavoriteImportFlow(
           bundle,
           replaceAll: mode == FavoriteImportMode.replace,
         );
-        AppToast.show(context.l10n.flowImportCompleteP0((stats.describe()).toString()),
+        AppToast.show(appL10n.flowImportCompleteP0(stats.describe()),
             duration: const Duration(seconds: 4));
         return true;
       } catch (e) {

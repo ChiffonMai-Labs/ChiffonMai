@@ -262,7 +262,12 @@ class _SongInfoPageState extends State<_SongInfoView> {
   Map<int, List<double>> _maidataBpmChangesByDiffIndex = {};
   Map<int, String> _maidataInoteByDiffIndex = {};
   bool _maidataDecodedSuccessfully = false;
-  bool _isBookmarked = false;
+  final _favoriteFolders = FavoriteFolderService();
+  int _bookmarkRequest = 0;
+  String? _bookmarkedChartKey;
+
+  String get _currentBookmarkKey => '${widget.songId}_$_currentDiffIndex';
+  bool get _isBookmarked => _bookmarkedChartKey == _currentBookmarkKey;
 
   // 谱面笔记相关
   bool _hasNote = false;
@@ -388,6 +393,7 @@ class _SongInfoPageState extends State<_SongInfoView> {
     _currentDiffIndex = widget.initialLevelIndex;
     _songScrollController.addListener(_updateSongTitleVisibility);
     _commentInputController.addListener(_onCommentInputChanged);
+    _favoriteFolders.revision.addListener(_checkBookmarkStatus);
     CurrentDataSourceNotifier.instance.addListener(_refreshAwmcUtageScore);
     AccountStore.revision.addListener(_refreshAwmcUtageScore);
     AppRemoteConfigService.instance.dx2027ApRatingBonus
@@ -404,6 +410,7 @@ class _SongInfoPageState extends State<_SongInfoView> {
   @override
   void dispose() {
     _pendingCoalescedUpdates.clear();
+    _favoriteFolders.revision.removeListener(_checkBookmarkStatus);
     CurrentDataSourceNotifier.instance.removeListener(_refreshAwmcUtageScore);
     AccountStore.revision.removeListener(_refreshAwmcUtageScore);
     AppRemoteConfigService.instance.dx2027ApRatingBonus
@@ -671,26 +678,57 @@ class _BookmarkFolderSelectorDialogState
     extends State<_BookmarkFolderSelectorDialog> {
   final FavoriteFolderService _service = FavoriteFolderService();
   List<FavoriteFolder> _folders = [];
-  Set<String> _selectedFolderIds = {};
+  final Map<String, bool> _pendingSelections = {};
+  int _loadRequest = 0;
+  bool _creatingFolder = false;
   bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
+    _service.revision.addListener(_loadData);
     _loadData();
   }
 
+  @override
+  void dispose() {
+    _service.revision.removeListener(_loadData);
+    super.dispose();
+  }
+
   Future<void> _loadData() async {
-    final folders = await _service.getFolders();
-    // 查找当前谱面已在哪些收藏夹中
-    final containingIds =
-        await _service.findFoldersContainingChart(widget.chart.uniqueKey);
-    if (mounted) {
+    final request = ++_loadRequest;
+    try {
+      final folders = await _service.getFolders();
+      if (!mounted || request != _loadRequest) return;
       setState(() {
-        _folders = List<FavoriteFolder>.from(folders);
-        _selectedFolderIds = containingIds.toSet();
+        _folders = folders;
         _isLoading = false;
       });
+    } catch (error) {
+      debugPrint('加载收藏夹失败: $error');
+      if (!mounted || request != _loadRequest) return;
+      setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _setFolderSelected(FavoriteFolder folder, bool selected) async {
+    setState(() => _pendingSelections[folder.id] = selected);
+    try {
+      if (selected) {
+        await _service.addChartToFolder(folder.id, widget.chart);
+      } else {
+        await _service.removeChartFromFolder(folder.id, widget.chart.uniqueKey);
+      }
+    } catch (error) {
+      debugPrint('更新谱面收藏失败: $error');
+      AppToast.show(appL10n.flowSaveFailedP0(appL10n.featureFavoriteFolders),
+          tone: AppToastTone.error);
+    } finally {
+      if (mounted) {
+        setState(() => _pendingSelections.remove(folder.id));
+        await _loadData();
+      }
     }
   }
 
@@ -700,19 +738,20 @@ class _BookmarkFolderSelectorDialogState
       context: context,
       builder: (_) => const _BookmarkFolderNameDialog(),
     );
-    if (name != null && name.isNotEmpty) {
-      final newFolder = await _service.createFolder(name);
-      // 自动将当前谱面加入新创建的收藏夹
-      await _service.addChartToFolder(newFolder.id, widget.chart);
+    if (!mounted || name == null || name.isEmpty) return;
+    setState(() => _creatingFolder = true);
+    try {
+      await _service.createFolder(name, initialChart: widget.chart);
       if (mounted) {
-        setState(() {
-          _folders.add(newFolder);
-          _selectedFolderIds.add(newFolder.id);
-        });
-        AppToast.show(
-            context.l10n.flowCreatedP0AndAddedThisChart((name).toString()),
+        AppToast.show(context.l10n.flowCreatedP0AndAddedThisChart(name),
             tone: AppToastTone.success);
       }
+    } catch (error) {
+      debugPrint('创建谱面收藏夹失败: $error');
+      AppToast.show(appL10n.flowSaveFailedP0(appL10n.featureFavoriteFolders),
+          tone: AppToastTone.error);
+    } finally {
+      if (mounted) setState(() => _creatingFolder = false);
     }
   }
 
@@ -850,8 +889,9 @@ class _BookmarkFolderSelectorDialogState
                             horizontal: 20, vertical: 4,
                           ),
                           children: _folders.map((folder) {
+                            final pending = _pendingSelections[folder.id];
                             final isSelected =
-                                _selectedFolderIds.contains(folder.id);
+                                pending ?? folder.charts.contains(widget.chart);
                             return CheckboxListTile(
                               contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 12,
@@ -871,26 +911,10 @@ class _BookmarkFolderSelectorDialogState
                               ),
                               value: isSelected,
                               dense: true,
-                              onChanged: (checked) async {
-                                if (checked == true) {
-                                  final added = await _service.addChartToFolder(
-                                      folder.id, widget.chart);
-                                  if (added && mounted) {
-                                    setState(() {
-                                      _selectedFolderIds.add(folder.id);
-                                    });
-                                  }
-                                } else {
-                                  final removed =
-                                      await _service.removeChartFromFolder(
-                                          folder.id, widget.chart.uniqueKey);
-                                  if (removed && mounted) {
-                                    setState(() {
-                                      _selectedFolderIds.remove(folder.id);
-                                    });
-                                  }
-                                }
-                              },
+                              onChanged: pending != null
+                                  ? null
+                                  : (checked) =>
+                                      _setFolderSelected(folder, checked == true),
                             );
                           }).toList(),
                         ),
@@ -902,7 +926,7 @@ class _BookmarkFolderSelectorDialogState
         TextButton.icon(
           icon: const Icon(Icons.add, size: 18),
           label: Text(context.l10n.flowNewFavoritesFolder),
-          onPressed: _createNewFolder,
+          onPressed: _isLoading || _creatingFolder ? null : _createNewFolder,
         ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),

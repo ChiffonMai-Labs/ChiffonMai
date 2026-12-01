@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../constant/CacheKeyConstant.dart';
+import '../l10n/AppMessages.dart';
+import '../widgets/AppToast.dart';
 
 /// 收藏列表的不可变快照。
 ///
@@ -22,13 +24,34 @@ class FavoritesPayload {
 class FavoriteFeaturesNotifier {
   static Future<void> _writes = Future<void>.value();
 
-  // 连续切换与排序时串行写入，避免旧快照覆盖新顺序。
-  static Future<void> _persist(Iterable<String> titles) {
-    final snapshot = titles.toList();
-    return _writes = _writes.catchError((Object _) {}).then((_) async {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList(CacheKeyConstant.favoriteFeatures, snapshot);
+  static Set<String> _savedTitles = const {};
+  static int _writeRevision = 0;
+
+  // 连续切换与排序时串行写入，最后一次写入失败时恢复最近保存的值。
+  static Future<void> _persist(Set<String> next) {
+    final snapshot = Set<String>.of(next);
+    final revision = ++_writeRevision;
+    final operation = _writes.then((_) async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        if (!await prefs.setStringList(
+            CacheKeyConstant.favoriteFeatures, snapshot.toList())) {
+          throw StateError('功能收藏写入失败');
+        }
+        _savedTitles = snapshot;
+      } catch (error) {
+        debugPrint('保存功能收藏失败: $error');
+        if (revision == _writeRevision) {
+          _publish(_savedTitles);
+          AppToast.show(
+              appL10n.flowSaveFailedP0(appL10n.featureFavoriteFolders),
+              tone: AppToastTone.error);
+        }
+      }
     });
+    _writes = operation;
+    _publish(snapshot);
+    return operation;
   }
 
   static final ValueNotifier<FavoritesPayload> _state =
@@ -71,7 +94,10 @@ class FavoriteFeaturesNotifier {
 
   /// 从 SharedPreferences 加载收藏列表（应用启动时调用一次）。
   static Future<void> load() async {
+    final revision = _writeRevision;
+    await _writes;
     final prefs = await SharedPreferences.getInstance();
+    if (revision != _writeRevision) return;
     final raw =
         prefs.getStringList(CacheKeyConstant.favoriteFeatures) ?? <String>[];
     final titles = raw.toSet();
@@ -100,10 +126,11 @@ class FavoriteFeaturesNotifier {
       }
     }
 
-    _publish(migrated);
-    // 只有真的改过才回写，避免每次启动都多写一次磁盘
+    _savedTitles = titles;
     if (changed) {
       await _persist(migrated);
+    } else {
+      _publish(migrated);
     }
   }
 
@@ -118,15 +145,22 @@ class FavoriteFeaturesNotifier {
     } else {
       next.remove(title);
     }
-    _publish(next);
     await _persist(next);
-    return added;
+    return titles.contains(title);
   }
 
   /// 强制覆盖当前内存与持久化的收藏列表（一般用于清除）。
-  static Future<void> replaceAll(Set<String> newTitles) async {
-    _publish(Set<String>.from(newTitles));
-    await _persist(newTitles);
+  static Future<void> replaceAll(Set<String> newTitles) => _persist(newTitles);
+
+  /// 只对当前仍收藏的功能排序，保留拖动期间增删的结果。
+  static Future<void> reorder(Iterable<String> ordered) {
+    final requested = ordered.where(titles.contains).toSet();
+    return replaceAll({...requested, ...titles});
+  }
+
+  static Future<void> remove(String title) {
+    if (!titles.contains(title)) return Future<void>.value();
+    return replaceAll(Set<String>.of(titles)..remove(title));
   }
 
   /// 移到指定收藏之前；未指定时移到末尾，保留暂时隐藏的功能。

@@ -73,15 +73,7 @@ class _FavoriteEditGridState extends State<FavoriteEditGrid> {
   void didUpdateWidget(FavoriteEditGrid oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (_dragging != null) return;
-    final next = [for (final item in widget.items) item.title];
-    final current = next.toSet();
-    // 保留本地顺序，只同步增删，写盘回来时不会闪回旧顺序。
-    _order = [
-      for (final title in _order)
-        if (current.contains(title)) title,
-      for (final title in next)
-        if (!_order.contains(title)) title,
-    ];
+    _order = [for (final item in widget.items) item.title];
   }
 
   void _moveTo(int target) {

@@ -938,13 +938,23 @@ extension _SongInfoActions on _SongInfoPageState {
   }
 
   Future<void> _checkBookmarkStatus() async {
-    final uniqueKey = '${widget.songId}_$_currentDiffIndex';
-    final folderIds =
-        await FavoriteFolderService().findFoldersContainingChart(uniqueKey);
-    if (mounted) {
-      _update(() {
-        _isBookmarked = folderIds.isNotEmpty;
-      });
+    if (!mounted || _songData == null || _isStaleSongLoad) return;
+    final request = ++_bookmarkRequest;
+    final uniqueKey = _currentBookmarkKey;
+    try {
+      final folderIds =
+          await _favoriteFolders.findFoldersContainingChart(uniqueKey);
+      if (!mounted ||
+          request != _bookmarkRequest ||
+          uniqueKey != _currentBookmarkKey) {
+        return;
+      }
+      final bookmarkedKey = folderIds.isNotEmpty ? uniqueKey : null;
+      if (_bookmarkedChartKey != bookmarkedKey) {
+        _update(() => _bookmarkedChartKey = bookmarkedKey);
+      }
+    } catch (error) {
+      debugPrint('读取谱面收藏状态失败: $error');
     }
   }
 
@@ -977,11 +987,7 @@ extension _SongInfoActions on _SongInfoPageState {
       builder: (BuildContext ctx) {
         return _BookmarkFolderSelectorDialog(chart: chart);
       },
-    ).then((_) {
-      // 对话框关闭后刷新状态
-      _checkBookmarkStatus();
-      if (mounted) _update(() {});
-    });
+    );
   }
 
   // 显示相关收藏品对话框

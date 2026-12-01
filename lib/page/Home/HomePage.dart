@@ -528,11 +528,6 @@ class HomePageState extends State<HomePage> {
     LoginStateNotifier.setLoggedIn(loggedIn);
   }
 
-  Future<void> _toggleFavorite(String title) async {
-    // 通过共享 notifier 切换；顶层 ValueListenableBuilder 会随之重建首页 UI。
-    await FavoriteFeaturesNotifier.toggle(title);
-  }
-
   Future<void> _logoutDivingFish() async {
     // 集中清理：清掉水鱼账号相关的所有成绩 / 缓存（保留歌曲 / 收藏品等静态数据）
     if (!mounted) return;
@@ -3191,13 +3186,8 @@ class HomePageState extends State<HomePage> {
                       );
                     }(),
                 ],
-                onReorder: (ordered) {
-                  // 当前不可用的收藏不显示，但要留在原来的集合里。
-                  final hidden = titles.where((t) => !ordered.contains(t));
-                  unawaited(FavoriteFeaturesNotifier.replaceAll(
-                      {...ordered, ...hidden}));
-                },
-                onRemove: _toggleFavorite,
+                onReorder: FavoriteFeaturesNotifier.reorder,
+                onRemove: FavoriteFeaturesNotifier.remove,
               ),
             ),
           ),

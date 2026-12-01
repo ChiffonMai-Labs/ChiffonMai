@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
 import 'package:flutter/material.dart';
@@ -32,6 +33,19 @@ import '../../widgets/ErrorMessageDialog.dart';
 import '../../widgets/ExportSuccessDialog.dart';
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
+
+Future<bool> _saveFavoriteChange(Future<void> Function() save) async {
+  try {
+    await save();
+    return true;
+  } catch (error) {
+    debugPrint('保存收藏夹失败: $error');
+    AppToast.show(appL10n.flowSaveFailedP0(appL10n.featureFavoriteFolders),
+        tone: AppToastTone.error);
+    return false;
+  }
+}
+
 /// 收藏夹管理页面：查看所有收藏夹、创建/重命名/删除收藏夹，浏览收藏夹内的谱面
 class FavoriteFolderPage extends StatefulWidget {
   const FavoriteFolderPage({super.key});
@@ -42,6 +56,8 @@ class FavoriteFolderPage extends StatefulWidget {
 
 class _FavoriteFolderPageState extends State<FavoriteFolderPage> {
   final FavoriteFolderService _service = FavoriteFolderService();
+  int _loadRequest = 0;
+  int _orderRequest = 0;
   List<FavoriteFolder> _folders = [];
   bool _isLoading = true;
   bool _isReorderMode = false;
@@ -54,22 +70,37 @@ class _FavoriteFolderPageState extends State<FavoriteFolderPage> {
   @override
   void initState() {
     super.initState();
+    _service.imports.addListener(_loadData);
     _loadData();
   }
 
+  @override
+  void dispose() {
+    _service.imports.removeListener(_loadData);
+    super.dispose();
+  }
+
   Future<void> _loadData() async {
+    if (!mounted) return;
+    final request = ++_loadRequest;
     setState(() => _isLoading = true);
-    final folders = await _service.getFolders();
-    if (mounted) {
+    try {
+      final folders = await _service.getFolders();
+      if (!mounted || request != _loadRequest) return;
       setState(() {
-        _folders = List<FavoriteFolder>.from(folders);
-        if (_folders.length < 2 && _isReorderMode) {
+        _folders = List<FavoriteFolder>.of(folders);
+        _swapFirstIndex = null;
+        if (_folders.length < 2) {
           _isReorderMode = false;
           _isSwapMode = false;
-          _swapFirstIndex = null;
         }
         _isLoading = false;
       });
+    } catch (error) {
+      debugPrint('加载收藏夹失败: $error');
+      if (mounted && request == _loadRequest) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -96,13 +127,21 @@ class _FavoriteFolderPageState extends State<FavoriteFolderPage> {
     });
   }
 
+  Future<bool> _saveFolderOrder() async {
+    final request = ++_orderRequest;
+    final order = _folders.map((folder) => folder.id).toList();
+    final saved = await _saveFavoriteChange(() => _service.saveFolderOrder(order));
+    if (!saved && request == _orderRequest) await _loadData();
+    return saved;
+  }
+
   /// 拖拽调整收藏夹顺序
   void _onReorderFolder(int oldIndex, int newIndex) {
     setState(() {
       _applyReorder(_folders, oldIndex, newIndex);
       _swapFirstIndex = null;
     });
-    _service.reorderFolders(oldIndex, newIndex);
+    _saveFolderOrder();
   }
 
   /// 将收藏夹移动到指定 0 基位置
@@ -118,11 +157,12 @@ class _FavoriteFolderPageState extends State<FavoriteFolderPage> {
       _applyMoveTo(_folders, fromIndex, toIndex);
       _swapFirstIndex = null;
     });
-    _service.moveFolderTo(fromIndex, toIndex);
+    _saveFolderOrder();
   }
 
   /// 弹窗输入序号并移动收藏夹
   Future<void> _promptMoveFolderToIndex(int currentIndex) async {
+    final folderId = _folders[currentIndex].id;
     final targetPosition = await showDialog<int>(
       context: context,
       builder: (_) => _MoveToPositionDialog(
@@ -131,11 +171,11 @@ class _FavoriteFolderPageState extends State<FavoriteFolderPage> {
       ),
     );
     if (!mounted || targetPosition == null) return;
-    _moveFolderTo(currentIndex, targetPosition - 1);
+    _moveFolderTo(_folders.indexWhere((folder) => folder.id == folderId), targetPosition - 1);
   }
 
   /// 点选交换：点击收藏夹卡片或从菜单发起
-  void _handleSwapTap(int index) {
+  Future<void> _handleSwapTap(int index) async {
     if (_swapFirstIndex == null) {
       setState(() => _swapFirstIndex = index);
       return;
@@ -149,7 +189,7 @@ class _FavoriteFolderPageState extends State<FavoriteFolderPage> {
       _applySwap(_folders, firstIndex, index);
       _swapFirstIndex = null;
     });
-    _service.swapFolders(firstIndex, index);
+    if (!await _saveFolderOrder() || !mounted) return;
     AppToast.show(context.l10n.favoriteSwapCompleted,
         tone: AppToastTone.success);
   }
@@ -168,10 +208,7 @@ class _FavoriteFolderPageState extends State<FavoriteFolderPage> {
 
   /// 从文件导入收藏夹（后缀可在设置页自定义，导入按内容校验而非后缀）
   Future<void> _importFolders() async {
-    final imported = await runFavoriteImportFlow(context);
-    if (imported && mounted) {
-      await _loadData();
-    }
+    await runFavoriteImportFlow(context);
   }
 
   /// 显示创建收藏夹对话框
@@ -188,8 +225,8 @@ class _FavoriteFolderPageState extends State<FavoriteFolderPage> {
         confirmLabel: context.l10n.flowCreate,
       ),
     );
-    if (result != null && result.isNotEmpty) {
-      await _service.createFolder(result);
+    if (!mounted || result == null || result.isEmpty) return;
+    if (await _saveFavoriteChange(() => _service.createFolder(result))) {
       await _loadData();
     }
   }
@@ -205,8 +242,8 @@ class _FavoriteFolderPageState extends State<FavoriteFolderPage> {
         initialName: folder.name,
       ),
     );
-    if (result != null && result.isNotEmpty) {
-      await _service.renameFolder(folder.id, result);
+    if (!mounted || result == null || result.isEmpty) return;
+    if (await _saveFavoriteChange(() => _service.renameFolder(folder.id, result))) {
       await _loadData();
     }
   }
@@ -233,10 +270,13 @@ class _FavoriteFolderPageState extends State<FavoriteFolderPage> {
         ],
       ),
     );
-    if (confirmed == true) {
-      await _service.deleteFolder(folder.id);
+    if (!mounted || confirmed != true) return;
+    var deleted = false;
+    if (await _saveFavoriteChange(() async {
+      deleted = await _service.deleteFolder(folder.id);
+    })) {
       await _loadData();
-      if (mounted) {
+      if (mounted && deleted) {
         AppToast.show(context.l10n.flowDeletedP0((folder.name).toString()), tone: AppToastTone.success);
       }
     }
@@ -252,6 +292,7 @@ class _FavoriteFolderPageState extends State<FavoriteFolderPage> {
         ),
       ),
     );
+    await _service.waitForWrites();
     await _loadData();
   }
 
@@ -530,6 +571,8 @@ class _FavoriteFolderDetailPage extends StatefulWidget {
 
 class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
   final FavoriteFolderService _service = FavoriteFolderService();
+  int _loadRequest = 0;
+  int _orderRequest = 0;
   List<FavoriteChart> _charts = [];
   List<FavoriteChart> _sortedCharts = const [];
   bool _isLoading = true;
@@ -537,13 +580,11 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
   Map<String, RecordItem> _bestRecordMap = {};
 
   // 标签统计相关
-  MaiTagsEntity? _tagsEntity;
   Map<String, Map<String, int>> _tagStats = {};
   bool _isLoadingTags = false;
 
   // 排序与批量选择
   FavoriteSortOption _sortOption = FavoriteSortOption.byDsDesc;
-  bool _initializedSortOption = false;
   bool _isReorderMode = false;
   bool _isSwapMode = false;
   int? _swapFirstIndex;
@@ -559,7 +600,14 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
   @override
   void initState() {
     super.initState();
+    _service.imports.addListener(_loadData);
     _loadData();
+  }
+
+  @override
+  void dispose() {
+    _service.imports.removeListener(_loadData);
+    super.dispose();
   }
 
   void _refreshSortedCharts() {
@@ -567,47 +615,45 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
   }
 
   Future<void> _loadData() async {
+    if (!mounted) return;
+    final request = ++_loadRequest;
     setState(() => _isLoading = true);
-    final folder = await _service.getFolderById(widget.folderId);
-    final charts = folder != null
-        ? folder.charts
-        : await _service.getChartsInFolder(widget.folderId);
-    // 加载歌曲详细信息（曲师、版本、流派）
-    final songs = await MaimaiMusicDataManager().getCachedSongs();
-    final Map<String, Song> songMap = {};
-    if (songs != null) {
-      for (final song in songs) {
-        songMap[song.id] = song;
-      }
-    }
-    if (mounted) {
+    try {
+      final folder = await _service.getFolderById(widget.folderId);
+      final songs = await MaimaiMusicDataManager().getCachedSongs();
+      if (!mounted || request != _loadRequest) return;
+      final songMap = {for (final song in songs ?? <Song>[]) song.id: song};
       setState(() {
-        if (!_initializedSortOption) {
-          _sortOption = folder?.sortOption ?? FavoriteSortOption.byDsDesc;
-          _initializedSortOption = true;
-        }
-        _charts = List<FavoriteChart>.from(charts);
-        if (_charts.length < 2 && _isReorderMode) {
+        _sortOption = folder?.sortOption ?? FavoriteSortOption.byDsDesc;
+        _charts = List<FavoriteChart>.of(folder?.charts ?? const []);
+        _swapFirstIndex = null;
+        if (_charts.length < 2 || _sortOption != FavoriteSortOption.custom) {
           _isReorderMode = false;
           _isSwapMode = false;
-          _swapFirstIndex = null;
         }
+        _selectedKeys.retainAll(_charts.map((chart) => chart.uniqueKey).toSet());
+        if (_selectedKeys.isEmpty) _isBatchMode = false;
         _refreshSortedCharts();
         _songMap = songMap;
         _isLoading = false;
       });
+      await Future.wait([
+        _loadTagDataAndCalculateStats(request),
+        _loadAchievements(request),
+      ]);
+    } catch (error) {
+      debugPrint('加载收藏夹详情失败: $error');
+      if (mounted && request == _loadRequest) {
+        setState(() => _isLoading = false);
+      }
     }
-    // 加载标签统计数据
-    await _loadTagDataAndCalculateStats();
-    // 加载用户游玩数据以显示达成率
-    await _loadAchievements();
   }
 
   /// 加载用户游玩数据并将达成率关联到收藏夹谱面
-  Future<void> _loadAchievements() async {
+  Future<void> _loadAchievements(int request) async {
     try {
       final rawData = await UserPlayDataManager().getCachedUserPlayData();
-      if (rawData == null) return;
+      if (!mounted || request != _loadRequest || rawData == null) return;
 
       final userData = UserPlayDataEntity.fromJson(rawData);
       final records = userData.records;
@@ -674,9 +720,10 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
         _isSwapMode = false;
         _swapFirstIndex = null;
       });
-      await _service.saveChartsOrder(widget.folderId, visible);
-      await _service.setFolderSortOption(
-          widget.folderId, FavoriteSortOption.custom);
+      await _saveChartSort(
+        FavoriteSortOption.custom,
+        chartKeys: visible.map((chart) => chart.uniqueKey).toList(),
+      );
       return;
     }
     setState(() {
@@ -688,6 +735,20 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
     });
   }
 
+  Future<bool> _saveChartSort(FavoriteSortOption option, {List<String>? chartKeys}) async {
+    final request = ++_orderRequest;
+    final folderId = widget.folderId;
+    final saved = await _saveFavoriteChange(
+        () => _service.setFolderSortOption(folderId, option, chartKeys: chartKeys));
+    if (!saved && request == _orderRequest) await _loadData();
+    return saved;
+  }
+
+  Future<bool> _saveChartOrder() => _saveChartSort(
+        FavoriteSortOption.custom,
+        chartKeys: _charts.map((chart) => chart.uniqueKey).toList(),
+      );
+
   /// 拖拽调整谱面顺序
   void _onReorderChart(int oldIndex, int newIndex) {
     setState(() {
@@ -695,7 +756,7 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
       _refreshSortedCharts();
       _swapFirstIndex = null;
     });
-    _service.reorderChartsInFolder(widget.folderId, oldIndex, newIndex);
+    _saveChartOrder();
   }
 
   /// 将谱面移动到指定 0 基位置
@@ -712,11 +773,12 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
       _refreshSortedCharts();
       _swapFirstIndex = null;
     });
-    _service.moveChartInFolder(widget.folderId, fromIndex, toIndex);
+    _saveChartOrder();
   }
 
   /// 弹窗输入序号并移动谱面
   Future<void> _promptMoveChartToIndex(int currentIndex) async {
+    final chartKey = _charts[currentIndex].uniqueKey;
     final targetPosition = await showDialog<int>(
       context: context,
       builder: (_) => _MoveToPositionDialog(
@@ -725,11 +787,11 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
       ),
     );
     if (!mounted || targetPosition == null) return;
-    _moveChartTo(currentIndex, targetPosition - 1);
+    _moveChartTo(_charts.indexWhere((chart) => chart.uniqueKey == chartKey), targetPosition - 1);
   }
 
   /// 点选交换：点击谱面卡片或从菜单发起
-  void _handleSwapTap(int index) {
+  Future<void> _handleSwapTap(int index) async {
     if (_swapFirstIndex == null) {
       setState(() => _swapFirstIndex = index);
       return;
@@ -744,7 +806,7 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
       _refreshSortedCharts();
       _swapFirstIndex = null;
     });
-    _service.swapChartsInFolder(widget.folderId, firstIndex, index);
+    if (!await _saveChartOrder() || !mounted) return;
     AppToast.show(context.l10n.favoriteSwapCompleted,
         tone: AppToastTone.success);
   }
@@ -783,10 +845,13 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
         ],
       ),
     );
-    if (confirmed == true) {
-      await _service.removeChartFromFolder(widget.folderId, chart.uniqueKey);
+    if (!mounted || confirmed != true) return;
+    var removed = false;
+    if (await _saveFavoriteChange(() async {
+      removed = await _service.removeChartFromFolder(widget.folderId, chart.uniqueKey);
+    })) {
       await _loadData();
-      if (mounted) {
+      if (mounted && removed) {
         AppToast.show(context.l10n.flowRemoved, tone: AppToastTone.success);
       }
     }
@@ -824,12 +889,14 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
           PopupMenuButton<FavoriteSortOption>(
             icon: const Icon(Icons.sort, size: 22),
             tooltip: context.l10n.flowSortOrder,
+            enabled: !_isLoading,
             onSelected: (option) {
+              if (!mounted || option == _sortOption) return;
               setState(() {
                 _sortOption = option;
                 _refreshSortedCharts();
               });
-              _service.setFolderSortOption(widget.folderId, option);
+              _saveChartSort(option);
             },
             itemBuilder: (ctx) => [
               _buildSortMenuItem(
@@ -1110,42 +1177,47 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
   // ========== 标签数据加载与统计（基于 AWMC 与自定义标签） ==========
 
   /// 加载标签数据并计算当前收藏夹各标签出现次数
-  Future<void> _loadTagDataAndCalculateStats() async {
+  Future<void> _loadTagDataAndCalculateStats(int request) async {
+    if (!mounted || request != _loadRequest) return;
     setState(() {
       _isLoadingTags = true;
     });
 
     try {
-      _tagsEntity = await AwmcChartTagService.getTagsEntity();
-
-      if (_tagsEntity != null) {
-        await _calculateTagGroupStats();
+      final entity = await AwmcChartTagService.getTagsEntity();
+      if (!mounted || request != _loadRequest) return;
+      if (entity != null) {
+        _calculateTagGroupStats(entity);
+      } else {
+        setState(() => _tagStats = {});
       }
     } catch (e) {
       debugPrint('Error loading tag data: $e');
     } finally {
-      setState(() {
-        _isLoadingTags = false;
-      });
+      if (mounted && request == _loadRequest) {
+        setState(() => _isLoadingTags = false);
+      }
     }
   }
 
   /// 计算各标签分组下每个标签的出现次数
-  Future<void> _calculateTagGroupStats() async {
-    if (_tagsEntity == null) return;
-
-    final tagIdToNameMap = await AwmcChartTagService.getTagIdToNameMap();
-    final groupIdToNameMap = await AwmcChartTagService.getGroupIdToNameMap();
+  void _calculateTagGroupStats(MaiTagsEntity entity) {
+    final tagIdToNameMap = {
+      for (final tag in entity.tags) tag.id: tag.localizedName.zhHans,
+    };
+    final groupIdToNameMap = {
+      for (final group in entity.tagGroups) group.id: group.localizedName.zhHans,
+    };
 
     // 构建标签ID → 分组名称 的映射
     Map<int, String> tagIdToGroupName = {};
-    for (var tag in _tagsEntity!.tags) {
+    for (var tag in entity.tags) {
       tagIdToGroupName[tag.id] = groupIdToNameMap[tag.groupId] ?? context.l10n.flowUncategorized;
     }
 
     // 获取所有歌曲标题到标签的映射
     Map<String, Set<int>> songTitleToTagIds = {};
-    for (var tagSong in _tagsEntity!.tagSongs) {
+    for (var tagSong in entity.tagSongs) {
       String key =
           '${tagSong.songId}|${tagSong.sheetType}|${tagSong.sheetDifficulty}';
       if (!songTitleToTagIds.containsKey(key)) {
@@ -1310,7 +1382,7 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
       child: InkWell(
         splashFactory: NoSplash.splashFactory,
         highlightColor: Colors.transparent,
-        onTap: () {
+        onTap: () async {
           if (_isBatchMode) {
             setState(() {
               if (isSelected) {
@@ -1321,7 +1393,7 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
               }
             });
           } else {
-            Navigator.of(context).push(
+            await Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => SongInfoPage(
                   songId: chart.songId,
@@ -1329,6 +1401,8 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
                 ),
               ),
             );
+            await _service.waitForWrites();
+            await _loadData();
           }
         },
         onLongPress: () {
@@ -1710,7 +1784,8 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
 
   /// 批量移除选中的谱面
   Future<void> _batchRemoveCharts() async {
-    final count = _selectedKeys.length;
+    final keys = _selectedKeys.toList();
+    final count = keys.length;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AppAlertDialog(
@@ -1729,21 +1804,30 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
         ],
       ),
     );
-    if (confirmed == true) {
-      await _service.removeChartsFromFolder(
-          widget.folderId, _selectedKeys.toList());
-      if (mounted) {
-        AppToast.show(context.l10n.flowRemovedP0Charts((count).toString()), tone: AppToastTone.success);
-      }
-      _selectedKeys.clear();
-      _isBatchMode = false;
-      await _loadData();
-    }
+    if (!mounted || confirmed != true) return;
+    var removed = 0;
+    final saved = await _saveFavoriteChange(() async {
+      removed = await _service.removeChartsFromFolder(widget.folderId, keys);
+    });
+    if (!mounted || !saved) return;
+    AppToast.show(context.l10n.flowRemovedP0Charts(removed.toString()),
+        tone: AppToastTone.success);
+    _selectedKeys.removeAll(keys);
+    _isBatchMode = _selectedKeys.isNotEmpty;
+    await _loadData();
   }
 
   /// 批量移动选中的谱面到其他文件夹
   Future<void> _batchMoveCharts() async {
-    final allFolders = await _service.getFolders();
+    final keys = _selectedKeys.toList();
+    List<FavoriteFolder> allFolders;
+    try {
+      allFolders = await _service.getFolders();
+    } catch (error) {
+      debugPrint('加载移动目标收藏夹失败: $error');
+      return;
+    }
+    if (!mounted) return;
     final otherFolders =
         allFolders.where((f) => f.id != widget.folderId).toList();
     if (otherFolders.isEmpty) {
@@ -1778,16 +1862,17 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
       ),
     );
 
-    if (targetId != null) {
-      final count = await _service.moveChartsBetweenFolders(
-          widget.folderId, targetId, _selectedKeys.toList());
-      if (mounted) {
-        AppToast.show(context.l10n.flowMovedP0Charts((count).toString()), tone: AppToastTone.success);
-      }
-      _selectedKeys.clear();
-      _isBatchMode = false;
-      await _loadData();
-    }
+    if (!mounted || targetId == null) return;
+    var moved = 0;
+    final saved = await _saveFavoriteChange(() async {
+      moved = await _service.moveChartsBetweenFolders(widget.folderId, targetId, keys);
+    });
+    if (!mounted || !saved) return;
+    AppToast.show(context.l10n.flowMovedP0Charts(moved.toString()),
+        tone: AppToastTone.success);
+    _selectedKeys.removeAll(keys);
+    _isBatchMode = _selectedKeys.isNotEmpty;
+    await _loadData();
   }
 
   /// 导出收藏夹为 ChiffonMai 自定义格式（可一键导回）
@@ -1801,7 +1886,7 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
     }
 
     if (!await ExportPathUtil.prepareForExport(context,
-        subDir: '收藏夹', title: context.l10n.flowChooseWhereToExportFavorites)) {
+        subDir: '收藏夹', title: context.l10n.flowChooseWhereToExportFavorites) || !mounted) {
       return;
     }
 
