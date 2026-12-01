@@ -180,7 +180,9 @@ class _GuessOriginalAudioCardState extends State<GuessOriginalAudioCard> {
     final timeStyle =
         AppTheme.number(fontSize: 11.5, color: scheme.onSurfaceVariant);
     return AppCard(
-      padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+      padding: EdgeInsets.fromLTRB(
+        12, widget.singlePlayer ? 10 : 12, 14, widget.singlePlayer ? 10 : 12,
+      ),
       child: Row(
         children: [
           PressScale(
@@ -253,22 +255,29 @@ class _GuessOriginalAudioCardState extends State<GuessOriginalAudioCard> {
                         _error != null ? scheme.error : scheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 8),
-                SliderTheme(
-                  data: AppTheme.compactExpressiveSliderTheme(
-                    context,
-                    inactiveColor: AppSurfaces.inset(context),
-                  ),
-                  child: Slider(
-                    value: _position.clamp(0.0, _duration),
-                    max: _duration > 0 ? _duration : 1,
-                    onChanged: _duration > 0 && !_busy
-                        ? (value) => setState(() => _position = value)
-                        : null,
-                    onChangeEnd: _seek,
+                if (!widget.singlePlayer) const SizedBox(height: 8),
+                SizedBox(
+                  height: widget.singlePlayer ? 32 : null,
+                  child: SliderTheme(
+                    data: AppTheme.compactExpressiveSliderTheme(
+                      context,
+                      inactiveColor: AppSurfaces.inset(context),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: widget.singlePlayer ? 0 : 6,
+                      ),
+                    ),
+                    child: Slider(
+                      value: _position.clamp(0.0, _duration),
+                      max: _duration > 0 ? _duration : 1,
+                      onChanged: _duration > 0 && !_busy
+                          ? (value) => setState(() => _position = value)
+                          : null,
+                      onChangeEnd: _seek,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 4),
+                if (!widget.singlePlayer) const SizedBox(height: 4),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [

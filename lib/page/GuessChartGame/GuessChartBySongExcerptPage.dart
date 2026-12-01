@@ -1081,7 +1081,7 @@ class _GuessChartBySongExcerptPageState
     final timeStyle =
         AppTheme.number(fontSize: 11.5, color: scheme.onSurfaceVariant);
     return AppCard(
-      padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+      padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
       child: Row(
         children: [
           PressScale(
@@ -1160,28 +1160,33 @@ class _GuessChartBySongExcerptPageState
                     ],
                   ],
                 ),
-                const SizedBox(height: 8),
-                // 播放进度条
-                SliderTheme(
-                  data: AppTheme.compactExpressiveSliderTheme(
-                    context,
-                    inactiveColor: AppSurfaces.inset(context),
-                  ),
-                  child: Slider(
-                    value: _currentPosition.clamp(0.0, total),
-                    min: 0.0,
-                    max: total,
-                    onChanged: _onSeek,
+                // 轨道居中，整条区域都可拖动。
+                SizedBox(
+                  height: 32,
+                  child: SliderTheme(
+                    data: AppTheme.compactExpressiveSliderTheme(
+                      context,
+                      inactiveColor: AppSurfaces.inset(context),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                    ),
+                    child: Slider(
+                      value: _currentPosition.clamp(0.0, total),
+                      max: total,
+                      onChanged: _onSeek,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 4),
-                // 时间显示
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(context.l10n.flowP0Seconds2((_currentPosition.toStringAsFixed(1)).toString()),
-                        style: timeStyle),
-                    Text(context.l10n.flowP0Seconds2((total.toStringAsFixed(1)).toString()), style: timeStyle),
+                    Text(
+                      context.l10n.flowP0Seconds2(_currentPosition.toStringAsFixed(1)),
+                      style: timeStyle,
+                    ),
+                    Text(
+                      context.l10n.flowP0Seconds2(total.toStringAsFixed(1)),
+                      style: timeStyle,
+                    ),
                   ],
                 ),
               ],
