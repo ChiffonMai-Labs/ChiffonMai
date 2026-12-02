@@ -2230,7 +2230,6 @@ class _MoreSongActionsSheet extends StatelessWidget {
 
   void _trigger(BuildContext context, VoidCallback? onTap) {
     if (onTap == null) return;
-    HapticFeedback.selectionClick();
     Navigator.of(context).pop();
     onTap();
   }
