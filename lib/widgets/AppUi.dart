@@ -152,7 +152,7 @@ class AppBadge extends StatelessWidget {
   /// 宽度至少能放下这段文字，[text] 在其中居中。
   final String? minWidthText;
 
-  /// 中文短标签在徽章里显式水平、垂直居中：按字形中线摆放，不依赖字体的行高。
+  /// 短标签在徽章里显式水平、垂直居中：按字形中线摆放，不受回落字体行高影响。
   final bool centered;
 
   const AppBadge({
@@ -185,18 +185,24 @@ class AppBadge extends StatelessWidget {
     Widget label(String value) => Text(
           value,
           maxLines: 1,
+          textAlign: centered ? TextAlign.center : null,
           style: textStyle,
         );
-    // 中文字形的中线在基线上方约 0.33 个字号（实测），让它正好落在徽章中线上。
+    // 按字形中线摆放，消除中文（思源黑体）与数字/符号回落字体导致的视觉偏上。
     Widget centeredLabel() {
       final size = MediaQuery.textScalerOf(context).scale(fontSize);
-      final height = size * 1.3;
-      return SizedBox(
-        height: height,
-        child: Baseline(
-          baseline: height / 2 + size * 0.33,
-          baselineType: TextBaseline.alphabetic,
-          child: label(text),
+      final height = size * 1.43;
+      final midline = numeric ? 0.37 : 0.39;
+      return Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: SizedBox(
+          height: height,
+          child: Baseline(
+            baseline: height / 2 + size * midline,
+            baselineType: TextBaseline.alphabetic,
+            child: label(text),
+          ),
         ),
       );
     }

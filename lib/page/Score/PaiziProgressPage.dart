@@ -770,7 +770,7 @@ class _PaiziProgressPageState extends State<PaiziProgressPage> {
         text: text,
         fontSize: 12,
         numeric: numeric,
-        centered: !numeric,
+        centered: true,
         background: accent != null
             ? accent.withValues(alpha: 0.14)
             : AppSurfaces.card(context),
