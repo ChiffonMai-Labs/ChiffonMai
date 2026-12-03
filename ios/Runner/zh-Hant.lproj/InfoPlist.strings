@@ -2,3 +2,5 @@
 "NSCameraUsageDescription" = "使用相機拍攝曲繪或成績畫面以進行辨識。";
 "NSPhotoLibraryUsageDescription" = "需要存取您的相簿以儲存匯出的圖片";
 "NSPhotoLibraryAddUsageDescription" = "將匯出的圖片和影片儲存到相簿。";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "僅在使用全球音遊街機地圖時取得位置，用於顯示目前位置和附近機廳，不會在背景持續取得位置。";
+"NSMicrophoneUsageDescription" = "本應用不會錄製聲音。該權限由第三方影音元件引用，應用不會主動申請麥克風權限。";

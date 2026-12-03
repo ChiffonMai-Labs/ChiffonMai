@@ -2,3 +2,5 @@
 "NSCameraUsageDescription" = "ジャケットやリザルト画面を撮影して認識するためにカメラを使用します。";
 "NSPhotoLibraryUsageDescription" = "書き出した画像を保存するために写真へのアクセスを使用します。";
 "NSPhotoLibraryAddUsageDescription" = "書き出した画像や動画を写真ライブラリに保存します。";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "世界のゲーセンマップを使用している間のみ、現在地と近くのゲームセンターを表示するために位置情報を使用します。バックグラウンドで位置情報を取得し続けることはありません。";
+"NSMicrophoneUsageDescription" = "このアプリは音声を録音しません。この権限はサードパーティの音声・動画コンポーネントが参照しているもので、アプリがマイクへのアクセスを要求することはありません。";
