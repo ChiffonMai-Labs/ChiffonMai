@@ -8,6 +8,7 @@ import 'l10n/app_localizations.dart';
 import 'service/Community/PlayerExperienceService.dart';
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
@@ -34,6 +35,7 @@ import 'service/Account/AccountSwitchService.dart';
 import 'service/System/AppFontService.dart';
 import 'service/System/AppRemoteConfigService.dart';
 import 'service/System/LogExportService.dart';
+import 'utils/SideColumnInsets.dart';
 import 'utils/WindowDiagnostics.dart';
 import 'widgets/AppToast.dart';
 import 'widgets/RankingUi.dart';
@@ -415,6 +417,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           navigatorObservers: [
             _FocusClearingNavigatorObserver(),
             BackgroundAppUpdateService.instance.navigationObserver,
+            // 仅 iOS：iPhone Duo 外屏侧边竖栏需要知道功能页和弹窗的进出。
+            if (defaultTargetPlatform == TargetPlatform.iOS)
+              SideColumnFrame.observer,
           ],
           home: !_themeLoaded || !_fontsPrepared
               ? const SplashPage(showBrand: false)
@@ -456,7 +461,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                   child: AppModeProvider(
                     child: Stack(
                       children: [
-                        if (child != null) child,
+                        // iPhone Duo 外屏：所有页面统一让出侧边竖栏（安卓原样返回）。
+                        if (child != null) SideColumnFrame(child: child),
                         // 随身听悬浮球：自己判断该不该显示（没在放歌、
                         // 或随身听页面正开着时都返回空盒子）。
                         if (_backgroundServicesStarted)

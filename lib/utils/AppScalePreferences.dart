@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -74,14 +75,24 @@ class AppScalePreferences extends ChangeNotifier {
   /// 计算当前窗口尺寸下应采用的等比缩放倍率。
   ///
   /// 关闭开关、尺寸异常、平板/折叠屏展开（shortestSide >= 600）或横屏时一律返回 1.0。
-  double resolveScale(Size logicalSize, {bool? enabled}) {
+  ///
+  /// [horizontalInset] 是左右安全区之和。倍率按扣除安全区后的可用宽度计算：
+  /// iPhone Duo 合上时外屏侧边有约 84pt 的状态栏区，按整屏宽度放大会让可用宽度
+  /// 缩到设计宽度以下而溢出。安卓竖屏左右安全区为 0，结果不变。
+  double resolveScale(
+    Size logicalSize, {
+    bool? enabled,
+    double horizontalInset = 0,
+  }) {
     if (!(enabled ?? _enabled)) return 1.0;
     if (logicalSize.width <= 0 || logicalSize.height <= 0) return 1.0;
     if (logicalSize.shortestSide >= tabletShortestSide) return 1.0;
     if (logicalSize.height < logicalSize.width) return 1.0;
 
+    final usableWidth = logicalSize.width - horizontalInset;
+    if (usableWidth <= 0) return 1.0;
     final raw =
-        (logicalSize.width / designWidth).clamp(minScale, maxScale).toDouble();
+        (usableWidth / designWidth).clamp(minScale, maxScale).toDouble();
     return (raw - 1.0).abs() < 0.005 ? 1.0 : raw;
   }
 }
@@ -127,7 +138,13 @@ class AppViewportScaler extends StatelessWidget {
               );
             }
 
-            final scale = AppScalePreferences.instance.resolveScale(boxSize);
+            final scale = AppScalePreferences.instance.resolveScale(
+              boxSize,
+              // 仅 iOS 扣除左右安全区（iPhone Duo 外屏侧边竖栏），安卓保持原算法。
+              horizontalInset: defaultTargetPlatform == TargetPlatform.iOS
+                  ? sanitized.padding.left + sanitized.padding.right
+                  : 0,
+            );
             final virtualWidth = boxSize.width / scale;
             final virtualHeight = boxSize.height / scale;
 

@@ -120,8 +120,9 @@ class _ScoreHubPageState extends State<ScoreHubPage> {
 
   Widget _buildOverview(BuildContext context) {
     const gap = AppDesignTokens.cardGap;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    // 宽屏时概览卡片排成两列。
+    return HubAdaptiveColumns(
+      rowGap: gap,
       children: [
         _buildSearchEntry(context),
         const SizedBox(height: gap),

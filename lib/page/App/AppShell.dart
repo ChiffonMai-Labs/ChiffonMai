@@ -9,7 +9,9 @@ import '../../entity/Home/FeatureModels.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppModePreferences.dart';
 import '../../utils/NavigationPreferences.dart';
+import '../../utils/SideColumnInsets.dart';
 import '../../widgets/AppToast.dart';
+import '../../widgets/AppUi.dart' show PressScale;
 import '../../widgets/LiquidGlassNavigationBar.dart';
 import '../../widgets/ExpandingPillNavigationBar.dart';
 import '../../widgets/MainNavigationViewport.dart';
@@ -157,6 +159,7 @@ class _AppShellState extends State<AppShell> {
         .removeListener(_onNavigationPreferencesChanged);
     nav.barStyleListenable.removeListener(_onBarStyleChanged);
     AppModePreferences.instance.removeListener(_onAppModeChanged);
+    SideColumnFrame.rail.value = null;
     super.dispose();
   }
 
@@ -244,6 +247,8 @@ class _AppShellState extends State<AppShell> {
     // 不使用 padding，避免 SafeArea 或键盘状态改变后把系统栏高度算错。
     final viewPadding = MediaQuery.viewPaddingOf(context);
     final systemBottomInset = viewPadding.bottom;
+    // 单侧竖栏（iPhone Duo 外屏）由 SideColumnFrame 统一让出，这里只决定导航放哪。
+    final sideColumn = SideColumnFrame.activeOf(context);
     // Hub 列表的尾部留白由布局参数和系统 inset 共同计算，而不是写死某个
     // 设备的导航栏高度。这样有无系统栏时，最后一个功能按钮到悬浮栏的视觉距离相同。
     final appleBar = Theme.of(context).platform == TargetPlatform.iOS &&
@@ -251,7 +256,12 @@ class _AppShellState extends State<AppShell> {
     _lastAppleBar = appleBar;
     final navigationReserve = systemBottomInset +
         contentBottomGap +
-        (appleBar ? 50.0 : barH + navigationBottomGap);
+        (sideColumn ? 0.0 : (appleBar ? 50.0 : barH + navigationBottomGap));
+    // 竖排标签栏挂在 SideColumnFrame 的竖栏里（在 Navigator 之外），
+    // 进入功能页时由 SideColumnFrame 自动淡出。
+    if (sideColumn || SideColumnFrame.rail.value != null) {
+      _publishSideRail(sideColumn ? appleBar : null);
+    }
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: _handleRootBack,
@@ -315,6 +325,8 @@ class _AppShellState extends State<AppShell> {
           ),
           // 导航栏属于页面内容层：它只占自己的圆角浮层，不再挂在
           // Scaffold.bottomNavigationBar，也不会铺满设备底部。
+          // 单侧竖栏（iPhone Duo 外屏）时改由竖栏里的竖排标签栏导航。
+          if (!sideColumn)
           Positioned(
             left: (appleBar ? 0 : 12) + viewPadding.left,
             right: (appleBar ? 0 : 12) + viewPadding.right,
@@ -345,6 +357,200 @@ class _AppShellState extends State<AppShell> {
         ],
       ),
     ),
+    );
+  }
+
+  /// 下一帧把竖排标签栏交给 SideColumnFrame；[appleBar] 为 null 表示隐藏。
+  void _publishSideRail(bool? appleBar) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      SideColumnFrame.rail.value = appleBar == null
+          ? null
+          : KeyedSubtree(
+              key: const ValueKey('app-shell-side-rail'),
+              child: Builder(
+                builder: (_) => _buildSideRail(
+                  Theme.of(context).colorScheme,
+                  appleBar: appleBar,
+                ),
+              ),
+            );
+    });
+  }
+
+  /// 苹果样式底栏用的 SF 风格图标，与 [_tabs] 一一对应；侧边竖栏也用同一套。
+  static const List<IconData> _cupertinoTabIcons = [
+    ios.CupertinoIcons.house,
+    ios.CupertinoIcons.music_note_list,
+    ios.CupertinoIcons.chart_bar,
+    ios.CupertinoIcons.game_controller,
+    ios.CupertinoIcons.person_crop_circle,
+  ];
+  static const List<IconData> _cupertinoTabActiveIcons = [
+    ios.CupertinoIcons.house_fill,
+    ios.CupertinoIcons.music_note_list,
+    ios.CupertinoIcons.chart_bar_fill,
+    ios.CupertinoIcons.game_controller_solid,
+    ios.CupertinoIcons.person_crop_circle_fill,
+  ];
+
+  // 侧边竖栏胶囊的尺寸。
+  static const double railItemH = 58; // 单个标签高度
+  static const double railPadding = 6; // 胶囊内边距
+  static const double railIndicatorInset = 4; // 选中底块与胶囊边缘的距离
+
+  /// iPhone Duo 外屏侧边竖栏里的竖排导航。
+  ///
+  /// 观感与底部悬浮栏一致：白色胶囊 + 柔和投影，选中项由一块圆角底块滑动指示。
+  /// 竖栏顶部是相机和状态栏，胶囊放在竖栏中下部，既避开状态栏又在拇指可及范围。
+  Widget _buildSideRail(ColorScheme scheme, {required bool appleBar}) {
+    final animate = NavigationPreferences.instance.transitionEnabled &&
+        !MediaQuery.disableAnimationsOf(context);
+    final slideDuration =
+        animate ? const Duration(milliseconds: 360) : Duration.zero;
+    const capsuleH = railItemH * 5 + railPadding * 2;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final railW = (constraints.maxWidth - 16).clamp(48.0, 68.0);
+        return Align(
+          alignment: const Alignment(0, 0.4),
+          child: RepaintBoundary(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(railW / 2),
+                boxShadow: [
+                  BoxShadow(
+                    color: scheme.shadow.withValues(alpha: 0.10),
+                    blurRadius: 24,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: Material(
+                color: AppSurfaces.card(context).withValues(alpha: 0.97),
+                borderRadius: BorderRadius.circular(railW / 2),
+                clipBehavior: Clip.antiAlias,
+                child: SizedBox(
+                  width: railW,
+                  height: capsuleH,
+                  child: Stack(
+                    children: [
+                      // 滑动的选中底块：只做平移，不触发布局。
+                      Positioned(
+                        left: railIndicatorInset,
+                        right: railIndicatorInset,
+                        top: railPadding,
+                        height: railItemH,
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween<double>(end: _index.toDouble()),
+                          duration: slideDuration,
+                          curve: Curves.easeOutCubic,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: scheme.secondaryContainer,
+                              borderRadius: BorderRadius.circular(
+                                  (railW - railIndicatorInset * 2) / 2),
+                            ),
+                          ),
+                          builder: (context, pos, child) => Transform.translate(
+                            offset: Offset(0, pos * railItemH),
+                            child: child,
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding:
+                            const EdgeInsets.symmetric(vertical: railPadding),
+                        child: Column(
+                          children: [
+                            for (int i = 0; i < _tabs.length; i++)
+                              _buildSideRailItem(
+                                scheme,
+                                i,
+                                appleBar: appleBar,
+                                animate: animate,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSideRailItem(
+    ColorScheme scheme,
+    int i, {
+    required bool appleBar,
+    required bool animate,
+  }) {
+    final selected = i == _index;
+    final label = context.featureText(_tabs[i].label);
+    final icon = appleBar
+        ? (selected ? _cupertinoTabActiveIcons[i] : _cupertinoTabIcons[i])
+        : (selected ? _tabs[i].activeIcon : _tabs[i].icon);
+    final color =
+        selected ? scheme.onSecondaryContainer : scheme.onSurfaceVariant;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _selectIndex(i),
+        child: PressScale(
+          scale: 0.9,
+          child: SizedBox(
+            height: railItemH,
+            width: double.infinity,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AnimatedSwitcher(
+                  duration: animate
+                      ? const Duration(milliseconds: 180)
+                      : Duration.zero,
+                  transitionBuilder: (child, animation) =>
+                      FadeTransition(opacity: animation, child: child),
+                  child: Icon(
+                    icon,
+                    key: ValueKey(selected),
+                    size: 22,
+                    color: color,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                ExcludeSemantics(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight:
+                              selected ? FontWeight.w700 : FontWeight.w500,
+                          letterSpacing: 0,
+                          color: selected ? scheme.onSurface : color,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 

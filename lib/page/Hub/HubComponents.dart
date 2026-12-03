@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart' as ios;
 import '../../l10n/FeatureLocalizations.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import '../../widgets/AnimatedReveal.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 import '../../widgets/ExpressiveLoadingIndicator.dart';
@@ -734,12 +736,150 @@ class HubPageScaffold extends StatelessWidget {
             if (hero != null) hero!,
             if (showHeader || hero != null)
               const SizedBox(height: AppDesignTokens.sectionGap),
-            ...children,
+            // iOS 宽屏（iPhone Duo 内屏、横屏、iPad）时分组卡片排成两列；
+            // 其它平台保持原来的逐项排列。
+            if (HubAdaptiveColumns.enabled)
+              HubAdaptiveColumns(children: children)
+            else
+              ...children,
           ],
         ),
       ),
     );
   }
+}
+
+/// 宽度足够时把一组卡片排成两列（每张放进当前较矮的一列），否则按原样竖排。
+///
+/// 竖排时直接展开原有子项（含其中的 SizedBox 间距）；双列时去掉这些纯间距，
+/// 改用统一的列间距和行间距。
+class HubAdaptiveColumns extends StatelessWidget {
+  const HubAdaptiveColumns({
+    super.key,
+    required this.children,
+    this.rowGap = 24,
+  });
+
+  /// 内容宽度达到这个值才分两列，每列约 330pt 起，单张卡片不会被挤窄。
+  static const double twoColumnMinWidth = 680;
+
+  final List<Widget> children;
+  final double rowGap;
+
+  /// 双列布局只为 iOS 设计，安卓保持原样。
+  static bool get enabled => defaultTargetPlatform == TargetPlatform.iOS;
+
+  static bool _isSpacer(Widget w) =>
+      w is SizedBox && w.child == null && w.width == null;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final items = children.where((w) => !_isSpacer(w)).toList();
+        if (constraints.maxWidth < twoColumnMinWidth || items.length < 2) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          );
+        }
+        return _MasonryColumns(
+          columnGap: AppDesignTokens.gutter,
+          rowGap: rowGap,
+          children: items,
+        );
+      },
+    );
+  }
+}
+
+class _MasonryColumns extends MultiChildRenderObjectWidget {
+  const _MasonryColumns({
+    required this.columnGap,
+    required this.rowGap,
+    required super.children,
+  });
+
+  final double columnGap;
+  final double rowGap;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMasonryColumns(columnGap: columnGap, rowGap: rowGap);
+
+  @override
+  void updateRenderObject(
+      BuildContext context, _RenderMasonryColumns renderObject) {
+    renderObject
+      ..columnGap = columnGap
+      ..rowGap = rowGap;
+  }
+}
+
+class _MasonryParentData extends ContainerBoxParentData<RenderBox> {}
+
+/// 两列瀑布流：子项按顺序放进当前较矮的一列，保持阅读顺序大致自上而下。
+class _RenderMasonryColumns extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _MasonryParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _MasonryParentData> {
+  _RenderMasonryColumns({required double columnGap, required double rowGap})
+      : _columnGap = columnGap,
+        _rowGap = rowGap;
+
+  double _columnGap;
+  set columnGap(double value) {
+    if (value == _columnGap) return;
+    _columnGap = value;
+    markNeedsLayout();
+  }
+
+  double _rowGap;
+  set rowGap(double value) {
+    if (value == _rowGap) return;
+    _rowGap = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _MasonryParentData) {
+      child.parentData = _MasonryParentData();
+    }
+  }
+
+  @override
+  void performLayout() {
+    final width = constraints.maxWidth;
+    final columnWidth = (width - _columnGap) / 2;
+    final heights = [0.0, 0.0];
+    var child = firstChild;
+    while (child != null) {
+      final column = heights[0] <= heights[1] ? 0 : 1;
+      child.layout(BoxConstraints.tightFor(width: columnWidth),
+          parentUsesSize: true);
+      final data = child.parentData! as _MasonryParentData;
+      final top = heights[column] == 0 ? 0.0 : heights[column] + _rowGap;
+      data.offset = Offset(column * (columnWidth + _columnGap), top);
+      heights[column] = top + child.size.height;
+      child = data.nextSibling;
+    }
+    size = constraints.constrain(Size(width, math.max(heights[0], heights[1])));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }
 
 /// 弹出二级聚合功能面板：顶部展示标题与可选副标题，内容支持实时刷新收藏星标与任务状态。
@@ -839,9 +979,9 @@ class HubSubPage extends StatelessWidget {
       child: ListenableBuilder(
         listenable: merged,
         builder: (context, _) => ListView(
-          padding: AppDesignTokens.pagePadding
-              .copyWith(top: 4)
-              .add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 24)),
+          padding: AppDesignTokens.pagePadding.copyWith(top: 4).add(
+              EdgeInsets.only(
+                  bottom: MediaQuery.paddingOf(context).bottom + 24)),
           children: builder(context),
         ),
       ),
