@@ -232,6 +232,7 @@ class _SongInfoPageState extends State<_SongInfoView> {
 
   /// 落雪曲库中当前谱面类型的曲目级/各难度级锁定状态，以及所属区域名。
   bool? _cnSongLocked;
+  bool _isLuoXueBuddy = false;
   Map<int, bool> _cnChartLockedByDiff = const {};
   String? _cnUnlockMap;
   SongUnlockInfo? _cnUnlockInfo;

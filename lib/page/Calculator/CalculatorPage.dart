@@ -179,6 +179,7 @@ class CalculatorPage extends StatefulWidget {
   final List<int> noteCounts; // [TAP, HOLD, SLIDE, TOUCH, BREAK]
   final double? userAchievement;
   final int? userRating; // 用户"玩家最佳成绩"中的 Rating 值（可选）
+  final double maxAchievement;
 
   const CalculatorPage({
     super.key,
@@ -192,6 +193,7 @@ class CalculatorPage extends StatefulWidget {
     required this.noteCounts,
     required this.userAchievement,
     this.userRating,
+    this.maxAchievement = 101.0,
   });
 
   @override
@@ -304,6 +306,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                   noteCounts: widget.noteCounts,
                   userAchievement: widget.userAchievement,
                   fitDiff: widget.fitDiff,
+                  maxAchievement: widget.maxAchievement,
                 ),
                 _RatingLineTab(
                   ds: widget.ds,
@@ -738,11 +741,13 @@ class _ScoreLineTab extends StatefulWidget {
   final List<int> noteCounts; // [TAP, HOLD, SLIDE, TOUCH, BREAK]
   final double? userAchievement;
   final double? fitDiff;
+  final double maxAchievement;
 
   const _ScoreLineTab({
     required this.noteCounts,
     required this.userAchievement,
     required this.fitDiff,
+    this.maxAchievement = 101.0,
   });
 
   @override
@@ -1353,8 +1358,10 @@ class _ScoreLineTabState extends State<_ScoreLineTab> {
     final singleTapGreatLoss = totalWeight > 0
         ? (0.20 * 100.00 * _tapWeight / totalWeight)
         : 0.0;
-    final tapGreatEquivalentForTarget =
-        singleTapGreatLoss > 0 ? ((101.0 - target) / singleTapGreatLoss) : 0.0;
+    final maxAchievement = widget.maxAchievement;
+    final tapGreatEquivalentForTarget = singleTapGreatLoss > 0
+        ? ((maxAchievement - target) / singleTapGreatLoss)
+        : 0.0;
 
     final scheme = Theme.of(context).colorScheme;
     return Column(
@@ -1386,8 +1393,11 @@ class _ScoreLineTabState extends State<_ScoreLineTab> {
           ),
           onChanged: (v) {
             final parsed = double.tryParse(v);
-            if (parsed != null && parsed > 101.0) {
-              _targetCtrl.text = '101';
+            if (parsed != null && parsed > maxAchievement) {
+              _targetCtrl.text =
+                  maxAchievement == maxAchievement.roundToDouble()
+                      ? maxAchievement.toInt().toString()
+                      : maxAchievement.toString();
               _targetCtrl.selection = TextSelection.collapsed(
                 offset: _targetCtrl.text.length,
               );

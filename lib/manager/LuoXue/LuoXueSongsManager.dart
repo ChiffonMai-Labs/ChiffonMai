@@ -270,6 +270,18 @@ class LuoXueSongsManager {
     };
   }
 
+  /// 仅从本地缓存读取 Buddy 宴谱的 6 位及以上 songId 集合（不触发网络请求）。
+  Future<Set<String>> getCachedBuddyUtageSongIds() async {
+    final entity = _luoXueSongEntity ?? await _loadFromCache();
+    if (entity == null) return const {};
+    return {
+      for (final song in entity.songs)
+        if (song.id >= 100000 &&
+            (song.difficulties.utage?.any((u) => u.isBuddy) ?? false))
+          song.id.toString(),
+    };
+  }
+
   // 清除缓存
   Future<void> clearCache() async {
     try {

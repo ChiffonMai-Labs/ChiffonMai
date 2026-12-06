@@ -112,8 +112,11 @@ abstract final class ChartDifficulty {
   }
   static bool isValid(int index) => index >= basic && index <= utage;
 
+  static final RegExp _utageNumericIdPattern = RegExp(r'^\d{6,}$');
+
   static bool isUtageSong(Object? songId, {String? type}) =>
-      type?.toUpperCase() == utageLabel || songId?.toString().length == 6;
+      type?.toUpperCase() == utageLabel ||
+      _utageNumericIdPattern.hasMatch(songId?.toString().trim() ?? '');
 
   static int? standardIndexOf(String? label) {
     final index = indexOf(label);

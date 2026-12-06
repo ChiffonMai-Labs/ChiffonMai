@@ -111,9 +111,7 @@ extension _SongInfoCommunity on _SongInfoPageState {
       achievement = (userRecord['achievements'] as num).toDouble();
     }
 
-    List<dynamic> ds = _songData?['ds'] ?? [];
-    bool isUtage = ds.length == 2 && widget.songId.length == 6;
-    double maxAchievement = isUtage ? 202.0 : 101.0;
+    final maxAchievement = _isBuddyUtage ? 202.0 : 101.0;
 
     if (achievement <= 0 || achievement > maxAchievement) {
       return context.l10n.flowInvalidScorePleaseCheckIt;
@@ -1441,7 +1439,7 @@ extension _SongInfoCommunity on _SongInfoPageState {
     if (await ExternalLaunchUtil.open(uri)) return;
     await Clipboard.setData(ClipboardData(text: body));
     if (!mounted) return;
-    AppToast.show(l10n.commentReportCopied);
+    AppToast.show(l10n.commentReportCopied, tone: AppToastTone.success);
   }
 
   Future<void> _toggleBlockCommentAuthor(CommentItem comment) async {
@@ -1452,7 +1450,7 @@ extension _SongInfoCommunity on _SongInfoPageState {
     if (blocked) {
       await CommentBlockStore.unblock(comment.dataSource, comment.originalId);
       if (!mounted) return;
-      AppToast.show(l10n.commentUnblockToast);
+      AppToast.show(l10n.commentUnblockToast, tone: AppToastTone.success);
       _loadComments();
     } else {
       await CommentBlockStore.block(BlockedCommentUser(
@@ -1461,7 +1459,7 @@ extension _SongInfoCommunity on _SongInfoPageState {
         nickname: comment.nickname ?? '',
       ));
       if (!mounted) return;
-      AppToast.show(l10n.commentBlockToast);
+      AppToast.show(l10n.commentBlockToast, tone: AppToastTone.success);
       _loadComments();
     }
   }

@@ -823,11 +823,11 @@ extension _SongInfoLayout on _SongInfoPageState {
         dark ? 0.45 : 0.35)!;
     final fg = selected ? selectedFg : Colors.white;
     final radius = BorderRadius.circular(14);
+    final buttonLabel = _getDifficultyButtonLabel(index);
     return Semantics(
       button: true,
       selected: selected,
-      label: context.l10n
-          .flowP0LevelP1((_getDiffLabel(index)).toString(), (level).toString()),
+      label: context.l10n.flowP0LevelP1(buttonLabel, level),
       excludeSemantics: true,
       child: AnimatedContainer(
         duration: AppDesignTokens.motion(context, AppDesignTokens.mediumMotion),
@@ -865,14 +865,7 @@ extension _SongInfoLayout on _SongInfoPageState {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          const {
-                                'BASIC': 'BAS',
-                                'ADVANCED': 'ADV',
-                                'EXPERT': 'EXP',
-                                'MASTER': 'MAS',
-                                'Re:MASTER': 'ReM',
-                              }[_getDiffLabel(index)] ??
-                              _getDiffLabel(index),
+                          buttonLabel,
                           maxLines: 1,
                           softWrap: false,
                           style: TextStyle(
@@ -1193,14 +1186,13 @@ extension _SongInfoLayout on _SongInfoPageState {
     );
   }
 
-  /// 与排行榜守卫同一口径：Buddy 宴谱（ds 长度为 2）达成率上限 202，其余 101；
+  /// 与排行榜守卫同一口径：Buddy 宴谱达成率上限 202，其余 101；
   /// DX 分只检查常规谱（宴谱物量数据不可靠，服务端同样不查）；
   /// 谱面国服上线日期（落雪 release_date）晚于今天（北京时间）时也视为异常。
   List<String> _illegalScoreReasons(
       double achievement, int dxScore, int maxDx) {
-    final isUtage = widget.songId.length >= 6;
-    final isBuddy = isUtage && (_songData?['ds'] as List?)?.length == 2;
-    final cap = isBuddy ? 202 : 101;
+    final isUtage = _isUtageSong;
+    final cap = _isBuddyUtage ? 202 : 101;
     return [
       if (achievement > cap)
         context.l10n.songScoreIllegalAchievement(cap.toString()),

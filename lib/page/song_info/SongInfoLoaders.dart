@@ -198,6 +198,7 @@ extension _SongInfoLoaders on _SongInfoPageState {
     _cnReleaseDate = null;
     _cnChartReleaseDates = const {};
     _cnSongLocked = null;
+    _isLuoXueBuddy = false;
     _cnChartLockedByDiff = const {};
     _cnUnlockMap = null;
     _cnUnlockInfo = null;
@@ -1150,8 +1151,10 @@ extension _SongInfoLoaders on _SongInfoPageState {
       for (final song in entity.songs) {
         if (song.id != lxnsId) continue;
         final difficulties = song.difficulties;
-        final isUtage = widget.songId.length == 6;
+        final isUtage = _isUtageSong;
         final utageCharts = difficulties.utage ?? const [];
+        final isLuoXueBuddy =
+            isUtage && utageCharts.any((u) => u.isBuddy == true);
         final standardOrDxCharts = _songData?['type'] == 'DX'
             ? (difficulties.dx ?? const [])
             : (difficulties.standard ?? const []);
@@ -1189,8 +1192,11 @@ extension _SongInfoLoaders on _SongInfoPageState {
             }
             if (hasTypeCharts) {
               _cnSongLocked = cnSongLocked;
+              _isLuoXueBuddy = isLuoXueBuddy;
               _cnChartLockedByDiff = cnChartLocked;
               _cnUnlockMap = cnMap;
+            } else if (isLuoXueBuddy) {
+              _isLuoXueBuddy = true;
             }
           });
         }
@@ -1559,6 +1565,41 @@ extension _SongInfoLoaders on _SongInfoPageState {
     return int.tryParse(value.toString()) ?? 0;
   }
 
+  bool get _isUtageSong => ChartDifficulty.isUtageSong(
+        widget.songId,
+        type: _songData?['type']?.toString(),
+      );
+
+  bool get _isTwoDiffUtage => _isUtageSong && _availableDifficultyCount == 2;
+
+  bool get _isBuddyUtage {
+    if (!_isUtageSong) return false;
+    final dsLen = (_songData?['ds'] as List?)?.length ?? 0;
+    final levelLen = (_songData?['level'] as List?)?.length ?? 0;
+    final chartsLen = (_songData?['charts'] as List?)?.length ?? 0;
+    return _isTwoDiffUtage ||
+        dsLen == 2 ||
+        levelLen == 2 ||
+        chartsLen == 2 ||
+        _isLuoXueBuddy;
+  }
+
+  /// 难度切换按钮展示文案：2 个可选难度的宴会场谱面显示 1P / 2P，其余保持常规缩写或 UTAGE。
+  String _getDifficultyButtonLabel(int index) {
+    if (_isTwoDiffUtage) {
+      return index == 0 ? '1P' : '2P';
+    }
+    final label = _getDiffLabel(index);
+    return const {
+          'BASIC': 'BAS',
+          'ADVANCED': 'ADV',
+          'EXPERT': 'EXP',
+          'MASTER': 'MAS',
+          'Re:MASTER': 'ReM',
+        }[label] ??
+        label;
+  }
+
   // 获取难度标签
   String _getDiffLabel(int index) {
     // 检查难度数量
@@ -1593,15 +1634,16 @@ extension _SongInfoLoaders on _SongInfoPageState {
     return notesSum * 3;
   }
 
-  /// 这张谱面的**达成率上限**：普通曲 101%；宴会场（6 位 songId）一个曲目里
-  /// 有多张子谱、达成率相加，上限 = 101 × 子谱数。
+  /// 这张谱面的**达成率上限**：普通曲 101%；宴会场（6/8 位 ID）一个曲目里
+  /// 有多张子谱、达成率相加，Buddy 宴谱上限 = 202%。
   ///
   /// 口径与「自定义 Best50」一致（见 [maxAchievementFor]），供成绩历史的手动录入校验。
   double _calculateMaxAchievement() {
     final ds = _songData?['ds'];
+    final chartCount = _isBuddyUtage ? 2 : (ds is List ? ds.length : 1);
     return maxAchievementFor(
-      isUtage: widget.songId.length == 6,
-      chartCount: ds is List ? ds.length : 1,
+      isUtage: _isUtageSong,
+      chartCount: chartCount,
     );
   }
 
