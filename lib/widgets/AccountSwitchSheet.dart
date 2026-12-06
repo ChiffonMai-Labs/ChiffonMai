@@ -78,6 +78,34 @@ class _AccountSwitchSheetRoute extends ModalBottomSheetRoute<void> {
   void setBusy(bool busy) {
     if (_busy == busy) return;
     _busy = busy;
+    // 必须同时通知内部和外部状态，否则 ModalBarrier 的点击关闭与拖拽手势不会刷新。
+    changedInternalState();
+    changedExternalState();
+  }
+}
+
+/// 对话框模式下的切换保护路由：处理中锁定点击遮罩与系统返回。
+class _AccountSwitchDialogRoute extends DialogRoute<void> {
+  _AccountSwitchDialogRoute({
+    required super.context,
+    required super.builder,
+    super.themes,
+    super.barrierLabel,
+  });
+
+  bool _busy = false;
+
+  @override
+  bool get barrierDismissible => !_busy;
+
+  @override
+  RoutePopDisposition get popDisposition =>
+      _busy ? RoutePopDisposition.doNotPop : super.popDisposition;
+
+  void setBusy(bool busy) {
+    if (_busy == busy) return;
+    _busy = busy;
+    changedInternalState();
     changedExternalState();
   }
 }
@@ -89,23 +117,48 @@ Future<void> showAccountSwitchDialog(
 }) async {
   final metas = await AccountStore.loadAll();
   if (!context.mounted) return;
-  await showDialog<void>(
-      context: context,
-      builder: (dialogCtx) => AppAlertDialog(
-            title: Text(context.l10n.flowSwitchAccount),
-            content: SizedBox(
-                width: 520,
-                child: _AccountSwitchSheet(
-                    initialMetas: metas,
-                    onNeedRefresh: onNeedRefresh,
-                    dialog: true)),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogCtx).pop(),
-                child: Text(context.l10n.featureCancel),
-              ),
-            ],
-          ));
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final sheetKey = GlobalKey<_AccountSwitchSheetState>();
+  final busyNotifier = ValueNotifier<bool>(false);
+  late final _AccountSwitchDialogRoute route;
+  route = _AccountSwitchDialogRoute(
+    context: context,
+    themes: InheritedTheme.capture(from: context, to: navigator.context),
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    builder: (dialogCtx) => ValueListenableBuilder<bool>(
+      valueListenable: busyNotifier,
+      builder: (_, busy, __) => PopScope(
+        canPop: !busy,
+        child: AppAlertDialog(
+          title: Text(context.l10n.flowSwitchAccount),
+          content: SizedBox(
+            width: 520,
+            child: _AccountSwitchSheet(
+              key: sheetKey,
+              initialMetas: metas,
+              onNeedRefresh: onNeedRefresh,
+              dialog: true,
+              onBusyChanged: (isBusy) {
+                route.setBusy(isBusy);
+                busyNotifier.value = isBusy;
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: busy ? null : () => Navigator.of(dialogCtx).pop(),
+              child: Text(context.l10n.featureCancel),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  try {
+    await navigator.push(route);
+  } finally {
+    busyNotifier.dispose();
+  }
 }
 
 class _AccountSwitchSheet extends StatefulWidget {
@@ -161,6 +214,7 @@ class _AccountSwitchSheetState extends State<_AccountSwitchSheet> {
     );
     if (confirmed != true || !mounted || _busy) return;
 
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _busy = true;
       _clearing = source;
@@ -199,6 +253,7 @@ class _AccountSwitchSheetState extends State<_AccountSwitchSheet> {
       return;
     }
 
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _busy = true;
       _switchingTo = source;
@@ -277,7 +332,9 @@ class _AccountSwitchSheetState extends State<_AccountSwitchSheet> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return SafeArea(
+    return PopScope(
+      canPop: !_busy,
+      child: SafeArea(
       child: SingleChildScrollView(
           child: Padding(
         padding: widget.dialog
@@ -318,7 +375,7 @@ class _AccountSwitchSheetState extends State<_AccountSwitchSheet> {
               constraints: const BoxConstraints(minHeight: 34),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: _switchingTo != null
+                child: (_switchingTo != null || _clearing != null)
                     ? Row(children: [
                         ExpressiveLoadingIndicator(size: 14, color: scheme.primary),
                         const SizedBox(width: 8),
@@ -326,11 +383,13 @@ class _AccountSwitchSheetState extends State<_AccountSwitchSheet> {
                           child: Semantics(
                             liveRegion: true,
                             child: Text(
-                              widget.dialog
-                                  ? context.l10n.flowSwitchingToP0(
-                                      appLocalizeLabel(
-                                          _switchingTo!.displayName))
-                                  : context.l10n.accountSwitchSheetBusy,
+                              _clearing != null
+                                  ? context.l10n.accountSwitchSheetBusy
+                                  : (widget.dialog
+                                      ? context.l10n.flowSwitchingToP0(
+                                          appLocalizeLabel(
+                                              _switchingTo!.displayName))
+                                      : context.l10n.accountSwitchSheetBusy),
                               style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
@@ -357,6 +416,7 @@ class _AccountSwitchSheetState extends State<_AccountSwitchSheet> {
           ],
         ),
       )),
+    ),
     );
   }
 
