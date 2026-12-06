@@ -58,7 +58,7 @@ class _JudgementPalette {
 }
 
 class SimaiJudgementFeedbackRenderer {
-  static const double _bitmapPixelRatio = 2.0;
+  static const double _bitmapPixelRatio = 1.5;
   static const int _maxArcCompositeCacheEntries = 160;
   static const double _glyphStretchX = 1.05;
 
@@ -230,6 +230,82 @@ class SimaiJudgementFeedbackRenderer {
   int _cachedCenterY = 0;
   SimaiMirrorMode? _cachedMirrorMode;
   PrecalcChartData? _cachedPrecalcData;
+  int _prewarmedQuantizedRadius = -1;
+  SimaiJudgementDisplayMode? _prewarmedMode;
+
+  /// 在倒计时/首帧阶段预烘焙当前模式下的外圈判定文字位图（含 BREAK 专属图样），
+  /// 避免首次击中 BREAK 或常规音符时在游戏帧内同步光栅化导致掉帧。
+  void prewarmArcBitmaps(SimaiGame game, SimaiJudgementDisplayMode mode) {
+    if (game.chartRadius <= 0 || !game.chartRadius.isFinite) return;
+    _syncCachesForMetrics(game);
+    final quantizedRadius = (game.chartRadius * 2.0).round();
+    if (_prewarmedQuantizedRadius == quantizedRadius &&
+        _prewarmedMode == mode) {
+      return;
+    }
+    _prewarmedQuantizedRadius = quantizedRadius;
+    _prewarmedMode = mode;
+
+    final fontSize = (game.chartRadius * 0.064).clamp(13.0, 34.0).toDouble();
+    final outerRadius = game.chartRadius * 0.79;
+    final samples = <SimaiJudgementRecord>[
+      for (final grade in SimaiJudgeGrade.values)
+        for (final timing in const [
+          SimaiJudgeTiming.none,
+          SimaiJudgeTiming.fast,
+          SimaiJudgeTiming.late,
+        ])
+          SimaiJudgementRecord(
+            collectionIndex: 0,
+            noteIndex: 0,
+            slidePathIndex: null,
+            targetTime: 0,
+            judgedTime: 0,
+            offsetSeconds: 0,
+            grade: grade,
+            band: null,
+            timing: timing,
+            scoringType: SimaiGameplayScoringType.tap,
+            isAuto: false,
+          ),
+      for (final grade in const [
+        SimaiJudgeGrade.criticalPerfect,
+        SimaiJudgeGrade.perfect,
+      ])
+        for (final timing in const [
+          SimaiJudgeTiming.none,
+          SimaiJudgeTiming.fast,
+          SimaiJudgeTiming.late,
+        ])
+          SimaiJudgementRecord(
+            collectionIndex: 0,
+            noteIndex: 0,
+            slidePathIndex: null,
+            targetTime: 0,
+            judgedTime: 0,
+            offsetSeconds: 0,
+            grade: grade,
+            band: null,
+            timing: timing,
+            scoringType: SimaiGameplayScoringType.breakNote,
+            isAuto: false,
+          ),
+    ];
+
+    for (final sample in samples) {
+      final presentation = SimaiJudgementPresentation.forRecord(sample, mode);
+      for (final clockwise in const [true, false]) {
+        final lines = presentation.lines(timingFirst: clockwise);
+        if (lines.isEmpty) continue;
+        _obtainArcCompositeBitmap(
+          lines: lines,
+          fontSize: fontSize,
+          baseRadius: outerRadius,
+          clockwise: clockwise,
+        );
+      }
+    }
+  }
 
   final Map<String, _BakedFeedbackBitmap> _arcCompositeBitmaps =
       <String, _BakedFeedbackBitmap>{};
@@ -385,6 +461,8 @@ class SimaiJudgementFeedbackRenderer {
     _slideRecords.clear();
     _cachedQuantizedRadius = -1;
     _cachedPrecalcData = null;
+    _prewarmedQuantizedRadius = -1;
+    _prewarmedMode = null;
   }
 
   void _syncCachesForMetrics(SimaiGame game) {
@@ -402,6 +480,7 @@ class SimaiJudgementFeedbackRenderer {
     if (radiusChanged) {
       _disposeArcCompositeBitmaps();
       _cachedQuantizedRadius = quantizedRadius;
+      _prewarmedQuantizedRadius = -1;
     }
     if (geometryChanged) {
       _slideGeometryCache.clear();
@@ -629,14 +708,10 @@ class SimaiJudgementFeedbackRenderer {
 
         final glowPaint = Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = max(3.4, lineFontSize * 0.36)
+          ..strokeWidth = max(3.4, lineFontSize * 0.38)
           ..strokeJoin = StrokeJoin.round
           ..strokeCap = StrokeCap.round
-          ..color = palette.glowColor
-          ..maskFilter = ui.MaskFilter.blur(
-            ui.BlurStyle.normal,
-            max(1.1, lineFontSize * 0.085),
-          );
+          ..color = palette.glowColor.withValues(alpha: 0.45);
         final outerPaint = Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = max(2.6, lineFontSize * 0.28)
@@ -658,7 +733,7 @@ class SimaiJudgementFeedbackRenderer {
             Shadow(
               color: const Color(0x88000000),
               offset: Offset(0, lineFontSize * 0.05),
-              blurRadius: max(1.5, lineFontSize * 0.12),
+              blurRadius: 0,
             ),
           ],
         );
@@ -1598,16 +1673,12 @@ class SimaiJudgementFeedbackRenderer {
     final double gradEnd = gradCenter + halfAngle;
     final Rect arcRect = Rect.fromCircle(center: arcOrigin, radius: arcRadius);
 
-    // 1. 弧形炽金-赤橙双层背光焰带（两端自然羽化消隐）
+    // 1. 弧形炽金-赤橙双层背光焰带（纯渐变弧带模拟柔光，避免同步 MaskFilter.blur 卡顿）
     final outerAuraPaint = Paint()
       ..isAntiAlias = true
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeWidth = bandThickness
-      ..maskFilter = ui.MaskFilter.blur(
-        ui.BlurStyle.normal,
-        max(2.2, bandThickness * 0.20),
-      )
       ..shader = ui.Gradient.sweep(
         arcOrigin,
         const <Color>[
@@ -1720,16 +1791,12 @@ class SimaiJudgementFeedbackRenderer {
     final double gradEnd = gradCenter + halfAngle;
     final Rect arcRect = Rect.fromCircle(center: arcOrigin, radius: arcRadius);
 
-    // 1. 炽金-赤橙背光焰带 + 内核白金高光线
+    // 1. 炽金-赤橙背光焰带 + 内核白金高光线（免除 MaskFilter.blur）
     final outerAuraPaint = Paint()
       ..isAntiAlias = true
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeWidth = bandThickness
-      ..maskFilter = ui.MaskFilter.blur(
-        ui.BlurStyle.normal,
-        max(2.4, bandThickness * 0.22),
-      )
       ..shader = ui.Gradient.sweep(
         arcOrigin,
         const <Color>[
@@ -1874,12 +1941,12 @@ class SimaiJudgementFeedbackRenderer {
 
     final glowPaint = Paint()
       ..isAntiAlias = true
-      ..color = glowColor
-      ..maskFilter = ui.MaskFilter.blur(
-        ui.BlurStyle.normal,
-        max(1.2, radius * 0.35),
-      );
+      ..style = PaintingStyle.fill
+      ..color = glowColor.withValues(alpha: 0.45);
+    canvas.save();
+    canvas.scale(1.25, 1.25);
     canvas.drawPath(starPath, glowPaint);
+    canvas.restore();
 
     final strokePaint = Paint()
       ..isAntiAlias = true

@@ -128,7 +128,7 @@ class NoteAssetManager {
   NoteAssetManager({required this.images});
 
   final Images images;
-  static const double _assetPixelRatio = 3.0;
+  static const double _assetPixelRatio = 2.0;
   static const double _cellExtent = 110.0;
   static const int _atlasColumns = 4;
 
@@ -215,10 +215,10 @@ class NoteAssetManager {
       targetRadius * (_cellExtent / touchCenterBakedRadius);
 
   final Paint _batchPaint = Paint()
-    ..filterQuality = FilterQuality.high
+    ..filterQuality = FilterQuality.medium
     ..isAntiAlias = true;
   final Paint _directPaint = Paint()
-    ..filterQuality = FilterQuality.high
+    ..filterQuality = FilterQuality.medium
     ..isAntiAlias = true;
 
   final Map<String, Rect> _regions = <String, Rect>{};

@@ -393,7 +393,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
         )).ensureLoaded(),
       );
       if (gameplaySession != null) {
-        _playedGameplayFeedbackCursor = gameplaySession!.feedbackCount;
+        _playedGameplayFeedbackCursor = gameplaySession!.feedbackTotalCount;
         _playedGameplaySlideStartCursor =
             gameplaySession!.slideStartEventCount;
       } else {
@@ -663,7 +663,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       if (gameplaySession == null) {
         _rebuildJudgeSfxEvents();
       } else {
-        _playedGameplayFeedbackCursor = gameplaySession!.feedbackCount;
+        _playedGameplayFeedbackCursor = gameplaySession!.feedbackTotalCount;
         _playedGameplaySlideStartCursor =
             gameplaySession!.slideStartEventCount;
       }
@@ -953,7 +953,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       if (gameplaySession == null) {
         _resyncJudgeSfxPosition();
       } else {
-        _playedGameplayFeedbackCursor = gameplaySession!.feedbackCount;
+        _playedGameplayFeedbackCursor = gameplaySession!.feedbackTotalCount;
         _playedGameplaySlideStartCursor =
             gameplaySession!.slideStartEventCount;
       }
@@ -976,7 +976,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       if (gameplaySession == null) {
         _resyncJudgeSfxPosition();
       } else {
-        _playedGameplayFeedbackCursor = gameplaySession!.feedbackCount;
+        _playedGameplayFeedbackCursor = gameplaySession!.feedbackTotalCount;
         _playedGameplaySlideStartCursor =
             gameplaySession!.slideStartEventCount;
       }
@@ -1211,7 +1211,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       if (gameplaySession == null) {
         _resyncJudgeSfxPosition();
       } else {
-        _playedGameplayFeedbackCursor = gameplaySession!.feedbackCount;
+        _playedGameplayFeedbackCursor = gameplaySession!.feedbackTotalCount;
         _playedGameplaySlideStartCursor =
             gameplaySession!.slideStartEventCount;
       }
@@ -1908,7 +1908,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       if (gameplaySession == null) {
         _resyncJudgeSfxPosition();
       } else {
-        _playedGameplayFeedbackCursor = gameplaySession!.feedbackCount;
+        _playedGameplayFeedbackCursor = gameplaySession!.feedbackTotalCount;
         _playedGameplaySlideStartCursor =
             gameplaySession!.slideStartEventCount;
       }
@@ -2228,7 +2228,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
     if (!_judgementSoundEnabled || headlessExport) return;
     final bank = _judgeSoundBank;
     final int slideCount = session.slideStartEventCount;
-    final int feedbackCount = session.feedbackCount;
+    final int feedbackCount = session.feedbackTotalCount;
     if (_playedGameplaySlideStartCursor > slideCount) {
       _playedGameplaySlideStartCursor = slideCount;
     }
@@ -2255,8 +2255,8 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       }
     }
     while (_playedGameplayFeedbackCursor < feedbackCount) {
-      final record = session.feedbackAt(_playedGameplayFeedbackCursor++);
-      if (record.isAuto) continue;
+      final record = session.feedbackAtAbsolute(_playedGameplayFeedbackCursor++);
+      if (record == null || record.isAuto) continue;
       if (record.collectionIndex < 0 ||
           record.collectionIndex >= chart.noteCollections.length) {
         continue;

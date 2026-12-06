@@ -553,10 +553,10 @@ void _drawArcadeBurstHitEffect(
     return;
   }
 
-  // 1) 炽热外扩散辉光
+  // 1) 炽热外扩散辉光（适度收敛最大倍率以控制高密/多押 BREAK 像素过绘）
   final double outerGlowR = ui.lerpDouble(
     baseRadius * 0.52,
-    baseRadius * 1.92,
+    baseRadius * 1.65,
     Curves.easeOutCubic.transform(progress),
   )!;
   final int outerGlowAlpha =
@@ -587,7 +587,7 @@ void _drawArcadeBurstHitEffect(
   // 2) 外层主六边形冲击波
   final double outerHexR = ui.lerpDouble(
     baseRadius * 0.44,
-    baseRadius * 2.06,
+    baseRadius * 1.78,
     Curves.easeOutQuart.transform(progress),
   )!;
   final int outerHexAlpha =
@@ -611,7 +611,7 @@ void _drawArcadeBurstHitEffect(
         .clamp(0.0, 1.0);
     final double innerHexR = ui.lerpDouble(
       baseRadius * 0.36,
-      baseRadius * 1.74,
+      baseRadius * 1.50,
       Curves.easeOutQuart.transform(t2),
     )!;
     final int innerHexAlpha =
@@ -631,12 +631,12 @@ void _drawArcadeBurstHitEffect(
     }
   }
 
-  // 4) 强力八向星芒爆裂（外层炽金芒 + 偏转白热内芒）
+  // 4) 八向星芒爆裂（合并为单层主星芒，避免与核心爆闪重叠加重 Overdraw）
   if (progress < 0.62) {
     final double ts = (progress / 0.62).clamp(0.0, 1.0);
     final double outerStarR = ui.lerpDouble(
       baseRadius * 0.48,
-      baseRadius * 2.02,
+      baseRadius * 1.68,
       Curves.easeOutExpo.transform(ts),
     )!;
     final int outerStarAlpha =
@@ -652,27 +652,6 @@ void _drawArcadeBurstHitEffect(
         color: palette.primary,
       );
     }
-    if (ts < 0.55) {
-      final double tInner = (ts / 0.55).clamp(0.0, 1.0);
-      final double innerStarR = ui.lerpDouble(
-        baseRadius * 0.38,
-        baseRadius * 1.45,
-        Curves.easeOutExpo.transform(tInner),
-      )!;
-      final int innerStarAlpha =
-          (220 * pow(1.0 - tInner, 1.55)).round().clamp(0, 255);
-      if (innerStarAlpha > 0) {
-        game.noteAssets.drawSprite(
-          canvas,
-          key: 'hit_starburst',
-          position: position,
-          size: NoteAssetManager.hitStarburstSpriteSize(innerStarR),
-          rotation: baseAngle + pi / 8.0 - tInner * 0.18,
-          alpha: innerStarAlpha,
-          color: palette.core,
-        );
-      }
-    }
   }
 
   // 5) 白热核心爆闪
@@ -680,7 +659,7 @@ void _drawArcadeBurstHitEffect(
     final double tc = (progress / 0.36).clamp(0.0, 1.0);
     final double coreR = ui.lerpDouble(
       baseRadius * 0.56,
-      baseRadius * 1.38,
+      baseRadius * 1.28,
       Curves.easeOutCubic.transform(tc),
     )!;
     final int coreAlpha = (255 * pow(1.0 - tc, 1.7)).round().clamp(0, 255);
@@ -696,7 +675,7 @@ void _drawArcadeBurstHitEffect(
     }
   }
 
-  // 6) 8 颗确定性飞散星屑粒子（4 颗外圈快粒 + 4 颗内圈余韵粒）
+  // 6) 6 颗确定性飞散星屑粒子（3 颗外圈快粒 + 3 颗内圈余韵粒）
   final int particleAlpha =
       (245 * pow(1.0 - progress, 1.35) * ((progress / 0.08).clamp(0.0, 1.0)))
           .round()
@@ -705,14 +684,14 @@ void _drawArcadeBurstHitEffect(
 
   final double outerEased = Curves.easeOutCubic.transform(progress);
   final double innerEased = Curves.easeOutQuart.transform(progress);
-  for (int i = 0; i < 8; i++) {
+  for (int i = 0; i < 6; i++) {
     final bool isOuter = i.isEven;
     final int jitterSteps = ((seed + i * (isOuter ? 7 : 11)) % 5) - 2;
     final double angle =
-        baseAngle + i * (pi / 4.0) + jitterSteps * (isOuter ? 0.06 : 0.08);
+        baseAngle + i * (pi / 3.0) + jitterSteps * (isOuter ? 0.06 : 0.08);
     final double dist = isOuter
-        ? ui.lerpDouble(baseRadius * 0.46, baseRadius * 2.38, outerEased)!
-        : ui.lerpDouble(baseRadius * 0.34, baseRadius * 1.78, innerEased)!;
+        ? ui.lerpDouble(baseRadius * 0.46, baseRadius * 1.98, outerEased)!
+        : ui.lerpDouble(baseRadius * 0.34, baseRadius * 1.52, innerEased)!;
     final double particleR = isOuter
         ? ui.lerpDouble(baseRadius * 0.32, baseRadius * 0.09, progress)!
         : ui.lerpDouble(baseRadius * 0.25, baseRadius * 0.07, progress)!;

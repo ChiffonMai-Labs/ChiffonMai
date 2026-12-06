@@ -38,7 +38,14 @@ class GameplayHudComponent extends PositionComponent
     fontSize: 17,
     height: 1,
     fontFeatures: [FontFeature.tabularFigures()],
-    shadows: [Shadow(color: Colors.black, blurRadius: 4)],
+    // 使用零模糊阴影替代实时高斯模糊，避免高密段每帧增加 HUD 模糊 pass 开销。
+    shadows: [
+      Shadow(
+        color: Color(0xCC000000),
+        offset: Offset(0, 1.5),
+        blurRadius: 0,
+      ),
+    ],
   );
 
   @override
@@ -56,6 +63,12 @@ class GameplayHudComponent extends PositionComponent
     final mode = session.settings.centerDisplayMode;
     final topRightMode = session.settings.topRightDisplayMode;
     final autoAssistNotes = session.summary.autoAssistNotes;
+    if (!game.headlessExport && game.chartRadius > 0 && game.isResourcesLoaded) {
+      _feedbackRenderer.prewarmArcBitmaps(
+        game,
+        session.settings.judgementDisplayMode,
+      );
+    }
     if (_lastScoreRevision == scoreRevision &&
         _lastDimension == dimension &&
         _lastCenterMode == mode &&

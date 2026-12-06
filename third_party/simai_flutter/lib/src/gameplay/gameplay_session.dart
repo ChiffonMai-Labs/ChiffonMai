@@ -28,7 +28,6 @@ class SimaiGameplaySession {
       2 * SimaiTapJudgementRules.frameSeconds;
   static const double _touchSweepLateWindow =
       6 * SimaiTapJudgementRules.frameSeconds;
-  static const double _denseTapGapSeconds = 0.055;
 
   final MaiChart chart;
   final SimaiGameplaySettings settings;
@@ -138,8 +137,16 @@ class SimaiGameplaySession {
   int get currentCombo => _currentCombo;
   int get maxCombo => _maxCombo;
   int get committedCount => _committed.length;
+  int _feedbackBaseIndex = 0;
+
   int get feedbackCount => _feedback.length;
+  int get feedbackTotalCount => _feedbackBaseIndex + _feedback.length;
   SimaiJudgementRecord feedbackAt(int index) => _feedback[index];
+  SimaiJudgementRecord? feedbackAtAbsolute(int index) {
+    final localIndex = index - _feedbackBaseIndex;
+    if (localIndex < 0 || localIndex >= _feedback.length) return null;
+    return _feedback[localIndex];
+  }
   int get slideStartEventCount => _slideStartEventCount;
   int get totalScoringNotes => _scoreSlots.length;
   bool get hasPendingScores => _scoreCommitCursor < _scoreSlots.length;
@@ -452,7 +459,6 @@ class SimaiGameplaySession {
     final prevLaneMask = _pressedOuterMask | (_pressedSensorMask & 0xFF);
 
     // 1. 更新外圈按键计数与全局掩码
-    var activatedOuterMask = 0;
     var bits = releaseOuterMask;
     while (bits != 0) {
       final lowBit = bits & -bits;
@@ -473,7 +479,6 @@ class SimaiGameplaySession {
       _outerPointerCounts[lane] = prevCount + 1;
       if (prevCount == 0) {
         _pressedOuterMask |= lowBit;
-        activatedOuterMask |= lowBit;
       }
     }
 
@@ -521,26 +526,31 @@ class SimaiGameplaySession {
 
     // 4. 判定 Tap/星头与 Touch：
     //    P1-1：内屏 A 传感器优先于外键判定星头，避免同时命中时跳过内屏滑星首区预激活；
-    //    P1-4：移动态可传 allowOuterButtonHeadJudge = false，防止外键滑擦误吃邻轨 Tap。
+    //    P1-4：移动态传 allowOuterButtonHeadJudge = false，防止外键滑擦误吃邻轨 Tap，
+    //    且当前指针原本已按住该轨（如外键按住后微移滚入内屏 A）时也不触发蹭键。
+    //    真实的新按下（allowOuterButtonHeadJudge == true）允许双指交叠时接续判定同轨纵连。
     var judged = false;
     if (judgeHead) {
       var judgedTapLaneMask = 0;
-      // 高密度纵连允许同一区域的另一根手指接续按下，Hold 的按压状态仍按合集计算。
-      final denseTapPresses = allowOuterButtonHeadJudge
-          ? pressSensorMask & 0xFF
-          : 0;
       bits = pressSensorMask | sweepSensors;
       while (bits != 0) {
         final lowBit = bits & -bits;
         final sensorIndex = lowBit.bitLength - 1;
         bits ^= lowBit;
         final activated = (activatedSensorMask & lowBit) != 0;
-        if (sensorIndex < 8 && (activated || (denseTapPresses & lowBit) != 0)) {
+        final outerBit =
+            1 << (SimaiGameplayInputMapper.outerLaneBitOffset + sensorIndex);
+        final pointerAlreadyHeldLane = (oldPtrMask & (lowBit | outerBit)) != 0;
+        final canJudgeTapFromSensor =
+            sensorIndex < 8 &&
+            (pressSensorMask & lowBit) != 0 &&
+            (allowOuterButtonHeadJudge ||
+                (activated && !pointerAlreadyHeldLane));
+        if (canJudgeTapFromSensor) {
           final head = _judgeNearestTap(
             sensorIndex,
             chartTime,
             displayTime: visualTime,
-            denseOnly: !activated,
           );
           if (head != null) {
             judgedTapLaneMask |= lowBit;
@@ -574,7 +584,6 @@ class SimaiGameplaySession {
             lane,
             chartTime,
             displayTime: visualTime,
-            denseOnly: (activatedOuterMask & lowBit) == 0,
           );
           if (head != null) {
             final innerAlsoPressed = (_pressedSensorMask & lowBit) != 0;
@@ -925,7 +934,6 @@ class SimaiGameplaySession {
         .length;
     _slideDataInstalled = _slides.isEmpty;
     _sortRuntimeIndexes();
-    _markDenseTapRuns();
   }
 
   void _markTouchRuns(List<_ManualHead> heads) {
@@ -947,28 +955,6 @@ class SimaiGameplaySession {
         second.isTouchRun = true;
         _touchRunSensorMask |=
             (1 << first.sensorIndex) | (1 << second.sensorIndex);
-      }
-    }
-  }
-
-  void _markDenseTapRuns() {
-    for (final lane in _tapHeadsByLane) {
-      for (var i = 1; i < lane.length; i++) {
-        final previous = lane[i - 1];
-        final current = lane[i];
-        final gap = current.headTime - previous.headTime;
-        // 176 BPM 的 32 分约 42.6 ms，单独标记快速同轨 Tap，星头与 Hold 沿用原判定。
-        if (gap <= 1e-9 ||
-            gap > _denseTapGapSeconds ||
-            previous.hold != null ||
-            current.hold != null ||
-            previous.slides.isNotEmpty ||
-            current.slides.isNotEmpty) {
-          continue;
-        }
-        previous.denseTapNextGap = gap;
-        previous.isDenseTap = true;
-        current.isDenseTap = true;
       }
     }
   }
@@ -1062,7 +1048,6 @@ class SimaiGameplaySession {
     int lane,
     double eventTime, {
     required double displayTime,
-    required bool denseOnly,
   }) {
     final candidates = _tapHeadsByLane[lane];
     final best = _nearestHead(
@@ -1070,7 +1055,7 @@ class SimaiGameplaySession {
       eventTime - SimaiTapJudgementRules.maximumWindowSeconds,
       eventTime + SimaiTapJudgementRules.maximumWindowSeconds,
       eventTime,
-      denseTapOnly: denseOnly,
+      earliestFirst: true,
     );
     if (best == null) return null;
     final judgement = SimaiTapJudgementRules.judge(
@@ -1137,7 +1122,7 @@ class SimaiGameplaySession {
     double minimumTargetTime,
     double maximumTargetTime,
     double eventTime, {
-    bool denseTapOnly = false,
+    bool earliestFirst = false,
     bool ignoreHolds = false,
     bool touchRunOnly = false,
   }) {
@@ -1150,18 +1135,15 @@ class SimaiGameplaySession {
       final candidate = candidates[index++];
       debugCandidateChecks++;
       if (candidate.headJudgement != null ||
-          (denseTapOnly && !candidate.isDenseTap) ||
           (ignoreHolds && candidate.hold != null) ||
           (touchRunOnly && !candidate.isTouchRun)) {
         continue;
       }
-      final offset = eventTime - candidate.headTime;
-      final nextGap = candidate.denseTapNextGap;
-      // 两个判定窗重叠时，允许略迟的输入仍落到前一键；贴近下一拍后恢复最近优先。
-      // 这里只影响选键，判定等级继续使用真实时间差。
-      final distance = nextGap > 0 && offset >= 0 && offset <= nextGap * 0.75
-          ? max(0.0, offset - nextGap * 0.5)
-          : offset.abs();
+      // 同轨 Tap 采用 FIFO：优先命中判定窗口内最早未判定的音符，避免纵连偏慢时被后一键抢判导致前一键 MISS。
+      if (earliestFirst) {
+        return candidate;
+      }
+      final distance = (eventTime - candidate.headTime).abs();
       if (distance < bestDistance - 1e-9 ||
           ((distance - bestDistance).abs() <= 1e-9 &&
               (best == null || candidate.headTime < best.headTime))) {
@@ -1740,7 +1722,10 @@ class SimaiGameplaySession {
 
   void _addFeedback(SimaiJudgementRecord record) {
     _feedback.add(record);
-    if (_feedback.length > 128) _feedback.removeRange(0, 32);
+    if (_feedback.length > 128) {
+      _feedback.removeRange(0, 32);
+      _feedbackBaseIndex += 32;
+    }
   }
 
   void _ensurePrepared() {
@@ -1853,8 +1838,6 @@ class _ManualHead {
   _HoldRuntime? hold;
   _TouchGroupRuntime? touchGroup;
   bool isTouchRun = false;
-  bool isDenseTap = false;
-  double denseTapNextGap = 0.0;
 }
 
 enum _HoldSource { lane, sensor }

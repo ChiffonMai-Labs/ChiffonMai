@@ -383,61 +383,31 @@ void _drawArcadeHoldBody(
   final double oy0 = (sa * _hexUnitX[0] + ca * _hexUnitY[0]) * outerRadius;
   final double ox1 = (ca * _hexUnitX[1] - sa * _hexUnitY[1]) * outerRadius;
   final double oy1 = (sa * _hexUnitX[1] + ca * _hexUnitY[1]) * outerRadius;
-  final double ox2 = (ca * _hexUnitX[2] - sa * _hexUnitY[2]) * outerRadius;
-  final double oy2 = (sa * _hexUnitX[2] + ca * _hexUnitY[2]) * outerRadius;
-  final double ox3 = (ca * _hexUnitX[3] - sa * _hexUnitY[3]) * outerRadius;
-  final double oy3 = (sa * _hexUnitX[3] + ca * _hexUnitY[3]) * outerRadius;
-  final double ox4 = (ca * _hexUnitX[4] - sa * _hexUnitY[4]) * outerRadius;
-  final double oy4 = (sa * _hexUnitX[4] + ca * _hexUnitY[4]) * outerRadius;
   final double ox5 = (ca * _hexUnitX[5] - sa * _hexUnitY[5]) * outerRadius;
   final double oy5 = (sa * _hexUnitX[5] + ca * _hexUnitY[5]) * outerRadius;
 
-  void drawSegment(
-    double x0,
-    double y0,
-    double x1,
-    double y1,
-    double ix0,
-    double iy0,
-    double ix1,
-    double iy1,
-  ) {
-    _holdSegmentPath
-      ..reset()
-      ..moveTo(x0, y0)
-      ..lineTo(x1, y1)
-      ..lineTo(ix1, iy1)
-      ..lineTo(ix0, iy0)
-      ..close();
-    _holdFillPaint.shader = ui.Gradient.linear(
-      Offset(x0, y0),
-      Offset(x1, y1),
-      [lightColor, bodyColor],
-    );
-    canvas.drawPath(_holdSegmentPath, _holdFillPaint);
-  }
+  // 纯色分层绘制：底环主体带 + 头部斜边高光带，消除每条 Hold 每帧 7 个 Shader 分配。
+  _holdCombinedPath
+    ..reset()
+    ..fillType = PathFillType.evenOdd
+    ..addPath(_holdOuterPath, Offset.zero)
+    ..addPath(_holdInnerPath, Offset.zero);
+  _holdFillPaint
+    ..shader = null
+    ..color = bodyColor;
+  canvas.drawPath(_holdCombinedPath, _holdFillPaint);
 
-  final double hx0 = head.dx + ox0, hy0 = head.dy + oy0;
-  final double hx1 = head.dx + ox1, hy1 = head.dy + oy1;
-  final double tx2 = tail.dx + ox2, ty2 = tail.dy + oy2;
-  final double tx3 = tail.dx + ox3, ty3 = tail.dy + oy3;
-  final double tx4 = tail.dx + ox4, ty4 = tail.dy + oy4;
-  final double hx5 = head.dx + ox5, hy5 = head.dy + oy5;
-
-  final double ihx0 = head.dx + ox0 * innerRatio, ihy0 = head.dy + oy0 * innerRatio;
-  final double ihx1 = head.dx + ox1 * innerRatio, ihy1 = head.dy + oy1 * innerRatio;
-  final double itx2 = tail.dx + ox2 * innerRatio, ity2 = tail.dy + oy2 * innerRatio;
-  final double itx3 = tail.dx + ox3 * innerRatio, ity3 = tail.dy + oy3 * innerRatio;
-  final double itx4 = tail.dx + ox4 * innerRatio, ity4 = tail.dy + oy4 * innerRatio;
-  final double ihx5 = head.dx + ox5 * innerRatio, ihy5 = head.dy + oy5 * innerRatio;
-
-  drawSegment(hx0, hy0, hx1, hy1, ihx0, ihy0, ihx1, ihy1);
-  drawSegment(hx1, hy1, tx2, ty2, ihx1, ihy1, itx2, ity2);
-  drawSegment(tx2, ty2, tx3, ty3, itx2, ity2, itx3, ity3);
-  drawSegment(tx3, ty3, tx4, ty4, itx3, ity3, itx4, ity4);
-  drawSegment(tx4, ty4, hx5, hy5, itx4, ity4, ihx5, ihy5);
-  drawSegment(hx5, hy5, hx0, hy0, ihx5, ihy5, ihx0, ihy0);
-  _holdFillPaint.shader = null;
+  _holdSegmentPath
+    ..reset()
+    ..moveTo(head.dx + ox5, head.dy + oy5)
+    ..lineTo(head.dx + ox0, head.dy + oy0)
+    ..lineTo(head.dx + ox1, head.dy + oy1)
+    ..lineTo(head.dx + ox1 * innerRatio, head.dy + oy1 * innerRatio)
+    ..lineTo(head.dx + ox0 * innerRatio, head.dy + oy0 * innerRatio)
+    ..lineTo(head.dx + ox5 * innerRatio, head.dy + oy5 * innerRatio)
+    ..close();
+  _holdFillPaint.color = Color.lerp(bodyColor, lightColor, 0.72)!;
+  canvas.drawPath(_holdSegmentPath, _holdFillPaint);
 
   _holdStrokePaint
     ..color = _tintHoldColor(Colors.white, brightness, alpha)
@@ -450,31 +420,14 @@ void _drawArcadeHoldBody(
       : (isEach ? SimaiColors.holdEach : SimaiColors.holdNormal);
   final double dotRadius = outerRadius * 0.15;
   if (isPressed && chartRadius > 0) {
-    final double glowOuter = chartRadius * 0.06;
+    final double glowOuter = chartRadius * 0.056;
     if (glowOuter >= 1.0) {
-      final int br = (gradStart.r * 255.0).round();
-      final int bg = (gradStart.g * 255.0).round();
-      final int bb = (gradStart.b * 255.0).round();
-      Color ch(double mr, double mg, double mb) => Color.fromARGB(
-        alpha,
-        (br * mr).round().clamp(0, 255),
-        (bg * mg).round().clamp(0, 255),
-        (bb * mb).round().clamp(0, 255),
-      );
-      _holdFillPaint.shader = ui.Gradient.radial(
-        head,
-        glowOuter,
-        [
-          ch(0.99, 1.11, 1.29),
-          ch(0.99, 0.79, 0.72),
-          ch(0.93, 0.49, 0.62),
-          ch(0.54, 0.08, 0.13),
-          const Color(0x00000000),
-        ],
-        const [0.0, 0.2, 0.4, 0.6, 1.0],
-      );
+      _holdFillPaint.color = gradStart.withAlpha((alpha * 0.34).round());
       canvas.drawCircle(head, glowOuter, _holdFillPaint);
-      _holdFillPaint.shader = null;
+      _holdFillPaint.color = gradStart.withAlpha((alpha * 0.62).round());
+      canvas.drawCircle(head, glowOuter * 0.62, _holdFillPaint);
+      _holdFillPaint.color = Colors.white.withAlpha((alpha * 0.92).round());
+      canvas.drawCircle(head, max(dotRadius * 1.25, glowOuter * 0.30), _holdFillPaint);
     }
   } else {
     _holdFillPaint.color = dotBaseColor.withAlpha(alpha);

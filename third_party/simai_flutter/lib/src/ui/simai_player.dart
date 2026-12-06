@@ -1962,8 +1962,6 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
     }
   }
 
-  bool get _isIOS => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
-
   Future<void> _enterFullScreen({bool fromDeviceRotation = false}) async {
     setState(() {
       _isFullScreen = true;
@@ -1971,9 +1969,9 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
       _isManualExit = false;
     });
     widget.controller.isFullScreen = true;
-    // iOS 已经由设备转到横屏时只切换播放器布局，避免另行锁住横屏方向。
+    // 设备已经转到横屏时只切换播放器布局，避免另行锁住横屏方向。
     await FullScreenUtils.enterFullScreen(
-      requestLandscape: !(_isIOS && fromDeviceRotation),
+      requestLandscape: !fromDeviceRotation,
     );
     if (mounted && _isFullScreen) _startHideTimer();
   }
@@ -3050,9 +3048,9 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
         (defaultTargetPlatform == TargetPlatform.android ||
             defaultTargetPlatform == TargetPlatform.iOS);
     final isLandscape = canRotate && orientation == Orientation.landscape;
-    // iPad 的窗口尺寸可能保持横向，手动退出后仍应恢复普通播放器和正常返回键。
-    final showPortraitControls = _isIOS && _isManualExit;
-    final returningToPortrait = isLandscape && _isManualExit && !_isIOS;
+    // 平板（iPad / Android 平板）或大屏窗口可能忽略竖屏请求而保持横向，
+    // 手动退出全屏后均应立即恢复普通播放器和正常返回键。
+    final showPortraitControls = _isManualExit;
     final interceptBackToPortrait =
         _isFullScreen || (isLandscape && !showPortraitControls);
 
@@ -3146,7 +3144,7 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
           ),
         ],
       );
-    } else if (!_isFullScreen && !returningToPortrait) {
+    } else if (!_isFullScreen) {
       appBar = AppBar(
         title: Text(widget.title ?? widget.controller.title ?? ''),
         backgroundColor: Colors.black,
@@ -3457,7 +3455,6 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
           _scaffoldKey.currentState?.closeEndDrawer();
           return;
         }
-        if (returningToPortrait) return;
         if (interceptBackToPortrait) _exitFullScreenFromControls();
       },
       child: CallbackShortcuts(

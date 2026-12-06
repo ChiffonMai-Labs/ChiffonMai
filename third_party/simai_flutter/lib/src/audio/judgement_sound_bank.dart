@@ -428,12 +428,14 @@ class SimaiJudgementSoundBank {
 
   static const int _maxVoices = 24;
   static const int _overlapWindowUs = 80000;
+  static const int _voiceTtlUs = 2500000;
 
   final SoLoud _soloud;
   SimaiCustomJudgementSounds _customSounds;
   final Map<SimaiJudgementSoundKind, AudioSource> _sources =
       <SimaiJudgementSoundKind, AudioSource>{};
-  final Queue<SoundHandle> _voices = Queue<SoundHandle>();
+  final Queue<({SoundHandle handle, int expireAtUs})> _voices =
+      Queue<({SoundHandle handle, int expireAtUs})>();
   final Queue<int> _recentPlayTimesUs = Queue<int>();
   Future<void>? _loadingTask;
   int _loadGeneration = 0;
@@ -548,7 +550,7 @@ class SimaiJudgementSoundBank {
       _recentPlayTimesUs.length,
       baseGain: volume.clamp(0.0, simaiMaxHitSoundVolume).toDouble() * 0.82,
     );
-    _playVoice(src, gain: gain);
+    _playVoice(src, gain: gain, nowUs: nowUs);
   }
 
   void playScheduled(
@@ -575,16 +577,19 @@ class SimaiJudgementSoundBank {
   void _playVoice(
     AudioSource src, {
     required double gain,
+    int? nowUs,
     Duration? scheduledAt,
   }) {
     if (gain <= 0.0) return;
-    if (_voices.length >= _maxVoices) {
-      _voices.removeWhere((h) => !_soloud.getIsValidVoiceHandle(h));
+    final currentUs = nowUs ?? DateTime.now().microsecondsSinceEpoch;
+    // 先按预计存活期清理已完成声道，避免在主线程连续 FFI 查询 getIsValidVoiceHandle。
+    while (_voices.isNotEmpty && _voices.first.expireAtUs <= currentUs) {
+      _voices.removeFirst();
     }
-    while (_voices.length >= _maxVoices) {
+    if (_voices.length >= _maxVoices) {
       final oldest = _voices.removeFirst();
-      if (_soloud.getIsValidVoiceHandle(oldest)) {
-        unawaited(_soloud.stop(oldest));
+      if (_soloud.getIsValidVoiceHandle(oldest.handle)) {
+        unawaited(_soloud.stop(oldest.handle));
       }
     }
     SoundHandle handle;
@@ -600,7 +605,11 @@ class SimaiJudgementSoundBank {
       }
     }
     if (!handle.isError) {
-      _voices.addLast(handle);
+      final scheduledOffsetUs = scheduledAt?.inMicroseconds ?? 0;
+      _voices.addLast((
+        handle: handle,
+        expireAtUs: currentUs + (scheduledOffsetUs > 0 ? scheduledOffsetUs : 0) + _voiceTtlUs,
+      ));
     }
   }
 
@@ -610,9 +619,9 @@ class SimaiJudgementSoundBank {
       _voices.clear();
       return;
     }
-    for (final handle in _voices) {
-      if (_soloud.getIsValidVoiceHandle(handle)) {
-        unawaited(_soloud.stop(handle));
+    for (final entry in _voices) {
+      if (_soloud.getIsValidVoiceHandle(entry.handle)) {
+        unawaited(_soloud.stop(entry.handle));
       }
     }
     _voices.clear();
