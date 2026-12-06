@@ -40,6 +40,11 @@ class ApiUrls {
   static const String CollectionAssetsUrl =
       '$BackendBaseUrl/api/collection-assets';
 
+  /// 自家后端反代缓存的 arcade-songs 曲绘（支持增量新曲与日服新版本曲目）。
+  static const String ArcadeCoversUrl = '$BackendBaseUrl/api/arcade-covers';
+  static String arcadeCoverUrl(String songId, {bool thumb = false}) =>
+      '$ArcadeCoversUrl/${thumb ? 'thumb' : 'cover'}/$songId.png';
+
   /// 关于页头像代理（白名单 key，如 `rinviolet` / `dilaxiong` / `redapple_one`）。
   ///
   /// QQ 号、抓取限频和磁盘缓存都在后端维护，客户端只传 key，不要自己拼 QQ 号去访问腾讯接口。

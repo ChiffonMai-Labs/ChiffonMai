@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import '../service/Media/SongMediaCache.dart';
+import 'SongVariantUtil.dart';
 
 class LuoXueSongUtil {
   // 单例模式
@@ -34,9 +35,9 @@ class LuoXueSongUtil {
   /// ⚠ 注意与 `LuoXueScoreUploadService.toLxnsSongId`（成绩 API）的差别：
   /// 那个对 6 位宴会场 id **原样保留**，这个**一律取余**。两套规则不能混用。
   static int toLxnsMusicId(String? divingFishSongId) {
-    final id = int.tryParse('${divingFishSongId ?? ''}'.trim());
-    if (id == null || id <= 0) return 0;
-    return id % 10000;
+    final trimmed = divingFishSongId?.trim() ?? '';
+    if (trimmed.isEmpty) return 0;
+    return SongVariantUtil.extractBaseSongId(trimmed) ?? 0;
   }
 
   String getMusicUrl(String musicId) => '$_baseUrl$musicId$_fileExtension';

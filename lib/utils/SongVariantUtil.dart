@@ -1,5 +1,6 @@
 import '../entity/DivingFish/Song.dart';
 import 'ChartDifficulty.dart';
+import 'CoverUtil.dart';
 
 /// 同一曲目家族下的谱面版本分类（标准 ST / DX / 宴会场 UTAGE）。
 enum SongVariantKind {
@@ -36,6 +37,45 @@ class SongVariantOption {
 /// 解析同一曲目关联的 ST / DX / 宴会场（UTAGE）多版本谱面列表。
 abstract final class SongVariantUtil {
   static final RegExp _utageTagRegex = RegExp(r'^\[([^\]]+)\]\s*');
+
+  /// 兼容历史静态缓存中因多谱面顺延借用相邻编号的 8 位宴会场 ID（均归属原曲 227）。
+  static const Map<String, int> _legacyUtageBaseIdOverrides = {
+    '10022801': 227,
+    '10022901': 227,
+    '10023101': 227,
+    '10023201': 227,
+  };
+
+  /// 从曲目 ID 中提取用于同一曲目家族归并的基础 ID（ST/DX/UTAGE 共用）。
+  ///
+  /// - `<=4` 位标准 ID：直接返回；
+  /// - `5/6` 位 DX 或标准宴会场 ID：对 10000 取余；
+  /// - `8` 位静态宴会场 ID（`1 + (DX=1, ST=0) + 4 位标准 ID + 2 位序号`）：
+  ///   提取第 3~6 位标准 ID；对借用共用的 `7809` 占位号段返回 `null`，避免跨曲误串；
+  /// - 服务端增量合成 ID（`80001..89999` / `800001..899999`）或其他未知长度：返回 `null`。
+  static int? extractBaseSongId(String songId) {
+    final trimmed = songId.trim();
+    final numericId = int.tryParse(trimmed);
+    if (numericId == null || numericId <= 0) return null;
+    if (CoverUtil.isSupplementedSongId(trimmed)) return null;
+
+    final override = _legacyUtageBaseIdOverrides[trimmed];
+    if (override != null) return override;
+
+    if (trimmed.length <= 4) return numericId;
+    if (trimmed.length == 5 || trimmed.length == 6) {
+      final base = numericId % 10000;
+      return base > 0 ? base : null;
+    }
+    if (trimmed.length == 8 &&
+        trimmed.startsWith('1') &&
+        (trimmed[1] == '0' || trimmed[1] == '1')) {
+      final base = int.tryParse(trimmed.substring(2, 6));
+      if (base == null || base <= 0 || base == 7809) return null;
+      return base;
+    }
+    return null;
+  }
 
   /// 识别歌曲所属的展示大类：宴会场优先于 `type == 'DX'` 判定。
   static SongVariantKind kindOf(Song song) {
@@ -95,17 +135,14 @@ abstract final class SongVariantUtil {
     required String currentType,
   }) {
     final trimmedId = currentSongId.trim();
-    final numericId = int.tryParse(trimmedId);
-    final baseId =
-        numericId != null && numericId > 0 ? numericId % 10000 : null;
+    final baseId = extractBaseSongId(trimmedId);
     final cleanBaseTitle = stripUtagePrefix(currentTitle);
 
     final byId = <String, Song>{};
     for (final song in songs) {
       final sid = song.id.trim();
       if (sid.isEmpty) continue;
-      final songNum = int.tryParse(sid);
-      final songBase = songNum != null && songNum > 0 ? songNum % 10000 : null;
+      final songBase = extractBaseSongId(sid);
       final sameBase = baseId != null && baseId > 0 && songBase == baseId;
       final songTitle =
           song.basicInfo.title.isNotEmpty ? song.basicInfo.title : song.title;

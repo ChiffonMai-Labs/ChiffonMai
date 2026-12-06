@@ -228,9 +228,11 @@ class SongInfoService {
               'id': song.id,
               'title': song.title,
               'type': song.type,
+              // 优先使用曲库定数（国服以水鱼口径为准，与 Best50 计算保持一致），
+              // 仅在曲库定数缺失（<= 0）时再以 AWMC 静态元数据兜底。
               'ds': [
                 for (final (index, constant) in song.ds.indexed)
-                  awmc[index]?.constant ?? constant,
+                  constant > 0 ? constant : (awmc[index]?.constant ?? constant),
               ],
               'level': song.level,
               'cids': song.cids,
@@ -240,9 +242,12 @@ class SongInfoService {
                 for (final (index, chart) in song.charts.indexed)
                   {
                     'notes': chart.notes,
-                    'charter': awmc[index]?.designer.isNotEmpty == true
-                        ? awmc[index]!.designer
-                        : chart.charter,
+                    'charter': (chart.charter.trim().isNotEmpty &&
+                            chart.charter.trim() != '-')
+                        ? chart.charter
+                        : (awmc[index]?.designer.isNotEmpty == true
+                            ? awmc[index]!.designer
+                            : chart.charter),
                   },
               ],
               'basic_info': {

@@ -84,6 +84,14 @@ void main() {
       expect(LuoXueSongUtil.toLxnsMusicId('100199'), 199);
     });
 
+    test('8 位静态宴会场与合成增量 ID：正确提取基础 id 或返回 0', () {
+      expect(LuoXueSongUtil.toLxnsMusicId('10047001'), 470);
+      expect(LuoXueSongUtil.toLxnsMusicId('10007001'), 70);
+      expect(LuoXueSongUtil.toLxnsMusicId('10022702'), 227);
+      expect(LuoXueSongUtil.toLxnsMusicId('10780902'), 0);
+      expect(LuoXueSongUtil.toLxnsMusicId('80001'), 0);
+    });
+
     test('非法输入返回 0（调用方据此跳过播放）', () {
       expect(LuoXueSongUtil.toLxnsMusicId(null), 0);
       expect(LuoXueSongUtil.toLxnsMusicId(''), 0);

@@ -470,7 +470,19 @@ class _SongMaidataPageState extends State<SongMaidataPage> {
 
   /// 获取曲绘字节数据（优先本地资源，兜底网络下载）
   Future<Uint8List?> _getCoverBytes() async {
-    final songId = widget.songId;
+    final songId = widget.songId.trim();
+    if (CoverUtil.isSupplementedSongId(songId)) {
+      try {
+        final response = await ApiClient.get(
+          Uri.parse(ApiUrls.arcadeCoverUrl(songId)),
+          timeout: const Duration(seconds: 8),
+        );
+        if (response.statusCode == 200) return response.bodyBytes;
+      } catch (e) {
+        debugPrint('[SongMaidataPage] 增量曲绘请求失败: ${e.runtimeType}');
+      }
+      return null;
+    }
 
     // 尝试从本地assets加载（依次尝试多种路径）
     final coverPaths = [
@@ -507,6 +519,8 @@ class _SongMaidataPageState extends State<SongMaidataPage> {
     for (final url in [
       ...awmc.coverUrlsFor(songId),
       legacy.coverUrlFor(songId),
+      if (RegExp(r'^[1-9]\d{0,7}$').hasMatch(songId))
+        ApiUrls.arcadeCoverUrl(songId),
     ]) {
       if (url == null) continue;
       try {

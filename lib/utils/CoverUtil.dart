@@ -18,6 +18,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 
+import '../api/ApiUrls.dart';
 import '../service/Media/AwmcCoverService.dart';
 import '../service/Media/DxRatingCoverService.dart';
 import '../widgets/DxRatingCoverImage.dart';
@@ -71,6 +72,32 @@ class CoverUtil {
     return result.isEmpty ? '0' : result;
   }
 
+  /// 历史 FiNALE 多版本宴会场（Garakuta Doll Play）借用了相邻编号，
+  /// 不能直接按末四位推导曲绘 ID，需显式映射回原曲 227。
+  static const Map<String, String> _utageCoverIdOverrides = {
+    '10022801': '227',
+    '10022901': '227',
+    '10023101': '227',
+    '10023201': '227',
+  };
+
+  /// 按项目规则提取基础曲绘 ID（兼容 5 位 DX、6 位宴会场及 7~8 位静态宴会场 ID）。
+  static String _extractBaseCoverId(String songId) {
+    final trimmed = songId.trim();
+    final override = _utageCoverIdOverrides[trimmed];
+    if (override != null) return override;
+    if (trimmed.length == 5) {
+      return _stripLeadingOneAndZeros(trimmed);
+    }
+    if (trimmed.length == 6) {
+      return _stripFirstTwoAndLeadingZeros(trimmed);
+    }
+    if (trimmed.length >= 7 && !isSupplementedSongId(trimmed)) {
+      return _stripFirstTwoAndLeadingZeros(trimmed.substring(0, 6));
+    }
+    return trimmed;
+  }
+
   // ===========================================================================
   // 本地曲绘路径（多级 fallback）
   // ===========================================================================
@@ -81,44 +108,52 @@ class CoverUtil {
   /// - <5 位：直接使用 songId
   /// - 5 位：剔除第一个 '1' 及后面连续的 '0'
   /// - 6 位：剔除前两位及后面连续的 '0'
+  /// - 7~8 位非增量 ID：按前 6 位执行 6 位规则（或命中显式覆盖映射）
   static String getLocalCoverPath(String songId) {
-    if (songId.length == 5) {
-      return buildCoverPath(_stripLeadingOneAndZeros(songId));
-    }
-    if (songId.length == 6) {
-      return buildCoverPath(_stripFirstTwoAndLeadingZeros(songId));
-    }
-    // <5 位：直接使用
-    return buildCoverPath(songId);
+    return buildCoverPath(_extractBaseCoverId(songId));
   }
 
   /// 本地曲绘路径（备用路径1）
   ///
-  /// - 6 位：回退到 5 位规则（剔除第一个 '1' 及后面连续的 '0'）
+  /// - 6 位及以上非增量 ID：回退到 5 位规则（剔除第一个 '1' 及后面连续的 '0'）
   /// - 其他位数：与 [getLocalCoverPath] 相同
   static String getLocalCoverPathRetry1(String songId) {
-    if (songId.length == 6) {
+    final trimmed = songId.trim();
+    final override = _utageCoverIdOverrides[trimmed];
+    if (override != null) return buildCoverPath(override);
+    final effective =
+        trimmed.length >= 7 && !isSupplementedSongId(trimmed)
+            ? trimmed.substring(0, 6)
+            : trimmed;
+    if (effective.length == 6) {
       // 方法2: 先剔除第一个 '1'，再应用 5 位规则
       final afterRemoveOne =
-          songId[0] == '1' ? songId.substring(1) : songId;
+          effective[0] == '1' ? effective.substring(1) : effective;
       return buildCoverPath(_stripLeadingOneAndZeros(afterRemoveOne));
     }
-    return getLocalCoverPath(songId);
+    return getLocalCoverPath(trimmed);
   }
 
   /// 本地曲绘路径（备用路径2）
   ///
-  /// - 6 位：从右往左找第一个 '0'，保留其右侧内容（兼容宴会场谱面）
+  /// - 6 位及以上非增量 ID：从右往左找第一个 '0'，保留其右侧内容（兼容宴会场谱面）
   /// - 其他位数：与 [getLocalCoverPath] 相同
   static String getLocalCoverPathRetry2(String songId) {
-    if (songId.length == 6) {
-      for (int i = songId.length - 1; i >= 0; i--) {
-        if (songId[i] == '0') {
-          return buildCoverPath(songId.substring(i + 1));
+    final trimmed = songId.trim();
+    final override = _utageCoverIdOverrides[trimmed];
+    if (override != null) return buildCoverPath(override);
+    final effective =
+        trimmed.length >= 7 && !isSupplementedSongId(trimmed)
+            ? trimmed.substring(0, 6)
+            : trimmed;
+    if (effective.length == 6) {
+      for (int i = effective.length - 1; i >= 0; i--) {
+        if (effective[i] == '0') {
+          return buildCoverPath(effective.substring(i + 1));
         }
       }
     }
-    return buildCoverPath(songId);
+    return buildCoverPath(trimmed);
   }
 
   /// 从 songId 中提取曲绘 ID
@@ -127,16 +162,11 @@ class CoverUtil {
   /// - <5 位：直接返回 songId
   /// - 5 位：剔除第一个 '1' 及后面连续的 '0'（如 11312→1312, 10125→125, 10025→25）
   /// - 6 位（宴会场）：剔除前两位及后面连续的 '0'（如 121634→1634, 100018→18, 110234→234）
+  /// - 7~8 位（静态宴会场）：按前 6 位执行 6 位规则（或命中显式覆盖映射）
   ///
   /// 当返回 '0' 时表示无法映射到有效 cover id。
   static String extractCoverId(String songId) {
-    if (songId.length == 5) {
-      return _stripLeadingOneAndZeros(songId);
-    }
-    if (songId.length == 6) {
-      return _stripFirstTwoAndLeadingZeros(songId);
-    }
-    return songId;
+    return _extractBaseCoverId(songId);
   }
 
   // ===========================================================================
@@ -146,15 +176,20 @@ class CoverUtil {
   /// 构建网络曲绘 URL（所有本地加载均失败时的最终 fallback）
   ///
   /// 规则：
-  /// - 6 位 ID：剔除前两位及后面连续的 '0'
+  /// - 6 位及 7~8 位非增量 ID：剔除前两位及后面连续的 '0'（或命中显式覆盖映射）
   /// - 不足 5 位：前面补 '0' 至 5 位
   /// - 目标 URL：https://www.diving-fish.com/covers/{coverId}.png
   static String getNetworkCoverUrl(String songId) {
-    String coverId = songId;
-
-    // 6 位数：剔除前两位及后面连续的 '0'
-    if (coverId.length == 6) {
+    String coverId = songId.trim();
+    final override = _utageCoverIdOverrides[coverId];
+    if (override != null) {
+      coverId = override;
+    } else if (coverId.length == 6) {
+      // 6 位数：剔除前两位及后面连续的 '0'
       coverId = _stripFirstTwoAndLeadingZeros(coverId);
+    } else if (coverId.length >= 7 && !isSupplementedSongId(coverId)) {
+      // 7~8 位静态宴会场 ID：先截取前 6 位再剔除前两位及后续前导 '0'
+      coverId = _stripFirstTwoAndLeadingZeros(coverId.substring(0, 6));
     }
     // 不足 5 位：前面补 0 至 5 位
     if (coverId.length < 5) {
@@ -168,9 +203,25 @@ class CoverUtil {
   // 曲绘资源解析（供 ImageProvider / 视频导出等需要真实可加载资源处使用）
   // ===========================================================================
 
+  /// 服务端从 arcade-songs 增量补入的合成 ID（常规 80001..89999、宴会场 800001..899999）。
+  ///
+  /// 这批 ID 不存在于随包 assets 与水鱼静态曲绘中，必须跳过本地剔除路径
+  /// （否则 `800001` 会按 6 位规则误命中 `assets/cover/1.webp`）。
+  static bool isSupplementedSongId(String songId) {
+    final n = int.tryParse(songId.trim());
+    if (n == null) return false;
+    return (n >= 80001 && n <= 89999) || (n >= 800001 && n <= 899999);
+  }
+
   /// 优先加载本地曲绘，单一 ImageProvider 的网络候选取 AWMC、旧曲绘索引或水鱼。
   /// 索引只读随包或已有文件，避免在谱面播放器初始化时下载目录。
   static Future<ImageProvider> resolveCoverProvider(String songId) async {
+    if (isSupplementedSongId(songId)) {
+      return CachedNetworkImageProvider(
+        ApiUrls.arcadeCoverUrl(songId.trim()),
+        cacheManager: dxRatingCoverCacheManager,
+      );
+    }
     final localCandidates = <String>[
       buildCoverPath(songId),
       getLocalCoverPath(songId),
@@ -231,6 +282,12 @@ class CoverUtil {
     // 导出图和高分屏也不会变糊；放大显示时仍用原图。
     final target = size.isFinite ? (size * 3).ceil() : 256;
     final int? cacheWidth = target > 0 && target < 256 ? target : null;
+    if (isSupplementedSongId(songId)) {
+      return DxRatingCoverImage(
+        songId: songId,
+        cacheWidth: cacheWidth,
+      );
+    }
     final candidates = <String>{
       getLocalCoverPath(songId),
       getLocalCoverPathRetry1(songId),

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_first_flutter_app/entity/DivingFish/Song.dart';
+import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
 import 'package:my_first_flutter_app/utils/SongVariantUtil.dart';
 import 'package:simai_flutter/simai_flutter.dart';
 
@@ -182,6 +183,291 @@ void main() {
         currentType: 'UTAGE',
       );
       expect(variants429.map((v) => v.songId).toList(), ['110429', '120429']);
+    });
+
+    test(
+        'isolates 8-digit UTAGE charts by 4-digit standard ID and guards placeholders & synthetic IDs',
+        () {
+      final catalog = <Song>[
+        _makeSong(
+          id: '470',
+          title: 'Touch Tap Baby',
+          type: 'SD',
+          level: const ['4', '6', '7+', '10'],
+        ),
+        _makeSong(
+          id: '10047001',
+          title: '[星]Touch Tap Baby',
+          type: 'UTAGE',
+          genre: '宴会場',
+          level: const ['0?'],
+        ),
+        _makeSong(
+          id: '70',
+          title: 'ジングルベル',
+          type: 'SD',
+          level: const ['6', '8+', '10+', '14', '14'],
+        ),
+        _makeSong(
+          id: '10070',
+          title: 'ジングルベル',
+          type: 'DX',
+          level: const ['5', '7+', '10+', '14+'],
+        ),
+        _makeSong(
+          id: '10007001',
+          title: '[即]ジングルベル',
+          type: 'UTAGE',
+          genre: '宴会場',
+          level: const ['0?'],
+        ),
+        _makeSong(
+          id: '101',
+          title: 'おちゃめ機能',
+          type: 'SD',
+          level: const ['4', '6', '9', '11+'],
+        ),
+        _makeSong(
+          id: '10010101',
+          title: '[逆]おちゃめ機能',
+          type: 'UTAGE',
+          genre: '宴会場',
+          level: const ['0?'],
+        ),
+        _makeSong(
+          id: '10020101',
+          title: '[宴]魔理沙は大変なものを盗んでいきました',
+          type: 'UTAGE',
+          genre: '宴会場',
+          level: const ['0?'],
+        ),
+        _makeSong(
+          id: '901',
+          title: '忽然这一秒',
+          type: 'SD',
+          level: const ['3', '5', '8', '11'],
+        ),
+        _makeSong(
+          id: '902',
+          title: '麻烦下一位',
+          type: 'SD',
+          level: const ['3', '6', '8+', '11+'],
+        ),
+        _makeSong(
+          id: '10780901',
+          title: '[宴]Oshama Scramble! (Cranky Remix)',
+          type: 'UTAGE',
+          genre: '宴会場',
+          level: const ['0?'],
+        ),
+        _makeSong(
+          id: '10780902',
+          title: '[宴]怒槌～光吉猛修一部谜～',
+          type: 'UTAGE',
+          genre: '宴会場',
+          level: const ['0?'],
+        ),
+        _makeSong(
+          id: '10780903',
+          title: '[宴]Wonderland Wars　オープニング',
+          type: 'UTAGE',
+          genre: '宴会場',
+          level: const ['0?'],
+        ),
+        _makeSong(
+          id: '10780904',
+          title: '[幸]犬日和。(はっぴー歌唱Ver)',
+          type: 'UTAGE',
+          genre: '宴会場',
+          level: const ['0?'],
+        ),
+        _makeSong(
+          id: '227',
+          title: 'Garakuta Doll Play',
+          type: 'SD',
+          level: const ['6', '9', '13', '14', '14+'],
+        ),
+        _makeSong(
+          id: '10022701',
+          title: '[宴]Garakuta Doll Play',
+          type: 'UTAGE',
+          genre: '宴会場',
+          level: const ['0?'],
+        ),
+        _makeSong(
+          id: '10022702',
+          title: '[宴]Garakuta Doll Play',
+          type: 'UTAGE',
+          genre: '宴会場',
+          level: const ['0?'],
+        ),
+        _makeSong(
+          id: '10022704',
+          title: '[宴]Garakuta Doll Play',
+          type: 'UTAGE',
+          genre: '宴会場',
+          level: const ['0?'],
+        ),
+        // 兼容未刷新缓存时的历史偏移 ID
+        _makeSong(
+          id: '10022801',
+          title: '[宴]Garakuta Doll Play',
+          type: 'UTAGE',
+          genre: '宴会場',
+          level: const ['0?'],
+        ),
+        _makeSong(
+          id: '228',
+          title: 'Dreampainter',
+          type: 'SD',
+          level: const ['4', '7', '10', '12+'],
+        ),
+        _makeSong(
+          id: '1',
+          title: 'True Love Song',
+          type: 'SD',
+          level: const ['2', '5', '7', '10+'],
+        ),
+        _makeSong(
+          id: '80001',
+          title: 'Future Synth Song',
+          type: 'DX',
+          level: const ['4', '7', '11', '14'],
+        ),
+        _makeSong(
+          id: '800001',
+          title: '[宴]Future Synth Utage',
+          type: 'UTAGE',
+          genre: '宴会場',
+          level: const ['13?'],
+        ),
+      ];
+
+      expect(
+        SongVariantUtil.resolveVariants(
+          catalog,
+          currentSongId: '470',
+          currentTitle: 'Touch Tap Baby',
+          currentType: 'SD',
+        ).map((v) => v.songId).toList(),
+        ['470', '10047001'],
+      );
+      expect(
+        SongVariantUtil.resolveVariants(
+          catalog,
+          currentSongId: '10047001',
+          currentTitle: '[星]Touch Tap Baby',
+          currentType: 'UTAGE',
+        ).map((v) => v.songId).toList(),
+        ['470', '10047001'],
+      );
+
+      expect(
+        SongVariantUtil.resolveVariants(
+          catalog,
+          currentSongId: '70',
+          currentTitle: 'ジングルベル',
+          currentType: 'SD',
+        ).map((v) => v.songId).toList(),
+        ['70', '10070', '10007001'],
+      );
+      expect(
+        SongVariantUtil.resolveVariants(
+          catalog,
+          currentSongId: '10007001',
+          currentTitle: '[即]ジングルベル',
+          currentType: 'UTAGE',
+        ).map((v) => v.songId).toList(),
+        ['70', '10070', '10007001'],
+      );
+
+      expect(
+        SongVariantUtil.resolveVariants(
+          catalog,
+          currentSongId: '101',
+          currentTitle: 'おちゃめ機能',
+          currentType: 'SD',
+        ).map((v) => v.songId).toList(),
+        ['101', '10010101'],
+      );
+      expect(
+        SongVariantUtil.resolveVariants(
+          catalog,
+          currentSongId: '10020101',
+          currentTitle: '[宴]魔理沙は大変なものを盗んでいきました',
+          currentType: 'UTAGE',
+        ).map((v) => v.songId).toList(),
+        ['10020101'],
+      );
+
+      expect(
+        SongVariantUtil.resolveVariants(
+          catalog,
+          currentSongId: '10780901',
+          currentTitle: '[宴]Oshama Scramble! (Cranky Remix)',
+          currentType: 'UTAGE',
+        ).map((v) => v.songId).toList(),
+        ['10780901'],
+      );
+      expect(
+        SongVariantUtil.resolveVariants(
+          catalog,
+          currentSongId: '10780902',
+          currentTitle: '[宴]怒槌～光吉猛修一部谜～',
+          currentType: 'UTAGE',
+        ).map((v) => v.songId).toList(),
+        ['10780902'],
+      );
+      expect(
+        SongVariantUtil.resolveVariants(
+          catalog,
+          currentSongId: '901',
+          currentTitle: '忽然这一秒',
+          currentType: 'SD',
+        ).map((v) => v.songId).toList(),
+        ['901'],
+      );
+
+      expect(
+        SongVariantUtil.resolveVariants(
+          catalog,
+          currentSongId: '227',
+          currentTitle: 'Garakuta Doll Play',
+          currentType: 'SD',
+        ).map((v) => v.songId).toList(),
+        ['227', '10022701', '10022702', '10022704', '10022801'],
+      );
+      expect(
+        SongVariantUtil.resolveVariants(
+          catalog,
+          currentSongId: '228',
+          currentTitle: 'Dreampainter',
+          currentType: 'SD',
+        ).map((v) => v.songId).toList(),
+        ['228'],
+      );
+
+      expect(
+        SongVariantUtil.resolveVariants(
+          catalog,
+          currentSongId: '80001',
+          currentTitle: 'Future Synth Song',
+          currentType: 'DX',
+        ).map((v) => v.songId).toList(),
+        ['80001'],
+      );
+      expect(
+        SongVariantUtil.resolveVariants(
+          catalog,
+          currentSongId: '800001',
+          currentTitle: '[宴]Future Synth Utage',
+          currentType: 'UTAGE',
+        ).map((v) => v.songId).toList(),
+        ['800001'],
+      );
+
+      expect(ChartDifficulty.isUtageSong('10047001'), isTrue);
+      expect(ChartDifficulty.isUtageSong('abcdef'), isFalse);
     });
   });
 

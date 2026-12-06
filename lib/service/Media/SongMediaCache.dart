@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../utils/ApiClient.dart';
 import '../../utils/AppError.dart';
+import '../../utils/SongVariantUtil.dart';
 
 typedef MediaCacheProgress = void Function(
     double? progress, double bytesPerSecond, String status);
@@ -69,10 +70,8 @@ class SongMediaCache {
   late final _legacy = CacheManager(Config('music_cache',
       stalePeriod: const Duration(days: 30), maxNrOfCacheObjects: 1000));
 
-  static int audioIdFor(String songId) {
-    final id = int.tryParse(songId.trim());
-    return id == null || id <= 0 ? 0 : id % 10000;
-  }
+  static int audioIdFor(String songId) =>
+      SongVariantUtil.extractBaseSongId(songId) ?? 0;
 
   String _safe(String value) =>
       value.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');

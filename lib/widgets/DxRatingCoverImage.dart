@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
+import '../api/ApiUrls.dart';
 import '../service/Media/AwmcCoverService.dart';
 import '../service/Media/DxRatingCoverService.dart';
 import 'ImageLoadingIndicator.dart';
@@ -42,17 +43,41 @@ class DxRatingCoverImage extends StatefulWidget {
 }
 
 class _DxRatingCoverImageState extends State<DxRatingCoverImage> {
-  static List<String> _collectUrls(String id) => [
-        ...AwmcCoverService.instance.coverUrlsFor(id),
-        if (DxRatingCoverService.instance.coverUrlFor(id) case final url?) url,
-      ];
+  static final _numericSongIdPattern = RegExp(r'^[1-9]\d{0,7}$');
 
-  late List<String> _urls = _collectUrls(widget.songId);
+  static bool _isSupplementedSongId(String id) {
+    final n = int.tryParse(id.trim());
+    if (n == null) return false;
+    return (n >= 80001 && n <= 89999) || (n >= 800001 && n <= 899999);
+  }
+
+  static List<String> _collectUrls(String id, {int? cacheWidth}) {
+    final trimmed = id.trim();
+    final useThumb = cacheWidth != null && cacheWidth <= 190;
+    if (_isSupplementedSongId(trimmed)) {
+      return [
+        ApiUrls.arcadeCoverUrl(trimmed, thumb: useThumb),
+        if (useThumb) ApiUrls.arcadeCoverUrl(trimmed),
+      ];
+    }
+    return [
+      ...AwmcCoverService.instance.coverUrlsFor(id),
+      if (DxRatingCoverService.instance.coverUrlFor(id) case final url?) url,
+      if (_numericSongIdPattern.hasMatch(trimmed))
+        ApiUrls.arcadeCoverUrl(trimmed, thumb: useThumb),
+    ];
+  }
+
+  late List<String> _urls = _collectUrls(
+    widget.songId,
+    cacheWidth: widget.cacheWidth,
+  );
 
   @override
   void initState() {
     super.initState();
-    if (_urls.isEmpty || !DxRatingCoverService.instance.isLoaded) {
+    if (!_isSupplementedSongId(widget.songId) &&
+        (_urls.isEmpty || !DxRatingCoverService.instance.isLoaded)) {
       _resolve();
     }
   }
@@ -60,9 +85,11 @@ class _DxRatingCoverImageState extends State<DxRatingCoverImage> {
   @override
   void didUpdateWidget(covariant DxRatingCoverImage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.songId != widget.songId) {
-      _urls = _collectUrls(widget.songId);
-      if (_urls.isEmpty || !DxRatingCoverService.instance.isLoaded) {
+    if (oldWidget.songId != widget.songId ||
+        oldWidget.cacheWidth != widget.cacheWidth) {
+      _urls = _collectUrls(widget.songId, cacheWidth: widget.cacheWidth);
+      if (!_isSupplementedSongId(widget.songId) &&
+          (_urls.isEmpty || !DxRatingCoverService.instance.isLoaded)) {
         _resolve();
       }
     }
@@ -74,7 +101,7 @@ class _DxRatingCoverImageState extends State<DxRatingCoverImage> {
     final legacy = DxRatingCoverService.instance;
     await Future.wait([awmc.ensureLoaded(), legacy.ensureLoaded(allowNetwork: false)]);
     if (!mounted || widget.songId != id) return;
-    final next = _collectUrls(id);
+    final next = _collectUrls(id, cacheWidth: widget.cacheWidth);
     if (!listEquals(_urls, next)) {
       setState(() => _urls = next);
     }
