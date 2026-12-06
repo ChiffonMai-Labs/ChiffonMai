@@ -204,7 +204,9 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
     if (outcome.ok) {
       ConfettiEffect.show(context);
       AppToast.show(
-          AwmcSyncFlow.successToast(AwmcSyncTarget.divingFish, outcome));
+        AwmcSyncFlow.successToast(AwmcSyncTarget.divingFish, outcome),
+        tone: AppToastTone.success,
+      );
       if (outcome.refreshError != null && mounted) {
         await showErrorMessageDialog(
           context,
@@ -246,7 +248,10 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
     if (!mounted || outcome.cancelled) return;
     if (outcome.ok) {
       ConfettiEffect.show(context);
-      AppToast.show(AwmcSyncFlow.successToast(AwmcSyncTarget.luoXue, outcome));
+      AppToast.show(
+        AwmcSyncFlow.successToast(AwmcSyncTarget.luoXue, outcome),
+        tone: AppToastTone.success,
+      );
       if (outcome.refreshError != null && mounted) {
         await showErrorMessageDialog(
           context,
@@ -289,7 +294,7 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
     final message = AwmcNetSyncFlow.toastFor(outcome);
     if (outcome.ok) {
       ConfettiEffect.show(context);
-      AppToast.show(message);
+      AppToast.show(message, tone: AppToastTone.success);
       if (outcome.refreshError != null && mounted) {
         await showErrorMessageDialog(
           context,
@@ -567,8 +572,11 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
       if (!mounted) return;
       if (anySynchronized) ConfettiEffect.show(context);
       if (failures.isEmpty && refreshFailures.isEmpty) {
-        AppToast.show(context.l10n
-            .flowMultiPlatformSyncCompleteP0((successes.join('、')).toString()));
+        AppToast.show(
+          context.l10n
+              .flowMultiPlatformSyncCompleteP0((successes.join('、')).toString()),
+          tone: AppToastTone.success,
+        );
       } else {
         await showErrorMessageDialog(
           context,

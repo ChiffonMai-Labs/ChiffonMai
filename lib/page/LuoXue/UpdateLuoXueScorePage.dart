@@ -102,7 +102,10 @@ class _UpdateLuoXueScorePageState extends State<UpdateLuoXueScorePage> {
         _tokenController.clear();
       });
       if (ok) {
-        AppToast.show(context.l10n.flowLXNSAPIKeySaved);
+        AppToast.show(
+          context.l10n.flowLXNSAPIKeySaved,
+          tone: AppToastTone.success,
+        );
       } else {
         AppToast.show(context.l10n.flowSavedLocallyItWillBeLinkedTo, tone: AppToastTone.success);
       }

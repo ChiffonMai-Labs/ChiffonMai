@@ -161,12 +161,20 @@ class _SettingsPageState extends State<SettingsPage> {
       await _clearOldBackgroundFiles(dir, keep: destPath);
       final themed = await _applyWallpaperThemeColor(destPath);
       if (mounted) {
-        AppToast.show(themed
-            ? context.l10n.wallpaperAndThemeApplied
-            : context.l10n.wallpaperApplied);
+        AppToast.show(
+          themed
+              ? context.l10n.wallpaperAndThemeApplied
+              : context.l10n.wallpaperApplied,
+          tone: AppToastTone.success,
+        );
       }
     } catch (e) {
-      if (mounted) AppToast.show(context.l10n.picturePickFailed('$e'));
+      if (mounted) {
+        AppToast.show(
+          context.l10n.picturePickFailed('$e'),
+          tone: AppToastTone.error,
+        );
+      }
     } finally {
       if (mounted) setState(() => _pickingImage = false);
     }
@@ -199,14 +207,27 @@ class _SettingsPageState extends State<SettingsPage> {
       // 离页或用户已选择其他主题色时，丢弃这次迟到的结果。
       if (!mounted || ThemeManager().seedColor != previousSeed) return;
       if (color == null) {
-        AppToast.show(context.l10n.wallpaperColorUnsupported);
+        AppToast.show(
+          context.l10n.wallpaperColorUnsupported,
+          tone: AppToastTone.warning,
+        );
         return;
       }
       await ThemeManager().setSeedColor(color);
-      if (mounted) AppToast.show(context.l10n.wallpaperColorApplied);
+      if (mounted) {
+        AppToast.show(
+          context.l10n.wallpaperColorApplied,
+          tone: AppToastTone.success,
+        );
+      }
     } catch (e) {
       debugPrint('读取系统壁纸配色失败: $e');
-      if (mounted) AppToast.show(context.l10n.wallpaperColorFailed);
+      if (mounted) {
+        AppToast.show(
+          context.l10n.wallpaperColorFailed,
+          tone: AppToastTone.error,
+        );
+      }
     } finally {
       if (mounted) setState(() => _readingSystemWallpaperColor = false);
     }
@@ -230,7 +251,12 @@ class _SettingsPageState extends State<SettingsPage> {
       final dir = Directory(p.join(docs.path, 'custom_bg'));
       await _clearOldBackgroundFiles(dir);
     } catch (_) {}
-    if (mounted) AppToast.show(context.l10n.backgroundReset);
+    if (mounted) {
+      AppToast.show(
+        context.l10n.backgroundReset,
+        tone: AppToastTone.success,
+      );
+    }
   }
 
   // ============ 主题色操作 ============
@@ -253,14 +279,24 @@ class _SettingsPageState extends State<SettingsPage> {
     );
     if (mounted && picked != null) {
       await ThemeManager().setSeedColor(picked);
-      if (mounted) AppToast.show(context.l10n.themeColorUpdated);
+      if (mounted) {
+        AppToast.show(
+          context.l10n.themeColorUpdated,
+          tone: AppToastTone.success,
+        );
+      }
     }
   }
 
   /// 恢复默认主题色。
   Future<void> _resetSeed() async {
     await ThemeManager().setSeedColor(null);
-    if (mounted) AppToast.show(context.l10n.themeColorReset);
+    if (mounted) {
+      AppToast.show(
+        context.l10n.themeColorReset,
+        tone: AppToastTone.success,
+      );
+    }
   }
 
   Widget _buildSearchInteractionSettings() {
@@ -704,7 +740,12 @@ class _SettingsPageState extends State<SettingsPage> {
     );
     if (picked == null || !mounted) return;
     final saved = await preferences.setLanguage(picked);
-    if (!saved && mounted) AppToast.show(context.l10n.languageSaveFailed);
+    if (!saved && mounted) {
+      AppToast.show(
+        context.l10n.languageSaveFailed,
+        tone: AppToastTone.error,
+      );
+    }
   }
 
   /// 实时预览：直接用页面背景组件，背景图、覆层、装饰图和主题色都是真实效果。
@@ -866,7 +907,12 @@ class _SettingsPageState extends State<SettingsPage> {
                       : current.toARGB32() == color.toARGB32(),
                   () async {
                     await ThemeManager().setSeedColor(color);
-                    if (mounted) AppToast.show(context.l10n.themeColorUpdated);
+                    if (mounted) {
+                      AppToast.show(
+                        context.l10n.themeColorUpdated,
+                        tone: AppToastTone.success,
+                      );
+                    }
                   },
                 ),
               if (customSelected) dot(size, current, true, _pickCustomColor),
@@ -1103,7 +1149,10 @@ class _SettingsPageState extends State<SettingsPage> {
     if (!mounted) return;
     setState(() =>
         _awmcProbeTimeoutSeconds = AwmcGatewaySettings.clampSeconds(seconds));
-    AppToast.show(context.l10n.gatewayTimeoutSaved(_awmcProbeTimeoutSeconds));
+    AppToast.show(
+      context.l10n.gatewayTimeoutSaved(_awmcProbeTimeoutSeconds),
+      tone: AppToastTone.success,
+    );
   }
 }
 

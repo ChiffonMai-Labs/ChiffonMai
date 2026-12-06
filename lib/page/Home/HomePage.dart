@@ -1924,9 +1924,12 @@ class HomePageState extends State<HomePage> {
                                   },
                                 );
 
-                                AppToast.show(dialogContext.l10n
-                                    .flowDoneP0ScoresSyncedAndLocalData(
-                                        (count).toString()));
+                                AppToast.show(
+                                  dialogContext.l10n
+                                      .flowDoneP0ScoresSyncedAndLocalData(
+                                          (count).toString()),
+                                  tone: AppToastTone.success,
+                                );
                                 final fc =
                                     DivingFishProbeManager().currentFriendCode;
                                 if (ModalRoute.of(dialogContext)?.isCurrent == true) {

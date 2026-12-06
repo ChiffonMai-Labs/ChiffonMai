@@ -115,7 +115,10 @@ class _CollectionInfoPageState extends State<CollectionInfoPage> {
   Future<void> _saveImageToGallery() async {
     String? imageUrl = _getImageUrl();
     if (imageUrl == null) {
-      _showToast(context.l10n.flowThisCollectibleHasNoImage);
+      _showToast(
+        context.l10n.flowThisCollectibleHasNoImage,
+        tone: AppToastTone.warning,
+      );
       return;
     }
 
@@ -138,7 +141,12 @@ class _CollectionInfoPageState extends State<CollectionInfoPage> {
       Uint8List imageBytes = await lxnsAssetCacheManager.readBytes(imageUrl);
       if (Platform.isIOS) {
         await PhotoLibrary.saveBytes(imageBytes, 'collection.png');
-        if (mounted) _showToast(context.l10n.flowImageSavedToGallery);
+        if (mounted) {
+          _showToast(
+            context.l10n.flowImageSavedToGallery,
+            tone: AppToastTone.success,
+          );
+        }
         return;
       }
 
@@ -163,13 +171,21 @@ class _CollectionInfoPageState extends State<CollectionInfoPage> {
         await MediaScanner.loadMedia(path: file.path);
       }
 
-      if (mounted) _showToast(context.l10n.flowImageSavedToGallery);
+      if (mounted) {
+        _showToast(
+          context.l10n.flowImageSavedToGallery,
+          tone: AppToastTone.success,
+        );
+      }
     } catch (e) {
       debugPrint('保存图片失败: $e');
       if (mounted) {
-        _showToast(Platform.isIOS
-            ? PhotoLibrary.failureMessage(e)
-            : context.l10n.flowCouldNotSaveImageP0(e.toString()));
+        _showToast(
+          Platform.isIOS
+              ? PhotoLibrary.failureMessage(e)
+              : context.l10n.flowCouldNotSaveImageP0(e.toString()),
+          tone: AppToastTone.error,
+        );
       }
     } finally {
       if (mounted) setState(() => _isSavingImage = false);
@@ -177,24 +193,27 @@ class _CollectionInfoPageState extends State<CollectionInfoPage> {
   }
 
   // 显示Toast提示
-  void _showToast(String message) {
-    AppToast.show(message, duration: Duration(seconds: 2));
+  void _showToast(String message, {AppToastTone tone = AppToastTone.info}) {
+    AppToast.show(message, tone: tone, duration: const Duration(seconds: 2));
   }
 
   // 复制图片链接到剪贴板
   Future<void> _copyImageUrl() async {
     String? imageUrl = _getImageUrl();
     if (imageUrl == null) {
-      _showToast(context.l10n.flowThisCollectibleHasNoImageLink);
+      _showToast(
+        context.l10n.flowThisCollectibleHasNoImageLink,
+        tone: AppToastTone.warning,
+      );
       return;
     }
 
     try {
       await Clipboard.setData(ClipboardData(text: imageUrl));
-      _showToast(context.l10n.flowLinkCopied);
+      _showToast(context.l10n.flowLinkCopied, tone: AppToastTone.success);
     } catch (e) {
       debugPrint('复制链接失败: $e');
-      _showToast(context.l10n.flowCouldNotCopyLink);
+      _showToast(context.l10n.flowCouldNotCopyLink, tone: AppToastTone.error);
     }
   }
 

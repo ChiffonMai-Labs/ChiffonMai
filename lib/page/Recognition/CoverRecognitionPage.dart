@@ -76,8 +76,11 @@ class _CoverRecognitionPageState extends State<CoverRecognitionPage> {
       );
       if (mounted) {
         setState(() => _isPrecomputing = false);
-        AppToast.show(context.l10n.flowCoverIndexReadyProcessedP0Covers(
-            (_precomputeTotal).toString()));
+        AppToast.show(
+          context.l10n.flowCoverIndexReadyProcessedP0Covers(
+              (_precomputeTotal).toString()),
+          tone: AppToastTone.success,
+        );
       }
     } catch (e, stack) {
       if (mounted) {
@@ -130,7 +133,10 @@ class _CoverRecognitionPageState extends State<CoverRecognitionPage> {
       final status = await Permission.camera.request();
       if (!status.isGranted) {
         if (mounted) {
-          AppToast.show(context.l10n.flowCameraPermissionRequired);
+          AppToast.show(
+            context.l10n.flowCameraPermissionRequired,
+            tone: AppToastTone.warning,
+          );
           openAppSettings();
         }
         return;

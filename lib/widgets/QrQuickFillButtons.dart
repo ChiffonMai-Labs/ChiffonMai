@@ -88,7 +88,10 @@ class QrQuickFillButtons extends StatelessWidget {
       return;
     }
     if (text.trim().isEmpty) {
-      AppToast.show(context.l10n.flowClipboardIsEmpty);
+      AppToast.show(
+        context.l10n.flowClipboardIsEmpty,
+        tone: AppToastTone.warning,
+      );
       return;
     }
     // 不是标准二维码串：让用户自己确认，避免把乱七八糟的内容填进去

@@ -75,7 +75,10 @@ class ImagePreviewDialog extends StatelessWidget {
       if (!Platform.isIOS && !await _requestStoragePermission()) {
         if (context.mounted) {
           _showMessage(
-              context, context.l10n.flowStoragePermissionIsNeededToSaveVersion);
+            context,
+            context.l10n.flowStoragePermissionIsNeededToSaveVersion,
+            tone: AppToastTone.warning,
+          );
         }
         return;
       }
@@ -86,7 +89,11 @@ class ImagePreviewDialog extends StatelessWidget {
       if (Platform.isIOS) {
         await PhotoLibrary.saveBytes(bytes, Uri.file(imagePath).pathSegments.last);
         if (context.mounted) {
-          _showMessage(context, context.l10n.flowImageSavedToGallery);
+          _showMessage(
+            context,
+            context.l10n.flowImageSavedToGallery,
+            tone: AppToastTone.success,
+          );
         }
         return;
       }
@@ -104,20 +111,32 @@ class ImagePreviewDialog extends StatelessWidget {
       if (Platform.isAndroid) {
         await MediaScanner.loadMedia(path: file.path);
       }
-      if (context.mounted)
-        _showMessage(context, context.l10n.flowImageSavedToGallery);
-    } catch (error) {
-      if (context.mounted)
+      if (context.mounted) {
         _showMessage(
-            context,
-            Platform.isIOS
-                ? PhotoLibrary.failureMessage(error)
-                : context.l10n.flowSaveFailedP0(error.toString()));
+          context,
+          context.l10n.flowImageSavedToGallery,
+          tone: AppToastTone.success,
+        );
+      }
+    } catch (error) {
+      if (context.mounted) {
+        _showMessage(
+          context,
+          Platform.isIOS
+              ? PhotoLibrary.failureMessage(error)
+              : context.l10n.flowSaveFailedP0(error.toString()),
+          tone: AppToastTone.error,
+        );
+      }
     }
   }
 
-  void _showMessage(BuildContext context, String message) {
-    AppToast.show(message, duration: const Duration(seconds: 2));
+  void _showMessage(
+    BuildContext context,
+    String message, {
+    AppToastTone tone = AppToastTone.info,
+  }) {
+    AppToast.show(message, tone: tone, duration: const Duration(seconds: 2));
   }
 
   @override

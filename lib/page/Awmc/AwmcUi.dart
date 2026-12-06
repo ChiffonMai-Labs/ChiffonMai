@@ -331,7 +331,10 @@ class AwmcUi {
     if (qrcode == null) return null;
     if (!AwmcCredentials.isValidQrcode(qrcode)) {
       if (context.mounted) {
-        AppToast.show(context.l10n.flowInvalidQRFormatMustStartWithSGWCMAID);
+        AppToast.show(
+          context.l10n.flowInvalidQRFormatMustStartWithSGWCMAID,
+          tone: AppToastTone.warning,
+        );
       }
       return null;
     }

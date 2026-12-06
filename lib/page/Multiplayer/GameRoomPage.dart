@@ -2937,7 +2937,10 @@ class _GameRoomPageState extends State<GameRoomPage> {
     final bool isRoundOver = _gameState?.isRoundOver ?? false;
     final bool answerMode = isGameOver || isRoundOver;
     if (!answerMode && _peekReplaysLeft <= 0) {
-      AppToast.show(context.l10n.flowNoReplaysLeft);
+      AppToast.show(
+        context.l10n.flowNoReplaysLeft,
+        tone: AppToastTone.warning,
+      );
       return;
     }
     if (!answerMode) {

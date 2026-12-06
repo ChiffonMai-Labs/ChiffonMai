@@ -56,7 +56,10 @@ class _FriendLinksPageState extends State<FriendLinksPage> {
   Future<void> _open(String url) async {
     final uri = Uri.tryParse(url);
     if (uri == null) {
-      AppToast.show(context.l10n.flowInvalidLink);
+      AppToast.show(
+        context.l10n.flowInvalidLink,
+        tone: AppToastTone.warning,
+      );
       return;
     }
     try {

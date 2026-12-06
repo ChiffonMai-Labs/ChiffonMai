@@ -266,7 +266,10 @@ class _DataBackupPageState extends State<DataBackupPage> {
       } else {
         if (mounted) {
           setState(() => _isExporting = false);
-          AppToast.show(context.l10n.flowExportCancelled);
+          AppToast.show(
+            context.l10n.flowExportCancelled,
+            tone: AppToastTone.info,
+          );
         }
       }
     } catch (e, stack) {

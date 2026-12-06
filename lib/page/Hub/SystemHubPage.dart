@@ -97,7 +97,10 @@ class SystemHubPageState extends State<SystemHubPage>
   Future<void> openFeature(ButtonItem item) async {
     if (anyBusy &&
         FeatureRegistry.taskRestrictedFeatures.contains(item.title)) {
-      AppToast.show(context.featureText('正在处理其它任务，请稍候'));
+      AppToast.show(
+        context.featureText('正在处理其它任务，请稍候'),
+        tone: AppToastTone.warning,
+      );
       return;
     }
     if (item.title == '切换账号') {
@@ -560,7 +563,10 @@ class SystemHubPageState extends State<SystemHubPage>
 
   Future<void> _showCacheManagementDialog() async {
     if (anyBusy) {
-      AppToast.show(context.featureText('正在处理其它任务，请稍候'));
+      AppToast.show(
+        context.featureText('正在处理其它任务，请稍候'),
+        tone: AppToastTone.warning,
+      );
       return;
     }
     await showCacheManagementDialog(context);
@@ -589,12 +595,15 @@ class SystemHubPageState extends State<SystemHubPage>
         },
       );
       if (!mounted || outcome.cancelled) return;
-      AppToast.show(outcome.ok
-          ? context.l10n.flowPlayCountsUpdatedP0Records(
-              (outcome.cachedRecords).toString())
-          : context.l10n.flowCouldNotReadPlayCountsP0(
-              (outcome.message ?? context.l10n.featureUnknownError)
-                  .toString()));
+      AppToast.show(
+        outcome.ok
+            ? context.l10n.flowPlayCountsUpdatedP0Records(
+                (outcome.cachedRecords).toString())
+            : context.l10n.flowCouldNotReadPlayCountsP0(
+                (outcome.message ?? context.l10n.featureUnknownError)
+                    .toString()),
+        tone: outcome.ok ? AppToastTone.success : AppToastTone.error,
+      );
     } finally {
       if (mounted) {
         setState(() {
@@ -709,7 +718,10 @@ class SystemHubPageState extends State<SystemHubPage>
     if (!mounted) return;
     if (loggedIn) {
       MaimaiHubLoginNotifier.instance.value = true;
-      AppToast.show(context.l10n.flowMaimaiScoreHubSignInSavedOCR);
+      AppToast.show(
+        context.l10n.flowMaimaiScoreHubSignInSavedOCR,
+        tone: AppToastTone.success,
+      );
     }
   }
 

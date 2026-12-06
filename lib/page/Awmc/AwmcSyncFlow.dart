@@ -134,7 +134,10 @@ class AwmcSyncFlow {
         legacyFishToken = await _resolveCredential(target);
         if (legacyFishToken == null) {
           if (context.mounted) {
-            AppToast.show(_missingCredentialHint(target));
+            AppToast.show(
+              _missingCredentialHint(target),
+              tone: AppToastTone.warning,
+            );
           }
           return AwmcSyncOutcome(message: _missingCredentialHint(target));
         }

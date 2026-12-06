@@ -44,8 +44,12 @@ class MultiplayerRoomHeader extends StatelessWidget {
             icon: const Icon(Icons.copy_rounded, size: 18),
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: room.roomCode));
-              if (context.mounted)
-                AppToast.show(context.l10n.flowRoomCodeCopied);
+              if (context.mounted) {
+                AppToast.show(
+                  context.l10n.flowRoomCodeCopied,
+                  tone: AppToastTone.success,
+                );
+              }
             }),
       ]);
     return Container(
@@ -91,7 +95,10 @@ class MultiplayerRoomHeader extends StatelessWidget {
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: room.roomCode));
               if (!context.mounted) return;
-              AppToast.show(context.l10n.flowRoomCodeCopiedSendItToA);
+              AppToast.show(
+                context.l10n.flowRoomCodeCopiedSendItToA,
+                tone: AppToastTone.success,
+              );
             },
             icon: const Icon(Icons.copy_rounded, size: 20),
           ),

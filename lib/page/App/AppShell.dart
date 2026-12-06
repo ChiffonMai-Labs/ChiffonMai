@@ -234,6 +234,7 @@ class _AppShellState extends State<AppShell> {
     _lastBackAt = now;
     AppToast.show(
       context.l10n.flowPressBackAgainToExitApp,
+      tone: AppToastTone.info,
       duration: const Duration(seconds: 2),
     );
   }

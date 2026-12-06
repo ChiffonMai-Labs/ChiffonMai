@@ -26,6 +26,7 @@ import '../../service/Portable/PortableSongDownloadService.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/ExportPathUtil.dart';
 import '../../utils/PortablePlayerScope.dart';
+import '../../utils/SongVariantUtil.dart';
 import '../../widgets/AppHeader.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
@@ -287,14 +288,15 @@ class _PortableNowPlayingPageState extends State<PortableNowPlayingPage>
     );
   }
 
-  /// ST 与 DX 谱面在水鱼上是两个 id（DX = 10000 + 基础 id），但属于同一首歌，
-  /// 详情页里也能直接切换，所以按基础 id 比较。
+  /// ST / DX / UTAGE 谱面在水鱼与静态曲库中拥有不同 id，按归一化后的基础 id 比较是否同一首歌。
   static bool _isSameSong(String? a, String b) {
     if (a == null || a.isEmpty) return false;
-    final x = int.tryParse(a), y = int.tryParse(b);
-    if (x == null || y == null) return a == b;
-    int base(int id) => id >= 10000 && id < 100000 ? id % 10000 : id;
-    return base(x) == base(y);
+    final left = a.trim();
+    final right = b.trim();
+    if (left == right) return true;
+    final baseA = SongVariantUtil.extractBaseSongId(left);
+    final baseB = SongVariantUtil.extractBaseSongId(right);
+    return baseA != null && baseB != null && baseA == baseB;
   }
 
   Future<void> _addToNextPlay(PortableSong song) async {
@@ -368,7 +370,11 @@ class _PortableNowPlayingPageState extends State<PortableNowPlayingPage>
   }
 
   void _showDownloadHint(String message) {
-    AppToast.show(message, duration: const Duration(seconds: 4));
+    AppToast.show(
+      message,
+      tone: AppToastTone.error,
+      duration: const Duration(seconds: 4),
+    );
   }
 
   Widget _content(BuildContext context, PortableSong song) {

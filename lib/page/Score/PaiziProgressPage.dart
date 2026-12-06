@@ -1084,7 +1084,7 @@ class _PaiziProgressPageState extends State<PaiziProgressPage> {
     try {
       // 新结果还没到时屏幕上是旧列表，不能按新条件导出。
       if (_loadingSongs) {
-        AppToast.show(context.l10n.flowLoading2);
+        AppToast.show(context.l10n.flowLoading2, tone: AppToastTone.info);
         return;
       }
       debugPrint('=== PAIZI EXPORT TO IMAGE STARTED ===');

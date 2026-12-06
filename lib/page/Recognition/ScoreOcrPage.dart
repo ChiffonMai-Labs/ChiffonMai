@@ -503,7 +503,10 @@ class _ScoreOcrPageState extends State<ScoreOcrPage> {
         dxScore: _dxScoreOf(item),
       );
       if (!mounted) return;
-      AppToast.show(_composeLuoXueToast(song.basicInfo.title, result));
+      AppToast.show(
+        _composeLuoXueToast(song.basicInfo.title, result),
+        tone: result.changed ? AppToastTone.success : AppToastTone.info,
+      );
     } on LuoXueUploadException catch (e, stack) {
       if (mounted) {
         await showErrorMessageDialog(
@@ -619,7 +622,10 @@ class _ScoreOcrPageState extends State<ScoreOcrPage> {
       final status = await Permission.camera.request();
       if (!status.isGranted) {
         if (mounted) {
-          AppToast.show(context.l10n.flowCameraPermissionRequired);
+          AppToast.show(
+            context.l10n.flowCameraPermissionRequired,
+            tone: AppToastTone.warning,
+          );
           await openAppSettings();
         }
         return;

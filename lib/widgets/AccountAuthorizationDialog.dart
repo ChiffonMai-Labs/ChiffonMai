@@ -111,7 +111,7 @@ Future<void> maybeOfferReverseMigrationToLuoXue(BuildContext context) async {
       ),
     );
     if (confirm != true || !context.mounted) return;
-    AppToast.show('正在从 AWMC NET 迁移成绩至落雪…');
+    AppToast.show('正在从 AWMC NET 迁移成绩至落雪…', tone: AppToastTone.info);
     final res = await AwmcQrSyncService.migrateAwmcToLuoXue(awmcQq: awmcQq);
     if (!context.mounted) return;
     if (res.ok) {
@@ -168,7 +168,7 @@ Future<void> maybeOfferReverseMigrationToFish(
       ),
     );
     if (confirm != true || !context.mounted) return;
-    AppToast.show('正在从 AWMC NET 迁移成绩至水鱼…');
+    AppToast.show('正在从 AWMC NET 迁移成绩至水鱼…', tone: AppToastTone.info);
     final res = await AwmcQrSyncService.migrateAwmcToFish(
       awmcQq: awmcQq,
       fishQq: fishQq,
@@ -378,7 +378,7 @@ class _AccountAuthorizationDialogState
     if (_saving || _initializingProfile) return;
     final qq = _boundAwmcQq.trim();
     if (!RegExp(r'^\d{5,12}$').hasMatch(qq)) {
-      AppToast.show('请先通过 AWMC 论坛授权绑定 QQ');
+      AppToast.show('请先通过 AWMC 论坛授权绑定 QQ', tone: AppToastTone.warning);
       return;
     }
     setState(() {
@@ -433,7 +433,10 @@ class _AccountAuthorizationDialogState
       if (_hasSavedLuoXueToken) {
         Navigator.of(context).pop<String?>('');
       } else {
-        AppToast.show(context.l10n.flowEnterYourLXNSAuthorizationCodeFirst);
+        AppToast.show(
+          context.l10n.flowEnterYourLXNSAuthorizationCodeFirst,
+          tone: AppToastTone.warning,
+        );
       }
       return;
     }
@@ -748,7 +751,10 @@ class _AccountAuthorizationDialogState
                       onPressed: () {
                         Clipboard.setData(
                             ClipboardData(text: activeSession.authorizeUrl));
-                        AppToast.show('已复制 AWMC 论坛授权链接，请粘贴到浏览器打开');
+                        AppToast.show(
+                          '已复制 AWMC 论坛授权链接，请粘贴到浏览器打开',
+                          tone: AppToastTone.success,
+                        );
                       },
                     ),
                     TextButton(

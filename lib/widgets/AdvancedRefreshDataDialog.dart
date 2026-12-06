@@ -450,7 +450,10 @@ class AdvancedRefreshDataPanelState extends State<AdvancedRefreshDataPanel> {
           return null;
         }
         if (!RegExp(r'^\d{5,12}$').hasMatch(qq)) {
-          AppToast.show(context.l10n.flowInvalidQQID512DigitsRequired);
+          AppToast.show(
+            context.l10n.flowInvalidQQID512DigitsRequired,
+            tone: AppToastTone.warning,
+          );
           return null;
         }
       }

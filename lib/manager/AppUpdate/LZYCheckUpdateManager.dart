@@ -350,7 +350,11 @@ class LZYCheckUpdateManager {
       onPressed: () {
         copyDownloadUrl(url);
         Navigator.pop(c);
-        AppToast.show(c.l10n.featureDownloadLinkCopied, duration: Duration(seconds: 2));
+        AppToast.show(
+          c.l10n.featureDownloadLinkCopied,
+          tone: AppToastTone.success,
+          duration: const Duration(seconds: 2),
+        );
       },
       child:  Text(c.l10n.featureCopyDownloadLink),
     );

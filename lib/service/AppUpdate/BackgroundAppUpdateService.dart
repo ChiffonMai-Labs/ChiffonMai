@@ -119,6 +119,9 @@ class BackgroundAppUpdateService extends ChangeNotifier
         AppToast.show(
             nativeAppText(
                 '${state['message'] ?? appL10n.flowUpdateDownloadedInstallWhenConvenient}'),
+            tone: phase == 'ready'
+                ? AppToastTone.success
+                : AppToastTone.error,
             actionLabel: phase == 'ready'
                 ? appL10n.flowViewInstallation
                 : appL10n.flowView,
@@ -331,7 +334,10 @@ class BackgroundAppUpdateService extends ChangeNotifier
           phase != 'ready' ||
           _downloadKey != key ||
           _activityBusy.value) {
-        AppToast.show(context.l10n.foregroundUpdateChanged);
+        AppToast.show(
+          context.l10n.foregroundUpdateChanged,
+          tone: AppToastTone.warning,
+        );
         return false;
       }
       final result = await AppUpdateDownloadService.channel
@@ -340,7 +346,12 @@ class BackgroundAppUpdateService extends ChangeNotifier
       return result == 'requested';
     } catch (error) {
       debugPrint('[AppUpdate] 前台安装请求失败: $error');
-      if (context.mounted) AppToast.show(context.l10n.foregroundUpdateFailed);
+      if (context.mounted) {
+        AppToast.show(
+          context.l10n.foregroundUpdateFailed,
+          tone: AppToastTone.error,
+        );
+      }
       return false;
     } finally {
       _promptOpen = false;
@@ -421,8 +432,12 @@ class BackgroundAppUpdateService extends ChangeNotifier
           'build': info['latestBuild'],
           'message': '正在准备后台下载…'
         });
-        AppToast.show(appL10n.flowPreparingTheUpdateInTheBackgroundYou,
-            actionLabel: appL10n.flowView, onAction: showStatus);
+        AppToast.show(
+          appL10n.flowPreparingTheUpdateInTheBackgroundYou,
+          tone: AppToastTone.info,
+          actionLabel: appL10n.flowView,
+          onAction: showStatus,
+        );
         try {
           final next = await service.startBackgroundDownload(
             version: '${info['latestVersion']}',

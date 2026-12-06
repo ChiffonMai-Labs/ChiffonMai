@@ -66,9 +66,10 @@ class ExternalLaunchUtil {
     BuildContext context,
     String value, {
     String message = '无法打开链接，链接已复制到剪贴板，请手动粘贴到浏览器打开',
+    AppToastTone tone = AppToastTone.warning,
   }) async {
     await Clipboard.setData(ClipboardData(text: value));
     if (!context.mounted) return;
-    AppToast.show(message);
+    AppToast.show(message, tone: tone);
   }
 }

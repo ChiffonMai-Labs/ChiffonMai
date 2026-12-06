@@ -166,7 +166,10 @@ class _AboutAppPageState extends State<AboutAppPage> {
   Future<void> _copyEmail() async {
     await Clipboard.setData(const ClipboardData(text: _email));
     if (!mounted) return;
-    AppToast.show(context.l10n.flowEmailAddressCopied);
+    AppToast.show(
+      context.l10n.flowEmailAddressCopied,
+      tone: AppToastTone.success,
+    );
   }
 
   String _openSourceLicenseLabel(BuildContext context) {

@@ -410,7 +410,10 @@ class _CollectionSearchPageState extends State<CollectionSearchPage> {
   Future<void> _clearCache() async {
     try {
       await CollectionsManager().clearAllCache();
-      AppToast.show(context.l10n.flowCacheClearedReloading);
+      AppToast.show(
+        context.l10n.flowCacheClearedReloading,
+        tone: AppToastTone.info,
+      );
       // 重新执行搜索
       await _performSearch();
     } catch (e) {

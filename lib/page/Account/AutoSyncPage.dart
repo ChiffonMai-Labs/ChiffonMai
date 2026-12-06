@@ -1318,6 +1318,7 @@ class _IdentityBindCardState extends State<_IdentityBindCard> {
         bindRes.changedAccount
             ? '已切换机台身份，旧机台账号的自动同步任务已停用，请按需重新开启'
             : context.l10n.flowCabinetIdentityLinked,
+        tone: AppToastTone.success,
       );
       await widget.onBound();
     } on FormatException catch (error) {
@@ -1430,7 +1431,7 @@ class _PersonalKeyFormState extends State<_PersonalKeyForm> {
       if (!mounted) return;
       FocusManager.instance.primaryFocus?.unfocus();
       _controller.clear();
-      AppToast.show(message);
+      AppToast.show(message, tone: AppToastTone.success);
       await widget.onSaved();
     } catch (error) {
       if (mounted)

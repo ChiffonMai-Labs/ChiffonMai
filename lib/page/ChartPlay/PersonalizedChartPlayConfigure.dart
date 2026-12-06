@@ -407,8 +407,11 @@ class _PersonalizedChartPlayConfigureState
         if (!mounted) return;
         setState(() =>
             _history.removeWhere((e) => e.archivedPath == entry.archivedPath));
-        AppToast.show(context.l10n
-            .flowTheFileForP0IsMissingAnd((entry.displayName).toString()));
+        AppToast.show(
+          context.l10n
+              .flowTheFileForP0IsMissingAnd((entry.displayName).toString()),
+          tone: AppToastTone.warning,
+        );
         return;
       }
       final bytes = await file.readAsBytes();
@@ -510,7 +513,10 @@ class _PersonalizedChartPlayConfigureState
       final extracted = _extractChartPackage(bytes);
       if (extracted == null) {
         if (mounted) {
-          AppToast.show(context.l10n.flowNoMaidataTxtFoundThisIsNot);
+          AppToast.show(
+            context.l10n.flowNoMaidataTxtFoundThisIsNot,
+            tone: AppToastTone.error,
+          );
         }
         return;
       }

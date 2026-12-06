@@ -159,7 +159,10 @@ class _WallpaperCropPageState extends State<WallpaperCropPage> {
     } catch (e) {
       debugPrint('裁剪壁纸失败: $e');
       if (mounted) {
-        AppToast.show(context.l10n.wallpaperCropFailed);
+        AppToast.show(
+          context.l10n.wallpaperCropFailed,
+          tone: AppToastTone.error,
+        );
         setState(() => _saving = false);
       }
     }

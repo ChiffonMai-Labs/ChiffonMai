@@ -235,9 +235,9 @@ class _PortablePlayerPageState extends State<PortablePlayerPage> {
     }
   }
 
-  void _showHint(String message) {
+  void _showHint(String message, {AppToastTone tone = AppToastTone.warning}) {
     if (!mounted) return;
-    AppToast.show(message, duration: const Duration(seconds: 3));
+    AppToast.show(message, tone: tone, duration: const Duration(seconds: 3));
   }
 
   Future<void> _downloadSong(PortableSong song) async {
@@ -278,10 +278,14 @@ class _PortablePlayerPageState extends State<PortablePlayerPage> {
         );
       }
     } on AudioDownloadSourceException catch (e) {
-      if (mounted) _showHint(e.message);
+      if (mounted) _showHint(e.message, tone: AppToastTone.error);
     } catch (e) {
-      if (mounted)
-        _showHint(context.l10n.flowDownloadFailedP02((e).toString()));
+      if (mounted) {
+        _showHint(
+          context.l10n.flowDownloadFailedP02((e).toString()),
+          tone: AppToastTone.error,
+        );
+      }
     } finally {
       if (mounted && _downloadingLxnsId == song.lxnsId) {
         setState(() {

@@ -70,7 +70,10 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
         CacheKeyConstant.awmcNetImportToken, token);
     if (!mounted) return;
     setState(() => _awmcToken = token);
-    AppToast.show(context.l10n.flowAWMCNETScoreImportTokenSaved);
+    AppToast.show(
+      context.l10n.flowAWMCNETScoreImportTokenSaved,
+      tone: AppToastTone.success,
+    );
   }
 
   Future<void> _clearAwmcToken() async {
@@ -78,7 +81,10 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     if (!mounted) return;
     _awmcTokenController.clear();
     setState(() => _awmcToken = null);
-    AppToast.show(context.l10n.flowAWMCNETScoreImportTokenCleared);
+    AppToast.show(
+      context.l10n.flowAWMCNETScoreImportTokenCleared,
+      tone: AppToastTone.success,
+    );
   }
 
   Future<void> _login() async {
@@ -225,7 +231,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
   }
 
   void _showUnavailableMessage(String message) {
-    AppToast.show(message);
+    AppToast.show(message, tone: AppToastTone.info);
   }
 }
 

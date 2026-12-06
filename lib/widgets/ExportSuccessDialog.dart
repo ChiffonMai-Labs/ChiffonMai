@@ -76,7 +76,10 @@ class _ExportSuccessDialogState extends State<_ExportSuccessDialog> {
     await Clipboard.setData(ClipboardData(text: widget.filePath));
     if (!mounted) return;
     setState(() => _copied = true);
-    AppToast.show(context.l10n.flowPathCopiedToClipboard);
+    AppToast.show(
+      context.l10n.flowPathCopiedToClipboard,
+      tone: AppToastTone.success,
+    );
   }
 
   Future<void> _openFolder() async {

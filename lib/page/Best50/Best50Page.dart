@@ -858,8 +858,10 @@ class _B50PageState extends State<B50Page> {
       await prefs.setString(_snapshotKey!, json.encode(_snapshots));
       if (mounted) {
         AppToast.show(
-            context.l10n.flowBest50RecordSavedP0((dateStr).toString()),
-            duration: Duration(seconds: 1));
+          context.l10n.flowBest50RecordSavedP0((dateStr).toString()),
+          tone: AppToastTone.success,
+          duration: const Duration(seconds: 1),
+        );
       }
     } catch (e) {
       debugPrint('保存快照失败: $e');

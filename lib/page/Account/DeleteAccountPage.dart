@@ -128,7 +128,10 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
     if (await ExternalLaunchUtil.open(uri)) return;
     await Clipboard.setData(ClipboardData(text: body));
     if (!mounted) return;
-    AppToast.show(context.l10n.commentReportCopied);
+    AppToast.show(
+      context.l10n.commentReportCopied,
+      tone: AppToastTone.success,
+    );
   }
 
   /// 完成后账号列表已清空，邮件里仍要带上刚删过的身份。

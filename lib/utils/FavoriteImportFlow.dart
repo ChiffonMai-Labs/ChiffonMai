@@ -61,8 +61,11 @@ Future<bool> runFavoriteImportFlow(
           bundle,
           replaceAll: mode == FavoriteImportMode.replace,
         );
-        AppToast.show(appL10n.flowImportCompleteP0(stats.describe()),
-            duration: const Duration(seconds: 4));
+        AppToast.show(
+          appL10n.flowImportCompleteP0(stats.describe()),
+          tone: AppToastTone.success,
+          duration: const Duration(seconds: 4),
+        );
         return true;
       } catch (e) {
         if (context.mounted) {

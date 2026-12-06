@@ -230,7 +230,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
           return;
         }
         _lastBack = now;
-        AppToast.show(context.l10n.flowGoBackOnceMoreToExit, duration: Duration(seconds: 2));
+        AppToast.show(
+          context.l10n.flowGoBackOnceMoreToExit,
+          tone: AppToastTone.info,
+          duration: const Duration(seconds: 2),
+        );
       },
       child: BackgroundPageScaffold(
         title: context.l10n.flowGettingStartedWithChiffonMai,

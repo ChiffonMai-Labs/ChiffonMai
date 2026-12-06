@@ -353,7 +353,11 @@ class _GuessSongByOpenLettersPageState
         }
       });
 
-      AppToast.show(context.l10n.flowCorrect, duration: Duration(seconds: 2));
+      AppToast.show(
+        context.l10n.flowCorrect,
+        tone: AppToastTone.success,
+        duration: const Duration(seconds: 2),
+      );
     } else {
       // 找到猜错的歌曲
       Song? guessedSong = null;
