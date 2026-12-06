@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:my_first_flutter_app/utils/ApiClient.dart';
 import 'SongRankingService.dart' show parseDataSource;
 import '../../utils/CommunityProfileUtil.dart';
+import '../../utils/JsonIsolate.dart';
 
 /// 平均值排行榜的衡量指标
 enum AvgMetric {
@@ -129,11 +130,11 @@ class AvgRankingListService {
       final response = await ApiClient.get(
         url,
         headers: {'Content-Type': 'application/json'},
-        timeout: const Duration(seconds: 10),
+        timeout: const Duration(seconds: 20),
       );
 
       if (response.statusCode == 200) {
-        final result = json.decode(response.body);
+        final result = await decodeJsonInBackground(response.body);
         if (result['success'] == true) {
           final items = (result['data'] as List<dynamic>)
               .map((e) => AvgRankItem.fromJson(e as Map<String, dynamic>))
@@ -197,7 +198,7 @@ class AvgRankingListService {
     final raw = prefs.getString(_cacheKey(excludeAnonymous));
     if (raw == null) return null;
     try {
-      final decoded = json.decode(raw);
+      final decoded = await decodeJsonInBackground(raw);
       if (decoded is! Map ||
           decoded['version'] != 3 ||
           decoded['items'] is! List ||

@@ -7,11 +7,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:my_first_flutter_app/utils/ApiClient.dart';
 import 'package:my_first_flutter_app/utils/CurrentDataSourceNotifier.dart';
 import '../../utils/CommunityProfileUtil.dart';
+import '../../utils/JsonIsolate.dart';
 
 class RatingRankListService {
   static int _cacheGeneration = 0;
-  // 请求上限从旧版的 100 提升到服务端允许的 500；版本号避免继续读旧缓存。
-  static const _cacheVersion = 'v2';
+  // 放开 100/500 名数量限制，全量获取榜单；版本号避免继续读旧截断缓存。
+  static const _cacheVersion = 'v3';
   // 缓存有效期：从常量文件读取（分钟转秒）
   static int get _cacheExpirySeconds =>
       CacheTimestampConstant.rankingsCacheMinutes * 60;
@@ -32,9 +33,10 @@ class RatingRankListService {
     final response = await ApiClient.get(
       Uri.parse(url),
       headers: {'Content-Type': 'application/json'},
+      timeout: const Duration(seconds: 20),
     );
     if (response.statusCode == 200) {
-      final result = json.decode(response.body);
+      final result = await decodeJsonInBackground(response.body);
       if (result['success'] == true) {
         return _parseRankItems(result['data']);
       }
@@ -250,7 +252,7 @@ class RatingRankListService {
         final cachedJson = prefs.getString(cacheKey);
         if (cachedJson != null) {
           try {
-            final List<dynamic> data = json.decode(cachedJson);
+            final List<dynamic> data = await decodeJsonInBackground(cachedJson);
             return data.map((item) => RankItem.fromJson(item)).toList();
           } catch (e) {
             print('解析缓存的排行榜数据失败: $e');

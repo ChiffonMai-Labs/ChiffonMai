@@ -15,7 +15,6 @@ import '../../utils/CurrentDataSourceNotifier.dart';
 import '../../utils/RankingRowExtent.dart';
 import '../../widgets/RankingUi.dart';
 import '../../widgets/AppUi.dart';
-import '../../widgets/AppToast.dart';
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 class AvgScoreRankingListPage extends StatefulWidget {
@@ -134,18 +133,12 @@ class _AvgScoreRankingListPageState extends State<AvgScoreRankingListPage> {
     if (_currentUserRankItem == null) {
       return;
     }
-    if (_currentUserRankItem!.rank > 100) {
-      AppToast.show(context.l10n.flowYouAreOutsideTheTop100);
-      return;
-    }
     final userIndex =
         _rankList.indexWhere((item) => item.playerId == _currentUserId);
     if (userIndex != -1) {
       // 精确落位：行高由 [RankingRowExtent] 实测，不再写 `index * 72` 那种估算
       // （真实行高只有 64，估高每行多 8dp，到第 40 名就滑过头 320dp）。
       _rowExtent.scrollRowToTop(_scrollController, userIndex);
-    } else {
-      AppToast.show(context.l10n.flowYouAreOutsideTheTop100);
     }
   }
 
@@ -165,7 +158,7 @@ class _AvgScoreRankingListPageState extends State<AvgScoreRankingListPage> {
     }
 
     setState(() {
-      _rankList = ranked.take(100).toList();
+      _rankList = ranked;
       _currentUserRankItem = userItem;
     });
   }
@@ -367,7 +360,7 @@ class _AvgScoreRankingListPageState extends State<AvgScoreRankingListPage> {
                 title: _metricName(),
                 actions: [
                   const RankingAnonymousFilterButton(
-                    showAllWhenEnabled: false,
+                    showAllWhenEnabled: true,
                   ),
                   IconButton(
                     icon: _isLoading

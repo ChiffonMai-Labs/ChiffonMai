@@ -17,7 +17,6 @@ import '../../utils/RankingRowExtent.dart';
 import '../../widgets/RankingUi.dart';
 import '../../widgets/AppUi.dart';
 import '../../utils/AppDesignTokens.dart';
-import '../../widgets/AppToast.dart';
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 class RatingRankListPage extends StatefulWidget {
@@ -190,13 +189,7 @@ class _RatingRankListPageState extends State<RatingRankListPage> {
       // 精确落位：行高由 [RankingRowExtent] 实测，不再写 `index * 72` 那种估算
       // （估高每行多 7dp，到第 40 名就滑过头 280dp，自己的行跑到屏幕上方）。
       _rowExtent.scrollRowToTop(_scrollController, userIndex);
-    } else {
-      _showOutsideTop100Message();
     }
-  }
-
-  void _showOutsideTop100Message() {
-    AppToast.show(context.l10n.flowYouAreOutsideTheTop100);
   }
 
   RefreshDataSource? get _selectedSource =>
@@ -216,16 +209,16 @@ class _RatingRankListPageState extends State<RatingRankListPage> {
   }) async {
     if (userId == null || userId.isEmpty) return null;
 
-    RankItem? inTop100;
+    RankItem? inList;
     for (final item in items) {
       if (item.userId == userId) {
-        inTop100 = item;
+        inList = item;
         break;
       }
     }
-    if (inTop100 != null) return inTop100;
+    if (inList != null) return inList;
 
-    // 榜单接口只返回前 100 名；再查详情与名次，才能显示 100 名外用户的真实数据。
+    // 兜底查询当前用户详情与名次（如启用屏蔽匿名用户时，匿名玩家自身仍保留底部名片）
     final detail = await RatingRankListService.getUserDetail(userId);
     if (detail == null ||
         detail.userId != userId ||
@@ -255,16 +248,14 @@ class _RatingRankListPageState extends State<RatingRankListPage> {
     try {
       List<RankItem> items;
       if (source == null) {
-        // 第 0 个 Tab 是跨源总榜：开启屏蔽匿名用户时展示全部非匿名玩家。
+        // 第 0 个 Tab 是跨源总榜：放开全量玩家，是否屏蔽匿名由开关控制。
         items = await RatingRankListService.getTotalRankings(
-          limit: excludeAnonymous ? null : 500,
           excludeAnonymous: excludeAnonymous,
         );
       } else {
-        // 其余 Tab 按 _tabSources 取对应数据源的榜：开启屏蔽匿名用户时取前 100 名非匿名玩家。
+        // 其余 Tab 按 _tabSources 取对应数据源的榜：同样放开全量玩家。
         items = await RatingRankListService.getSourceRankings(
           source,
-          limit: excludeAnonymous ? 100 : 500,
           excludeAnonymous: excludeAnonymous,
         );
       }
@@ -282,9 +273,7 @@ class _RatingRankListPageState extends State<RatingRankListPage> {
       if (!mounted || generation != _requestGeneration) return;
 
       setState(() {
-        _rankList = (source == null && excludeAnonymous)
-            ? items
-            : items.take(excludeAnonymous ? 100 : 500).toList();
+        _rankList = items;
         _currentUserRankItem = currentUserRankItem;
         _resultTab = tab;
         _resultUserId = userId;
@@ -436,8 +425,8 @@ class _RatingRankListPageState extends State<RatingRankListPage> {
               AppHeader(
                 title: context.l10n.featureRatingLeaderboard,
                 actions: [
-                  RankingAnonymousFilterButton(
-                    showAllWhenEnabled: _selectedTab == 0,
+                  const RankingAnonymousFilterButton(
+                    showAllWhenEnabled: true,
                   ),
                   IconButton(
                     icon: _isLoading

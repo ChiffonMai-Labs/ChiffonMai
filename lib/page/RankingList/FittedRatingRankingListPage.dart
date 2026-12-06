@@ -15,7 +15,6 @@ import '../../utils/CurrentDataSourceNotifier.dart';
 import '../../utils/RankingRowExtent.dart';
 import '../../widgets/RankingUi.dart';
 import '../../widgets/AppUi.dart';
-import '../../widgets/AppToast.dart';
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 class FittedRatingRankingListPage extends StatefulWidget {
@@ -133,18 +132,12 @@ class _FittedRatingRankingListPageState
     if (_currentUserRankItem == null) {
       return;
     }
-    if (_currentUserRankItem!.rank > 100) {
-      AppToast.show(context.l10n.flowYouAreOutsideTheTop100);
-      return;
-    }
     final userIndex =
         _rankList.indexWhere((item) => item.playerId == _currentUserId);
     if (userIndex != -1) {
       // 精确落位：行高由 [RankingRowExtent] 实测，不再写 `index * 84` 那种估算
       // （真实行高只有 67，估高每行多 17dp，到第 40 名就滑过头 680dp）。
       _rowExtent.scrollRowToTop(_scrollController, userIndex);
-    } else {
-      AppToast.show(context.l10n.flowYouAreOutsideTheTop100);
     }
   }
 
@@ -179,11 +172,10 @@ class _FittedRatingRankingListPageState
       if (!mounted || generation != _requestGeneration) return;
       final ranked =
           FittedRatingRankingListService.calculateRankedPositions(items);
-      final top = ranked.take(100).toList();
 
       FittedRankItem? userItem;
       if (_currentUserId != null) {
-        for (final item in top) {
+        for (final item in ranked) {
           if (item.playerId == _currentUserId) {
             userItem = item;
             break;
@@ -198,7 +190,7 @@ class _FittedRatingRankingListPageState
 
       if (!mounted || generation != _requestGeneration) return;
       setState(() {
-        _rankList = top;
+        _rankList = ranked;
         _currentUserRankItem = userItem;
         _resultMode = mode;
       });
@@ -376,7 +368,7 @@ class _FittedRatingRankingListPageState
                 title: context.l10n.featureTotalFittedRatingLeaderboard,
                 actions: [
                   const RankingAnonymousFilterButton(
-                    showAllWhenEnabled: false,
+                    showAllWhenEnabled: true,
                   ),
                   IconButton(
                     icon: _isLoading

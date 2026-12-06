@@ -285,7 +285,7 @@ class RankingAnonymousFilterButton extends StatelessWidget {
 
   const RankingAnonymousFilterButton({
     super.key,
-    required this.showAllWhenEnabled,
+    this.showAllWhenEnabled = true,
     this.enabled = true,
   });
 
@@ -322,6 +322,7 @@ class RankingAnonymousFilterButton extends StatelessWidget {
                     next
                         ? '${l10n.rankingHideAnonymous} · $activeHint'
                         : l10n.rankingHideAnonymousDisabledHint,
+                    tone: AppToastTone.info,
                   );
                 }
               : null,

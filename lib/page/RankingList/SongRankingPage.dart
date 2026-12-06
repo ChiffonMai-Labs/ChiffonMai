@@ -20,7 +20,6 @@ import 'package:my_first_flutter_app/widgets/RankingUi.dart';
 import 'package:my_first_flutter_app/widgets/AppUi.dart';
 import 'package:my_first_flutter_app/widgets/MarqueeText.dart';
 import '../../widgets/AppDialogs.dart';
-import '../../widgets/AppToast.dart';
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 enum _DxScoreDisplayMode {
@@ -631,7 +630,6 @@ class _SongRankingPageState extends State<SongRankingPage> {
         widget.songId,
         _difficultyIndex,
         type,
-        limit: 100,
         excludeAnonymous: excludeAnonymous,
       );
 
@@ -689,17 +687,10 @@ class _SongRankingPageState extends State<SongRankingPage> {
   void _scrollToCurrentUser() {
     final entry = _currentUserEntry;
     if (entry == null) return;
-    if (entry.rank > 100) {
-      AppToast.show(context.l10n.flowYouAreOutsideTheTop100);
-      return;
-    }
     final index = _rankingList.indexWhere(
       (item) => item.playerId == entry.playerId,
     );
-    if (index == -1) {
-      AppToast.show(context.l10n.flowYouAreOutsideTheTop100);
-      return;
-    }
+    if (index == -1) return;
     _rowExtent.scrollRowToTop(_scrollController, index);
   }
 
@@ -818,7 +809,7 @@ class _SongRankingPageState extends State<SongRankingPage> {
     return BackgroundPageScaffold(
       title: title,
       actions: [
-        const RankingAnonymousFilterButton(showAllWhenEnabled: false),
+        const RankingAnonymousFilterButton(showAllWhenEnabled: true),
         // 免责声明按钮
         IconButton(
           icon: const Icon(Icons.info_outline),

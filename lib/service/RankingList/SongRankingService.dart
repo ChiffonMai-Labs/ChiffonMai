@@ -3,9 +3,12 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:my_first_flutter_app/api/ApiUrls.dart';
 import 'package:my_first_flutter_app/manager/DivingFish/MaimaiMusicDataManager.dart';
+import 'package:my_first_flutter_app/manager/LuoXue/LuoXueSongsManager.dart';
 import 'package:my_first_flutter_app/utils/ApiClient.dart';
+import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
 import '../../utils/CurrentDataSourceNotifier.dart';
 import '../../utils/CommunityProfileUtil.dart';
+import '../../utils/JsonIsolate.dart';
 import '../Community/PlayerExperienceService.dart';
 import 'RankingUploadGuard.dart';
 
@@ -85,22 +88,26 @@ class SongRankingService {
     String songId,
     int difficultyIndex,
     RankingType type, {
-    int limit = 100,
+    int? limit,
     bool excludeAnonymous = false,
   }) async {
     try {
       final typeStr =
           type == RankingType.achievementRate ? 'achievement_rate' : 'dx_score';
-      final url = Uri.parse(
-              '${ApiUrls.SongRankingsBaseUrl}/$songId/$difficultyIndex/$typeStr')
-          .replace(queryParameters: {
-        'limit': limit.toString(),
+      final params = <String, String>{
+        if (limit != null) 'limit': limit.toString(),
         if (excludeAnonymous) 'excludeAnonymous': 'true',
-      });
+      };
+      final base = Uri.parse(
+          '${ApiUrls.SongRankingsBaseUrl}/$songId/$difficultyIndex/$typeStr');
+      final url = params.isEmpty ? base : base.replace(queryParameters: params);
 
-      final response = await ApiClient.get(url);
+      final response = await ApiClient.get(
+        url,
+        timeout: const Duration(seconds: 20),
+      );
       if (response.statusCode == 200) {
-        final body = json.decode(response.body);
+        final body = await decodeJsonInBackground(response.body);
         if (body['success'] == true) {
           final List<dynamic> data = body['data'] ?? [];
           return data.map((e) => RankingEntry.fromJson(e)).toList();
@@ -167,6 +174,22 @@ class SongRankingService {
     return '';
   }
 
+  bool _isUtageSong(String songId, dynamic song) =>
+      ChartDifficulty.isUtageSong(songId, type: song?.type?.toString());
+
+  bool _isBuddyUtage(
+    String songId,
+    dynamic song, {
+    Set<String> buddyIds = const {},
+  }) {
+    if (!_isUtageSong(songId, song)) return false;
+    if (buddyIds.contains(songId)) return true;
+    if (song == null) return false;
+    return song.charts.length >= 2 ||
+        song.ds.length >= 2 ||
+        song.level.length >= 2;
+  }
+
   Future<bool> _validateRecord(String songId, int difficultyIndex,
       double achievementRate, int dxScore) async {
     try {
@@ -174,14 +197,14 @@ class SongRankingService {
       if (songs == null) return true;
 
       final songIndex = songs.indexWhere((s) => s.id == songId);
-      if (songIndex == -1) return true;
+      final song = songIndex == -1 ? null : songs[songIndex];
+      final isUtage = _isUtageSong(songId, song);
+      final buddyIds = isUtage
+          ? await LuoXueSongsManager().getCachedBuddyUtageSongIds()
+          : const <String>{};
 
-      final song = songs[songIndex];
-
-      double maxAchievementRate = 101.0;
-      if (songId.length == 6 && song.charts.length == 2) {
-        maxAchievementRate = 202.0;
-      }
+      final maxAchievementRate =
+          _isBuddyUtage(songId, song, buddyIds: buddyIds) ? 202.0 : 101.0;
 
       if (achievementRate > maxAchievementRate || achievementRate < 0) {
         debugPrint(
@@ -189,24 +212,15 @@ class SongRankingService {
         return false;
       }
 
-      if (difficultyIndex >= 0 && difficultyIndex < song.charts.length) {
-        int maxDxScore = 0;
-
-        if (songId.length == 6 && song.charts.length == 2) {
-          for (final chart in song.charts) {
-            var noteTotal = 0;
-            for (final note in chart.notes) {
-              noteTotal += note;
-            }
-            maxDxScore += noteTotal * 3;
-          }
-        } else {
-          var noteTotal = 0;
-          for (final note in song.charts[difficultyIndex].notes) {
-            noteTotal += note;
-          }
-          maxDxScore = noteTotal * 3;
+      if (song != null &&
+          !isUtage &&
+          difficultyIndex >= 0 &&
+          difficultyIndex < song.charts.length) {
+        var noteTotal = 0;
+        for (final note in song.charts[difficultyIndex].notes) {
+          noteTotal += note;
         }
+        final maxDxScore = noteTotal * 3;
 
         if (dxScore > maxDxScore || dxScore < 0) {
           debugPrint(
@@ -239,6 +253,8 @@ class SongRankingService {
   }) async {
     final resolvedSongs =
         songs ?? await MaimaiMusicDataManager().getCachedSongs();
+    final buddyIds =
+        await LuoXueSongsManager().getCachedBuddyUtageSongIds();
     final songById = <String, dynamic>{
       for (final song in resolvedSongs ?? const <dynamic>[]) song.id: song,
     };
@@ -252,7 +268,8 @@ class SongRankingService {
             (record['achievements'] as num?)?.toDouble() ?? 0.0;
         final dxScore = int.tryParse(record['dxScore'].toString()) ?? 0;
         if (!_validateRecordSync(
-            songById, songId, difficultyIndex, achievementRate, dxScore)) {
+            songById, songId, difficultyIndex, achievementRate, dxScore,
+            buddyIds: buddyIds)) {
           continue;
         }
         result.add({
@@ -284,6 +301,13 @@ class SongRankingService {
       for (final song in resolvedSongs ?? const <dynamic>[]) {
         songById[song.id] = song;
       }
+      final hasUtageRecord = records.any((record) {
+        final id = record['song_id']?.toString() ?? '';
+        return _isUtageSong(id, songById[id]);
+      });
+      final buddyIds = hasUtageRecord
+          ? await LuoXueSongsManager().getCachedBuddyUtageSongIds()
+          : const <String>{};
 
       final validRecords = <Map<String, dynamic>>[];
       for (final record in records) {
@@ -295,7 +319,8 @@ class SongRankingService {
               (record['achievements'] as num?)?.toDouble() ?? 0.0;
           final dxScore = int.tryParse(record['dxScore'].toString()) ?? 0;
           if (_validateRecordSync(
-              songById, songId, difficultyIndex, achievementRate, dxScore)) {
+              songById, songId, difficultyIndex, achievementRate, dxScore,
+              buddyIds: buddyIds)) {
             validRecords.add(record);
           }
         } catch (e) {
@@ -466,38 +491,29 @@ class SongRankingService {
     String songId,
     int difficultyIndex,
     double achievementRate,
-    int dxScore,
-  ) {
+    int dxScore, {
+    Set<String> buddyIds = const {},
+  }) {
     try {
-      if (songById == null || songById.isEmpty) return true;
+      final song = songById?[songId];
+      if (song == null && !_isUtageSong(songId, null)) return true;
 
-      final song = songById[songId];
-      if (song == null) return true;
-      double maxAchievementRate = 101.0;
-      if (songId.length == 6 && song.charts.length == 2) {
-        maxAchievementRate = 202.0;
-      }
+      final isUtage = _isUtageSong(songId, song);
+      final maxAchievementRate =
+          _isBuddyUtage(songId, song, buddyIds: buddyIds) ? 202.0 : 101.0;
       if (achievementRate > maxAchievementRate || achievementRate < 0) {
         return false;
       }
 
-      if (difficultyIndex >= 0 && difficultyIndex < song.charts.length) {
-        int maxDxScore = 0;
-        if (songId.length == 6 && song.charts.length == 2) {
-          for (final chart in song.charts) {
-            var noteTotal = 0;
-            for (final note in chart.notes) {
-              noteTotal += (note as num).toInt();
-            }
-            maxDxScore += noteTotal * 3;
-          }
-        } else {
-          var noteTotal = 0;
-          for (final note in song.charts[difficultyIndex].notes) {
-            noteTotal += (note as num).toInt();
-          }
-          maxDxScore = noteTotal * 3;
+      if (song != null &&
+          !isUtage &&
+          difficultyIndex >= 0 &&
+          difficultyIndex < song.charts.length) {
+        var noteTotal = 0;
+        for (final note in song.charts[difficultyIndex].notes) {
+          noteTotal += (note as num).toInt();
         }
+        final maxDxScore = noteTotal * 3;
         if (dxScore > maxDxScore || dxScore < 0) return false;
       }
       return true;
@@ -518,7 +534,7 @@ class SongRankingService {
       final song = songById?[songId];
       if (song == null) return 0;
       int maxDxScore = 0;
-      if (songId.length == 6 && song.charts.length == 2) {
+      if (_isBuddyUtage(songId, song)) {
         for (final chart in song.charts) {
           var noteTotal = 0;
           for (final note in chart.notes) {
@@ -596,6 +612,7 @@ class SongRankingService {
     if (!playerId.startsWith('shuiyu:') ||
         !achievementRate.isFinite ||
         achievementRate <= 0 ||
+        achievementRate > 101.0 ||
         dxScore > 0) {
       return false;
     }
