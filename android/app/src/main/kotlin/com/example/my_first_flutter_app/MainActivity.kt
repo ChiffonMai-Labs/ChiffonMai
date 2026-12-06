@@ -25,6 +25,8 @@ import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.view.Display
 import android.view.Surface
+import android.view.SurfaceControl
+import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup
@@ -37,6 +39,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
+import java.util.WeakHashMap
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 
@@ -63,6 +66,7 @@ class MainActivity : AudioServiceActivity() {
     }
 
     override fun onDestroy() {
+        detachSurfaceRateCallbacks()
         clearGameplayEdgeProtectionImmediately()
         super.onDestroy()
     }
@@ -135,11 +139,14 @@ class MainActivity : AudioServiceActivity() {
     private var pendingOpenVideoExport = false
     private var dartVideoExportReady = false
 
-    /** 进入播放页前的窗口 displayModeId，退出时原样还回去。 */
+    /** 进入播放页前的窗口刷新率与 ARR 节能偏好，退出时原样还回去。 */
     private var savedDisplayModeId: Int? = null
     private var savedRefreshRate: Float? = null
+    private var savedPowerSavingsBalanced: Boolean? = null
     private var highRefreshActive = false
     private var appliedRefreshRate: Float = 0f
+    private var appliedRequestAtLeast = false
+    private val surfaceRateCallbacks = WeakHashMap<SurfaceView, SurfaceHolder.Callback>()
 
     /** 谱面播放器音频硬件输出参数查询通道，供 SoLoud 初始化对齐采样率与缓冲帧数。 */
     private val SIMAI_AUDIO_CHANNEL = "simai_flutter/audio"
@@ -484,7 +491,7 @@ class MainActivity : AudioServiceActivity() {
         if (highRefreshActive && appliedRefreshRate > 0f) {
             window.decorView.post {
                 if (highRefreshActive && appliedRefreshRate > 0f) {
-                    applySurfaceFrameRate(appliedRefreshRate)
+                    applyRefreshRateToViewsAndSurfaces(appliedRefreshRate, appliedRequestAtLeast)
                 }
             }
         }
@@ -500,7 +507,7 @@ class MainActivity : AudioServiceActivity() {
             window.decorView.post {
                 applyStatusBarVisibility()
                 if (highRefreshActive && appliedRefreshRate > 0f) {
-                    applySurfaceFrameRate(appliedRefreshRate)
+                    applyRefreshRateToViewsAndSurfaces(appliedRefreshRate, appliedRequestAtLeast)
                 }
                 if (gameplayEdgeProtectionEnabled) {
                     updateGameplayEdgeExclusionRects(window.decorView)
@@ -514,7 +521,7 @@ class MainActivity : AudioServiceActivity() {
         window.decorView.post {
             applyStatusBarVisibility()
             if (highRefreshActive && appliedRefreshRate > 0f) {
-                applySurfaceFrameRate(appliedRefreshRate)
+                applyRefreshRateToViewsAndSurfaces(appliedRefreshRate, appliedRequestAtLeast)
             }
             if (gameplayEdgeProtectionEnabled) {
                 updateGameplayEdgeExclusionRects(window.decorView)
@@ -593,6 +600,9 @@ class MainActivity : AudioServiceActivity() {
             if (!highRefreshActive) {
                 savedDisplayModeId = lp.preferredDisplayModeId
                 savedRefreshRate = lp.preferredRefreshRate
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                    savedPowerSavingsBalanced = window.isFrameRatePowerSavingsBalanced
+                }
             }
 
             // 目标刷新率必须取自**实际选中的 mode**，不能用全局最高值：
@@ -604,6 +614,8 @@ class MainActivity : AudioServiceActivity() {
                 pool.maxByOrNull { it.refreshRate }
             }
             val effectiveRate = chosenMode?.refreshRate ?: display.refreshRate
+            val maxPoolRate = pool.maxOfOrNull { it.refreshRate } ?: display.refreshRate
+            val requestAtLeast = effectiveRate >= maxPoolRate - 0.5f
 
             // preferredDisplayModeId 是 API 23+ 的窗口属性，会一直生效到窗口销毁，
             // 比给 Surface 投票更稳，是这里的主力手段。
@@ -615,15 +627,28 @@ class MainActivity : AudioServiceActivity() {
             }
             // preferredRefreshRate 作为附加提示一起给上；两者一致时不会被系统当成冲突
             lp.preferredRefreshRate = effectiveRate
+            // Android 15+ 默认启用 ARR 帧率节能平衡，会在触控增强窗口（约 3 秒）结束后回落到 60Hz；
+            // 播放页需显式关闭窗口级节能平衡，避免被 ViewRootImpl 降频。
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                lp.setFrameRatePowerSavingsBalanced(false)
+            }
             window.attributes = lp
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                window.setFrameRatePowerSavingsBalanced(false)
+                info["powerSavingsBalanced"] = window.isFrameRatePowerSavingsBalanced
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+                info["hasArrSupport"] = display.hasArrSupport()
+            }
             info["appliedRate"] = effectiveRate
             info["currentModeId"] = currentId
             info["currentRate"] = display.refreshRate
             highRefreshActive = true
             appliedRefreshRate = effectiveRate
+            appliedRequestAtLeast = requestAtLeast
 
-            // API 30+ 再直接给 Surface 投一票（SurfaceFlinger 的官方入口），双保险
-            applySurfaceFrameRate(effectiveRate)
+            // API 30+ 向 View、Surface 与 SurfaceControl 同步投票，避免子视图或 ARR 策略覆盖窗口设置
+            applyRefreshRateToViewsAndSurfaces(effectiveRate, requestAtLeast)
             info["ok"] = true
         } catch (e: Exception) {
             info["ok"] = false
@@ -642,16 +667,26 @@ class MainActivity : AudioServiceActivity() {
             val lp = window.attributes
             lp.preferredDisplayModeId = savedDisplayModeId ?: 0
             lp.preferredRefreshRate = savedRefreshRate ?: 0f
+            val restoreBalanced = savedPowerSavingsBalanced ?: true
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                lp.setFrameRatePowerSavingsBalanced(restoreBalanced)
+            }
             window.attributes = lp
-            // rate 传 0 表示清除本 Surface 的刷新率偏好
-            applySurfaceFrameRate(0f)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                window.setFrameRatePowerSavingsBalanced(restoreBalanced)
+            }
+            detachSurfaceRateCallbacks()
+            // rate 传 0 表示清除 View / Surface / SurfaceControl 的刷新率偏好
+            applyRefreshRateToViewsAndSurfaces(0f, false)
         } catch (e: Exception) {
             e.printStackTrace()
         } finally {
             highRefreshActive = false
             appliedRefreshRate = 0f
+            appliedRequestAtLeast = false
             savedDisplayModeId = null
             savedRefreshRate = null
+            savedPowerSavingsBalanced = null
         }
     }
 
@@ -794,6 +829,12 @@ class MainActivity : AudioServiceActivity() {
             info["currentModeId"] = display?.mode?.modeId
             info["apiLevel"] = Build.VERSION.SDK_INT
             info["active"] = highRefreshActive
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                info["powerSavingsBalanced"] = window.isFrameRatePowerSavingsBalanced
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+                info["hasArrSupport"] = display?.hasArrSupport()
+            }
         } catch (e: Exception) {
             info["error"] = e.message
         }
@@ -829,46 +870,141 @@ class MainActivity : AudioServiceActivity() {
         return if (sameResolution.isNotEmpty()) sameResolution else modes.toList()
     }
 
-    /** API 30+ 直接给 Flutter 的 Surface 设置刷新率；rate <= 0 表示清除偏好。 */
-    private fun applySurfaceFrameRate(rate: Float) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
-        try {
-            val surface = findSurfaceView()?.holder?.surface ?: return
-            if (!surface.isValid) return
-            if (rate <= 0f) {
-                surface.setFrameRate(
-                    0f,
-                    Surface.FRAME_RATE_COMPATIBILITY_DEFAULT,
-                    Surface.CHANGE_FRAME_RATE_ALWAYS
-                )
-            } else {
-                surface.setFrameRate(
-                    rate,
-                    Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE,
-                    Surface.CHANGE_FRAME_RATE_ALWAYS
-                )
-            }
-        } catch (e: Exception) {
-            // 拿不到 Surface（比如正处于 hybrid composition 切换中）不影响窗口属性那条路
-            e.printStackTrace()
-        }
-    }
-
-    /** 在视图树里找承载 Flutter 渲染的 SurfaceView。 */
-    private fun findSurfaceView(): SurfaceView? {
-        val root = window.decorView as? ViewGroup ?: return null
+    /** 收集需要参与高刷投票的根视图、Flutter 视图以及所有 SurfaceView。 */
+    private fun collectDisplayViews(): Pair<List<View>, List<SurfaceView>> {
+        val root = window.decorView as? ViewGroup ?: return emptyList<View>() to emptyList()
+        val voteViews = mutableListOf<View>()
+        val surfaceViews = mutableListOf<SurfaceView>()
         val queue = ArrayDeque<View>()
         queue.addLast(root)
         while (queue.isNotEmpty()) {
             val view = queue.removeFirst()
-            if (view is SurfaceView && view.holder.surface.isValid) return view
+            if (view === root || view is SurfaceView || view.javaClass.name.contains("Flutter")) {
+                voteViews.add(view)
+            }
+            if (view is SurfaceView) {
+                surfaceViews.add(view)
+            }
             if (view is ViewGroup) {
                 for (i in 0 until view.childCount) {
                     queue.addLast(view.getChildAt(i))
                 }
             }
         }
-        return null
+        return voteViews to surfaceViews
+    }
+
+    /** 根据目标帧率与系统版本选择 Surface 兼容模式。 */
+    private fun frameRateCompatibility(rate: Float, requestAtLeast: Boolean): Int {
+        if (rate <= 0f) return Surface.FRAME_RATE_COMPATIBILITY_DEFAULT
+        if (requestAtLeast && Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            return Surface.FRAME_RATE_COMPATIBILITY_AT_LEAST
+        }
+        return Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE
+    }
+
+    /** 向 View 树（API 35+）及所有 SurfaceView / SurfaceControl 同步投票或清除目标刷新率。 */
+    private fun applyRefreshRateToViewsAndSurfaces(rate: Float, requestAtLeast: Boolean) {
+        val (voteViews, surfaceViews) = collectDisplayViews()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            val requestedRate = if (rate > 0f) rate else View.REQUESTED_FRAME_RATE_CATEGORY_DEFAULT
+            for (view in voteViews) {
+                try {
+                    view.requestedFrameRate = requestedRate
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        for (surfaceView in surfaceViews) {
+            if (rate > 0f && highRefreshActive) {
+                ensureSurfaceRateCallback(surfaceView)
+            }
+            applyFrameRateToSurfaceView(surfaceView, rate, requestAtLeast)
+        }
+    }
+
+    /** 同时通过 Surface.setFrameRate 与 SurfaceControl.Transaction 向 SurfaceFlinger 投票。 */
+    private fun applyFrameRateToSurfaceView(
+        surfaceView: SurfaceView,
+        rate: Float,
+        requestAtLeast: Boolean,
+    ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        val compatibility = frameRateCompatibility(rate, requestAtLeast)
+        try {
+            val surface = surfaceView.holder.surface
+            if (surface != null && surface.isValid) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    surface.setFrameRate(
+                        rate,
+                        compatibility,
+                        Surface.CHANGE_FRAME_RATE_ALWAYS,
+                    )
+                } else {
+                    surface.setFrameRate(rate, compatibility)
+                }
+            }
+        } catch (e: Exception) {
+            // 拿不到 Surface（比如正处于 hybrid composition 切换中）不影响其余通道
+            e.printStackTrace()
+        }
+        try {
+            val sc = surfaceView.surfaceControl
+            if (sc != null && sc.isValid) {
+                SurfaceControl.Transaction().use { tx ->
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        tx.setFrameRate(
+                            sc,
+                            rate,
+                            compatibility,
+                            Surface.CHANGE_FRAME_RATE_ALWAYS,
+                        )
+                    } else {
+                        tx.setFrameRate(sc, rate, compatibility)
+                    }
+                    tx.apply()
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    /** 监听 Surface 重建或尺寸变化，在高刷激活期间自动补投帧率。 */
+    private fun ensureSurfaceRateCallback(surfaceView: SurfaceView) {
+        if (surfaceRateCallbacks.containsKey(surfaceView)) return
+        val callback = object : SurfaceHolder.Callback {
+            override fun surfaceCreated(holder: SurfaceHolder) {
+                if (highRefreshActive && appliedRefreshRate > 0f) {
+                    applyFrameRateToSurfaceView(surfaceView, appliedRefreshRate, appliedRequestAtLeast)
+                }
+            }
+
+            override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+                if (highRefreshActive && appliedRefreshRate > 0f) {
+                    applyFrameRateToSurfaceView(surfaceView, appliedRefreshRate, appliedRequestAtLeast)
+                }
+            }
+
+            override fun surfaceDestroyed(holder: SurfaceHolder) = Unit
+        }
+        surfaceView.holder.addCallback(callback)
+        surfaceRateCallbacks[surfaceView] = callback
+    }
+
+    /** 解绑已注册的 SurfaceHolder.Callback，避免退出或销毁后残留监听。 */
+    private fun detachSurfaceRateCallbacks() {
+        if (surfaceRateCallbacks.isEmpty()) return
+        for ((surfaceView, callback) in surfaceRateCallbacks.entries) {
+            try {
+                surfaceView.holder.removeCallback(callback)
+            } catch (_: Exception) {
+                // 视图已分离或销毁时忽略异常
+            }
+        }
+        surfaceRateCallbacks.clear()
     }
 
     override fun onNewIntent(intent: Intent) {
