@@ -1959,7 +1959,7 @@ class ChartDifficultyBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isUtage = songId.length == 6;
+    final isUtage = songId.length >= 6;
     final colors = AppColors.difficultyBadge(
         isUtage ? 2 : levelIndex.clamp(0, 4).toInt(),
         Theme.of(context).brightness);

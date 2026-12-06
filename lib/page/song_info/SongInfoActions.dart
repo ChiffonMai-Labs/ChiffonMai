@@ -15,13 +15,15 @@ extension _SongInfoActions on _SongInfoPageState {
             .toList()
             .cast<String?>() ??
         const <String?>[];
-    final isUtage = widget.songId.length == 6 || difficultyCount <= 2;
+    final isUtage = _isUtageSong;
     final difficulties = isUtage
         ? List.generate(
             difficultyCount > 0 ? difficultyCount : 1,
             (index) => NextPlayDifficultyOption(
-              index: 5,
-              name: ChartDifficulty.utageLabel,
+              index: _isTwoDiffUtage ? index : 0,
+              name: _isTwoDiffUtage
+                  ? _getDifficultyButtonLabel(index)
+                  : ChartDifficulty.utageLabel,
               constant: index < difficultyConstants.length
                   ? difficultyConstants[index]
                   : null,
@@ -38,7 +40,8 @@ extension _SongInfoActions on _SongInfoPageState {
         artist: '${basic['artist'] ?? ''}',
         type: '${_songData?['type'] ?? 'SD'}',
         coverId: int.tryParse(widget.songId),
-        difficulties: difficulties);
+        difficulties: difficulties,
+        maxAchievement: _calculateMaxAchievement());
     if (mounted && added)
       AppToast.show(context.l10n.flowAddedToPlayNext,
           tone: AppToastTone.success);
@@ -1088,6 +1091,7 @@ extension _SongInfoActions on _SongInfoPageState {
           userAchievement: (record?['achievements'] as num?)?.toDouble(),
           userRating:
               (record?['ra'] is num) ? (record!['ra'] as num).toInt() : null,
+          maxAchievement: _calculateMaxAchievement(),
         ),
       ),
     );

@@ -4769,5 +4769,12 @@
   "ratingApBonusOption": "AP / AP+（RA +1）",
   "ratingApBonusFormulaHint": "単曲 Rating = 定数 × 乗数 × 達成率（切り捨て）+ 1（AP / AP+）",
   "ratingApBonusOpportunity": "AP / AP+（+1 ボーナス）達成で{best}を{action}",
-  "ratingApBonusTableNote": "現行ルールでは AP / AP+ 記録に Rating +1 が加算されます"
+  "ratingApBonusTableNote": "現行ルールでは AP / AP+ 記録に Rating +1 が加算されます",
+  "nextPlayTargetOptional": "目標達成率（任意）",
+  "nextPlayTargetRangeError": "0〜{p0}% の間で目標達成率を入力してください",
+  "nextPlayInitialScore": "追加時 {p0}%",
+  "nextPlayTargetScore": "目標 {p0}%",
+  "nextPlayCurrentScore": "現在 {p0}%",
+  "nextPlayRemainingScore": "あと {p0}%",
+  "nextPlayTargetReached": "目標達成済み"
 }

@@ -16125,6 +16125,37 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ratingApBonusTableNote => '当前规则下 AP / AP+ 成绩额外 +1 Rating';
+
+  @override
+  String get nextPlayTargetOptional => '目标达成率（可选）';
+
+  @override
+  String nextPlayTargetRangeError(String p0) {
+    return '请输入 0~$p0% 之间的目标达成率';
+  }
+
+  @override
+  String nextPlayInitialScore(String p0) {
+    return '加入时 $p0%';
+  }
+
+  @override
+  String nextPlayTargetScore(String p0) {
+    return '目标 $p0%';
+  }
+
+  @override
+  String nextPlayCurrentScore(String p0) {
+    return '当前 $p0%';
+  }
+
+  @override
+  String nextPlayRemainingScore(String p0) {
+    return '还差 $p0%';
+  }
+
+  @override
+  String get nextPlayTargetReached => '已达成目标';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -32251,4 +32282,35 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ratingApBonusTableNote => '當前規則下 AP / AP+ 成績額外 +1 Rating';
+
+  @override
+  String get nextPlayTargetOptional => '目標達成率（可選）';
+
+  @override
+  String nextPlayTargetRangeError(String p0) {
+    return '請輸入 0~$p0% 之間的目標達成率';
+  }
+
+  @override
+  String nextPlayInitialScore(String p0) {
+    return '加入時 $p0%';
+  }
+
+  @override
+  String nextPlayTargetScore(String p0) {
+    return '目標 $p0%';
+  }
+
+  @override
+  String nextPlayCurrentScore(String p0) {
+    return '目前 $p0%';
+  }
+
+  @override
+  String nextPlayRemainingScore(String p0) {
+    return '還差 $p0%';
+  }
+
+  @override
+  String get nextPlayTargetReached => '已達成目標';
 }

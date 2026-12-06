@@ -16457,4 +16457,35 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get ratingApBonusTableNote => '現行ルールでは AP / AP+ 記録に Rating +1 が加算されます';
+
+  @override
+  String get nextPlayTargetOptional => '目標達成率（任意）';
+
+  @override
+  String nextPlayTargetRangeError(String p0) {
+    return '0〜$p0% の間で目標達成率を入力してください';
+  }
+
+  @override
+  String nextPlayInitialScore(String p0) {
+    return '追加時 $p0%';
+  }
+
+  @override
+  String nextPlayTargetScore(String p0) {
+    return '目標 $p0%';
+  }
+
+  @override
+  String nextPlayCurrentScore(String p0) {
+    return '現在 $p0%';
+  }
+
+  @override
+  String nextPlayRemainingScore(String p0) {
+    return 'あと $p0%';
+  }
+
+  @override
+  String get nextPlayTargetReached => '目標達成済み';
 }

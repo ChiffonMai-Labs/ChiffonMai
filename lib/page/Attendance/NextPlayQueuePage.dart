@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 
+import '../../manager/DivingFish/UserBest50Manager.dart';
+import '../../manager/DivingFish/UserPlayDataManager.dart';
 import '../../service/Attendance/NextPlayQueueStore.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppTheme.dart';
 import '../../utils/CoverUtil.dart';
+import '../../utils/CurrentDataSourceNotifier.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 import '../../widgets/EmptyState.dart';
 import '../../widgets/MarqueeText.dart';
+import '../../widgets/SmoothLinearProgressIndicator.dart';
 import '../song_info/SongInfoPage.dart';
 
 class NextPlayQueuePage extends StatefulWidget {
@@ -19,21 +23,176 @@ class NextPlayQueuePage extends StatefulWidget {
 
 class _NextPlayQueuePageState extends State<NextPlayQueuePage> {
   final _store = NextPlayQueueStore.instance;
+  final Map<String, Map<int, double>> _scoresBySong =
+      <String, Map<int, double>>{};
+  int _scoresLoadGeneration = 0;
 
   @override
   void initState() {
     super.initState();
     _store.ensureLoaded();
     _store.addListener(_changed);
+    UserBest50Manager.dataRevision.addListener(_loadCachedScores);
+    CurrentDataSourceNotifier.instance.addListener(_loadCachedScores);
+    _loadCachedScores();
   }
 
   @override
   void dispose() {
     _store.removeListener(_changed);
+    UserBest50Manager.dataRevision.removeListener(_loadCachedScores);
+    CurrentDataSourceNotifier.instance.removeListener(_loadCachedScores);
     super.dispose();
   }
 
   void _changed() => mounted ? setState(() {}) : null;
+
+  Future<void> _loadCachedScores() async {
+    final generation = ++_scoresLoadGeneration;
+    final playData = await UserPlayDataManager().getCachedUserPlayData();
+    if (!mounted || generation != _scoresLoadGeneration) return;
+    final nextMap = <String, Map<int, double>>{};
+    final rawRecords = playData?['records'];
+    if (rawRecords is List) {
+      for (final raw in rawRecords) {
+        if (raw is! Map) continue;
+        final songId = '${raw['song_id'] ?? ''}';
+        final level = (raw['level_index'] as num?)?.toInt();
+        final achv = (raw['achievements'] as num?)?.toDouble();
+        if (songId.isEmpty || level == null || achv == null || !achv.isFinite) {
+          continue;
+        }
+        final songMap = nextMap.putIfAbsent(songId, () => <int, double>{});
+        final prev = songMap[level];
+        if (prev == null || achv > prev) songMap[level] = achv;
+      }
+    }
+    setState(() {
+      _scoresBySong
+        ..clear()
+        ..addAll(nextMap);
+    });
+  }
+
+  double? _scoreForLevel(String songId, int levelIndex, bool isUtage) {
+    final songMap = _scoresBySong[songId];
+    if (songMap == null) return null;
+    final direct = songMap[levelIndex];
+    if (direct != null) return direct;
+    if (isUtage && levelIndex == 5) return songMap[0];
+    return null;
+  }
+
+  Widget _buildTargetProgress(BuildContext context, NextPlayEntry entry) {
+    final target = entry.targetAchievement!;
+    final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
+    final isUtage = entry.songId.length >= 6;
+
+    int? trackedDiff;
+    double? bestCurrent;
+    if (entry.difficultyIndices.isNotEmpty) {
+      trackedDiff = entry.difficultyIndices.first;
+      for (final idx in entry.difficultyIndices) {
+        final s = _scoreForLevel(entry.songId, idx, isUtage);
+        if (s != null && (bestCurrent == null || s > bestCurrent)) {
+          bestCurrent = s;
+          trackedDiff = idx;
+        }
+      }
+    } else {
+      final songMap = _scoresBySong[entry.songId];
+      if (songMap != null && songMap.isNotEmpty) {
+        for (final pair in songMap.entries) {
+          if (bestCurrent == null || pair.value > bestCurrent) {
+            bestCurrent = pair.value;
+            trackedDiff = pair.key;
+          }
+        }
+      }
+    }
+
+    final minAchv = entry.initialAchievementFor(trackedDiff) ?? 0.0;
+    final currentAchv = bestCurrent ?? minAchv;
+    final remaining = target - currentAchv;
+    final progress = remaining <= 0
+        ? 1.0
+        : (target <= minAchv
+            ? 0.0
+            : ((currentAchv - minAchv) / (target - minAchv)).clamp(0.0, 1.0));
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 7),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+        decoration: BoxDecoration(
+          color: AppSurfaces.inset(context),
+          borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+          border: Border.all(
+            color: scheme.outlineVariant.withValues(alpha: 0.5),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  l10n.nextPlayInitialScore(minAchv.toStringAsFixed(4)),
+                  style: AppTheme.number(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  l10n.nextPlayTargetScore(target.toStringAsFixed(4)),
+                  style: AppTheme.number(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            SmoothLinearProgressIndicator(
+              value: progress,
+              minHeight: 6,
+              color: remaining <= 0 ? scheme.tertiary : scheme.primary,
+              backgroundColor:
+                  scheme.surfaceContainerHighest.withValues(alpha: 0.9),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            const SizedBox(height: 5),
+            Row(
+              children: [
+                Text(
+                  l10n.nextPlayCurrentScore(currentAchv.toStringAsFixed(4)),
+                  style: AppTheme.number(
+                    fontSize: 11.5,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  remaining <= 0
+                      ? l10n.nextPlayTargetReached
+                      : l10n.nextPlayRemainingScore(
+                          remaining.toStringAsFixed(4),
+                        ),
+                  style: AppTheme.number(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: remaining <= 0 ? scheme.tertiary : scheme.primary,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _buildReorderProxyDecorator(
     Widget child,
@@ -145,13 +304,15 @@ class _NextPlayQueuePageState extends State<NextPlayQueuePage> {
   ) {
     final scheme = Theme.of(context).colorScheme;
     final brightness = Theme.of(context).brightness;
-    final isUtage = entry.songId.length == 6;
-    final accentColor = entry.difficultyIndices.isNotEmpty
-        ? AppColors.difficultyForegroundByIndex(
-            entry.difficultyIndices.first,
-            brightness: brightness,
-          )
-        : scheme.outlineVariant;
+    final isUtage = entry.songId.length >= 6;
+    final accentColor = isUtage
+        ? AppColors.utageAccent(brightness: brightness)
+        : (entry.difficultyIndices.isNotEmpty
+            ? AppColors.difficultyForegroundByIndex(
+                entry.difficultyIndices.first,
+                brightness: brightness,
+              )
+            : scheme.outlineVariant);
     final coverBorderColor = entry.difficultyIndices.isNotEmpty
         ? accentColor.withValues(alpha: 0.72)
         : scheme.outlineVariant.withValues(alpha: 0.55);
@@ -287,6 +448,8 @@ class _NextPlayQueuePageState extends State<NextPlayQueuePage> {
                             foreground: scheme.onSurfaceVariant,
                             fontSize: 10,
                           ),
+                        if (entry.targetAchievement != null)
+                          _buildTargetProgress(context, entry),
                         if (entry.note.isNotEmpty) ...[
                           const SizedBox(height: 7),
                           Container(

@@ -28263,6 +28263,48 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'当前规则下 AP / AP+ 成绩额外 +1 Rating'**
   String get ratingApBonusTableNote;
+
+  /// No description provided for @nextPlayTargetOptional.
+  ///
+  /// In zh, this message translates to:
+  /// **'目标达成率（可选）'**
+  String get nextPlayTargetOptional;
+
+  /// No description provided for @nextPlayTargetRangeError.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入 0~{p0}% 之间的目标达成率'**
+  String nextPlayTargetRangeError(String p0);
+
+  /// No description provided for @nextPlayInitialScore.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入时 {p0}%'**
+  String nextPlayInitialScore(String p0);
+
+  /// No description provided for @nextPlayTargetScore.
+  ///
+  /// In zh, this message translates to:
+  /// **'目标 {p0}%'**
+  String nextPlayTargetScore(String p0);
+
+  /// No description provided for @nextPlayCurrentScore.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前 {p0}%'**
+  String nextPlayCurrentScore(String p0);
+
+  /// No description provided for @nextPlayRemainingScore.
+  ///
+  /// In zh, this message translates to:
+  /// **'还差 {p0}%'**
+  String nextPlayRemainingScore(String p0);
+
+  /// No description provided for @nextPlayTargetReached.
+  ///
+  /// In zh, this message translates to:
+  /// **'已达成目标'**
+  String get nextPlayTargetReached;
 }
 
 class _AppLocalizationsDelegate

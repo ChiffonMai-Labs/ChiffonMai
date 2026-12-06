@@ -180,9 +180,16 @@ class _GainRecommendPageState extends State<GainRecommendPage> {
       _feedbackExcluded = {..._feedbackExcluded, c.key};
       _removeFromPage(c.key);
     });
-    AppToast.show(kind == GainFeedbackKind.dislike
-          ? context.l10n.flowStoppedRecommendingP0UndoInFeedbackManagement((label).toString())
-          : context.l10n.flowPausedRecommendationsForP0For14Days((label).toString()), actionLabel: context.l10n.flowUndo, onAction: () => _undoFeedback(c.key));
+    AppToast.show(
+      kind == GainFeedbackKind.dislike
+          ? context.l10n.flowStoppedRecommendingP0UndoInFeedbackManagement(
+              (label).toString())
+          : context.l10n.flowPausedRecommendationsForP0For14Days(
+              (label).toString()),
+      tone: AppToastTone.info,
+      actionLabel: context.l10n.flowUndo,
+      onAction: () => _undoFeedback(c.key),
+    );
   }
 
   /// 撤销后谱面不会自动插回当前批，下一次换批 / 重新开始时才可能再出现。
@@ -331,10 +338,17 @@ class _GainRecommendPageState extends State<GainRecommendPage> {
         artist: song?.basicInfo.artist ?? '',
         type: candidate.type,
         difficultyIndices: [candidate.levelIndex],
-        note: '${l10n.awmcPracticeTarget} ${result.toStringAsFixed(4)}%',
         count: 1,
+        targetAchievement: result,
+        initialAchievement: record.achievements,
+        initialAchievements: {candidate.levelIndex: record.achievements},
       );
-      if (mounted) AppToast.show(l10n.flowAddedToPlayNext);
+      if (mounted) {
+        AppToast.show(
+          l10n.flowAddedToPlayNext,
+          tone: AppToastTone.success,
+        );
+      }
     } catch (_) {
       if (mounted) {
         AppToast.show(l10n.flowSaveFailedP0(candidate.title),

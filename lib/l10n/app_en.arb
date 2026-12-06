@@ -4769,5 +4769,12 @@
   "ratingApBonusOption": "AP / AP+ (RA +1)",
   "ratingApBonusFormulaHint": "Song Rating = floor(Constant × Multiplier × Achievement) + 1 (AP / AP+)",
   "ratingApBonusOpportunity": "Reach AP / AP+ (+1 bonus) to {action} {best}",
-  "ratingApBonusTableNote": "AP / AP+ scores receive an extra +1 Rating under the active rule"
+  "ratingApBonusTableNote": "AP / AP+ scores receive an extra +1 Rating under the active rule",
+  "nextPlayTargetOptional": "Target achievement (optional)",
+  "nextPlayTargetRangeError": "Enter a target between 0 and {p0}%",
+  "nextPlayInitialScore": "Added {p0}%",
+  "nextPlayTargetScore": "Target {p0}%",
+  "nextPlayCurrentScore": "Current {p0}%",
+  "nextPlayRemainingScore": "{p0}% left",
+  "nextPlayTargetReached": "Target reached"
 }

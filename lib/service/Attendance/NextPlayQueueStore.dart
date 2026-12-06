@@ -60,6 +60,9 @@ class NextPlayQueueStore extends ChangeNotifier {
     List<int> difficultyIndices = const [],
     String note = '',
     int count = 1,
+    double? targetAchievement,
+    double? initialAchievement,
+    Map<int, double> initialAchievements = const {},
   }) async {
     await ensureLoaded();
     final entries = <NextPlayEntry>[];
@@ -74,6 +77,9 @@ class NextPlayQueueStore extends ChangeNotifier {
         coverId: coverId,
         difficultyIndices: difficultyIndices,
         note: note,
+        targetAchievement: targetAchievement,
+        initialAchievement: initialAchievement,
+        initialAchievements: initialAchievements,
       ));
     }
     _entries = [..._entries, ...entries];
@@ -120,6 +126,9 @@ class NextPlayEntry {
   final int? coverId;
   final List<int> difficultyIndices;
   final String note;
+  final double? targetAchievement;
+  final double? initialAchievement;
+  final Map<int, double> initialAchievements;
 
   const NextPlayEntry({
     required this.occurrenceId,
@@ -130,7 +139,17 @@ class NextPlayEntry {
     this.coverId,
     this.difficultyIndices = const [],
     this.note = '',
+    this.targetAchievement,
+    this.initialAchievement,
+    this.initialAchievements = const {},
   });
+
+  double? initialAchievementFor(int? levelIndex) {
+    if (levelIndex != null && initialAchievements.containsKey(levelIndex)) {
+      return initialAchievements[levelIndex];
+    }
+    return initialAchievement;
+  }
 
   Map<String, dynamic> toJson() => {
         'occurrenceId': occurrenceId,
@@ -141,6 +160,13 @@ class NextPlayEntry {
         if (coverId != null) 'coverId': coverId,
         'difficultyIndices': difficultyIndices,
         if (note.trim().isNotEmpty) 'note': note.trim(),
+        if (targetAchievement != null) 'targetAchievement': targetAchievement,
+        if (initialAchievement != null) 'initialAchievement': initialAchievement,
+        if (initialAchievements.isNotEmpty)
+          'initialAchievements': {
+            for (final entry in initialAchievements.entries)
+              '${entry.key}': entry.value,
+          },
       };
 
   static NextPlayEntry? tryParse(Map item) {
@@ -149,6 +175,17 @@ class NextPlayEntry {
     final title = item['title'];
     if (occurrenceId is! String || songId is! String || title is! String) {
       return null;
+    }
+    final parsedInitials = <int, double>{};
+    final rawInitials = item['initialAchievements'];
+    if (rawInitials is Map) {
+      for (final entry in rawInitials.entries) {
+        final key = int.tryParse('${entry.key}');
+        final val = entry.value;
+        if (key != null && val is num) {
+          parsedInitials[key] = val.toDouble();
+        }
+      }
     }
     return NextPlayEntry(
       occurrenceId: occurrenceId,
@@ -164,6 +201,13 @@ class NextPlayEntry {
               .toList()
           : const [],
       note: item['note'] is String ? item['note'] as String : '',
+      targetAchievement: item['targetAchievement'] is num
+          ? (item['targetAchievement'] as num).toDouble()
+          : null,
+      initialAchievement: item['initialAchievement'] is num
+          ? (item['initialAchievement'] as num).toDouble()
+          : null,
+      initialAchievements: parsedInitials,
     );
   }
 }

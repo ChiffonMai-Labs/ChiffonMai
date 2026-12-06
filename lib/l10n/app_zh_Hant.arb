@@ -4769,5 +4769,12 @@
   "ratingApBonusOption": "AP / AP+（RA +1）",
   "ratingApBonusFormulaHint": "單曲 Rating = 定數 × 乘數 × 達成率（向下取整）+ 1（AP / AP+）",
   "ratingApBonusOpportunity": "達成 AP / AP+（額外 +1）即可{action}{best}",
-  "ratingApBonusTableNote": "當前規則下 AP / AP+ 成績額外 +1 Rating"
+  "ratingApBonusTableNote": "當前規則下 AP / AP+ 成績額外 +1 Rating",
+  "nextPlayTargetOptional": "目標達成率（可選）",
+  "nextPlayTargetRangeError": "請輸入 0~{p0}% 之間的目標達成率",
+  "nextPlayInitialScore": "加入時 {p0}%",
+  "nextPlayTargetScore": "目標 {p0}%",
+  "nextPlayCurrentScore": "目前 {p0}%",
+  "nextPlayRemainingScore": "還差 {p0}%",
+  "nextPlayTargetReached": "已達成目標"
 }

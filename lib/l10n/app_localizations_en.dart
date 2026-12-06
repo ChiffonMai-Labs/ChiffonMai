@@ -17099,4 +17099,35 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ratingApBonusTableNote =>
       'AP / AP+ scores receive an extra +1 Rating under the active rule';
+
+  @override
+  String get nextPlayTargetOptional => 'Target achievement (optional)';
+
+  @override
+  String nextPlayTargetRangeError(String p0) {
+    return 'Enter a target between 0 and $p0%';
+  }
+
+  @override
+  String nextPlayInitialScore(String p0) {
+    return 'Added $p0%';
+  }
+
+  @override
+  String nextPlayTargetScore(String p0) {
+    return 'Target $p0%';
+  }
+
+  @override
+  String nextPlayCurrentScore(String p0) {
+    return 'Current $p0%';
+  }
+
+  @override
+  String nextPlayRemainingScore(String p0) {
+    return '$p0% left';
+  }
+
+  @override
+  String get nextPlayTargetReached => 'Target reached';
 }
