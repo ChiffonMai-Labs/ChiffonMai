@@ -12,6 +12,7 @@
 - Git 提交按主题拆分为独立批次，保持每次提交职责单一；提交留言主标题必须使用 `<type>(<scope>): <简洁明确的中文描述>` 格式（如 `feat(search):`、`fix(sync):`、`perf(ui):`、`refactor(navigation):`、`style(score):`、`docs(agents):`、`build(ios):`、`chore(l10n):`），且除主标题外必须附带详细的中文正文说明（副标题/要点列表，说明核心改动、实现逻辑与入口或降级边界，格式参考提交 `4e3049c`）。
 - Codex 默认以 `github/main` 为 Git 差异基准。比较分支已提交的改动时使用 `git diff github/main...HEAD`，需要核对最新远端状态时先执行 `git fetch github main`。用户明确指定基准或版本区间时，按指定范围比较。
 - 用户说「推代码」且未指定远端时，将目标分支推送到 GitHub（`github`）和 Gitee（`origin`），并核对两个远端的提交。版本发布和 CI 只在 GitHub 创建 Release、运行 GitHub Actions。Gitee 的代码推送只同步分支，不附带发布标签。
+- 从项目自建的 App 内 Issues 反馈平台读取到的问题反馈或功能许愿，在完成对应改动后，由 AI 直接代开发者在 Issues 平台上同步更新处理状态（如 `triaging` / `in_progress` / `resolved` / `closed`）、设置目标版本（如适用）并发表官方回复等后续操作。
 - 普通页面布局先看 § 7、§ 11、§ 14、§ 17；输入框与切换控件再看 § 18、§ 19。
 - 几百上千条数据的列表要保证交互丝滑，见 § 22.14。
 - 长文本复用 `MarqueeText`（§ 8），进度指示复用 `SmoothLinearProgressIndicator`（§ 15）；不要重复实现已有机制。
@@ -28,6 +29,12 @@
 
 - ✅ 导出 AstroDX 谱面 / 谱面包 / 谱面文件夹
 - ❌ 导出 AstroDX 关卡 / 关卡包 / 关卡文件夹
+
+**标准谱面类型在所有 UI 文案、徽章与显示文本中一律叫「ST」，不显示「SD」。**
+
+- ✅ `ST` / `DX` / `宴`
+- ❌ `SD`
+- 涉及上游数据源（如水鱼 `SD`、落雪 `standard` 等）格式转换时，优先复用 [StringUtil.dart](file:///d:/flutterProjects/my_first_flutter_app/lib/utils/StringUtil.dart) 中的 `StringUtil.formatSongType` / `StringUtil.getTypeDisplay` 进行归一化（仅底层协议解析与存档反序列化兼容 `SD`）。
 
 代码、注释、UI 文案都要遵守。全仓库核查方式：
 
