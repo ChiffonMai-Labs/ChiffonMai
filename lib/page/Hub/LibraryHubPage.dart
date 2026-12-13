@@ -10,6 +10,8 @@ import '../Library/SongSearchPage.dart';
 import '../Library/UnionUpdateComparePage.dart';
 import '../Library/UpdateCalendarPage.dart';
 import '../Collection/CollectionSearchPage.dart';
+import '../Collection/SubMonitorPreviewPage.dart';
+import '../Collection/TrackStartPreviewPage.dart';
 import '../Library/VersionViewPage.dart';
 import '../Library/DifficultyDistributionPage.dart';
 import '../Recognition/CoverRecognitionPage.dart';
@@ -284,6 +286,22 @@ class _LibraryHubPageState extends State<LibraryHubPage> {
                   isFavorited: _isFavorited('收藏品查询'),
                   onToggleFavorite: () => _toggleFavorite('收藏品查询'),
                   onTap: () => _open(context, const CollectionSearchPage()),
+                ),
+                HubActionTile(
+                  title: '副屏搭配预览',
+                  subtitle: '自定义姓名框、头像、背景、旅行伙伴与乐曲搭配',
+                  icon: Icons.desktop_windows_outlined,
+                  isFavorited: _isFavorited('副屏搭配预览'),
+                  onToggleFavorite: () => _toggleFavorite('副屏搭配预览'),
+                  onTap: () => _open(context, const SubMonitorPreviewPage()),
+                ),
+                HubActionTile(
+                  title: '主屏开场预览',
+                  subtitle: '模拟主屏 Track Start 圆形画面，支持多版本主题与成绩展示',
+                  icon: Icons.album_outlined,
+                  isFavorited: _isFavorited('主屏开场预览'),
+                  onToggleFavorite: () => _toggleFavorite('主屏开场预览'),
+                  onTap: () => _open(context, const TrackStartPreviewPage()),
                 ),
                 HubActionTile(
                   title: '版本与定数分析',

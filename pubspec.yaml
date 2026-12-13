@@ -162,6 +162,8 @@ flutter:
     - assets/grade/
     - assets/gamrank/
     - assets/dxstars/
+    - assets/submonitor/
+    - assets/trackstart/
     # 账号注册引导配图；原始 PNG 不打包，所以这里逐个列出
     - assets/guide/awmcbot-maibind.webp
     - assets/guide/awmcbot-mymai.webp
