@@ -115,14 +115,29 @@ class _UpdateLuoXueScorePageState extends State<UpdateLuoXueScorePage> {
   Future<void> _startSync() async {
     // 落雪线路2 复用 maimai Score Hub 登录态；本次输入框里的二维码只用于
     // 当次机台抓取，不能再拿去登录。未登录时先用另一张二维码完成登录。
-    final hadHubSession = await DivingFishProbeManager().hasValidHubSession();
+    final progress = showAppProgressDialog(
+      context,
+      message: context.l10n.flowCheckingAuthorization,
+    );
+    bool hadHubSession = false;
+    try {
+      hadHubSession = await DivingFishProbeManager().hasValidHubSession();
+    } finally {
+      dismissAppProgressDialog(progress);
+    }
     if (!mounted) return;
     if (!hadHubSession) {
       // 登录要花时间，之前输入的二维码可能已经过期；登录后请重新输入。
       _qrController.clear();
+      if (!await ensureMaimaiHubLogin(
+        context,
+        reason: context.l10n.flowLXNSRoute2,
+        precheckedValid: false,
+      )) {
+        return;
+      }
+      if (!mounted) return;
     }
-    if (!await ensureMaimaiHubLogin(context, reason: context.l10n.flowLXNSRoute2)) return;
-    if (!mounted) return;
     final qrCode = _qrController.text.trim();
     if (qrCode.isEmpty) {
       AppToast.show(context.l10n.flowPasteTheMaimaiCHUNITHMLoginQRString, tone: AppToastTone.warning);

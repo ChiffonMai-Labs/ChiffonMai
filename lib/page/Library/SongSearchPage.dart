@@ -1,6 +1,7 @@
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:my_first_flutter_app/service/Library/CustomTagStore.dart';
 import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:my_first_flutter_app/manager/DivingFish/MaimaiMusicDataManager.dart';
 import 'package:my_first_flutter_app/service/Library/SongSearchService.dart';
@@ -196,10 +197,14 @@ class _SongSearchPageState extends State<SongSearchPage> {
   // 谱师列表
   List<String> _charterList = [];
   bool _isLoadingCharters = false;
+  final ValueNotifier<({bool loading, List<String> items})> _charterOptions =
+      ValueNotifier((loading: false, items: const []));
 
   // 曲师列表
   List<String> _artistList = [];
   bool _isLoadingArtists = false;
+  final ValueNotifier<({bool loading, List<String> items})> _artistOptions =
+      ValueNotifier((loading: false, items: const []));
 
   @override
   void initState() {
@@ -321,6 +326,8 @@ class _SongSearchPageState extends State<SongSearchPage> {
 
   // 加载谱师和曲师列表
   Future<void> _loadFilterLists() async {
+    _charterOptions.value = (loading: true, items: _charterList);
+    _artistOptions.value = (loading: true, items: _artistList);
     setState(() {
       _isLoadingCharters = true;
       _isLoadingArtists = true;
@@ -360,6 +367,8 @@ class _SongSearchPageState extends State<SongSearchPage> {
           ..sort();
       }
       if (mounted) {
+        _charterOptions.value = (loading: false, items: charters);
+        _artistOptions.value = (loading: false, items: artists);
         setState(() {
           _charterList = charters;
           _artistList = artists;
@@ -372,6 +381,8 @@ class _SongSearchPageState extends State<SongSearchPage> {
     } catch (e) {
       debugPrint('加载筛选列表失败: $e');
       if (mounted) {
+        _charterOptions.value = (loading: false, items: _charterList);
+        _artistOptions.value = (loading: false, items: _artistList);
         setState(() {
           _isLoadingCharters = false;
           _isLoadingArtists = false;
@@ -382,6 +393,8 @@ class _SongSearchPageState extends State<SongSearchPage> {
 
   @override
   void dispose() {
+    _charterOptions.dispose();
+    _artistOptions.dispose();
     _scrollController.dispose();
     SearchInteractionPreferences.instance
         .removeListener(_onSearchInteractionChanged);
@@ -2007,8 +2020,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
       dialogTitle: context.l10n.flowSelectCharter,
       searchHint: context.l10n.flowSearchCharters,
       dialogSearchHint: context.l10n.flowFilterByCharterName,
-      isLoadingList: _isLoadingCharters,
-      fullList: _charterList,
+      optionsListenable: _charterOptions,
       onSelected: (value) {
         setState(() => _selectedCharter = value);
         _debouncedFilter();
@@ -2030,8 +2042,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
       dialogTitle: context.l10n.flowSelectArtist,
       searchHint: context.l10n.flowSearchArtists,
       dialogSearchHint: context.l10n.flowFilterByArtistName,
-      isLoadingList: _isLoadingArtists,
-      fullList: _artistList,
+      optionsListenable: _artistOptions,
       onSelected: (value) {
         setState(() => _selectedArtist = value);
         _debouncedFilter();
@@ -2052,8 +2063,8 @@ class _SongSearchPageState extends State<SongSearchPage> {
     required String dialogTitle,
     required String searchHint,
     required String dialogSearchHint,
-    required bool isLoadingList,
-    required List<String> fullList,
+    required ValueListenable<({bool loading, List<String> items})>
+        optionsListenable,
     required ValueChanged<String?> onSelected,
     required VoidCallback onClear,
   }) {
@@ -2062,8 +2073,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
         title: dialogTitle,
         searchHint: dialogSearchHint,
         selectedValue: displayValue,
-        fullList: fullList,
-        isLoadingList: isLoadingList,
+        optionsListenable: optionsListenable,
         onSelected: onSelected,
         onClear: onClear,
       ),
@@ -2123,119 +2133,21 @@ class _SongSearchPageState extends State<SongSearchPage> {
     required String title,
     required String searchHint,
     required String? selectedValue,
-    required List<String> fullList,
-    required bool isLoadingList,
+    required ValueListenable<({bool loading, List<String> items})>
+        optionsListenable,
     required ValueChanged<String?> onSelected,
     required VoidCallback onClear,
   }) {
-    final searchController = TextEditingController();
-    String filterQuery = '';
-
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setDialogState) {
-            final query = filterQuery.toLowerCase();
-            final filtered = query.isEmpty
-                ? fullList
-                : fullList
-                    .where((e) => e.toLowerCase().contains(query))
-                    .toList();
-
-            return AppAlertDialog(
-              title: Text(title),
-              content: SizedBox(
-                width: double.maxFinite,
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TextField(
-                        controller: searchController,
-                        autofocus: true,
-                        decoration: InputDecoration(
-                          hintText: searchHint,
-                          prefixIcon: const Icon(Icons.search),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(
-                                AppDesignTokens.radiusSmall),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                              vertical: 10, horizontal: 12),
-                        ),
-                        onChanged: (v) => setDialogState(() => filterQuery = v),
-                      ),
-                      const SizedBox(height: 12),
-                      if (isLoadingList)
-                        const Padding(
-                          padding: EdgeInsets.all(24),
-                          child: Center(child: ExpressiveLoadingIndicator.contained(size: 48)),
-                        )
-                      else
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxHeight: 400),
-                          child: ClipRect(
-                            child: Material(
-                              type: MaterialType.transparency,
-                              child: ListView.builder(
-                                shrinkWrap: false,
-                                itemCount: filtered.length,
-                                itemBuilder: (_, i) {
-                                  final item = filtered[i];
-                                  final isSelected = item == selectedValue;
-                                  return ListTile(
-                                    title: Text(item,
-                                        style: TextStyle(
-                                          color: isSelected
-                                              ? AppColors.linkBlue(
-                                                  Theme.of(context).brightness)
-                                              : null,
-                                          fontWeight:
-                                              isSelected ? FontWeight.bold : null,
-                                        )),
-                                    trailing: isSelected
-                                        ? Icon(Icons.check,
-                                            color: AppColors.linkBlue(
-                                                Theme.of(context).brightness))
-                                        : null,
-                                    onTap: () {
-                                      onSelected(item);
-                                      Navigator.pop(ctx);
-                                    },
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-                        ),
-                      if (selectedValue != null) ...[
-                        const SizedBox(height: 8),
-                        SizedBox(
-                          width: double.infinity,
-                          child: TextButton(
-                            onPressed: () {
-                              onClear();
-                              Navigator.pop(ctx);
-                            },
-                            child: Text(context.l10n.flowClearSelection),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: Text(context.l10n.featureCancel),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (_) => _SingleSelectSearchDialog(
+        title: title,
+        searchHint: searchHint,
+        selectedValue: selectedValue,
+        optionsListenable: optionsListenable,
+        onSelected: onSelected,
+        onClear: onClear,
+      ),
     );
   }
 
@@ -3228,5 +3140,144 @@ class _SongSearchPageState extends State<SongSearchPage> {
   // 根据难度索引获取难度名称（标签数据中使用的格式）
   String _getDifficultyByIndex(int index) {
     return ChartDifficulty.apiNameOf(index, fallback: 'unknown');
+  }
+}
+
+/// 谱师/曲师单选搜索弹窗：由自身 State 持有并释放 [TextEditingController]，
+/// 并通过 [optionsListenable] 实时订阅父级加载状态，防止加载期间点开永久转圈。
+class _SingleSelectSearchDialog extends StatefulWidget {
+  final String title;
+  final String searchHint;
+  final String? selectedValue;
+  final ValueListenable<({bool loading, List<String> items})> optionsListenable;
+  final ValueChanged<String?> onSelected;
+  final VoidCallback onClear;
+
+  const _SingleSelectSearchDialog({
+    required this.title,
+    required this.searchHint,
+    required this.selectedValue,
+    required this.optionsListenable,
+    required this.onSelected,
+    required this.onClear,
+  });
+
+  @override
+  State<_SingleSelectSearchDialog> createState() =>
+      _SingleSelectSearchDialogState();
+}
+
+class _SingleSelectSearchDialogState extends State<_SingleSelectSearchDialog> {
+  final TextEditingController _searchController = TextEditingController();
+  String _filterQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final brightness = Theme.of(context).brightness;
+    return AppAlertDialog(
+      title: Text(widget.title),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _searchController,
+              autofocus: true,
+              decoration: InputDecoration(
+                hintText: widget.searchHint,
+                prefixIcon: const Icon(Icons.search),
+                border: OutlineInputBorder(
+                  borderRadius:
+                      BorderRadius.circular(AppDesignTokens.radiusSmall),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                    vertical: 10, horizontal: 12),
+              ),
+              onChanged: (v) => setState(() => _filterQuery = v),
+            ),
+            const SizedBox(height: 12),
+            Flexible(
+              child:
+                  ValueListenableBuilder<({bool loading, List<String> items})>(
+                valueListenable: widget.optionsListenable,
+                builder: (listCtx, state, _) {
+                  if (state.loading && state.items.isEmpty) {
+                    return const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(
+                        child: ExpressiveLoadingIndicator.contained(size: 48),
+                      ),
+                    );
+                  }
+                  final query = _filterQuery.toLowerCase();
+                  final filtered = query.isEmpty
+                      ? state.items
+                      : state.items
+                          .where((e) => e.toLowerCase().contains(query))
+                          .toList();
+                  return Material(
+                    type: MaterialType.transparency,
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: filtered.length,
+                      itemBuilder: (_, i) {
+                        final item = filtered[i];
+                        final isSelected = item == widget.selectedValue;
+                        return ListTile(
+                          title: Text(
+                            item,
+                            style: TextStyle(
+                              color: isSelected
+                                  ? AppColors.linkBlue(brightness)
+                                  : null,
+                              fontWeight: isSelected ? FontWeight.bold : null,
+                            ),
+                          ),
+                          trailing: isSelected
+                              ? Icon(Icons.check,
+                                  color: AppColors.linkBlue(brightness))
+                              : null,
+                          onTap: () {
+                            widget.onSelected(item);
+                            Navigator.pop(context);
+                          },
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+            if (widget.selectedValue != null) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton(
+                  onPressed: () {
+                    widget.onClear();
+                    Navigator.pop(context);
+                  },
+                  child: Text(l10n.flowClearSelection),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.featureCancel),
+        ),
+      ],
+    );
   }
 }

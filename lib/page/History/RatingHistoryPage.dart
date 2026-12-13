@@ -152,16 +152,20 @@ class _RatingHistoryPageState extends State<RatingHistoryPage> {
   }
 
   Future<void> _addManualPoint() async {
-    final limits = _limits.total > 0 ? _limits : await _loadLimits();
-    if (!mounted) return;
-    if (limits.total > 0 && limits != _limits) {
-      setState(() => _limits = limits);
-    }
     // 输入框的 controller 由弹窗自己持有（见 [_ManualRatingDialog]），
     // 这里**不要**去碰它们 —— 在 pop 那一刻就 dispose 会把弹窗的退场动画炸掉。
+    // 若理论 Rating 上限尚未就绪，先立即弹出对话框再在框内异步补拉上限。
     final input = await showDialog<_ManualRatingInput>(
       context: context,
-      builder: (_) => _ManualRatingDialog(limits: limits),
+      builder: (_) => _ManualRatingDialog(
+        limits: _limits,
+        loadLimits: _limits.total > 0 ? null : _loadLimits,
+        onLimitsLoaded: (loaded) {
+          if (mounted && loaded.total > 0 && loaded != _limits) {
+            setState(() => _limits = loaded);
+          }
+        },
+      ),
     );
     if (!mounted || input == null) return;
     try {
@@ -826,10 +830,16 @@ class _RatingHistoryPageState extends State<RatingHistoryPage> {
 ///     用户完全可以把 B35 填得异常高而总和看着"还行"；
 ///   * 仅以计算出的理论值为上限，不再设置 `99999` 预设兜底硬上限；拿不到理论值时仅校验基础数值合法性。
 class _ManualRatingDialog extends StatefulWidget {
-  const _ManualRatingDialog({required this.limits});
+  const _ManualRatingDialog({
+    required this.limits,
+    this.loadLimits,
+    this.onLimitsLoaded,
+  });
 
   /// 当前理论 Rating / B35 / B15；[unknownRatingLimits] = 拿不到。
   final RatingLimits limits;
+  final Future<RatingLimits> Function()? loadLimits;
+  final ValueChanged<RatingLimits>? onLimitsLoaded;
 
   @override
   State<_ManualRatingDialog> createState() => _ManualRatingDialogState();
@@ -839,11 +849,29 @@ class _ManualRatingDialogState extends State<_ManualRatingDialog> {
   final TextEditingController _ratingController = TextEditingController();
   final TextEditingController _best35Controller = TextEditingController();
   final TextEditingController _best15Controller = TextEditingController();
+  late RatingLimits _limits = widget.limits;
   DateTime _selectedAt = DateTime.now();
 
   String? _ratingError;
   String? _best35Error;
   String? _best15Error;
+
+  @override
+  void initState() {
+    super.initState();
+    final loader = widget.loadLimits;
+    if (loader != null) {
+      _resolveLimits(loader);
+    }
+  }
+
+  Future<void> _resolveLimits(Future<RatingLimits> Function() loader) async {
+    final loaded = await loader();
+    if (!mounted || loaded.total <= 0) return;
+    _limits = loaded;
+    widget.onLimitsLoaded?.call(loaded);
+    _revalidate();
+  }
 
   @override
   void dispose() {
@@ -864,7 +892,7 @@ class _ManualRatingDialogState extends State<_ManualRatingDialog> {
   /// ⚠️ **保存时也要再跑一次**：真实输入在 controller 里，只信 `onChanged`
   /// 存下来的值会出现"框里写着 100.55、存进去的是 100.5"。
   void _revalidate() {
-    final limits = widget.limits;
+    final limits = _limits;
     setState(() {
       _ratingError = checkNumberInput(
         _ratingController.text,

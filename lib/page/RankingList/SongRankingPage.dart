@@ -136,6 +136,7 @@ class _SongRankingPageState extends State<SongRankingPage> {
   // 检查是否需要显示免责声明
   Future<void> _checkDisclaimer() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     bool hasShown =
         prefs.getBool(CacheKeyConstant.songRankingDisclaimerShown) ?? false;
     if (!hasShown) {
@@ -208,8 +209,9 @@ class _SongRankingPageState extends State<SongRankingPage> {
                 TextButton(
                   onPressed: () {
                     _closeDisclaimer(
-                        dontShowAgain:
-                            showCheckbox ? localDontShowAgain : false);
+                      context,
+                      dontShowAgain: showCheckbox ? localDontShowAgain : false,
+                    );
                   },
                   child: Text(context.l10n.featureGotIt),
                 ),
@@ -233,8 +235,11 @@ class _SongRankingPageState extends State<SongRankingPage> {
   }
 
   // 关闭免责声明对话框
-  void _closeDisclaimer({bool dontShowAgain = false}) async {
-    Navigator.of(context).pop();
+  Future<void> _closeDisclaimer(
+    BuildContext dialogContext, {
+    bool dontShowAgain = false,
+  }) async {
+    Navigator.of(dialogContext).pop();
     if (dontShowAgain) {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(CacheKeyConstant.songRankingDisclaimerShown, true);

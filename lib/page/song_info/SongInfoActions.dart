@@ -638,237 +638,43 @@ extension _SongInfoActions on _SongInfoPageState {
     }
   }
 
-  // 显示谱面笔记对话框
+  // 显示谱面笔记对话框：先立即弹出，再在对话框内异步读取已有笔记。
   Future<void> _showNoteDialog() async {
-    final service = ChartNoteService();
-    final existingNote = await service.getNoteByChart(
-      widget.songId,
-      _currentDiffIndex,
-    );
-
-    if (!mounted) return;
-
+    if (_songData == null) return;
+    final songId = widget.songId;
+    final diffIndex = _currentDiffIndex;
     final basicInfo = _songData!['basic_info'];
-    final songTitle = basicInfo['title'] ?? '';
-    final levels = _songData!['level'];
-    final isUtage = widget.songId.length == 6;
-    final rawLevel = (levels[_currentDiffIndex] ?? '').toString();
-    const diffNames = ChartDifficulty.standardLabels;
+    final songTitle = (basicInfo['title'] ?? '').toString();
+    final genre = (basicInfo['genre'] ?? '').toString();
+    final levels = _songData!['level'] as List?;
+    final rawLevel = (levels != null && diffIndex >= 0 && diffIndex < levels.length)
+        ? (levels[diffIndex] ?? '').toString()
+        : '';
+    final isUtage = songId.length == 6;
     final diffName = isUtage
         ? ChartDifficulty.utageLabel
-        : diffNames[_currentDiffIndex.clamp(0, 4)];
+        : ChartDifficulty.standardLabels[diffIndex.clamp(0, 4)];
+    final ds = _getCurrentDs();
+    final typeTag = _buildNoteTypeTag();
+    final diffTag = _buildNoteDiffTag(diffName);
 
-    final TextEditingController controller = TextEditingController(
-      text: existingNote?.content ?? '',
-    );
-    bool isEditing = existingNote != null;
-
-    showDialog(
+    final result = await showDialog<bool?>(
       context: context,
-      builder: (ctx) {
-        final brightness = Theme.of(ctx).brightness;
-        return StatefulBuilder(
-          builder: (ctx, setDialogState) {
-            return AppAlertDialog(
-              title: Row(
-                children: [
-                  Icon(
-                    isEditing ? Icons.note : Icons.note_add_outlined,
-                    color:
-                        AppColors.warningOrange(Theme.of(context).brightness),
-                  ),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      isEditing
-                          ? context.l10n.flowChartNotes
-                          : context.l10n.flowAddChartNotes,
-                      style: TextStyle(fontSize: 18),
-                    ),
-                  ),
-                ],
-              ),
-              content: SizedBox(
-                width: 300,
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // 谱面信息（与收藏页面一致）
-                      Row(
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(
-                                AppDesignTokens.radiusSmall),
-                            child: CoverUtil.buildCoverWidgetWithContext(
-                                context, widget.songId, 60),
-                          ),
-                          SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // 第一行：类型标签 + 歌名
-                                Row(
-                                  children: [
-                                    _buildNoteTypeTag(),
-                                    SizedBox(width: 6),
-                                    Expanded(
-                                      child: Text(songTitle,
-                                          style: TextStyle(
-                                              fontWeight: FontWeight.w600,
-                                              fontSize: 15)),
-                                    ),
-                                  ],
-                                ),
-                                SizedBox(height: 4),
-                                // 第二行：难度标签
-                                _buildNoteDiffTag(diffName),
-                                SizedBox(height: 4),
-                                // 第三行：类别
-                                Text(
-                                  basicInfo['genre'] ?? '',
-                                  style: TextStyle(
-                                      fontSize: 12,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: 12),
-                      // 笔记内容（限制行数避免键盘弹出时溢出）
-                      TextField(
-                        controller: controller,
-                        maxLines: 4,
-                        maxLength: 2000,
-                        decoration: InputDecoration(
-                          hintText:
-                              context.l10n.flowWriteYourNotesForThisChartHere,
-                          border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(
-                                  AppDesignTokens.radiusSmall)),
-                          focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(
-                                  AppDesignTokens.radiusSmall),
-                              borderSide: BorderSide(
-                                  color: AppColors.warningOrange(
-                                      Theme.of(context).brightness),
-                                  width: 2)),
-                        ),
-                        onChanged: (_) => setDialogState(() {}),
-                      ),
-                      // 时间信息
-                      if (existingNote != null) ...[
-                        SizedBox(height: 8),
-                        Text(
-                            context.l10n.flowCreatedP0P1(
-                                (_formatTimestamp(existingNote.createdAt))
-                                    .toString(),
-                                (existingNote.updatedAt !=
-                                            existingNote.createdAt
-                                        ? context.l10n.flowUpdatedP0(
-                                            (_formatTimestamp(
-                                                    existingNote.updatedAt))
-                                                .toString())
-                                        : '')
-                                    .toString()),
-                            style: TextStyle(
-                                fontSize: 11,
-                                color: AppColors.greyHint(brightness))),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              actions: [
-                // 删除按钮（仅在有笔记时显示）
-                if (existingNote != null)
-                  TextButton(
-                    onPressed: () async {
-                      final confirm = await showDialog<bool>(
-                        context: ctx,
-                        builder: (confirmCtx) => AppAlertDialog(
-                          title: Text(context.l10n.flowConfirmDeletion),
-                          content: Text(
-                              context.l10n.flowDeleteTheNotesForThisChartThis),
-                          actions: [
-                            TextButton(
-                              onPressed: () =>
-                                  Navigator.of(confirmCtx).pop(false),
-                              child: Text(context.l10n.featureCancel),
-                            ),
-                            TextButton(
-                              onPressed: () =>
-                                  Navigator.of(confirmCtx).pop(true),
-                              style: TextButton.styleFrom(
-                                foregroundColor: AppColors.errorRed(brightness),
-                              ),
-                              child: Text(context.l10n.flowDelete),
-                            ),
-                          ],
-                        ),
-                      );
-                      if (confirm == true) {
-                        await service.deleteNote(
-                          widget.songId,
-                          _currentDiffIndex,
-                        );
-                        if (mounted) {
-                          _update(() {
-                            _hasNote = false;
-                          });
-                        }
-                        Navigator.of(ctx).pop();
-                      }
-                    },
-                    style: TextButton.styleFrom(
-                        foregroundColor: Theme.of(context).colorScheme.error),
-                    child: Text(context.l10n.flowDelete),
-                  ),
-                // 取消按钮
-                TextButton(
-                  onPressed: () => Navigator.of(ctx).pop(),
-                  child: Text(context.l10n.featureCancel),
-                ),
-                // 保存按钮
-                ElevatedButton(
-                  onPressed: (controller.text.trim().isNotEmpty)
-                      ? () async {
-                          final note = ChartNote(
-                            songId: widget.songId,
-                            levelIndex: _currentDiffIndex,
-                            songTitle: songTitle,
-                            level: '$diffName $rawLevel',
-                            ds: _getCurrentDs(),
-                            content: controller.text.trim(),
-                          );
-                          await service.saveNote(note);
-                          if (mounted) {
-                            _update(() {
-                              _hasNote = true;
-                            });
-                          }
-                          Navigator.of(ctx).pop();
-                        }
-                      : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                        AppColors.warningOrange(Theme.of(context).brightness),
-                    foregroundColor: Colors.white,
-                  ),
-                  child: Text(context.l10n.save),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (_) => _ChartNoteDialog(
+        songId: songId,
+        diffIndex: diffIndex,
+        songTitle: songTitle,
+        genre: genre,
+        levelLabel: '$diffName $rawLevel',
+        ds: ds,
+        typeTag: typeTag,
+        diffTag: diffTag,
+        formatTimestamp: _formatTimestamp,
+      ),
     );
+    if (mounted && result != null && _currentDiffIndex == diffIndex) {
+      _update(() => _hasNote = result);
+    }
   }
 
   // 笔记对话框：类型标签
@@ -1228,6 +1034,288 @@ extension _SongInfoActions on _SongInfoPageState {
           isExtra: _isExtraSong,
           difficultyDs: difficultyDs,
         ),
+      ),
+    );
+  }
+}
+
+/// 谱面笔记编辑弹窗：由自身 State 持有并释放 [TextEditingController]，
+/// 先立即弹出，再在内部异步读取当前谱面的已有笔记。
+class _ChartNoteDialog extends StatefulWidget {
+  final String songId;
+  final int diffIndex;
+  final String songTitle;
+  final String genre;
+  final String levelLabel;
+  final double ds;
+  final Widget typeTag;
+  final Widget diffTag;
+  final String Function(int timestamp) formatTimestamp;
+
+  const _ChartNoteDialog({
+    required this.songId,
+    required this.diffIndex,
+    required this.songTitle,
+    required this.genre,
+    required this.levelLabel,
+    required this.ds,
+    required this.typeTag,
+    required this.diffTag,
+    required this.formatTimestamp,
+  });
+
+  @override
+  State<_ChartNoteDialog> createState() => _ChartNoteDialogState();
+}
+
+class _ChartNoteDialogState extends State<_ChartNoteDialog> {
+  final ChartNoteService _service = ChartNoteService();
+  final TextEditingController _controller = TextEditingController();
+  bool _loading = true;
+  bool _submitting = false;
+  ChartNote? _existingNote;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadNote();
+  }
+
+  Future<void> _loadNote() async {
+    try {
+      final note = await _service.getNoteByChart(
+        widget.songId,
+        widget.diffIndex,
+      );
+      if (!mounted) return;
+      if (note != null) {
+        _controller.text = note.content;
+      }
+      setState(() {
+        _existingNote = note;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleDelete() async {
+    if (_submitting || _existingNote == null) return;
+    final brightness = Theme.of(context).brightness;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (confirmCtx) {
+        final l10n = confirmCtx.l10n;
+        return AppAlertDialog(
+          title: Text(l10n.flowConfirmDeletion),
+          content: Text(l10n.flowDeleteTheNotesForThisChartThis),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(confirmCtx).pop(false),
+              child: Text(l10n.featureCancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(confirmCtx).pop(true),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.errorRed(brightness),
+              ),
+              child: Text(l10n.flowDelete),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirm != true || !mounted) return;
+    setState(() => _submitting = true);
+    try {
+      await _service.deleteNote(widget.songId, widget.diffIndex);
+      if (!mounted) return;
+      Navigator.of(context).pop(false);
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  Future<void> _handleSave() async {
+    final text = _controller.text.trim();
+    if (_submitting || text.isEmpty) return;
+    setState(() => _submitting = true);
+    try {
+      final note = ChartNote(
+        songId: widget.songId,
+        levelIndex: widget.diffIndex,
+        songTitle: widget.songTitle,
+        level: widget.levelLabel,
+        ds: widget.ds,
+        content: text,
+      );
+      await _service.saveNote(note);
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final brightness = Theme.of(context).brightness;
+    final scheme = Theme.of(context).colorScheme;
+    final existingNote = _existingNote;
+    final isEditing = existingNote != null;
+
+    return PopScope(
+      canPop: !_submitting,
+      child: AppAlertDialog(
+        title: Row(
+          children: [
+            Icon(
+              isEditing ? Icons.note : Icons.note_add_outlined,
+              color: AppColors.warningOrange(brightness),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                isEditing ? l10n.flowChartNotes : l10n.flowAddChartNotes,
+                style: const TextStyle(fontSize: 18),
+              ),
+            ),
+          ],
+        ),
+        content: SizedBox(
+          width: 300,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius:
+                          BorderRadius.circular(AppDesignTokens.radiusSmall),
+                      child: CoverUtil.buildCoverWidgetWithContext(
+                          context, widget.songId, 60),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              widget.typeTag,
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  widget.songTitle,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          widget.diffTag,
+                          const SizedBox(height: 4),
+                          Text(
+                            widget.genre,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (_loading)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 20),
+                    child: Center(
+                      child: ExpressiveLoadingIndicator.contained(size: 36),
+                    ),
+                  )
+                else ...[
+                  TextField(
+                    controller: _controller,
+                    maxLines: 4,
+                    maxLength: 2000,
+                    enabled: !_submitting,
+                    decoration: InputDecoration(
+                      hintText: l10n.flowWriteYourNotesForThisChartHere,
+                      border: OutlineInputBorder(
+                        borderRadius:
+                            BorderRadius.circular(AppDesignTokens.radiusSmall),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius:
+                            BorderRadius.circular(AppDesignTokens.radiusSmall),
+                        borderSide: BorderSide(
+                          color: AppColors.warningOrange(brightness),
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  if (existingNote != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      l10n.flowCreatedP0P1(
+                        widget.formatTimestamp(existingNote.createdAt),
+                        existingNote.updatedAt != existingNote.createdAt
+                            ? l10n.flowUpdatedP0(
+                                widget.formatTimestamp(existingNote.updatedAt))
+                            : '',
+                      ),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: AppColors.greyHint(brightness),
+                      ),
+                    ),
+                  ],
+                ],
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          if (!_loading && existingNote != null)
+            TextButton(
+              onPressed: _submitting ? null : _handleDelete,
+              style: TextButton.styleFrom(foregroundColor: scheme.error),
+              child: Text(l10n.flowDelete),
+            ),
+          TextButton(
+            onPressed: _submitting ? null : () => Navigator.of(context).pop(),
+            child: Text(l10n.featureCancel),
+          ),
+          ElevatedButton(
+            onPressed:
+                (_loading || _submitting || _controller.text.trim().isEmpty)
+                    ? null
+                    : _handleSave,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.warningOrange(brightness),
+              foregroundColor: Colors.white,
+            ),
+            child: Text(l10n.save),
+          ),
+        ],
       ),
     );
   }

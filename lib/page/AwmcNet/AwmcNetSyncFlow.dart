@@ -60,39 +60,64 @@ class AwmcNetSyncFlow {
     void Function(double progress, String text)? onProgress,
     VoidCallback? onIdle,
   }) async {
-    var qq = await AwmcQrSyncService.resolveAwmcNetQq();
-    if (qq == null || !AwmcQrSyncService.qqPattern.hasMatch(qq)) {
-      if (!context.mounted) return AwmcNetSyncOutcome.userCancelled;
-      final goBind = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AppAlertDialog(
-          title: Text(ctx.l10n.accountLinkAWMC),
-          content: const Text(
-            '请先通过 AWMC 论坛（bbs.wmc.pub）授权绑定查分 QQ，无需再填写成绩导入 Token。',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(ctx.l10n.featureCancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: Text(ctx.l10n.accountLinkAWMC),
-            ),
-          ],
-        ),
-      );
-      if (goBind != true || !context.mounted) {
-        return AwmcNetSyncOutcome.userCancelled;
-      }
-      await showAccountAuthorizationDialog(context, luoxue: false);
-      if (!context.mounted) return AwmcNetSyncOutcome.userCancelled;
-      qq = await AwmcQrSyncService.resolveAwmcNetQq();
-      if (qq == null || !AwmcQrSyncService.qqPattern.hasMatch(qq)) {
-        return AwmcNetSyncOutcome.userCancelled;
+    var precheckBusy = false;
+    void beginPrecheck() {
+      if (!precheckBusy) {
+        precheckBusy = true;
+        onBusy?.call(appL10n.flowReadingAccountState);
       }
     }
 
+    void endPrecheck() {
+      if (precheckBusy) {
+        precheckBusy = false;
+        onIdle?.call();
+      }
+    }
+
+    String? qq;
+    try {
+      beginPrecheck();
+      qq = await AwmcQrSyncService.resolveAwmcNetQq();
+      if (qq == null || !AwmcQrSyncService.qqPattern.hasMatch(qq)) {
+        endPrecheck();
+        if (!context.mounted) return AwmcNetSyncOutcome.userCancelled;
+        final goBind = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AppAlertDialog(
+            title: Text(ctx.l10n.accountLinkAWMC),
+            content: const Text(
+              '请先通过 AWMC 论坛（bbs.wmc.pub）授权绑定查分 QQ，无需再填写成绩导入 Token。',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: Text(ctx.l10n.featureCancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: Text(ctx.l10n.accountLinkAWMC),
+              ),
+            ],
+          ),
+        );
+        if (goBind != true || !context.mounted) {
+          return AwmcNetSyncOutcome.userCancelled;
+        }
+        await showAccountAuthorizationDialog(context, luoxue: false);
+        if (!context.mounted) return AwmcNetSyncOutcome.userCancelled;
+        beginPrecheck();
+        qq = await AwmcQrSyncService.resolveAwmcNetQq();
+        endPrecheck();
+        if (qq == null || !AwmcQrSyncService.qqPattern.hasMatch(qq)) {
+          return AwmcNetSyncOutcome.userCancelled;
+        }
+      }
+    } finally {
+      endPrecheck();
+    }
+
+    if (!context.mounted) return AwmcNetSyncOutcome.userCancelled;
     final input = await showAwmcNetSyncInputDialog(context, boundQq: qq);
     if (input == null) return AwmcNetSyncOutcome.userCancelled;
 

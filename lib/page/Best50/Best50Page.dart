@@ -745,10 +745,7 @@ class _B50PageState extends State<B50Page> {
         Best50IconAction(
           tooltip: context.l10n.flowHistory,
           icon: Icons.history_rounded,
-          onPressed: () async {
-            await _loadSnapshots();
-            _showSnapshotDialog();
-          },
+          onPressed: _showSnapshotDialog,
         ),
         Best50IconAction(
           tooltip: context.l10n.flowExportAsImage,
@@ -877,111 +874,23 @@ class _B50PageState extends State<B50Page> {
   }
 
   void _showSnapshotDialog() {
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) {
-          final dialogBrightness = Theme.of(ctx).brightness;
-          return AppAlertDialog(
-            title: Row(
-              children: [
-                Icon(Icons.history,
-                    size: 22, color: Theme.of(ctx).colorScheme.onSurface),
-                SizedBox(width: 8),
-                Text(context.l10n.flowBest50History),
-              ],
-            ),
-            content: SizedBox(
-              width: MediaQuery.of(context).size.width * 0.85,
-              child: _snapshots.isEmpty
-                  ? Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                          context.l10n.flowNoSavedRecordsTapSaveCurrentRecord,
-                          style: TextStyle(
-                              color:
-                                  Theme.of(ctx).colorScheme.onSurfaceVariant)),
-                    )
-                  : ListView.builder(
-                      shrinkWrap: true,
-                      itemCount: _snapshots.length,
-                      itemBuilder: (ctx, i) {
-                        final s = _snapshots[i];
-                        return Container(
-                          margin: EdgeInsets.only(bottom: 6),
-                          padding:
-                              EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                                color: AppColors.tableBorder(dialogBrightness)),
-                            borderRadius: BorderRadius.circular(
-                                AppDesignTokens.radiusSmall),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(Icons.bookmark,
-                                  color: AppColors.linkBlue(dialogBrightness),
-                                  size: 18),
-                              SizedBox(width: 8),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text('Rating: ${s['rating']}',
-                                        style: TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.bold)),
-                                    Text(s['date'] ?? '',
-                                        style: TextStyle(
-                                            fontSize: 11,
-                                            color: Theme.of(ctx)
-                                                .colorScheme
-                                                .onSurfaceVariant)),
-                                  ],
-                                ),
-                              ),
-                              GestureDetector(
-                                onTap: () async {
-                                  Navigator.pop(ctx);
-                                  _updateB50Data({
-                                    'rating': s['rating'],
-                                    'charts': s['charts'],
-                                  }, sortCharts: true, isSnapshot: true);
-                                },
-                                child: Padding(
-                                  padding: EdgeInsets.all(6),
-                                  child: Icon(Icons.remove_red_eye,
-                                      size: 18,
-                                      color:
-                                          AppColors.linkBlue(dialogBrightness)),
-                                ),
-                              ),
-                              GestureDetector(
-                                onTap: () async {
-                                  await _deleteSnapshot(i);
-                                  setDialogState(() {});
-                                },
-                                child: Padding(
-                                  padding: EdgeInsets.all(6),
-                                  child: Icon(Icons.delete_outline,
-                                      size: 18,
-                                      color:
-                                          AppColors.errorRed(dialogBrightness)),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-            ),
-            actions: [
-              TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: Text(context.l10n.featureClose)),
-            ],
-          );
+      builder: (_) => _Best50SnapshotDialog(
+        loadSnapshots: () async {
+          await _loadSnapshots();
+          return _snapshots;
+        },
+        onViewSnapshot: (snapshot) {
+          if (!mounted) return;
+          _updateB50Data({
+            'rating': snapshot['rating'],
+            'charts': snapshot['charts'],
+          }, sortCharts: true, isSnapshot: true);
+        },
+        onDeleteSnapshot: (index) async {
+          await _deleteSnapshot(index);
+          return _snapshots;
         },
       ),
     );
@@ -1449,6 +1358,7 @@ class _B50PageState extends State<B50Page> {
       debugPrint('Step 1: Requesting storage permission from page...');
       bool hasPermission = await _requestStoragePermission();
       debugPrint('Step 1 completed: hasPermission = $hasPermission');
+      if (!mounted) return;
 
       if (!hasPermission) {
         showAppNoticeDialog(context,
@@ -1554,5 +1464,184 @@ class _B50PageState extends State<B50Page> {
       AppToast.show(context.l10n.flowExportFailedP02((e).toString()),
           tone: AppToastTone.error);
     }
+  }
+}
+
+/// Best50 历史快照弹窗：先立即展示弹窗，再在内部异步读取快照列表。
+class _Best50SnapshotDialog extends StatefulWidget {
+  final Future<List<Map<String, dynamic>>> Function() loadSnapshots;
+  final void Function(Map<String, dynamic> snapshot) onViewSnapshot;
+  final Future<List<Map<String, dynamic>>> Function(int index) onDeleteSnapshot;
+
+  const _Best50SnapshotDialog({
+    required this.loadSnapshots,
+    required this.onViewSnapshot,
+    required this.onDeleteSnapshot,
+  });
+
+  @override
+  State<_Best50SnapshotDialog> createState() => _Best50SnapshotDialogState();
+}
+
+class _Best50SnapshotDialogState extends State<_Best50SnapshotDialog> {
+  bool _loading = true;
+  int? _deletingIndex;
+  List<Map<String, dynamic>> _snapshots = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final loaded = await widget.loadSnapshots();
+      if (!mounted) return;
+      setState(() {
+        _snapshots = List<Map<String, dynamic>>.from(loaded);
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _deleteAt(int index) async {
+    if (_deletingIndex != null || index < 0 || index >= _snapshots.length) {
+      return;
+    }
+    setState(() => _deletingIndex = index);
+    try {
+      final remaining = await widget.onDeleteSnapshot(index);
+      if (!mounted) return;
+      setState(() {
+        _snapshots = List<Map<String, dynamic>>.from(remaining);
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _deletingIndex = null);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dialogBrightness = Theme.of(context).brightness;
+    final l10n = context.l10n;
+    return AppAlertDialog(
+      title: Row(
+        children: [
+          Icon(Icons.history, size: 22, color: scheme.onSurface),
+          const SizedBox(width: 8),
+          Text(l10n.flowBest50History),
+        ],
+      ),
+      content: SizedBox(
+        width: MediaQuery.sizeOf(context).width * 0.85,
+        child: _loading
+            ? Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const ExpressiveLoadingIndicator.contained(size: 40),
+                    const SizedBox(height: 12),
+                    Text(
+                      l10n.flowLoading2,
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              )
+            : _snapshots.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      l10n.flowNoSavedRecordsTapSaveCurrentRecord,
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
+                  )
+                : ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: _snapshots.length,
+                    itemBuilder: (itemCtx, i) {
+                      final s = _snapshots[i];
+                      final isDeleting = _deletingIndex == i;
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 8),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: scheme.outlineVariant),
+                          borderRadius:
+                              BorderRadius.circular(AppDesignTokens.radiusSmall),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.bookmark,
+                                color: AppColors.linkBlue(dialogBrightness),
+                                size: 18),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text('Rating: ${s['rating']}',
+                                      style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.bold)),
+                                  Text(s['date'] ?? '',
+                                      style: TextStyle(
+                                          fontSize: 11,
+                                          color: scheme.onSurfaceVariant)),
+                                ],
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: _deletingIndex != null
+                                  ? null
+                                  : () {
+                                      Navigator.pop(context);
+                                      widget.onViewSnapshot(s);
+                                    },
+                              child: Padding(
+                                padding: const EdgeInsets.all(6),
+                                child: Icon(Icons.remove_red_eye,
+                                    size: 18,
+                                    color:
+                                        AppColors.linkBlue(dialogBrightness)),
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: _deletingIndex != null
+                                  ? null
+                                  : () => _deleteAt(i),
+                              child: Padding(
+                                padding: const EdgeInsets.all(6),
+                                child: isDeleting
+                                    ? const ExpressiveLoadingIndicator(size: 16)
+                                    : Icon(Icons.delete_outline,
+                                        size: 18,
+                                        color: AppColors.errorRed(
+                                            dialogBrightness)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.featureClose),
+        ),
+      ],
+    );
   }
 }

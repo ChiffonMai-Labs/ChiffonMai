@@ -19,6 +19,7 @@ import '../../utils/AppDesignTokens.dart';
 import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/AppUpdateAutoInstallControl.dart';
+import '../../widgets/ExpressiveLoadingIndicator.dart';
 import '../../service/AppUpdate/BackgroundAppUpdateService.dart';
 import '../../service/AppUpdate/AppUpdateDownloadService.dart';
 import '../../utils/AppVersion.dart';
@@ -493,6 +494,8 @@ class LZYCheckUpdateManager {
     );
   }
 
+  bool _manualUpdateDialogOpen = false;
+
   /// 显示更新弹窗
   /// [force] 为 true 时强制显示，忽略3天内不提示的设置
   Future<void> showUpdateDialog(BuildContext context,
@@ -509,22 +512,30 @@ class LZYCheckUpdateManager {
       }
       return;
     }
-    // 手动打开更新入口时直接查看现有任务，不再要求用户重复检查或选择下载方式。
-    if (force && defaultTargetPlatform == TargetPlatform.android) {
-      final task = BackgroundAppUpdateService.instance;
-      task.initialize();
-      await task.refresh();
-      if (!context.mounted) return;
-      if (task.active || task.phase == 'ready') {
-        task.showStatus();
-        return;
-      }
-    }
-    if (!force && !await shouldShowUpdateDialog()) return;
 
-    // force=true（用户点了「检查更新」/「发现新版本」）时强制走网络，
-    // 否则会命中启动时那次检查的 5 分钟缓存，用户会觉得「点了没反应」。
-    var info = await checkUpdate(force: force);
+    // 手动点击「检查更新 / 发现新版本」时先立刻弹出检查更新对话框，
+    // 再在对话框内部刷新任务状态和请求最新版本信息，避免网络等待期间界面无响应。
+    if (force) {
+      if (_manualUpdateDialogOpen) return;
+      _manualUpdateDialogOpen = true;
+      try {
+        await showDialog<void>(
+          context: context,
+          barrierDismissible: true,
+          builder: (_) => _ManualUpdateCheckDialog(
+            manager: this,
+            parentContext: context,
+          ),
+        );
+      } finally {
+        _manualUpdateDialogOpen = false;
+      }
+      return;
+    }
+
+    if (!await shouldShowUpdateDialog()) return;
+
+    var info = await checkUpdate(force: false);
 
     // 顺手刷新「发现新版本」按钮的状态：用户手动点过之后，按钮形态必须和刚查到
     // 的结果一致（比如已经更新到最新了，按钮要变回「检查更新」）。
@@ -539,131 +550,12 @@ class LZYCheckUpdateManager {
     // 使用 Completer 确保 Future 在对话框关闭后才完成
     final completer = Completer<void>();
 
-    // 如果有网络错误或其他异常，显示错误提示
-    if (info["networkError"] == true) {
-      showDialog(
-        context: context,
-        barrierDismissible: true,
-        builder: (c) => AppAlertDialog(
-          title: Text(context.l10n.featureCouldNotCheckForUpdates),
-          // 单列按原顺序排，确定在最下面。
-          actionColumns: 1,
-          content: Text(info["message"] ?? context.l10n.flowCouldNotConnectToTheServerCheck),
-          actions: [
-            _buildCopyDownloadButton(c, defaultDownloadUrl),
-            buildReleasesButton(c),
-            TextButton(
-              onPressed: () {
-                Navigator.pop(c);
-              },
-              child: Text(context.l10n.featureOK),
-            ),
-          ],
-        ),
-      ).then((_) {
-        if (!completer.isCompleted) completer.complete();
-      });
-      return completer.future;
-    }
-
-    // 如果没有更新，显示已是最新版本提示（仅在强制检查时显示）
-    if (!info["hasUpdate"] && force) {
-      showDialog(
-        context: context,
-        barrierDismissible: true,
-        builder: (c) => AppAlertDialog(
-          title: Text(context.l10n.featureCheckForUpdates),
-          // 单列按原顺序排，确定在最下面。
-          actionColumns: 1,
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(context.l10n.flowYouAreUpToDate),
-              SizedBox(height: 10),
-              Text(
-                  context.l10n.flowCurrentVersionP0BuildP1((info["currentVersion"]).toString(), (info["currentBuild"]).toString())),
-              Text(
-                  context.l10n.flowLatestVersionP0BuildP1((info["latestVersion"]).toString(), (info["latestBuild"]).toString())),
-              SizedBox(height: 10),
-              Container(
-                constraints: BoxConstraints(maxHeight: 150),
-                child: SingleChildScrollView(
-                  child: Text(context.l10n.flowLatestChangesP0((info["updateLog"]).toString())),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            _buildCopyDownloadButton(c, downloadUrlFor(info["downloadUrl"])),
-            buildReleasesButton(c),
-            TextButton(
-              onPressed: () {
-                Navigator.pop(c);
-              },
-              child: Text(context.l10n.featureOK),
-            ),
-          ],
-        ),
-      ).then((_) {
-        if (!completer.isCompleted) completer.complete();
-      });
-      return completer.future;
-    }
-
     // 如果有更新，显示更新提示
     if (info["hasUpdate"]) {
       showDialog(
         context: context,
         barrierDismissible: !forceUpdate,
-        builder: (c) => AppAlertDialog(
-          title:  Text(context.l10n.featureUpdateAvailable),
-          subtitle: "${info["currentVersion"]} → ${info["latestVersion"]}",
-          actionColumns: 2,
-          // 更新内容占据按钮以外的全部高度，内容短时对话框也跟着变矮。
-          content: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppSurfaces.inset(c),
-              borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
-            ),
-            child: SingleChildScrollView(
-              child: Text("${info["updateLog"]}"),
-            ),
-          ),
-          actions: [
-            if (!forceUpdate)
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(c);
-                },
-                child: Text(context.l10n.updateLater),
-              ),
-            if (!forceUpdate)
-              TextButton(
-                onPressed: () async {
-                  await recordDismissTime();
-                  Navigator.pop(c);
-                },
-                child: Text(context.l10n.flowHideFor3Days),
-              ),
-            _buildCopyDownloadButton(c, downloadUrlFor(info["downloadUrl"])),
-            // 立即下载放最后：它是主按钮，单独占满一行。
-            buildReleasesButton(c),
-            TextButton(
-              onPressed: () {
-                Navigator.pop(c);
-                if (defaultTargetPlatform == TargetPlatform.android) {
-                  _chooseDownloadMethod(context, info);
-                } else {
-                  openDownloadPage(downloadUrlFor(info["downloadUrl"]));
-                }
-              },
-              child:  Text(context.l10n.flowDownloadNow),
-            ),
-          ],
-        ),
+        builder: (c) => _buildHasUpdateDialog(c, context, info),
       ).then((_) {
         if (!completer.isCompleted) completer.complete();
       });
@@ -673,5 +565,227 @@ class LZYCheckUpdateManager {
     // 如果没有显示任何对话框，直接完成
     completer.complete();
     return completer.future;
+  }
+
+  Widget _buildNetworkErrorDialog(BuildContext dialogContext,
+      Map<String, dynamic> info) {
+    final l10n = dialogContext.l10n;
+    return AppAlertDialog(
+      title: Text(l10n.featureCouldNotCheckForUpdates),
+      // 单列按原顺序排，确定在最下面。
+      actionColumns: 1,
+      content: Text(info["message"] ?? l10n.flowCouldNotConnectToTheServerCheck),
+      actions: [
+        _buildCopyDownloadButton(dialogContext, defaultDownloadUrl),
+        buildReleasesButton(dialogContext),
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: Text(l10n.featureOK),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildUpToDateDialog(
+      BuildContext dialogContext, Map<String, dynamic> info) {
+    final l10n = dialogContext.l10n;
+    return AppAlertDialog(
+      title: Text(l10n.featureCheckForUpdates),
+      // 单列按原顺序排，确定在最下面。
+      actionColumns: 1,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.flowYouAreUpToDate),
+          const SizedBox(height: 10),
+          Text(l10n.flowCurrentVersionP0BuildP1(
+              (info["currentVersion"]).toString(),
+              (info["currentBuild"]).toString())),
+          Text(l10n.flowLatestVersionP0BuildP1(
+              (info["latestVersion"]).toString(),
+              (info["latestBuild"]).toString())),
+          const SizedBox(height: 10),
+          Container(
+            constraints: const BoxConstraints(maxHeight: 150),
+            child: SingleChildScrollView(
+              child: Text(l10n
+                  .flowLatestChangesP0((info["updateLog"]).toString())),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        _buildCopyDownloadButton(
+            dialogContext, downloadUrlFor(info["downloadUrl"])),
+        buildReleasesButton(dialogContext),
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: Text(l10n.featureOK),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHasUpdateDialog(BuildContext dialogContext,
+      BuildContext hostContext, Map<String, dynamic> info) {
+    final l10n = dialogContext.l10n;
+    return AppAlertDialog(
+      title: Text(l10n.featureUpdateAvailable),
+      subtitle: "${info["currentVersion"]} → ${info["latestVersion"]}",
+      actionColumns: 2,
+      // 更新内容占据按钮以外的全部高度，内容短时对话框也跟着变矮。
+      content: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppSurfaces.inset(dialogContext),
+          borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+        ),
+        child: SingleChildScrollView(
+          child: Text("${info["updateLog"]}"),
+        ),
+      ),
+      actions: [
+        if (!forceUpdate)
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.updateLater),
+          ),
+        if (!forceUpdate)
+          TextButton(
+            onPressed: () async {
+              await recordDismissTime();
+              if (dialogContext.mounted) {
+                Navigator.pop(dialogContext);
+              }
+            },
+            child: Text(l10n.flowHideFor3Days),
+          ),
+        _buildCopyDownloadButton(
+            dialogContext, downloadUrlFor(info["downloadUrl"])),
+        // 立即下载放最后：它是主按钮，单独占满一行。
+        buildReleasesButton(dialogContext),
+        TextButton(
+          onPressed: () {
+            Navigator.pop(dialogContext);
+            if (defaultTargetPlatform == TargetPlatform.android) {
+              if (hostContext.mounted) {
+                _chooseDownloadMethod(hostContext, info);
+              }
+            } else {
+              openDownloadPage(downloadUrlFor(info["downloadUrl"]));
+            }
+          },
+          child: Text(l10n.flowDownloadNow),
+        ),
+      ],
+    );
+  }
+}
+
+/// 手动检查更新弹窗：先立即展示检查中状态，再在内部异步刷新下载任务并请求更新信息。
+class _ManualUpdateCheckDialog extends StatefulWidget {
+  final LZYCheckUpdateManager manager;
+  final BuildContext parentContext;
+
+  const _ManualUpdateCheckDialog({
+    required this.manager,
+    required this.parentContext,
+  });
+
+  @override
+  State<_ManualUpdateCheckDialog> createState() =>
+      _ManualUpdateCheckDialogState();
+}
+
+class _ManualUpdateCheckDialogState extends State<_ManualUpdateCheckDialog> {
+  bool _loading = true;
+  Map<String, dynamic>? _info;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadUpdateInfo());
+  }
+
+  Future<void> _loadUpdateInfo() async {
+    try {
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        final task = BackgroundAppUpdateService.instance;
+        task.initialize();
+        await task.refresh();
+        if (!mounted) return;
+        if (task.active || task.phase == 'ready') {
+          Navigator.of(context).pop();
+          task.showStatus();
+          return;
+        }
+      }
+
+      // force=true 时强制走网络，否则会命中启动时 5 分钟缓存。
+      final info = await widget.manager.checkUpdate(force: true);
+      if (info["networkError"] != true) {
+        UpdateNotifier.setResult(info);
+      }
+      if (!mounted) return;
+      setState(() {
+        _info = info;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _info = {
+          "networkError": true,
+          "message": e.toString(),
+        };
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    if (_loading || _info == null) {
+      return AppAlertDialog(
+        title: Text(l10n.featureCheckForUpdates),
+        content: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const ExpressiveLoadingIndicator.contained(size: 44),
+              const SizedBox(height: 14),
+              Text(
+                l10n.flowChecking,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.featureCancel),
+          ),
+        ],
+      );
+    }
+
+    final info = _info!;
+    if (info["networkError"] == true) {
+      return widget.manager._buildNetworkErrorDialog(context, info);
+    }
+    if (info["hasUpdate"] != true) {
+      return widget.manager._buildUpToDateDialog(context, info);
+    }
+    return widget.manager
+        ._buildHasUpdateDialog(context, widget.parentContext, info);
   }
 }

@@ -481,144 +481,92 @@ class _GuessChartByCoverPageState extends State<GuessChartByCoverPage> {
     }
   }
 
-  // 显示设置对话框
-  Future<void> _showSettingsDialog() async {
-    // 加载最新的设置
-    await _loadSettings();
-
-    // 加载所有版本和流派
-    final allSongs = await GuessChartByCoverService.loadAllSongs();
-    // 可选版本 / 可选流派统一走 SongFilterUtil.selectableFilters：
-    // 它先剔除非正曲（SongFilterUtil.isExtra：宴会场 / maidata 追加 / union 独有），
-    // 再单独挡掉「宴会场」流派，最后把版本过一遍官方世代白名单并按世代排序。
-    // 口径必须与抽曲池一致，否则列表里会出现「勾了也永远抽不到」的选项。
-    final SongFilterOptions filterOptions =
-        SongFilterUtil.selectableFilters(allSongs ?? const <Song>[]);
-    final List<String> allVersions = filterOptions.versions;
-    final List<String> allGenres = filterOptions.genres;
-
-    // 临时变量用于存储设置
-    List<String> tempSelectedVersions = List.from(_selectedVersions);
-    double tempMasterMinDx = _masterMinDx;
-    double tempMasterMaxDx = _masterMaxDx;
-    List<String> tempSelectedGenres = List.from(_selectedGenres);
-    int tempMaxGuesses = _maxGuesses;
-    int tempTimeLimit = _timeLimit;
-
-    // 「重置所有设置」用：默认值统一取自设置服务，页面不再手写字面量。
-    void applySettingsDefaults() {
-      final defaults = _settingsService.defaultSettings();
-      tempSelectedVersions =
-          List<String>.from(defaults['selectedVersions'] as List);
-      tempMasterMinDx = (defaults['masterMinDx'] as num).toDouble();
-      tempMasterMaxDx = (defaults['masterMaxDx'] as num).toDouble();
-      tempSelectedGenres =
-          List<String>.from(defaults['selectedGenres'] as List);
-      tempMaxGuesses = defaults['maxGuesses'] as int;
-      tempTimeLimit = defaults['timeLimit'] as int;
-    }
-
-    await showDialog(
+  // 显示设置对话框：先立即弹出，再在对话框内异步加载设置与筛选选项。
+  Future<void> _showSettingsDialog() {
+    return showDialog<void>(
       context: context,
-      builder: (BuildContext context) {
-        return AppAlertDialog(
-          title:  Text(context.l10n.flowGameSettings),
-          subtitle: context.l10n.flowAppliesFromTheNextGame,
-          contentPadding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-          content: StatefulBuilder(
-            builder: (BuildContext context, StateSetter setState) {
-              return SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    CommonWidgetUtil.buildGuessChartSettingsWidget(
-                      context,
-                      allVersions,
-                      allGenres,
-                      tempSelectedVersions,
-                      tempMasterMinDx,
-                      tempMasterMaxDx,
-                      tempSelectedGenres,
-                      tempMaxGuesses,
-                      tempTimeLimit,
-                      (versions) {
-                        setState(() {
-                          tempSelectedVersions = versions;
-                        });
-                      },
-                      (min, max) {
-                        setState(() {
-                          tempMasterMinDx = min;
-                          tempMasterMaxDx = max;
-                        });
-                      },
-                      (genres) {
-                        setState(() {
-                          tempSelectedGenres = genres;
-                        });
-                      },
-                      (guesses) {
-                        setState(() {
-                          tempMaxGuesses = guesses;
-                        });
-                      },
-                      (time) {
-                        setState(() {
-                          tempTimeLimit = time;
-                        });
-                      },
-                    ),
-                    GuessSettingsResetButton(
-                      onPressed: () => setState(applySettingsDefaults),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
+      builder: (_) => GuessGameSettingsDialog<GuessGameSettingsData<void>>(
+        contentPadding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+        load: () async {
+          await _loadSettings();
+          final allSongs = await GuessChartByCoverService.loadAllSongs();
+          final filterOptions =
+              SongFilterUtil.selectableFilters(allSongs ?? const <Song>[]);
+          return GuessGameSettingsData<void>(
+            allVersions: filterOptions.versions,
+            allGenres: filterOptions.genres,
+            selectedVersions: List.from(_selectedVersions),
+            masterMinDx: _masterMinDx,
+            masterMaxDx: _masterMaxDx,
+            selectedGenres: List.from(_selectedGenres),
+            maxGuesses: _maxGuesses,
+            timeLimit: _timeLimit,
+            extra: null,
+          );
+        },
+        contentBuilder: (dialogContext, data, refresh) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CommonWidgetUtil.buildGuessChartSettingsWidget(
+              dialogContext,
+              data.allVersions,
+              data.allGenres,
+              data.selectedVersions,
+              data.masterMinDx,
+              data.masterMaxDx,
+              data.selectedGenres,
+              data.maxGuesses,
+              data.timeLimit,
+              (versions) {
+                data.selectedVersions = versions;
+                refresh();
               },
-              child:  Text(context.l10n.featureCancel),
+              (min, max) {
+                data.masterMinDx = min;
+                data.masterMaxDx = max;
+                refresh();
+              },
+              (genres) {
+                data.selectedGenres = genres;
+                refresh();
+              },
+              (guesses) {
+                data.maxGuesses = guesses;
+                refresh();
+              },
+              (time) {
+                data.timeLimit = time;
+                refresh();
+              },
             ),
-            TextButton(
-              onPressed: () async {
-                // 在 await 之前取好 Navigator / ScaffoldMessenger（见下方说明）
-                final navigator = Navigator.of(context);
-
-                // 先把设置落盘并立刻反馈：saveSettings 实测只要 2ms，
-                // 而抽曲校验要遍历整份曲库（冷启动还含读盘解析），是秒级操作。
-                // 原先「先校验、通过才保存」会让用户点完「确定」干等数秒。
-                // 校验只用于提示「这组条件抽不到曲」，不影响该不该保存，
-                // 因此挪到保存之后异步进行。
-                await _settingsService.saveSettings(
-                  selectedVersions: tempSelectedVersions,
-                  masterMinDx: tempMasterMinDx,
-                  masterMaxDx: tempMasterMaxDx,
-                  selectedGenres: tempSelectedGenres,
-                  maxGuesses: tempMaxGuesses,
-                  timeLimit: tempTimeLimit,
-                );
-
-                if (!navigator.mounted) return;
-                navigator.pop();
-                AppToast.show(context.l10n.flowSettingsSavedTheyApplyFromTheNext,
-                    tone: AppToastTone.success);
-
-                _warnIfNoSongMatches(
-                  selectedVersions: tempSelectedVersions,
-                  masterMinDx: tempMasterMinDx,
-                  masterMaxDx: tempMasterMaxDx,
-                  selectedGenres: tempSelectedGenres,
-                );
+            GuessSettingsResetButton(
+              onPressed: () {
+                data.applyCommonDefaults(_settingsService.defaultSettings());
+                refresh();
               },
-              child:  Text(context.l10n.featureOK),
             ),
           ],
-        );
-      },
+        ),
+        onSave: (dialogContext, data) async {
+          final savedMsg =
+              dialogContext.l10n.flowSettingsSavedTheyApplyFromTheNext;
+          await _settingsService.saveSettings(
+            selectedVersions: data.selectedVersions,
+            masterMinDx: data.masterMinDx,
+            masterMaxDx: data.masterMaxDx,
+            selectedGenres: data.selectedGenres,
+            maxGuesses: data.maxGuesses,
+            timeLimit: data.timeLimit,
+          );
+          AppToast.show(savedMsg, tone: AppToastTone.success);
+          _warnIfNoSongMatches(
+            selectedVersions: data.selectedVersions,
+            masterMinDx: data.masterMinDx,
+            masterMaxDx: data.masterMaxDx,
+            selectedGenres: data.selectedGenres,
+          );
+        },
+      ),
     );
   }
 

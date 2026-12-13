@@ -17,21 +17,36 @@ import '../widgets/AppDialogs.dart';
 Future<bool> ensureMaimaiHubLogin(
   BuildContext context, {
   String? reason,
+  bool? precheckedValid,
 }) async {
-  final manager = DivingFishProbeManager();
-  // 复用已有登录态：只有 token 过期/未登录才会走到下面的登录框。
-  if (await manager.hasValidHubSession()) return true;
+  if (precheckedValid == true) return true;
+  if (precheckedValid == null) {
+    final manager = DivingFishProbeManager();
+    final progress = showAppProgressDialog(
+      context,
+      message: context.l10n.flowCheckingAuthorization,
+    );
+    bool valid = false;
+    try {
+      // 复用已有登录态：只有 token 过期/未登录才会走到下面的登录框。
+      valid = await manager.hasValidHubSession();
+    } finally {
+      dismissAppProgressDialog(progress);
+    }
+    if (valid) return true;
+  }
   if (!context.mounted) return false;
 
   final goLogin = await showDialog<bool>(
     context: context,
     builder: (ctx) {
       final brightness = Theme.of(ctx).brightness;
+      final l10n = ctx.l10n;
       return AppAlertDialog(
         title: Row(children: [
-          Icon(Icons.hub_outlined, size: 22),
-          SizedBox(width: 8),
-          Expanded(child: Text(context.l10n.flowSignInToMaimaiScoreHubFirst2)),
+          const Icon(Icons.hub_outlined, size: 22),
+          const SizedBox(width: 8),
+          Expanded(child: Text(l10n.flowSignInToMaimaiScoreHubFirst2)),
         ]),
         content: SingleChildScrollView(
           child: Column(
@@ -39,15 +54,15 @@ Future<bool> ensureMaimaiHubLogin(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                context.l10n.flowP0ReusesThisDeviceSMaimaiScore((reason == null
-                        ? context.l10n.flowRoute2Sync
-                        : context.l10n.flowP0Sync((reason).toString()))
+                l10n.flowP0ReusesThisDeviceSMaimaiScore((reason == null
+                        ? l10n.flowRoute2Sync
+                        : l10n.flowP0Sync((reason).toString()))
                     .toString()),
                 style: const TextStyle(fontSize: 13, height: 1.6),
               ),
               const SizedBox(height: 10),
               Text(
-                context.l10n.flowTipGenerateTwoDifferentLoginQRCodes,
+                l10n.flowTipGenerateTwoDifferentLoginQRCodes,
                 style: TextStyle(
                   fontSize: 12,
                   color: AppColors.greyHint(brightness),
@@ -60,12 +75,12 @@ Future<bool> ensureMaimaiHubLogin(
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(context.l10n.featureCancel),
+            child: Text(l10n.featureCancel),
           ),
           FilledButton.icon(
             onPressed: () => Navigator.of(ctx).pop(true),
             icon: const Icon(Icons.login, size: 18),
-            label: Text(context.l10n.flowSignInFirst),
+            label: Text(l10n.flowSignInFirst),
           ),
         ],
       );

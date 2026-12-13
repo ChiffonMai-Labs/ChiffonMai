@@ -6,6 +6,7 @@ import '../utils/AppDesignTokens.dart';
 import '../utils/AppTheme.dart';
 import 'AnimatedReveal.dart';
 import 'AppDialogs.dart';
+import 'ExpressiveLoadingIndicator.dart';
 import 'PostSyncRefreshOptions.dart';
 import 'QrQuickFillButtons.dart';
 import 'QuickSyncOption.dart';
@@ -180,6 +181,7 @@ class SingleSourceSyncDialog<T> extends StatefulWidget {
   final bool allowQuickUpdate;
   final String qrCaption;
   final String qrHintText;
+  final Future<String?> Function()? gatewayCheck;
   final Future<T?> Function({
     required BuildContext context,
     required String qrCode,
@@ -197,6 +199,7 @@ class SingleSourceSyncDialog<T> extends StatefulWidget {
     required this.allowQuickUpdate,
     required this.qrCaption,
     required this.qrHintText,
+    this.gatewayCheck,
     required this.onSubmit,
   });
 
@@ -211,6 +214,48 @@ class _SingleSourceSyncDialogState<T> extends State<SingleSourceSyncDialog<T>> {
   bool _quickUpdate = false;
   bool _submitting = false;
   String? _error;
+  late bool _checkingGateway = widget.gatewayCheck != null;
+  String? _gatewayError;
+  int _gatewayCheckGen = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.gatewayCheck != null) {
+      _runGatewayCheck(fromInit: true);
+    }
+  }
+
+  Future<void> _runGatewayCheck({bool fromInit = false}) async {
+    final checker = widget.gatewayCheck;
+    if (checker == null) return;
+    final gen = ++_gatewayCheckGen;
+    if (!fromInit) {
+      setState(() {
+        _checkingGateway = true;
+        _gatewayError = null;
+      });
+    }
+    try {
+      final err = await checker();
+      if (!mounted || gen != _gatewayCheckGen) return;
+      setState(() {
+        _checkingGateway = false;
+        _gatewayError = err;
+      });
+    } catch (e) {
+      if (!mounted || gen != _gatewayCheckGen) return;
+      setState(() {
+        _checkingGateway = false;
+        _gatewayError = '$e';
+      });
+    }
+  }
+
+  bool get _gatewayBlocked =>
+      widget.gatewayCheck != null &&
+      !_quickUpdate &&
+      (_checkingGateway || _gatewayError != null);
 
   @override
   void dispose() {
@@ -281,6 +326,76 @@ class _SingleSourceSyncDialogState<T> extends State<SingleSourceSyncDialog<T>> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (widget.gatewayCheck != null &&
+                      !_quickUpdate &&
+                      (_checkingGateway || _gatewayError != null))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _checkingGateway
+                          ? Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: scheme.surfaceContainerHighest
+                                    .withValues(alpha: 0.5),
+                                borderRadius: BorderRadius.circular(
+                                    AppDesignTokens.radiusSmall),
+                              ),
+                              child: Row(
+                                children: [
+                                  const ExpressiveLoadingIndicator(size: 16),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      context.l10n.flowCheckingAWMCGateway2,
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: scheme.errorContainer
+                                    .withValues(alpha: 0.45),
+                                borderRadius: BorderRadius.circular(
+                                    AppDesignTokens.radiusSmall),
+                                border: Border.all(
+                                    color:
+                                        scheme.error.withValues(alpha: 0.3)),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(Icons.error_outline_rounded,
+                                      size: 16, color: scheme.error),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      _gatewayError!,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: scheme.error,
+                                      ),
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: _runGatewayCheck,
+                                    style: TextButton.styleFrom(
+                                      visualDensity: VisualDensity.compact,
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 8),
+                                    ),
+                                    child: Text(context.l10n.flowRetry),
+                                  ),
+                                ],
+                              ),
+                            ),
+                    ),
                   if (widget.allowQuickUpdate)
                     SyncDialogSection(
                       first: true,
@@ -364,7 +479,7 @@ class _SingleSourceSyncDialogState<T> extends State<SingleSourceSyncDialog<T>> {
           ),
           SyncStartButton(
             label: context.l10n.flowStartSync,
-            onPressed: _submitting ? null : _handleSubmit,
+            onPressed: (_submitting || _gatewayBlocked) ? null : _handleSubmit,
           ),
         ],
       ),

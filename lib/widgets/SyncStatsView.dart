@@ -6,6 +6,7 @@ import '../service/Sync/SyncStatsService.dart';
 import '../utils/AppDesignTokens.dart';
 import '../utils/AppTheme.dart';
 import '../widgets/AppDialogs.dart';
+import 'ExpressiveLoadingIndicator.dart';
 
 /// 同步统计的展示组件。
 ///
@@ -117,65 +118,24 @@ class SyncStatsView {
     return Tooltip(message: tooltip, child: line);
   }
 
+  static bool _detailDialogOpen = false;
+
   /// 详情弹窗：所有槽位的耗时与成功率（按线路分组）。
   static Future<void> showDetail(BuildContext context) async {
+    if (_detailDialogOpen) return;
     final slots = SyncStatsService.allSlots
         .where((slot) => slot.$1 != SyncLine.scoreHub)
         .toList();
     final lines = slots.map((slot) => slot.$1).toSet();
-    final stats = await SyncStatsService.loadMany(slots);
-    if (!context.mounted) return;
-
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) {
-        final scheme = Theme.of(ctx).colorScheme;
-        return AppAlertDialog(
-          title: Text(context.l10n.flowSyncStatistics),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  context.l10n.flowTracksDurationAndOutcomeForTheLatest(
-                      (SyncStatsService.windowSize).toString()),
-                  style:
-                      TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-                ),
-                const SizedBox(height: 12),
-                // 按 SyncLine 分组、组内平台取自 allSlots 而不是叉乘：
-                // 二维码直传没有线路，叉乘会多出一堆永远「暂无记录」的行。
-                for (final line in lines) ...[
-                  Text(
-                    line == SyncLine.quick
-                        ? line.label
-                        : context.l10n.flowNormalSyncP0(line.label),
-                    style: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 4),
-                  for (final (slotLine, platform) in slots)
-                    if (slotLine == line)
-                      _row(
-                        ctx,
-                        platform.label,
-                        stats[SyncStatsService.slotOf(line, platform)],
-                      ),
-                  const SizedBox(height: 10),
-                ],
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(context.l10n.featureClose),
-            ),
-          ],
-        );
-      },
-    );
+    _detailDialogOpen = true;
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (_) => _SyncStatsDetailDialog(slots: slots, lines: lines),
+      );
+    } finally {
+      _detailDialogOpen = false;
+    }
   }
 
   static Widget _row(BuildContext context, String name, SyncStats? stats) {
@@ -336,6 +296,120 @@ class SyncStatsView {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// 同步统计详情弹窗：先立即展示弹窗，再在内部异步拉取各槽位统计数据。
+class _SyncStatsDetailDialog extends StatefulWidget {
+  final List<(SyncLine, SyncPlatform)> slots;
+  final Set<SyncLine> lines;
+
+  const _SyncStatsDetailDialog({
+    required this.slots,
+    required this.lines,
+  });
+
+  @override
+  State<_SyncStatsDetailDialog> createState() => _SyncStatsDetailDialogState();
+}
+
+class _SyncStatsDetailDialogState extends State<_SyncStatsDetailDialog> {
+  bool _loading = true;
+  Map<String, SyncStats?> _stats = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStats();
+  }
+
+  Future<void> _loadStats() async {
+    try {
+      final loaded = await SyncStatsService.loadMany(widget.slots);
+      if (!mounted) return;
+      setState(() {
+        _stats = loaded;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _stats = const {};
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
+    return AppAlertDialog(
+      title: Text(l10n.flowSyncStatistics),
+      content: _loading
+          ? Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const ExpressiveLoadingIndicator.contained(size: 40),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.flowLoadingStatistics,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.flowTracksDurationAndOutcomeForTheLatest(
+                        (SyncStatsService.windowSize).toString()),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // 按 SyncLine 分组、组内平台取自 allSlots 而不是叉乘：
+                  // 二维码直传没有线路，叉乘会多出一堆永远「暂无记录」的行。
+                  for (final line in widget.lines) ...[
+                    Text(
+                      line == SyncLine.quick
+                          ? line.label
+                          : l10n.flowNormalSyncP0(line.label),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    for (final (slotLine, platform) in widget.slots)
+                      if (slotLine == line)
+                        SyncStatsView._row(
+                          context,
+                          platform.label,
+                          _stats[SyncStatsService.slotOf(line, platform)],
+                        ),
+                    const SizedBox(height: 10),
+                  ],
+                ],
+              ),
+            ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.featureClose),
+        ),
+      ],
     );
   }
 }

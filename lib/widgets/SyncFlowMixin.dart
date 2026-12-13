@@ -157,7 +157,6 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
 
   /// 线路1（AWMC 网关免导入 Token）只需能解析到水鱼 QQ（或已有本地 Import-Token 回退）。
   Future<bool> _ensureDivingFishAccountForAwmc() async {
-    if (await AwmcQrSyncService.resolveDivingFishQq() != null) return true;
     final legacyToken = await SecureCredentialStore.read(
           CacheKeyConstant.probeDivingFishImportToken,
         ) ??
@@ -167,16 +166,16 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
     final goToLogin = await showDialog<bool>(
       context: context,
       builder: (ctx) => AppAlertDialog(
-        title: Text(context.l10n.featureNotice),
-        content: Text(context.l10n.flowSignInToYourDivingFishAccount),
+        title: Text(ctx.l10n.featureNotice),
+        content: Text(ctx.l10n.flowSignInToYourDivingFishAccount),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text(context.l10n.featureCancel),
+            child: Text(ctx.l10n.featureCancel),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(context.l10n.flowSignInFirst),
+            child: Text(ctx.l10n.flowSignInFirst),
           ),
         ],
       ),

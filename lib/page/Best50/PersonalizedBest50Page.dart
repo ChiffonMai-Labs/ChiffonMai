@@ -18,8 +18,6 @@ import '../../constant/VersionListConstant.dart';
 import '../../service/Best50/PersonalizedBest50ConvertToImgService.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:my_first_flutter_app/utils/AppTheme.dart';
-import 'package:my_first_flutter_app/service/AWMC/AwmcChartTagService.dart';
-import 'package:my_first_flutter_app/entity/DXRating/MaiTagsModel.dart';
 import 'package:my_first_flutter_app/utils/ExportQualitySelector.dart';
 import 'package:my_first_flutter_app/utils/ImageEncodeUtil.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
@@ -606,6 +604,7 @@ class _PersonalizedBest50PageState extends State<PersonalizedBest50Page> {
       }
 
       bool hasPermission = await _requestStoragePermission();
+      if (!mounted) return;
       if (!hasPermission) {
         showAppNoticeDialog(context,
             title: context.l10n.flowPermissionRequired,
@@ -1284,113 +1283,23 @@ class _PersonalizedBest50PageState extends State<PersonalizedBest50Page> {
     );
   }
 
-  // 显示标签选择对话框
-  void _showTagSelectionDialog() async {
-    // 加载标签数据
-    final tagsEntity = await AwmcChartTagService.getTagsEntity();
-    if (tagsEntity == null || tagsEntity.tags.isEmpty) {
-      if (!mounted) return;
-      showDialog(
-        context: context,
-        builder: (BuildContext context) {
-          return AppAlertDialog(
-            title: Text(context.l10n.featureNotice),
-            content: Text(context.l10n.flowNoTagDataFound),
-            actions: [
-              TextButton(
-                child: Text(context.l10n.featureOK),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ],
-          );
-        },
-      );
-      return;
-    }
-
-    // 构建分组ID → 分组名称映射
-    final Map<int, String> groupIdToName = {};
-    for (var group in tagsEntity.tagGroups) {
-      groupIdToName[group.id] = group.localizedName.zhHans;
-    }
-
-    // 按分组整理标签
-    final Map<String, List<TagItem>> groupedTags = {};
-    for (var tag in tagsEntity.tags) {
-      final groupName = groupIdToName[tag.groupId] ?? '其他';
-      groupedTags.putIfAbsent(groupName, () => []);
-      groupedTags[groupName]!.add(tag);
-    }
-
-    if (!mounted) return;
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AppAlertDialog(
-          title: Text(context.l10n.flowSelectTag),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: groupedTags.entries.map((entry) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8.0),
-                        child: Text(
-                          entry.key,
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                        ),
-                      ),
-                      ...entry.value.map((tag) {
-                        final desc = tag.localizedDescription.zhHans.trim();
-                        return ListTile(
-                          title: Text(tag.localizedName.zhHans),
-                          subtitle: desc.isNotEmpty ? Text(desc) : null,
-                          dense: true,
-                          selected: _selectedTagId == tag.id,
-                          onTap: () {
-                            if (_selectedType == 'tag_50' &&
-                                _selectedTagId == tag.id) {
-                              Navigator.of(context).pop();
-                              return;
-                            }
-                            setState(() {
-                              _selectedType = 'tag_50';
-                              _selectedTagId = tag.id;
-                              // 自定义标签可能与 AWMC 标签同名，显示时加标记区分。
-                              _selectedTagName = CustomTagStore.instance
-                                      .isCustomTagId(tag.id)
-                                  ? context.l10n.customTagMarked(
-                                      tag.localizedName.zhHans)
-                                  : tag.localizedName.zhHans;
-                            });
-                            Navigator.of(context).pop();
-                            _fetchPersonalizedData();
-                          },
-                        );
-                      }),
-                    ],
-                  );
-                }).toList(),
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              child: Text(context.l10n.featureCancel),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-          ],
-        );
-      },
+  // 显示标签选择对话框：先立即弹出对话框再在框内加载标签。
+  Future<void> _showTagSelectionDialog() async {
+    final tag = await showChartTagSelectionDialog(
+      context,
+      selectedTagId: _selectedTagId,
     );
+    if (!mounted || tag == null) return;
+    if (_selectedType == 'tag_50' && _selectedTagId == tag.id) return;
+    setState(() {
+      _selectedType = 'tag_50';
+      _selectedTagId = tag.id;
+      // 自定义标签可能与 AWMC 标签同名，显示时加标记区分。
+      _selectedTagName = CustomTagStore.instance.isCustomTagId(tag.id)
+          ? context.l10n.customTagMarked(tag.localizedName.zhHans)
+          : tag.localizedName.zhHans;
+    });
+    _fetchPersonalizedData();
   }
 
   // 显示charter选择对话框

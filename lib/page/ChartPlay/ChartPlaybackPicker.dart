@@ -14,6 +14,7 @@ import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppSwitch.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/AppUi.dart';
+import '../../widgets/ExpressiveLoadingIndicator.dart';
 import 'ChartPlayPage.dart';
 
 class ChartPlaybackChoice {
@@ -53,333 +54,442 @@ Future<ChartPlaybackChoice?> showChartDifficultyDialog(
   ValueChanged<bool>? onLoadPvChanged,
   bool pvCellularWarning = false,
   bool showCredit = true,
+  Future<({bool loadAudio, bool loadPv, bool pvCellularWarning})> Function()?
+      loadInitialOptions,
 }) {
-  var loadAudio = initialLoadAudio;
-  var loadPv = initialLoadPv;
   return showDialog<ChartPlaybackChoice>(
     context: context,
-    builder: (dialogContext) {
-      final scheme = Theme.of(dialogContext).colorScheme;
-      final l10n = dialogContext.l10n;
-      return AppAlertDialog(
-        icon: appDialogIconTile(
-          Icons.play_circle_outline_rounded,
-          scheme.primary,
-        ),
-        title: Text(l10n.flowSelectDifficulty),
-        subtitle: songTitle,
-        scrollable: true,
-        content: StatefulBuilder(
-          builder: (innerContext, setDialogState) {
-            Widget optionRow({
-              required IconData icon,
-              required String title,
-              required String subtitle,
-              required bool value,
-              required ValueChanged<bool> onToggle,
-            }) {
-              return GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onToggle(!value),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(icon, size: 20, color: scheme.onSurfaceVariant),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: scheme.onSurface,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              subtitle,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                height: 1.35,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      AppSwitch(value: value, onChanged: onToggle),
-                    ],
-                  ),
-                ),
-              );
-            }
+    builder: (_) => _ChartDifficultyDialog(
+      songTitle: songTitle,
+      maidataContent: maidataContent,
+      inotes: inotes,
+      labelBuilder: labelBuilder,
+      colorBuilder: colorBuilder,
+      initialLoadAudio: initialLoadAudio,
+      onLoadAudioChanged: onLoadAudioChanged,
+      showPvOption: showPvOption,
+      initialLoadPv: initialLoadPv,
+      onLoadPvChanged: onLoadPvChanged,
+      pvCellularWarning: pvCellularWarning,
+      showCredit: showCredit,
+      loadInitialOptions: loadInitialOptions,
+    ),
+  );
+}
 
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  l10n.chartPlayDifficultySection,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: scheme.onSurfaceVariant,
+class _ChartDifficultyDialog extends StatefulWidget {
+  final String songTitle;
+  final String maidataContent;
+  final List<String> inotes;
+  final String Function(String inote) labelBuilder;
+  final Color Function(BuildContext dialogContext, String inote) colorBuilder;
+  final bool initialLoadAudio;
+  final ValueChanged<bool> onLoadAudioChanged;
+  final bool showPvOption;
+  final bool initialLoadPv;
+  final ValueChanged<bool>? onLoadPvChanged;
+  final bool pvCellularWarning;
+  final bool showCredit;
+  final Future<({bool loadAudio, bool loadPv, bool pvCellularWarning})>
+      Function()? loadInitialOptions;
+
+  const _ChartDifficultyDialog({
+    required this.songTitle,
+    required this.maidataContent,
+    required this.inotes,
+    required this.labelBuilder,
+    required this.colorBuilder,
+    required this.initialLoadAudio,
+    required this.onLoadAudioChanged,
+    required this.showPvOption,
+    required this.initialLoadPv,
+    required this.onLoadPvChanged,
+    required this.pvCellularWarning,
+    required this.showCredit,
+    this.loadInitialOptions,
+  });
+
+  @override
+  State<_ChartDifficultyDialog> createState() => _ChartDifficultyDialogState();
+}
+
+class _ChartDifficultyDialogState extends State<_ChartDifficultyDialog> {
+  late bool _loadAudio = widget.initialLoadAudio;
+  late bool _loadPv = widget.initialLoadPv;
+  late bool _pvCellularWarning = widget.pvCellularWarning;
+  bool _audioTouched = false;
+  bool _pvTouched = false;
+  bool _loadingOptions = false;
+  bool _isConfirming = false;
+  Future<void>? _optionsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    final loader = widget.loadInitialOptions;
+    if (loader != null) {
+      _loadingOptions = true;
+      _optionsFuture = _resolveInitialOptions(loader);
+    }
+  }
+
+  Future<void> _resolveInitialOptions(
+    Future<({bool loadAudio, bool loadPv, bool pvCellularWarning})> Function()
+        loader,
+  ) async {
+    try {
+      final resolved = await loader();
+      if (!mounted) return;
+      setState(() {
+        if (!_audioTouched) _loadAudio = resolved.loadAudio;
+        if (!_pvTouched) _loadPv = resolved.loadPv;
+        _pvCellularWarning = resolved.pvCellularWarning;
+        _loadingOptions = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadingOptions = false);
+    }
+  }
+
+  Future<void> _onSelectDifficulty(String inote) async {
+    if (_isConfirming) return;
+    _isConfirming = true;
+    try {
+      if (_optionsFuture != null) {
+        await _optionsFuture;
+        if (!mounted) return;
+      }
+      var finalLoadPv = _loadPv;
+      if (widget.showPvOption && _loadPv && _pvCellularWarning) {
+        final decision = await _confirmCellularPvPlayback(context);
+        if (decision == null || !mounted) return;
+        finalLoadPv = decision;
+      }
+      if (!mounted) return;
+      Navigator.of(context).pop(
+        ChartPlaybackChoice(
+          inote: inote,
+          loadAudio: _loadAudio,
+          loadPv: finalLoadPv,
+        ),
+      );
+    } finally {
+      _isConfirming = false;
+    }
+  }
+
+  Widget _optionRow(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool> onToggle,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => onToggle(!value),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 10,
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: scheme.onSurfaceVariant),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurface,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                for (final (index, inote) in inotes.indexed) ...[
-                  if (index > 0) const SizedBox(height: 8),
-                  Builder(
-                    builder: (context) {
-                      final color = colorBuilder(dialogContext, inote);
-                      final level = _extractInoteLevel(maidataContent, inote);
-                      return PressScale(
-                        child: Material(
-                          color: color,
-                          borderRadius: BorderRadius.circular(
-                            AppDesignTokens.radiusSmall,
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.35,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            AppSwitch(value: value, onChanged: onToggle),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
+    return AppAlertDialog(
+      icon: appDialogIconTile(
+        Icons.play_circle_outline_rounded,
+        scheme.primary,
+      ),
+      title: Text(l10n.flowSelectDifficulty),
+      subtitle: widget.songTitle,
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.chartPlayDifficultySection,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 8),
+          for (final (index, inote) in widget.inotes.indexed) ...[
+            if (index > 0) const SizedBox(height: 8),
+            Builder(
+              builder: (itemContext) {
+                final color = widget.colorBuilder(itemContext, inote);
+                final level = _extractInoteLevel(widget.maidataContent, inote);
+                return PressScale(
+                  child: Material(
+                    color: color,
+                    borderRadius: BorderRadius.circular(
+                      AppDesignTokens.radiusSmall,
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      splashFactory: NoSplash.splashFactory,
+                      highlightColor: Colors.transparent,
+                      onTap: () => _onSelectDifficulty(inote),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
                           ),
-                          clipBehavior: Clip.antiAlias,
-                          child: InkWell(
-                            splashFactory: NoSplash.splashFactory,
-                            highlightColor: Colors.transparent,
-                            onTap: () async {
-                              var finalLoadPv = loadPv;
-                              if (showPvOption &&
-                                  loadPv &&
-                                  pvCellularWarning) {
-                                final decision =
-                                    await _confirmCellularPvPlayback(
-                                  dialogContext,
-                                );
-                                if (decision == null ||
-                                    !dialogContext.mounted) {
-                                  return;
-                                }
-                                finalLoadPv = decision;
-                              }
-                              if (!dialogContext.mounted) return;
-                              Navigator.of(dialogContext).pop(
-                                ChartPlaybackChoice(
-                                  inote: inote,
-                                  loadAudio: loadAudio,
-                                  loadPv: finalLoadPv,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  widget.labelBuilder(inote),
+                                  style: AppTheme.font(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
                                 ),
-                              );
-                            },
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 48),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 10,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        labelBuilder(inote),
-                                        style: AppTheme.font(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w700,
-                                          color: Colors.white,
-                                        ),
-                                      ),
+                              ),
+                              if (level != null) ...[
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.2),
+                                    borderRadius: BorderRadius.circular(
+                                      AppDesignTokens.radiusPill,
                                     ),
-                                    if (level != null) ...[
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 3,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white
-                                              .withValues(alpha: 0.2),
-                                          borderRadius: BorderRadius.circular(
-                                            AppDesignTokens.radiusPill,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          'Lv.$level',
-                                          style: AppTheme.number(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w700,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                    ],
-                                    const Icon(
-                                      Icons.play_arrow_rounded,
-                                      size: 20,
+                                  ),
+                                  child: Text(
+                                    'Lv.$level',
+                                    style: AppTheme.number(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
                                       color: Colors.white,
                                     ),
-                                  ],
+                                  ),
                                 ),
+                                const SizedBox(width: 8),
+                              ],
+                              const Icon(
+                                Icons.play_arrow_rounded,
+                                size: 20,
+                                color: Colors.white,
                               ),
-                            ),
+                            ],
                           ),
                         ),
-                      );
-                    },
-                  ),
-                ],
-                const SizedBox(height: 14),
-                Text(
-                  l10n.chartPlayOptionsSection,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  decoration: BoxDecoration(
-                    color: AppSurfaces.inset(dialogContext),
-                    borderRadius: BorderRadius.circular(
-                      AppDesignTokens.radiusMedium,
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      optionRow(
-                        icon: Icons.music_note_rounded,
-                        title: l10n.flowLoadAudio,
-                        subtitle: l10n.flowTurnOffToLoadTheChartWithout,
-                        value: loadAudio,
-                        onToggle: (value) {
-                          setDialogState(() => loadAudio = value);
-                          onLoadAudioChanged(value);
-                        },
                       ),
-                      if (showPvOption) ...[
-                        Divider(
-                          height: 1,
-                          indent: 14,
-                          endIndent: 14,
-                          color: scheme.outlineVariant.withValues(alpha: 0.5),
-                        ),
-                        optionRow(
-                          icon: Icons.ondemand_video_rounded,
-                          title: l10n.chartPlayLoadPv,
-                          subtitle: l10n.chartPlayLoadPvSubtitle,
-                          value: loadPv,
-                          onToggle: (value) {
-                            setDialogState(() => loadPv = value);
-                            onLoadPvChanged?.call(value);
-                          },
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (showPvOption && loadPv && pvCellularWarning) ...[
-                  const SizedBox(height: 10),
-                  Builder(
-                    builder: (bannerContext) {
-                      final warningColor = AppColors.warningOrange(
-                        Theme.of(bannerContext).brightness,
-                      );
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: warningColor.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(
-                            AppDesignTokens.radiusSmall,
-                          ),
-                          border: Border.all(
-                            color: warningColor.withValues(alpha: 0.45),
-                          ),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              Icons.signal_cellular_alt_rounded,
-                              size: 18,
-                              color: warningColor,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                l10n.chartPlayCellularPvBanner,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  height: 1.4,
-                                  fontWeight: FontWeight.w600,
-                                  color: warningColor,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ],
-                const SizedBox(height: 12),
-                Text(
-                  l10n.flowRenderedChartsAreForReferenceAndMay,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    height: 1.45,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                if (showCredit) ...[
-                  const SizedBox(height: 10),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        LinkPill(
-                          label: '${AppLinks.simaiFlutterCreditName} · MIT',
-                          onTap: () => _openChartCreditUrl(
-                            dialogContext,
-                            AppLinks.simaiFlutterProjectUrl,
-                          ),
-                        ),
-                        LinkPill(
-                          label:
-                              dialogContext.l10n.chartPlayLxnsNoteStyleCreditPill,
-                          onTap: () => _openChartCreditUrl(
-                            dialogContext,
-                            AppLinks.lxnsChartEngineProjectUrl,
-                          ),
-                        ),
-                      ],
                     ),
+                  ),
+                );
+              },
+            ),
+          ],
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Text(
+                l10n.chartPlayOptionsSection,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              if (_loadingOptions) ...[
+                const SizedBox(width: 8),
+                const ExpressiveLoadingIndicator(size: 12),
+              ],
+            ],
+          ),
+          const SizedBox(height: 8),
+          Container(
+            decoration: BoxDecoration(
+              color: AppSurfaces.inset(context),
+              borderRadius: BorderRadius.circular(
+                AppDesignTokens.radiusMedium,
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _optionRow(
+                  context,
+                  icon: Icons.music_note_rounded,
+                  title: l10n.flowLoadAudio,
+                  subtitle: l10n.flowTurnOffToLoadTheChartWithout,
+                  value: _loadAudio,
+                  onToggle: (value) {
+                    setState(() {
+                      _audioTouched = true;
+                      _loadAudio = value;
+                    });
+                    widget.onLoadAudioChanged(value);
+                  },
+                ),
+                if (widget.showPvOption) ...[
+                  Divider(
+                    height: 1,
+                    indent: 14,
+                    endIndent: 14,
+                    color: scheme.outlineVariant.withValues(alpha: 0.5),
+                  ),
+                  _optionRow(
+                    context,
+                    icon: Icons.ondemand_video_rounded,
+                    title: l10n.chartPlayLoadPv,
+                    subtitle: l10n.chartPlayLoadPvSubtitle,
+                    value: _loadPv,
+                    onToggle: (value) {
+                      setState(() {
+                        _pvTouched = true;
+                        _loadPv = value;
+                      });
+                      widget.onLoadPvChanged?.call(value);
+                    },
                   ),
                 ],
               ],
-            );
-          },
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n.featureCancel),
+            ),
           ),
+          if (widget.showPvOption && _loadPv && _pvCellularWarning) ...[
+            const SizedBox(height: 10),
+            Builder(
+              builder: (bannerContext) {
+                final warningColor = AppColors.warningOrange(
+                  Theme.of(bannerContext).brightness,
+                );
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: warningColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(
+                      AppDesignTokens.radiusSmall,
+                    ),
+                    border: Border.all(
+                      color: warningColor.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.signal_cellular_alt_rounded,
+                        size: 18,
+                        color: warningColor,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          l10n.chartPlayCellularPvBanner,
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.4,
+                            fontWeight: FontWeight.w600,
+                            color: warningColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ],
+          const SizedBox(height: 12),
+          Text(
+            l10n.flowRenderedChartsAreForReferenceAndMay,
+            style: TextStyle(
+              fontSize: 11.5,
+              height: 1.45,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          if (widget.showCredit) ...[
+            const SizedBox(height: 10),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  LinkPill(
+                    label: '${AppLinks.simaiFlutterCreditName} · MIT',
+                    onTap: () => _openChartCreditUrl(
+                      context,
+                      AppLinks.simaiFlutterProjectUrl,
+                    ),
+                  ),
+                  LinkPill(
+                    label: l10n.chartPlayLxnsNoteStyleCreditPill,
+                    onTap: () => _openChartCreditUrl(
+                      context,
+                      AppLinks.lxnsChartEngineProjectUrl,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
-      );
-    },
-  );
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.featureCancel),
+        ),
+      ],
+    );
+  }
 }
 
 bool _isUtage(SongMaidataPageService song) =>
@@ -457,27 +567,37 @@ Future<void> showChartPlayback(
   final route = ModalRoute.of(context);
   final trimmedSongId = song.songId.trim();
   final hasNumericSongId = RegExp(r'^\d+$').hasMatch(trimmedSongId);
-  final prechecks = await Future.wait<Object?>([
-    ChartPlayAudioPreference.load(),
-    ChartPlayPvPreference.load(),
-    NetworkTypeUtil.isCellularNetwork(),
-    if (hasNumericSongId)
-      SongMediaCache.instance.existingPv(trimmedSongId)
-    else
-      Future<Object?>.value(null),
-  ]);
-  var loadAudio = prechecks[0]! as bool;
-  var loadPv = prechecks[1]! as bool;
-  final isCellular = prechecks[2]! as bool;
-  final cachedPv = prechecks[3];
-  final pvCellularWarning =
-      isCellular && hasNumericSongId && cachedPv == null;
-  if (!context.mounted || route?.isCurrent == false) return;
+
+  Future<({bool loadAudio, bool loadPv, bool pvCellularWarning})>
+      loadPrechecks() async {
+    final prechecks = await Future.wait<Object?>([
+      ChartPlayAudioPreference.load(),
+      ChartPlayPvPreference.load(),
+      NetworkTypeUtil.isCellularNetwork(),
+      if (hasNumericSongId)
+        SongMediaCache.instance.existingPv(trimmedSongId)
+      else
+        Future<Object?>.value(null),
+    ]);
+    final audio = prechecks[0]! as bool;
+    final pv = prechecks[1]! as bool;
+    final isCellular = prechecks[2]! as bool;
+    final cachedPv = prechecks[3];
+    return (
+      loadAudio: audio,
+      loadPv: pv,
+      pvCellularWarning: isCellular && hasNumericSongId && cachedPv == null,
+    );
+  }
+
   FocusManager.instance.primaryFocus?.unfocus();
   String? selectedInote;
+  var loadAudio = true;
+  var loadPv = false;
   if (inotes.isNotEmpty) {
     Future<void>? pendingAudioSave;
     Future<void>? pendingPvSave;
+    // 先立即弹出难度选择对话框，再在对话框内部异步读取偏好与蜂窝状态。
     final choice = await showChartDifficultyDialog(
       context,
       songTitle: song.songTitle,
@@ -488,16 +608,14 @@ Future<void> showChartPlayback(
           chartInoteColor(dialogContext, song, inote),
       initialLoadAudio: loadAudio,
       onLoadAudioChanged: (value) {
-        loadAudio = value;
         pendingAudioSave = ChartPlayAudioPreference.save(value);
       },
       showPvOption: true,
       initialLoadPv: loadPv,
       onLoadPvChanged: (value) {
-        loadPv = value;
         pendingPvSave = ChartPlayPvPreference.save(value);
       },
-      pvCellularWarning: pvCellularWarning,
+      loadInitialOptions: loadPrechecks,
       showCredit: true,
     );
     // 内存缓存已在 save() 内同步更新，这里再等落盘完成，避免退出前丢盘。
@@ -511,6 +629,18 @@ Future<void> showChartPlayback(
     selectedInote = choice.inote;
     loadAudio = choice.loadAudio;
     loadPv = choice.loadPv;
+  } else {
+    final prechecks = await loadPrechecks();
+    if (!context.mounted || route?.isCurrent == false) return;
+    loadAudio = prechecks.loadAudio;
+    loadPv = prechecks.loadPv;
+    if (loadPv && prechecks.pvCellularWarning) {
+      final decision = await _confirmCellularPvPlayback(context);
+      if (decision == null || !context.mounted || route?.isCurrent == false) {
+        return;
+      }
+      loadPv = decision;
+    }
   }
   await Navigator.of(context).push<void>(
     MaterialPageRoute(

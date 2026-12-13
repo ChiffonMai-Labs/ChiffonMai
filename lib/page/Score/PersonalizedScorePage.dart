@@ -1233,6 +1233,7 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
       debugPrint('Step 1: Requesting storage permission from page...');
       bool hasPermission = await _requestStoragePermission();
       debugPrint('Step 1 completed: hasPermission = $hasPermission');
+      if (!mounted) return;
 
       if (!hasPermission) {
         showAppNoticeDialog(context,

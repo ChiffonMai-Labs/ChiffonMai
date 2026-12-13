@@ -1068,230 +1068,217 @@ class _GuessChartByChartPeekPageState extends State<GuessChartByChartPeekPage> {
     }
   }
 
-  // 显示设置对话框
-  void _showSettingsDialog() async {
-    await _loadSettings();
-
-    final allSongs = await GuessChartByInfoService.loadAllSongs();
-    // 可选版本 / 可选流派统一走 SongFilterUtil.selectableFilters：
-    // 它先剔除非正曲（SongFilterUtil.isExtra：宴会场 / maidata 追加 / union 独有），
-    // 再单独挡掉「宴会场」流派，最后把版本过一遍官方世代白名单并按世代排序。
-    // 口径必须与抽曲池一致，否则列表里会出现「勾了也永远抽不到」的选项。
-    final SongFilterOptions filterOptions =
-        SongFilterUtil.selectableFilters(allSongs ?? const <Song>[]);
-    final List<String> allVersions = filterOptions.versions;
-    final List<String> allGenres = filterOptions.genres;
-
-    List<String> tempSelectedVersions = List.from(_selectedVersions);
-    double tempMasterMinDx = _masterMinDx;
-    double tempMasterMaxDx = _masterMaxDx;
-    List<String> tempSelectedGenres = List.from(_selectedGenres);
-    int tempMaxGuesses = _maxGuesses;
-    int tempTimeLimit = _timeLimit;
-    int tempPeekDurationSeconds = _peekDurationSeconds;
-    List<String> tempPeekDifficulties = List.from(_peekDifficulties);
-    double tempPeekFlowSpeed = _peekFlowSpeed;
-    double tempPeekTouchSpeed = _peekTouchSpeed;
-    double tempPeekSlideDisplayTiming = _peekSlideDisplayTiming;
-    double tempPeekPlaybackRate = _peekPlaybackRate;
-    SimaiMirrorMode tempPeekMirror = _peekMirror;
-    SimaiNoteStyle tempPeekNoteStyle = _peekNoteStyle;
-    SimaiNoteStyle tempPeekHoldStyle = _peekHoldStyle;
-    SimaiBackgroundMode tempPeekBackgroundMode = _peekBackgroundMode;
-
-    // 「重置所有设置」用：默认值统一取自设置服务，页面不再手写字面量。
-    void applySettingsDefaults() {
-      final defaults = _settingsService.defaultSettings();
-      tempSelectedVersions =
-          List<String>.from(defaults['selectedVersions'] as List);
-      tempMasterMinDx = (defaults['masterMinDx'] as num).toDouble();
-      tempMasterMaxDx = (defaults['masterMaxDx'] as num).toDouble();
-      tempSelectedGenres =
-          List<String>.from(defaults['selectedGenres'] as List);
-      tempMaxGuesses = defaults['maxGuesses'] as int;
-      tempTimeLimit = defaults['timeLimit'] as int;
-      tempPeekDurationSeconds = defaults['peekDurationSeconds'] as int;
-      tempPeekDifficulties =
-          List<String>.from(defaults['peekDifficulties'] as List);
-      tempPeekFlowSpeed = ChartPeekPlayback.normalizeSpeed(
-          defaults['peekFlowSpeed'] as num?);
-      tempPeekTouchSpeed = ChartPeekPlayback.normalizeSpeed(
-          defaults['peekTouchSpeed'] as num?);
-      tempPeekSlideDisplayTiming = ChartPeekPlayback.normalizeSlideTiming(
-          defaults['peekSlideDisplayTiming'] as num?);
-      tempPeekPlaybackRate = ChartPeekPlayback.normalizePlaybackRate(
-          defaults['peekPlaybackRate'] as num?);
-      tempPeekMirror =
-          ChartPeekPlayback.mirrorOf(defaults['peekMirror'] as String?);
-      tempPeekNoteStyle =
-          ChartPeekPlayback.noteStyleOf(defaults['peekNoteStyle'] as String?);
-      tempPeekHoldStyle =
-          ChartPeekPlayback.holdStyleOf(defaults['peekHoldStyle'] as String?);
-      tempPeekBackgroundMode = ChartPeekPlayback.backgroundModeOf(
-          defaults['peekBackgroundMode'] as String?);
-    }
-
-    showDialog(
+  // 显示设置对话框：先立即弹出，再在对话框内异步加载设置与筛选选项。
+  Future<void> _showSettingsDialog() {
+    return showDialog<void>(
       context: context,
-      builder: (BuildContext context) {
-        return AppAlertDialog(
-          title:  Text(context.l10n.flowGameSettings),
-          subtitle: context.l10n.flowAppliesFromTheNextGame,
-          content: StatefulBuilder(
-            builder: (BuildContext context, StateSetter setState) {
-              return SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    CommonWidgetUtil.buildGuessChartSettingsWidget(
-                      context,
-                      allVersions,
-                      allGenres,
-                      tempSelectedVersions,
-                      tempMasterMinDx,
-                      tempMasterMaxDx,
-                      tempSelectedGenres,
-                      tempMaxGuesses,
-                      tempTimeLimit,
-                      (versions) {
-                        setState(() {
-                          tempSelectedVersions = versions;
-                        });
-                      },
-                      (min, max) {
-                        setState(() {
-                          tempMasterMinDx = min;
-                          tempMasterMaxDx = max;
-                        });
-                      },
-                      (genres) {
-                        setState(() {
-                          tempSelectedGenres = genres;
-                        });
-                      },
-                      (guesses) {
-                        setState(() {
-                          tempMaxGuesses = guesses;
-                        });
-                      },
-                      (time) {
-                        setState(() {
-                          tempTimeLimit = time;
-                        });
-                      },
-                      // 本页按「难度随机池」抽谱，定数范围作用于池内各难度
-                      // 自己的定数，而不是 MASTER 的定数。
-                      dxRangeTitle: context.l10n.flowConstantRange,
-                      dxRangeHint: context.l10n.flowFiltersUseEachSelectedDifficultySOwn,
-                    ),
-                    GuessSettingSection(
-                      title: context.l10n.flowModeSettings,
-                      icon: Icons.music_note_rounded,
-                      children: [
-                        GuessSliderTile(
-                          label: context.l10n.flowExcerptLength,
-                          valueText: context.l10n.flowP0Seconds2((tempPeekDurationSeconds).toString()),
-                          value: tempPeekDurationSeconds.toDouble(),
-                          min: 3,
-                          max: 60,
-                          divisions: 57,
-                          onChanged: (value) =>
-                              setState(() => tempPeekDurationSeconds = value.toInt()),
-                        ),
-                        ChartPeekPlaybackSettings(
-                          speed: tempPeekFlowSpeed,
-                          touchSpeed: tempPeekTouchSpeed,
-                          slideDisplayTiming: tempPeekSlideDisplayTiming,
-                          playbackRate: tempPeekPlaybackRate,
-                          mirror: tempPeekMirror,
-                          noteStyle: tempPeekNoteStyle,
-                          holdStyle: tempPeekHoldStyle,
-                          backgroundMode: tempPeekBackgroundMode,
-                          onSpeedChanged: (value) =>
-                              setState(() => tempPeekFlowSpeed = value),
-                          onTouchSpeedChanged: (value) =>
-                              setState(() => tempPeekTouchSpeed = value),
-                          onSlideDisplayTimingChanged: (value) =>
-                              setState(() => tempPeekSlideDisplayTiming = value),
-                          onPlaybackRateChanged: (value) =>
-                              setState(() => tempPeekPlaybackRate = value),
-                          onMirrorChanged: (value) =>
-                              setState(() => tempPeekMirror = value),
-                          onNoteStyleChanged: (value) =>
-                              setState(() => tempPeekNoteStyle = value),
-                          onHoldStyleChanged: (value) =>
-                              setState(() => tempPeekHoldStyle = value),
-                          onBackgroundModeChanged: (value) =>
-                              setState(() => tempPeekBackgroundMode = value),
-                        ),
-                        ChartPeekDifficultyPool(
-                          selected: tempPeekDifficulties,
-                          onChanged: (pool) =>
-                              setState(() => tempPeekDifficulties = pool),
-                        ),
-                      ],
-                    ),
-                    GuessSettingsResetButton(
-                      onPressed: () => setState(applySettingsDefaults),
-                    ),
-                  ],
-                ),
-              );
+      builder: (_) => GuessGameSettingsDialog<
+          GuessGameSettingsData<Map<String, dynamic>>>(
+        load: () async {
+          await _loadSettings();
+          final allSongs = await GuessChartByInfoService.loadAllSongs();
+          final filterOptions =
+              SongFilterUtil.selectableFilters(allSongs ?? const <Song>[]);
+          return GuessGameSettingsData<Map<String, dynamic>>(
+            allVersions: filterOptions.versions,
+            allGenres: filterOptions.genres,
+            selectedVersions: List.from(_selectedVersions),
+            masterMinDx: _masterMinDx,
+            masterMaxDx: _masterMaxDx,
+            selectedGenres: List.from(_selectedGenres),
+            maxGuesses: _maxGuesses,
+            timeLimit: _timeLimit,
+            extra: <String, dynamic>{
+              'peekDurationSeconds': _peekDurationSeconds,
+              'peekDifficulties': List<String>.from(_peekDifficulties),
+              'peekFlowSpeed': _peekFlowSpeed,
+              'peekTouchSpeed': _peekTouchSpeed,
+              'peekSlideDisplayTiming': _peekSlideDisplayTiming,
+              'peekPlaybackRate': _peekPlaybackRate,
+              'peekMirror': _peekMirror,
+              'peekNoteStyle': _peekNoteStyle,
+              'peekHoldStyle': _peekHoldStyle,
+              'peekBackgroundMode': _peekBackgroundMode,
             },
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child:  Text(context.l10n.featureCancel),
-            ),
-            TextButton(
-              onPressed: () async {
-                // 在 await 之前取好 Navigator / ScaffoldMessenger
-                final navigator = Navigator.of(context);
-
-                // 先落盘并立刻反馈：saveSettings 只要 2ms，而抽曲校验要遍历
-                // 整份曲库（冷启动含读盘解析），是秒级操作。原先「先校验、
-                // 通过才保存」会让用户点完「确定」干等数秒。校验只用于提示
-                // 「这组条件抽不到曲」，不影响该不该保存，故挪到保存之后。
-                await _settingsService.saveSettings(
-                  selectedVersions: tempSelectedVersions,
-                  masterMinDx: tempMasterMinDx,
-                  masterMaxDx: tempMasterMaxDx,
-                  selectedGenres: tempSelectedGenres,
-                  maxGuesses: tempMaxGuesses,
-                  timeLimit: tempTimeLimit,
-                  peekDurationSeconds: tempPeekDurationSeconds,
-                  peekDifficulties: tempPeekDifficulties,
-                  peekFlowSpeed: tempPeekFlowSpeed,
-                  peekTouchSpeed: tempPeekTouchSpeed,
-                  peekSlideDisplayTiming: tempPeekSlideDisplayTiming,
-                  peekPlaybackRate: tempPeekPlaybackRate,
-                  peekMirror: tempPeekMirror.name,
-                  peekNoteStyle: tempPeekNoteStyle.name,
-                  peekHoldStyle: tempPeekHoldStyle.name,
-                  peekBackgroundMode: tempPeekBackgroundMode.name,
-                );
-
-                if (!navigator.mounted) return;
-                navigator.pop();
-                AppToast.show(context.l10n.flowSettingsSavedTheyApplyFromTheNext,
-                    tone: AppToastTone.success);
-
-                _warnIfNoSongMatches(
-                  selectedVersions: tempSelectedVersions,
-                  masterMinDx: tempMasterMinDx,
-                  masterMaxDx: tempMasterMaxDx,
-                  selectedGenres: tempSelectedGenres,
-                  pool: tempPeekDifficulties,
-                );
-              },
-              child:  Text(context.l10n.featureOK),
-            ),
-          ],
-        );
-      },
+          );
+        },
+        contentBuilder: (dialogContext, data, refresh) {
+          final l10n = dialogContext.l10n;
+          final extra = data.extra;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CommonWidgetUtil.buildGuessChartSettingsWidget(
+                dialogContext,
+                data.allVersions,
+                data.allGenres,
+                data.selectedVersions,
+                data.masterMinDx,
+                data.masterMaxDx,
+                data.selectedGenres,
+                data.maxGuesses,
+                data.timeLimit,
+                (versions) {
+                  data.selectedVersions = versions;
+                  refresh();
+                },
+                (min, max) {
+                  data.masterMinDx = min;
+                  data.masterMaxDx = max;
+                  refresh();
+                },
+                (genres) {
+                  data.selectedGenres = genres;
+                  refresh();
+                },
+                (guesses) {
+                  data.maxGuesses = guesses;
+                  refresh();
+                },
+                (time) {
+                  data.timeLimit = time;
+                  refresh();
+                },
+                dxRangeTitle: l10n.flowConstantRange,
+                dxRangeHint: l10n.flowFiltersUseEachSelectedDifficultySOwn,
+              ),
+              GuessSettingSection(
+                title: l10n.flowModeSettings,
+                icon: Icons.music_note_rounded,
+                children: [
+                  GuessSliderTile(
+                    label: l10n.flowExcerptLength,
+                    valueText: l10n.flowP0Seconds2(
+                        (extra['peekDurationSeconds'] as int).toString()),
+                    value: (extra['peekDurationSeconds'] as int).toDouble(),
+                    min: 3,
+                    max: 60,
+                    divisions: 57,
+                    onChanged: (value) {
+                      extra['peekDurationSeconds'] = value.toInt();
+                      refresh();
+                    },
+                  ),
+                  ChartPeekPlaybackSettings(
+                    speed: extra['peekFlowSpeed'] as double,
+                    touchSpeed: extra['peekTouchSpeed'] as double,
+                    slideDisplayTiming:
+                        extra['peekSlideDisplayTiming'] as double,
+                    playbackRate: extra['peekPlaybackRate'] as double,
+                    mirror: extra['peekMirror'] as SimaiMirrorMode,
+                    noteStyle: extra['peekNoteStyle'] as SimaiNoteStyle,
+                    holdStyle: extra['peekHoldStyle'] as SimaiNoteStyle,
+                    backgroundMode:
+                        extra['peekBackgroundMode'] as SimaiBackgroundMode,
+                    onSpeedChanged: (value) {
+                      extra['peekFlowSpeed'] = value;
+                      refresh();
+                    },
+                    onTouchSpeedChanged: (value) {
+                      extra['peekTouchSpeed'] = value;
+                      refresh();
+                    },
+                    onSlideDisplayTimingChanged: (value) {
+                      extra['peekSlideDisplayTiming'] = value;
+                      refresh();
+                    },
+                    onPlaybackRateChanged: (value) {
+                      extra['peekPlaybackRate'] = value;
+                      refresh();
+                    },
+                    onMirrorChanged: (value) {
+                      extra['peekMirror'] = value;
+                      refresh();
+                    },
+                    onNoteStyleChanged: (value) {
+                      extra['peekNoteStyle'] = value;
+                      refresh();
+                    },
+                    onHoldStyleChanged: (value) {
+                      extra['peekHoldStyle'] = value;
+                      refresh();
+                    },
+                    onBackgroundModeChanged: (value) {
+                      extra['peekBackgroundMode'] = value;
+                      refresh();
+                    },
+                  ),
+                  ChartPeekDifficultyPool(
+                    selected: extra['peekDifficulties'] as List<String>,
+                    onChanged: (pool) {
+                      extra['peekDifficulties'] = pool;
+                      refresh();
+                    },
+                  ),
+                ],
+              ),
+              GuessSettingsResetButton(
+                onPressed: () {
+                  final defaults = _settingsService.defaultSettings();
+                  data.applyCommonDefaults(defaults);
+                  extra['peekDurationSeconds'] =
+                      defaults['peekDurationSeconds'] as int;
+                  extra['peekDifficulties'] =
+                      List<String>.from(defaults['peekDifficulties'] as List);
+                  extra['peekFlowSpeed'] = ChartPeekPlayback.normalizeSpeed(
+                      defaults['peekFlowSpeed'] as num?);
+                  extra['peekTouchSpeed'] = ChartPeekPlayback.normalizeSpeed(
+                      defaults['peekTouchSpeed'] as num?);
+                  extra['peekSlideDisplayTiming'] =
+                      ChartPeekPlayback.normalizeSlideTiming(
+                          defaults['peekSlideDisplayTiming'] as num?);
+                  extra['peekPlaybackRate'] =
+                      ChartPeekPlayback.normalizePlaybackRate(
+                          defaults['peekPlaybackRate'] as num?);
+                  extra['peekMirror'] = ChartPeekPlayback.mirrorOf(
+                      defaults['peekMirror'] as String?);
+                  extra['peekNoteStyle'] = ChartPeekPlayback.noteStyleOf(
+                      defaults['peekNoteStyle'] as String?);
+                  extra['peekHoldStyle'] = ChartPeekPlayback.holdStyleOf(
+                      defaults['peekHoldStyle'] as String?);
+                  extra['peekBackgroundMode'] =
+                      ChartPeekPlayback.backgroundModeOf(
+                          defaults['peekBackgroundMode'] as String?);
+                  refresh();
+                },
+              ),
+            ],
+          );
+        },
+        onSave: (dialogContext, data) async {
+          final savedMsg =
+              dialogContext.l10n.flowSettingsSavedTheyApplyFromTheNext;
+          final extra = data.extra;
+          final pool = extra['peekDifficulties'] as List<String>;
+          await _settingsService.saveSettings(
+            selectedVersions: data.selectedVersions,
+            masterMinDx: data.masterMinDx,
+            masterMaxDx: data.masterMaxDx,
+            selectedGenres: data.selectedGenres,
+            maxGuesses: data.maxGuesses,
+            timeLimit: data.timeLimit,
+            peekDurationSeconds: extra['peekDurationSeconds'] as int,
+            peekDifficulties: pool,
+            peekFlowSpeed: extra['peekFlowSpeed'] as double,
+            peekTouchSpeed: extra['peekTouchSpeed'] as double,
+            peekSlideDisplayTiming: extra['peekSlideDisplayTiming'] as double,
+            peekPlaybackRate: extra['peekPlaybackRate'] as double,
+            peekMirror: (extra['peekMirror'] as SimaiMirrorMode).name,
+            peekNoteStyle: (extra['peekNoteStyle'] as SimaiNoteStyle).name,
+            peekHoldStyle: (extra['peekHoldStyle'] as SimaiNoteStyle).name,
+            peekBackgroundMode:
+                (extra['peekBackgroundMode'] as SimaiBackgroundMode).name,
+          );
+          AppToast.show(savedMsg, tone: AppToastTone.success);
+          _warnIfNoSongMatches(
+            selectedVersions: data.selectedVersions,
+            masterMinDx: data.masterMinDx,
+            masterMaxDx: data.masterMaxDx,
+            selectedGenres: data.selectedGenres,
+            pool: pool,
+          );
+        },
+      ),
     );
   }
 

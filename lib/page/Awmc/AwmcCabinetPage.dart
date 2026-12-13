@@ -9,7 +9,6 @@ import '../../service/AWMC/AwmcApiService.dart';
 import '../../service/AWMC/AwmcCabinetData.dart';
 import '../../service/Library/SongSearchService.dart';
 import '../../utils/AppDesignTokens.dart';
-import '../../utils/AppError.dart';
 import '../../utils/AppTheme.dart';
 import '../../utils/ChartDifficulty.dart';
 import '../../utils/CoverUtil.dart';
@@ -18,6 +17,7 @@ import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
+import '../../widgets/ExpressiveLoadingIndicator.dart';
 import '../../widgets/LxnsAssetImage.dart';
 import '../../widgets/SmoothLinearProgressIndicator.dart';
 import '../../widgets/TrophyTitleBadge.dart';
@@ -78,6 +78,9 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
 
   /// 本地收藏品目录索引（按类型 -> ID 映射），用于补全名称、简介、称号底色等元数据。
   Map<String, Map<int, Collection>> _catalogByType = const {};
+
+  /// 非收藏品道具详情的内存缓存，避免反复请求同一道具。
+  final Map<String, ({String title, String description})> _itemInfoCache = {};
 
   /// 本地曲库索引（按曲目 ID 映射），用于解析曲目解锁、高难度解锁及歌曲类礼物。
   Map<String, Song> _songsById = const {};
@@ -299,73 +302,63 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
     final l10n = context.l10n;
     final slug = item.slug;
     if (slug == null) return;
-    setState(() => _busy = true);
-    try {
-      final collectionType = AwmcCabinetData.collectionTypeForSlug(slug);
-      final numericId = int.tryParse(item.id);
-      if (collectionType != null && numericId != null) {
-        var exists = _catalogByType[collectionType]?.containsKey(numericId);
-        if (exists != true) {
-          final catalog =
-              await CollectionsManager().fetchCatalog(collectionType);
-          exists = catalog
-                  ?.entriesFor(collectionType)
-                  ?.any((c) => c.id == numericId) ==
-              true;
-        }
-        if (exists == true && mounted) {
-          await _openCollectionDetail(collectionType, numericId);
-          return;
-        }
-      }
-
-      final info = await AwmcCabinetData.item(slug);
-      if (!mounted) return;
-      if (info == null) {
-        AppToast.showError(
-          AppError(
-            code: 'DATA-AWMC-ITEM-EMPTY',
-            userMessage: l10n.awmcChartUnavailable,
-            stage: '读取 AWMC 道具详情',
-            source: 'awmc',
-          ),
-          stage: '读取 AWMC 道具详情',
-        );
+    final collectionType = AwmcCabinetData.collectionTypeForSlug(slug);
+    final numericId = int.tryParse(item.id);
+    if (collectionType != null && numericId != null) {
+      var exists = _catalogByType[collectionType]?.containsKey(numericId);
+      if (exists == true) {
+        await _openCollectionDetail(collectionType, numericId);
         return;
       }
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AppAlertDialog(
-          icon: appDialogIconTile(
-            Icons.inventory_2_outlined,
-            Theme.of(dialogContext).colorScheme.primary,
-          ),
-          title: Text(info.title),
-          content: SingleChildScrollView(
-            child: Text(
-                info.description.isEmpty ? l10n.flowNoData : info.description),
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(l10n.flowConfirm),
-            ),
-          ],
-        ),
+      // 本地目录尚未加载或未命中时，立即给出进度提示再拉取目录并回填缓存。
+      final progress = showAppProgressDialog(
+        context,
+        message: l10n.flowLoading2,
       );
-    } on Exception catch (e, stack) {
-      if (mounted) {
-        AppToast.showError(
-          e,
-          stack: stack,
-          title: l10n.awmcChartUnavailable,
-          stage: '读取 AWMC 道具详情',
-          source: 'awmc',
-        );
+      try {
+        final catalog = await CollectionsManager().fetchCatalog(collectionType);
+        final entries = catalog?.entriesFor(collectionType);
+        if (entries != null && mounted) {
+          setState(() {
+            _catalogByType = {
+              ..._catalogByType,
+              collectionType: {for (final c in entries) c.id: c},
+            };
+          });
+        }
+        exists = entries?.any((c) => c.id == numericId) == true;
+      } catch (e, stack) {
+        dismissAppProgressDialog(progress);
+        if (mounted) {
+          AppToast.showError(
+            e,
+            stack: stack,
+            title: l10n.awmcChartUnavailable,
+            stage: '读取 AWMC 道具详情',
+            source: 'awmc',
+          );
+        }
+        return;
       }
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      dismissAppProgressDialog(progress);
+      if (!mounted) return;
+      if (exists == true) {
+        await _openCollectionDetail(collectionType, numericId);
+        return;
+      }
     }
+
+    // 非收藏品或未在目录中找到的道具：先立即打开详情弹窗，再在框内异步请求。
+    final fallbackTitle = item.name.isNotEmpty ? item.name : item.id;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _AwmcItemDetailDialog(
+        slug: slug,
+        fallbackTitle: fallbackTitle,
+        cachedInfo: _itemInfoCache[slug],
+        onLoaded: (info) => _itemInfoCache[slug] = info,
+      ),
+    );
   }
 
   @override
@@ -1637,6 +1630,126 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
           color: fg,
         ),
       ),
+    );
+  }
+}
+
+/// AWMC 道具详情弹窗：先立即打开，再在内部异步拉取道具标题与描述。
+class _AwmcItemDetailDialog extends StatefulWidget {
+  final String slug;
+  final String fallbackTitle;
+  final ({String title, String description})? cachedInfo;
+  final ValueChanged<({String title, String description})> onLoaded;
+
+  const _AwmcItemDetailDialog({
+    required this.slug,
+    required this.fallbackTitle,
+    this.cachedInfo,
+    required this.onLoaded,
+  });
+
+  @override
+  State<_AwmcItemDetailDialog> createState() => _AwmcItemDetailDialogState();
+}
+
+class _AwmcItemDetailDialogState extends State<_AwmcItemDetailDialog> {
+  late bool _loading = widget.cachedInfo == null;
+  late ({String title, String description})? _info = widget.cachedInfo;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_loading) {
+      _loadItem(fromInit: true);
+    }
+  }
+
+  Future<void> _loadItem({bool fromInit = false}) async {
+    if (!fromInit) {
+      setState(() {
+        _loading = true;
+        _failed = false;
+      });
+    }
+    try {
+      final fetched = await AwmcCabinetData.item(widget.slug);
+      if (!mounted) return;
+      if (fetched == null) {
+        setState(() {
+          _loading = false;
+          _failed = true;
+        });
+        return;
+      }
+      final record = (title: fetched.title, description: fetched.description);
+      widget.onLoaded(record);
+      setState(() {
+        _info = record;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _failed = true;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final titleText = (_info != null && _info!.title.isNotEmpty)
+        ? _info!.title
+        : widget.fallbackTitle;
+
+    return AppAlertDialog(
+      icon: appDialogIconTile(
+        Icons.inventory_2_outlined,
+        scheme.primary,
+      ),
+      title: Text(titleText),
+      content: _loading
+          ? Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const ExpressiveLoadingIndicator.contained(size: 40),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.flowLoading2,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : _failed || _info == null
+              ? Text(
+                  l10n.awmcChartUnavailable,
+                  style: TextStyle(color: scheme.error),
+                )
+              : SingleChildScrollView(
+                  child: Text(_info!.description.isEmpty
+                      ? l10n.flowNoData
+                      : _info!.description),
+                ),
+      actions: [
+        if (_failed)
+          TextButton(
+            onPressed: _loadItem,
+            child: Text(l10n.flowRetry),
+          ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.flowConfirm),
+        ),
+      ],
     );
   }
 }

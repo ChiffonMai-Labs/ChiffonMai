@@ -6,7 +6,6 @@ import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../constant/CacheKeyConstant.dart';
-import '../../manager/DivingFish/DivingFishOAuthManager.dart';
 import '../../manager/DivingFish/DivingFishProbeManager.dart';
 import '../../service/AWMC/AwmcApiService.dart';
 import '../../service/AWMC/AwmcGatewaySettings.dart';
@@ -20,6 +19,7 @@ import '../../utils/SecureCredentialStore.dart';
 import '../../widgets/AccountAuthorizationDialog.dart';
 import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppToast.dart';
+import '../../widgets/DivingFishAuthorizationDialog.dart';
 import '../../widgets/RefreshDataDialog.dart'
     show RefreshDataRequest, RefreshDataSource, SharedRefreshData;
 import '../../widgets/SyncScoreDialogs.dart'
@@ -123,90 +123,126 @@ class AwmcSyncFlow {
     String? fishQq;
     String? legacyFishToken;
 
-    if (target == AwmcSyncTarget.divingFish) {
-      fishQq = await AwmcQrSyncService.resolveDivingFishQq();
-      if (fishQq == null && onMissingCredential != null) {
-        final recovered = await onMissingCredential();
-        if (!recovered || !context.mounted) return AwmcSyncOutcome.userCancelled;
-        fishQq = await AwmcQrSyncService.resolveDivingFishQq();
-      }
-      if (fishQq == null) {
-        legacyFishToken = await _resolveCredential(target);
-        if (legacyFishToken == null) {
-          if (context.mounted) {
-            AppToast.show(
-              _missingCredentialHint(target),
-              tone: AppToastTone.warning,
-            );
-          }
-          return AwmcSyncOutcome(message: _missingCredentialHint(target));
-        }
-      } else {
-        final writeAuth =
-            await AwmcQrSyncService.checkFishWriteAuthorized(fishQq);
-        if (writeAuth == false) {
-          final fallbackToken = await _resolveCredential(target);
-          if (!context.mounted) return AwmcSyncOutcome.userCancelled;
-          final action = await _promptFishWriteAuthorization(
-            context,
-            hasLegacyToken: fallbackToken != null,
-          );
-          if (!context.mounted || action == _FishWritePromptAction.cancel) {
-            return AwmcSyncOutcome.userCancelled;
-          }
-          if (action == _FishWritePromptAction.authorize) {
-            final opened = await DivingFishOAuthManager().openBindingLink(fishQq);
-            if (context.mounted) {
-              AppToast.show(
-                opened
-                    ? context.l10n.flowAuthorizationOpenedCompleteItInYourBrowser
-                    : context.l10n.flowCouldNotStartAuthorizationTryAgain,
-                tone: opened ? AppToastTone.success : AppToastTone.error,
-              );
-            }
-            return AwmcSyncOutcome.userCancelled;
-          }
-          legacyFishToken = fallbackToken;
-        }
-      }
-    } else {
-      var hasLxAuth = await AwmcQrSyncService.hasLuoXueSyncAuth();
-      if (!hasLxAuth) {
-        if (!context.mounted) return AwmcSyncOutcome.userCancelled;
-        final goAuthorize = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AppAlertDialog(
-            title: Text(ctx.l10n.flowLuoXueRoute1AuthDialogTitle),
-            content: Text(ctx.l10n.flowLuoXueRoute1AuthDialogBody),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
-                child: Text(ctx.l10n.featureCancel),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(ctx).pop(true),
-                child: Text(ctx.l10n.accountAuthorizeLXNS),
-              ),
-            ],
-          ),
-        );
-        if (goAuthorize != true || !context.mounted) {
-          return AwmcSyncOutcome.userCancelled;
-        }
-        await showAccountAuthorizationDialog(context, luoxue: true);
-        if (!context.mounted) return AwmcSyncOutcome.userCancelled;
-        hasLxAuth = await AwmcQrSyncService.hasLuoXueSyncAuth();
-        if (!hasLxAuth) return AwmcSyncOutcome.userCancelled;
+    // 前置鉴权检查期间立即触发 busy，避免网络查询期间连点重入或毫无反馈；
+    // 弹任何交互弹窗或提前返回前必须通过 onIdle 释放。
+    var precheckBusy = false;
+    void beginPrecheck() {
+      if (!precheckBusy) {
+        precheckBusy = true;
+        onBusy?.call(appL10n.flowCheckingAuthorization);
       }
     }
 
-    if (!context.mounted) return AwmcSyncOutcome.userCancelled;
-    final gatewayError = await _checkGateway(onBusy: onBusy);
-    onIdle?.call();
-    if (gatewayError != null) return AwmcSyncOutcome(message: gatewayError);
+    void endPrecheck() {
+      if (precheckBusy) {
+        precheckBusy = false;
+        onIdle?.call();
+      }
+    }
+
+    try {
+      beginPrecheck();
+      if (target == AwmcSyncTarget.divingFish) {
+        fishQq = await AwmcQrSyncService.resolveDivingFishQq();
+        if (fishQq == null && onMissingCredential != null) {
+          endPrecheck();
+          final recovered = await onMissingCredential();
+          if (!recovered || !context.mounted) {
+            return AwmcSyncOutcome.userCancelled;
+          }
+          beginPrecheck();
+          fishQq = await AwmcQrSyncService.resolveDivingFishQq();
+        }
+        if (fishQq == null) {
+          legacyFishToken = await _resolveCredential(target);
+          if (legacyFishToken == null) {
+            endPrecheck();
+            if (context.mounted) {
+              AppToast.show(
+                _missingCredentialHint(target),
+                tone: AppToastTone.warning,
+              );
+            }
+            return AwmcSyncOutcome(message: _missingCredentialHint(target));
+          }
+        } else {
+          final writeAuth =
+              await AwmcQrSyncService.checkFishWriteAuthorized(fishQq);
+          if (writeAuth == false) {
+            final fallbackToken = await _resolveCredential(target);
+            endPrecheck();
+            if (!context.mounted) return AwmcSyncOutcome.userCancelled;
+            final action = await _promptFishWriteAuthorization(
+              context,
+              hasLegacyToken: fallbackToken != null,
+            );
+            if (!context.mounted || action == _FishWritePromptAction.cancel) {
+              return AwmcSyncOutcome.userCancelled;
+            }
+            if (action == _FishWritePromptAction.authorize) {
+              final authorized = await showDivingFishAuthorizationDialog(
+                context,
+                autoCloseOnAuthorized: true,
+              );
+              if (!context.mounted || !authorized) {
+                return AwmcSyncOutcome.userCancelled;
+              }
+              beginPrecheck();
+              final refreshedWriteAuth =
+                  await AwmcQrSyncService.checkFishWriteAuthorized(fishQq);
+              endPrecheck();
+              if (refreshedWriteAuth != true) {
+                return AwmcSyncOutcome.userCancelled;
+              }
+            } else {
+              legacyFishToken = fallbackToken;
+            }
+          }
+        }
+      } else {
+        var hasLxAuth = await AwmcQrSyncService.hasLuoXueSyncAuth();
+        if (!hasLxAuth) {
+          endPrecheck();
+          if (!context.mounted) return AwmcSyncOutcome.userCancelled;
+          final goAuthorize = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AppAlertDialog(
+              title: Text(ctx.l10n.flowLuoXueRoute1AuthDialogTitle),
+              content: Text(ctx.l10n.flowLuoXueRoute1AuthDialogBody),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(false),
+                  child: Text(ctx.l10n.featureCancel),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                  child: Text(ctx.l10n.accountAuthorizeLXNS),
+                ),
+              ],
+            ),
+          );
+          if (goAuthorize != true || !context.mounted) {
+            return AwmcSyncOutcome.userCancelled;
+          }
+          await showAccountAuthorizationDialog(context, luoxue: true);
+          if (!context.mounted) return AwmcSyncOutcome.userCancelled;
+          beginPrecheck();
+          hasLxAuth = await AwmcQrSyncService.hasLuoXueSyncAuth();
+          endPrecheck();
+          if (!hasLxAuth) return AwmcSyncOutcome.userCancelled;
+        }
+      }
+    } finally {
+      endPrecheck();
+    }
 
     if (!context.mounted) return AwmcSyncOutcome.userCancelled;
-    final input = await _askQrCode(context, target);
+    // 立即弹出二维码输入对话框，把网关探活放进弹窗内部并发执行。
+    final input = await _askQrCode(
+      context,
+      target,
+      gatewayCheck: () => _checkGateway(),
+    );
     if (input == null) return AwmcSyncOutcome.userCancelled;
     if (input.quickUpdate) {
       final refresh = await PostSyncRefreshOperation.capture(
@@ -567,11 +603,15 @@ class AwmcSyncFlow {
   /// 复用输入对话框，仅线路1开放免二维码快速同步与 OAuth 免密钥。
   static Future<_AwmcQrInput?> _askQrCode(
     BuildContext context,
-    AwmcSyncTarget target,
-  ) async {
+    AwmcSyncTarget target, {
+    Future<String?> Function()? gatewayCheck,
+  }) async {
     if (target == AwmcSyncTarget.divingFish) {
-      final input =
-          await showDivingFishSyncInputDialog(context, allowQuickUpdate: true);
+      final input = await showDivingFishSyncInputDialog(
+        context,
+        allowQuickUpdate: true,
+        gatewayCheck: gatewayCheck,
+      );
       return input == null
           ? null
           : _AwmcQrInput(input.qrCode, input.refreshRequest, input.quickUpdate);
@@ -580,6 +620,7 @@ class AwmcSyncFlow {
       context,
       allowQuickUpdate: true,
       allowOAuth: true,
+      gatewayCheck: gatewayCheck,
     );
     return input == null
         ? null

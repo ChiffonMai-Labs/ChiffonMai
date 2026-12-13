@@ -239,101 +239,14 @@ class _PersonalizedDiffBest50PageState
     });
   }
 
-  // 显示标签选择对话框
-  void _showTagSelectionDialog() async {
-    final tagsEntity = await AwmcChartTagService.getTagsEntity();
-    if (tagsEntity == null || tagsEntity.tags.isEmpty) {
-      if (!mounted) return;
-      showDialog(
-        context: context,
-        builder: (BuildContext context) {
-          return AppAlertDialog(
-            title: Text(context.l10n.featureNotice),
-            content: Text(context.l10n.flowNoTagDataFound),
-            actions: [
-              TextButton(
-                child: Text(context.l10n.featureOK),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ],
-          );
-        },
-      );
-      return;
-    }
-
-    // 构建分组ID → 分组名称映射
-    final Map<int, String> groupIdToName = {};
-    for (var group in tagsEntity.tagGroups) {
-      groupIdToName[group.id] = group.localizedName.zhHans;
-    }
-
-    // 按分组整理标签
-    final Map<String, List<TagItem>> groupedTags = {};
-    for (var tag in tagsEntity.tags) {
-      final groupName = groupIdToName[tag.groupId] ?? '其他';
-      groupedTags.putIfAbsent(groupName, () => []);
-      groupedTags[groupName]!.add(tag);
-    }
-
-    if (!mounted) return;
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AppAlertDialog(
-          title: Text(context.l10n.flowSelectTag),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: groupedTags.entries.map((entry) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8.0),
-                        child: Text(
-                          entry.key,
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                        ),
-                      ),
-                      ...entry.value.map((tag) {
-                        final desc = tag.localizedDescription.zhHans.trim();
-                        return ListTile(
-                          title: Text(tag.localizedName.zhHans),
-                          subtitle: desc.isNotEmpty ? Text(desc) : null,
-                          dense: true,
-                          selected: _selectedTagId == tag.id,
-                          onTap: () {
-                            if (_selectedTagId == tag.id) {
-                              Navigator.of(context).pop();
-                              return;
-                            }
-                            Navigator.of(context).pop();
-                            _selectTag(tag);
-                          },
-                        );
-                      }),
-                    ],
-                  );
-                }).toList(),
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              child: Text(context.l10n.featureCancel),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-          ],
-        );
-      },
+  // 显示标签选择对话框：先立即弹出对话框再在框内加载标签。
+  Future<void> _showTagSelectionDialog() async {
+    final tag = await showChartTagSelectionDialog(
+      context,
+      selectedTagId: _selectedTagId,
     );
+    if (!mounted || tag == null || _selectedTagId == tag.id) return;
+    _selectTag(tag);
   }
 
   // 请求存储权限
@@ -382,6 +295,7 @@ class _PersonalizedDiffBest50PageState
       }
 
       bool hasPermission = await _requestStoragePermission();
+      if (!mounted) return;
       if (!hasPermission) {
         showAppNoticeDialog(context,
             title: context.l10n.flowPermissionRequired,

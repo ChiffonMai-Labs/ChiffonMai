@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 
 import '../utils/AppDesignTokens.dart';
 import '../utils/AppTheme.dart';
+import 'AppDialogs.dart';
 import 'AppUi.dart';
+import 'ExpressiveLoadingIndicator.dart';
 
 /// 设置的一组内容（猜歌设置、系统设置共用）：图标底块 + 标题 + 控件。
 ///
@@ -410,6 +412,200 @@ class GuessSettingsResetButton extends StatelessWidget {
         onPressed: onPressed,
         icon: const Icon(Icons.restart_alt_rounded, size: 18),
         label:  Text(context.l10n.flowRestoreDefaults),
+      ),
+    );
+  }
+}
+
+/// 猜歌设置弹窗的可变状态容器：统一持有公共筛选与模式独有状态 [extra]。
+class GuessGameSettingsData<E> {
+  final List<String> allVersions;
+  final List<String> allGenres;
+  List<String> selectedVersions;
+  double masterMinDx;
+  double masterMaxDx;
+  List<String> selectedGenres;
+  int maxGuesses;
+  int timeLimit;
+  E extra;
+
+  GuessGameSettingsData({
+    required this.allVersions,
+    required this.allGenres,
+    required this.selectedVersions,
+    required this.masterMinDx,
+    required this.masterMaxDx,
+    required this.selectedGenres,
+    required this.maxGuesses,
+    required this.timeLimit,
+    required this.extra,
+  });
+
+  /// 用设置服务的 `defaultSettings()` 恢复公共字段默认值。
+  void applyCommonDefaults(Map<String, dynamic> defaults) {
+    selectedVersions = List<String>.from(defaults['selectedVersions'] as List);
+    masterMinDx = (defaults['masterMinDx'] as num).toDouble();
+    masterMaxDx = (defaults['masterMaxDx'] as num).toDouble();
+    selectedGenres = List<String>.from(defaults['selectedGenres'] as List);
+    maxGuesses = defaults['maxGuesses'] as int;
+    timeLimit = defaults['timeLimit'] as int;
+  }
+}
+
+/// 猜歌游戏设置对话框通用外壳：
+/// 先立即弹出对话框并显示加载态，再在内部异步拉取设置与可选筛选列表，
+/// 避免打开前因曲库反序列化或网络请求阻塞首帧弹出。
+class GuessGameSettingsDialog<T> extends StatefulWidget {
+  final Future<T> Function() load;
+  final Widget Function(BuildContext context, T data, VoidCallback refresh)
+      contentBuilder;
+  final Future<void> Function(BuildContext context, T data) onSave;
+  final EdgeInsetsGeometry? contentPadding;
+
+  const GuessGameSettingsDialog({
+    super.key,
+    required this.load,
+    required this.contentBuilder,
+    required this.onSave,
+    this.contentPadding,
+  });
+
+  @override
+  State<GuessGameSettingsDialog<T>> createState() =>
+      _GuessGameSettingsDialogState<T>();
+}
+
+class _GuessGameSettingsDialogState<T>
+    extends State<GuessGameSettingsDialog<T>> {
+  bool _loading = true;
+  bool _saving = false;
+  Object? _error;
+  T? _data;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData(fromInit: true);
+  }
+
+  Future<void> _loadData({bool fromInit = false}) async {
+    if (!fromInit) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
+    try {
+      final loaded = await widget.load();
+      if (!mounted) return;
+      setState(() {
+        _data = loaded;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e;
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _handleSave() async {
+    final data = _data;
+    if (_saving || data == null) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _saving = true);
+    final navigator = Navigator.of(context);
+    try {
+      await widget.onSave(context, data);
+      if (navigator.mounted) {
+        navigator.pop();
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _saving = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final data = _data;
+
+    return PopScope(
+      canPop: !_saving,
+      child: AppAlertDialog(
+        title: Text(l10n.flowGameSettings),
+        subtitle: l10n.flowAppliesFromTheNextGame,
+        contentPadding: widget.contentPadding,
+        content: _loading
+            ? Padding(
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const ExpressiveLoadingIndicator.contained(size: 44),
+                    const SizedBox(height: 12),
+                    Text(
+                      l10n.flowLoading2,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            : _error != null || data == null
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      '$_error',
+                      style: TextStyle(fontSize: 13, color: scheme.error),
+                    ),
+                  )
+                : AbsorbPointer(
+                    absorbing: _saving,
+                    child: SingleChildScrollView(
+                      child: widget.contentBuilder(
+                        context,
+                        data,
+                        () => setState(() {}),
+                      ),
+                    ),
+                  ),
+        actions: _loading
+            ? [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(l10n.featureCancel),
+                ),
+              ]
+            : _error != null || data == null
+                ? [
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: Text(l10n.featureCancel),
+                    ),
+                    TextButton(
+                      onPressed: _loadData,
+                      child: Text(l10n.flowRetry),
+                    ),
+                  ]
+                : [
+                    TextButton(
+                      onPressed:
+                          _saving ? null : () => Navigator.of(context).pop(),
+                      child: Text(l10n.featureCancel),
+                    ),
+                    TextButton(
+                      onPressed: _saving ? null : _handleSave,
+                      child: Text(l10n.featureOK),
+                    ),
+                  ],
       ),
     );
   }

@@ -95,77 +95,20 @@ class ExportPathUtil {
     String? subDir,
     String title = '选择保存位置',
   }) async {
-    await _loadCustomRoot();
-    if (!context.mounted) return false;
-    final defaultRoot = await _resolvePublicRoot();
-    final docs = await getApplicationDocumentsDirectory();
-    final currentRoot = _customRoot == null
-        ? '${(defaultRoot ?? docs).path}${Platform.pathSeparator}$appFolderName'
-        : _customRoot!;
-    final suffix = subDir == null || subDir.isEmpty
-        ? ''
-        : '${Platform.pathSeparator}$subDir';
-    final currentPath = '$currentRoot$suffix';
     final choice = await showDialog<_ExportPathChoice>(
       context: context,
-      builder: (dialogContext) {
-        final scheme = Theme.of(dialogContext).colorScheme;
-        return AppAlertDialog(
-          title: Text(title),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                context.l10n.flowCurrentSaveLocation,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 6),
-              AppDialogCodeBlock(currentPath),
-              const SizedBox(height: 10),
-               Text(context.l10n.flowUseTheDefaultPublicDirectoryOrChoose),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () async {
-                try {
-                  final selected = await FilePicker.getDirectoryPath(
-                    dialogTitle: title,
-                  );
-                  if (selected != null &&
-                      selected.trim().isNotEmpty &&
-                      dialogContext.mounted) {
-                    Navigator.of(dialogContext)
-                        .pop(_ExportPathChoice.custom(selected.trim()));
-                  }
-                } catch (e) {
-                  if (dialogContext.mounted) {
-                    AppToast.show(context.l10n.flowCouldNotChooseSaveFolderP0((e).toString()), tone: AppToastTone.error);
-                  }
-                }
-              },
-              child:  Text(context.l10n.flowChooseAnotherFolder),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext)
-                  .pop(const _ExportPathChoice.defaultPath()),
-              child:  Text(context.l10n.flowUseDefaultPath),
-            ),
-          ],
-        );
-      },
+      builder: (_) => _ExportPathPickerDialog(
+        title: title,
+        subDir: subDir,
+      ),
     );
     if (choice == null) return false;
     if (choice.path != null) {
       final dir = Directory(choice.path!);
       if (!await _isWritable(dir)) {
         if (context.mounted) {
-          AppToast.show(context.l10n.flowThisFolderIsNotWritableChooseAnother, tone: AppToastTone.warning);
+          AppToast.show(context.l10n.flowThisFolderIsNotWritableChooseAnother,
+              tone: AppToastTone.warning);
         }
         return false;
       }
@@ -394,4 +337,104 @@ class _ExportPathChoice {
   final String? path;
   const _ExportPathChoice.defaultPath() : path = null;
   const _ExportPathChoice.custom(this.path);
+}
+
+/// 导出保存位置选择弹窗：先立即展示弹窗，再在内部异步解析当前有效导出路径。
+class _ExportPathPickerDialog extends StatefulWidget {
+  final String title;
+  final String? subDir;
+
+  const _ExportPathPickerDialog({
+    required this.title,
+    this.subDir,
+  });
+
+  @override
+  State<_ExportPathPickerDialog> createState() =>
+      _ExportPathPickerDialogState();
+}
+
+class _ExportPathPickerDialogState extends State<_ExportPathPickerDialog> {
+  String? _currentPath;
+
+  @override
+  void initState() {
+    super.initState();
+    _resolveCurrentPath();
+  }
+
+  Future<void> _resolveCurrentPath() async {
+    try {
+      await ExportPathUtil._loadCustomRoot();
+      final defaultRoot = await ExportPathUtil._resolvePublicRoot();
+      final docs = await getApplicationDocumentsDirectory();
+      final currentRoot = ExportPathUtil._customRoot == null
+          ? '${(defaultRoot ?? docs).path}${Platform.pathSeparator}${ExportPathUtil.appFolderName}'
+          : ExportPathUtil._customRoot!;
+      final sub = widget.subDir;
+      final suffix =
+          sub == null || sub.isEmpty ? '' : '${Platform.pathSeparator}$sub';
+      if (!mounted) return;
+      setState(() => _currentPath = '$currentRoot$suffix');
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _currentPath = '');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
+    return AppAlertDialog(
+      title: Text(widget.title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.flowCurrentSaveLocation,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 6),
+          AppDialogCodeBlock(_currentPath ?? l10n.flowLoading2),
+          const SizedBox(height: 10),
+          Text(l10n.flowUseTheDefaultPublicDirectoryOrChoose),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () async {
+            final l10nSnapshot = context.l10n;
+            try {
+              final selected = await FilePicker.getDirectoryPath(
+                dialogTitle: widget.title,
+              );
+              if (selected != null && selected.trim().isNotEmpty && mounted) {
+                Navigator.of(context)
+                    .pop(_ExportPathChoice.custom(selected.trim()));
+              }
+            } catch (e) {
+              if (mounted) {
+                AppToast.show(
+                  l10nSnapshot.flowCouldNotChooseSaveFolderP0(e.toString()),
+                  tone: AppToastTone.error,
+                );
+              }
+            }
+          },
+          child: Text(l10n.flowChooseAnotherFolder),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context)
+              .pop(const _ExportPathChoice.defaultPath()),
+          child: Text(l10n.flowUseDefaultPath),
+        ),
+      ],
+    );
+  }
 }

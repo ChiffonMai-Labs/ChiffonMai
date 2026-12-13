@@ -1817,48 +1817,14 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
     await _loadData();
   }
 
-  /// 批量移动选中的谱面到其他文件夹
+  /// 批量移动选中的谱面到其他文件夹：先立即弹出目标选择框，再在框内异步加载收藏夹列表。
   Future<void> _batchMoveCharts() async {
     final keys = _selectedKeys.toList();
-    List<FavoriteFolder> allFolders;
-    try {
-      allFolders = await _service.getFolders();
-    } catch (error) {
-      debugPrint('加载移动目标收藏夹失败: $error');
-      return;
-    }
-    if (!mounted) return;
-    final otherFolders =
-        allFolders.where((f) => f.id != widget.folderId).toList();
-    if (otherFolders.isEmpty) {
-      if (mounted) {
-        AppToast.show(context.l10n.flowNoOtherFoldersToMoveTo, tone: AppToastTone.warning);
-      }
-      return;
-    }
-
     final targetId = await showDialog<String>(
       context: context,
-      builder: (ctx) => AppAlertDialog(
-        title:  Text(context.l10n.flowMoveTo),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: otherFolders.length,
-            itemBuilder: (_, i) => ListTile(
-              title: Text(otherFolders[i].name),
-              subtitle: Text(context.l10n.flowP0Charts((otherFolders[i].charts.length).toString())),
-              onTap: () => Navigator.of(ctx).pop(otherFolders[i].id),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child:  Text(context.l10n.featureCancel),
-          ),
-        ],
+      builder: (_) => _BatchMoveFolderDialog(
+        currentFolderId: widget.folderId,
+        loadFolders: _service.getFolders,
       ),
     );
 
@@ -2405,6 +2371,118 @@ class _MoveToPositionDialogState extends State<_MoveToPositionDialog> {
         TextButton(
           onPressed: _confirm,
           child: Text(context.l10n.flowConfirm),
+        ),
+      ],
+    );
+  }
+}
+
+/// 批量移动目标收藏夹选择弹窗：先立即展示弹窗，再在内部异步拉取目标收藏夹列表。
+class _BatchMoveFolderDialog extends StatefulWidget {
+  final String currentFolderId;
+  final Future<List<FavoriteFolder>> Function() loadFolders;
+
+  const _BatchMoveFolderDialog({
+    required this.currentFolderId,
+    required this.loadFolders,
+  });
+
+  @override
+  State<_BatchMoveFolderDialog> createState() => _BatchMoveFolderDialogState();
+}
+
+class _BatchMoveFolderDialogState extends State<_BatchMoveFolderDialog> {
+  bool _loading = true;
+  bool _failed = false;
+  List<FavoriteFolder> _otherFolders = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load(fromInit: true);
+  }
+
+  Future<void> _load({bool fromInit = false}) async {
+    if (!fromInit) {
+      setState(() {
+        _loading = true;
+        _failed = false;
+      });
+    }
+    try {
+      final allFolders = await widget.loadFolders();
+      if (!mounted) return;
+      setState(() {
+        _otherFolders =
+            allFolders.where((f) => f.id != widget.currentFolderId).toList();
+        _loading = false;
+      });
+    } catch (error) {
+      debugPrint('加载移动目标收藏夹失败: $error');
+      if (!mounted) return;
+      setState(() {
+        _failed = true;
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    return AppAlertDialog(
+      title: Text(l10n.flowMoveTo),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: _loading
+            ? Padding(
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const ExpressiveLoadingIndicator.contained(size: 40),
+                    const SizedBox(height: 12),
+                    Text(
+                      l10n.flowLoading2,
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              )
+            : _failed
+                ? Text(
+                    l10n.flowNoOtherFoldersToMoveTo,
+                    style: TextStyle(color: scheme.error),
+                  )
+                : _otherFolders.isEmpty
+                    ? AppDialogEmpty(
+                        icon: Icons.folder_off_outlined,
+                        message: l10n.flowNoOtherFoldersToMoveTo,
+                      )
+                    : ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: _otherFolders.length,
+                        itemBuilder: (itemCtx, i) {
+                          final folder = _otherFolders[i];
+                          return ListTile(
+                            title: Text(folder.name),
+                            subtitle: Text(itemCtx.l10n.flowP0Charts(
+                                folder.charts.length.toString())),
+                            onTap: () => Navigator.of(context).pop(folder.id),
+                          );
+                        },
+                      ),
+      ),
+      actions: [
+        if (_failed)
+          TextButton(
+            onPressed: _load,
+            child: Text(l10n.flowRetry),
+          ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.featureCancel),
         ),
       ],
     );

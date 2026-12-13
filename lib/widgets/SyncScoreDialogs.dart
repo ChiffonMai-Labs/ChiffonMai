@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constant/CacheKeyConstant.dart';
 import '../constant/LoadingTipsConstant.dart';
+import '../manager/DivingFish/DivingFishOAuthManager.dart';
 import '../manager/DivingFish/DivingFishProbeManager.dart';
 import '../manager/LuoXue/LuoXueOAuthManager.dart';
 import '../service/Sync/SyncStatsService.dart';
@@ -15,6 +16,7 @@ import '../service/Sync/PostSyncRefreshService.dart';
 import '../utils/AppTheme.dart';
 import '../utils/SyncRouteNotifier.dart';
 import '../utils/SecureCredentialStore.dart';
+import 'DivingFishAuthorizationDialog.dart';
 import 'QrQuickFillButtons.dart';
 import 'SyncDialogUi.dart';
 
@@ -130,15 +132,11 @@ Future<void> _disposeAfterDialogCloses(
 }
 
 /// 统一单源同步输入表单（水鱼）。
-Future<DivingFishSyncInput?> showDivingFishSyncInputDialog(BuildContext context,
-    {bool allowQuickUpdate = false}) async {
-  final prefs = await SharedPreferences.getInstance();
-  final participateRankings =
-      prefs.getBool(CacheKeyConstant.participateRankings) ?? false;
-  final showNickname = prefs.getBool(CacheKeyConstant.showNickname) ?? false;
-
-  if (!context.mounted) return null;
-
+Future<DivingFishSyncInput?> showDivingFishSyncInputDialog(
+  BuildContext context, {
+  bool allowQuickUpdate = false,
+  Future<String?> Function()? gatewayCheck,
+}) {
   return showDialog<DivingFishSyncInput>(
     context: context,
     barrierDismissible: false,
@@ -150,6 +148,7 @@ Future<DivingFishSyncInput?> showDivingFishSyncInputDialog(BuildContext context,
       allowQuickUpdate: allowQuickUpdate,
       qrCaption: dialogCtx.l10n.flowRequestAndOpenALoginQRCode,
       qrHintText: dialogCtx.l10n.flowMaimaiDXCHUNITHMLoginQRSGWCMAID,
+      gatewayCheck: gatewayCheck,
       onSubmit: ({
         required context,
         required qrCode,
@@ -157,10 +156,11 @@ Future<DivingFishSyncInput?> showDivingFishSyncInputDialog(BuildContext context,
         required refreshRequest,
         required showError,
       }) async {
-        final prefs2 = await SharedPreferences.getInstance();
-        await prefs2.setBool(
-            CacheKeyConstant.participateRankings, participateRankings);
-        await prefs2.setBool(CacheKeyConstant.showNickname, showNickname);
+        final prefs = await SharedPreferences.getInstance();
+        final participateRankings =
+            prefs.getBool(CacheKeyConstant.participateRankings) ?? false;
+        final showNickname =
+            prefs.getBool(CacheKeyConstant.showNickname) ?? false;
         return DivingFishSyncInput(
           qrCode: qrCode,
           quickUpdate: quickUpdate,
@@ -203,8 +203,12 @@ class LuoXueSyncInput {
 ///
 /// 返回 null 表示用户取消。默认优先走落雪 OAuth 免密钥同步；
 /// 本地残留的个人 API 密钥仅作为未授权时的历史回退。
-Future<LuoXueSyncInput?> showLuoXueSyncInputDialog(BuildContext context,
-    {bool allowQuickUpdate = false, bool allowOAuth = true}) async {
+Future<LuoXueSyncInput?> showLuoXueSyncInputDialog(
+  BuildContext context, {
+  bool allowQuickUpdate = false,
+  bool allowOAuth = true,
+  Future<String?> Function()? gatewayCheck,
+}) async {
   if (!context.mounted) return null;
 
   return showDialog<LuoXueSyncInput>(
@@ -218,6 +222,7 @@ Future<LuoXueSyncInput?> showLuoXueSyncInputDialog(BuildContext context,
       allowQuickUpdate: allowQuickUpdate,
       qrCaption: dialogCtx.l10n.flowRequestAndOpenALoginQRCode,
       qrHintText: dialogCtx.l10n.flowMaimaiDXCHUNITHMLoginQRSGWCMAID,
+      gatewayCheck: gatewayCheck,
       onSubmit: ({
         required context,
         required qrCode,
@@ -387,15 +392,8 @@ class SyncScoreDialogs {
     bool participateRankings = false;
     bool showNickname = false;
     bool showBriefProfile = false;
-
-    Future<void> loadRankingSettings() async {
-      final prefs = await SharedPreferences.getInstance();
-      participateRankings =
-          prefs.getBool(CacheKeyConstant.participateRankings) ?? false;
-      showNickname = prefs.getBool(CacheKeyConstant.showNickname) ?? false;
-      showBriefProfile =
-          prefs.getBool(CacheKeyConstant.showBriefProfile) ?? false;
-    }
+    bool rankingSettingsStarted = false;
+    bool rankingSettingsDirty = false;
 
     Future<void> saveRankingSettings() async {
       final prefs = await SharedPreferences.getInstance();
@@ -405,8 +403,6 @@ class SyncScoreDialogs {
       await prefs.setBool(CacheKeyConstant.showBriefProfile,
           participateRankings && showNickname && showBriefProfile);
     }
-
-    await loadRankingSettings();
 
     // 本次同步尝试的耗时 / 成败（Redis，尽力而为）。    //
     // 为什么上报放在对话框里：这个对话框自己跑完整个「抓取 → 刷新本地」流程，
@@ -447,12 +443,30 @@ class SyncScoreDialogs {
         String currentTip = LoadingTipsConstant.getRandomLoadingTip();
         return StatefulBuilder(
           builder: (context, setState) {
+            if (!rankingSettingsStarted) {
+              rankingSettingsStarted = true;
+              // 先立即弹出对话框，再异步读取排行榜隐私偏好。
+              unawaited(() async {
+                final prefs = await SharedPreferences.getInstance();
+                if (!dialogContext.mounted || rankingSettingsDirty) return;
+                setState(() {
+                  participateRankings =
+                      prefs.getBool(CacheKeyConstant.participateRankings) ??
+                          false;
+                  showNickname =
+                      prefs.getBool(CacheKeyConstant.showNickname) ?? false;
+                  showBriefProfile =
+                      prefs.getBool(CacheKeyConstant.showBriefProfile) ?? false;
+                });
+              }());
+            }
             final isDone = currentStage == SyncStage.completed ||
                 currentStage == SyncStage.failed ||
                 currentStage == SyncStage.cancelled;
 
             if (isDone && autoCloseTimer == null) {
               void tick() {
+                if (!dialogContext.mounted) return;
                 countdown--;
                 if (countdown > 0) {
                   setState(() {});
@@ -526,12 +540,14 @@ class SyncScoreDialogs {
                                     RefreshDataSource.shuiyu,
                             dataSourceKey:
                                 CurrentDataSourceNotifier.instance.value.key,
-                            onChanged: (participate, nickname, brief) =>
-                                setState(() {
-                                  participateRankings = participate;
-                                  showNickname = nickname;
-                                  showBriefProfile = brief;
-                                })),
+                            onChanged: (participate, nickname, brief) {
+                              rankingSettingsDirty = true;
+                              setState(() {
+                                participateRankings = participate;
+                                showNickname = nickname;
+                                showBriefProfile = brief;
+                              });
+                            }),
                         PostSyncRefreshOptions(
                             key: refreshKey, source: RefreshDataSource.shuiyu),
                         const SizedBox(height: 12),
@@ -572,6 +588,7 @@ class SyncScoreDialogs {
                             tipSub?.cancel();
                             tipSub =
                                 LoadingTipsConstant.tipStream.listen((tip) {
+                              if (!dialogContext.mounted) return;
                               setState(() => currentTip = tip);
                             });
 
@@ -592,6 +609,7 @@ class SyncScoreDialogs {
                                 await DivingFishProbeManager().syncByCabinetQr(
                               qrCode,
                               onProgress: (p) {
+                                if (!dialogContext.mounted) return;
                                 setState(() {
                                   currentStage = p.stage;
                                   statusText = p.message;
@@ -602,10 +620,11 @@ class SyncScoreDialogs {
 
                             LoadingTipsConstant.stopAutoSwitch();
                             tipSub?.cancel();
+                            if (!dialogContext.mounted) return;
 
                             if (result.isSuccess) {
                               finishAttempt(ok: true);
-                              if (context.mounted) ConfettiEffect.show(context);
+                              ConfettiEffect.show(dialogContext);
                               setState(() {
                                 currentStage = SyncStage.exporting;
                                 statusText = dialogContext
@@ -650,8 +669,10 @@ class SyncScoreDialogs {
                                 // 还没绑定 ImportToken：马上会走下面的「绑定并同步」，
                                 // 那一次才算样本
                                 finishAttempt(ok: false, skip: true);
-                                needDivingFishToken = true;
-                                isSyncing = false;
+                                setState(() {
+                                  needDivingFishToken = true;
+                                  isSyncing = false;
+                                });
                               } else {
                                 finishAttempt(ok: false);
                                 setState(() {
@@ -814,6 +835,7 @@ class SyncScoreDialogs {
                               startAttempt();
                               final ok = await DivingFishProbeManager()
                                   .bindDivingFishAccount(username, password);
+                              if (!dialogContext.mounted) return;
 
                               if (!ok) {
                                 finishAttempt(ok: false);
@@ -830,6 +852,7 @@ class SyncScoreDialogs {
                               final manager = DivingFishProbeManager();
                               final loginResult = await manager
                                   .loginDivingFishDirect(username, password);
+                              if (!dialogContext.mounted) return;
                               if (loginResult == null) {
                                 finishAttempt(ok: false);
                                 setState(() {
@@ -846,10 +869,12 @@ class SyncScoreDialogs {
                               final refresh =
                                   await PostSyncRefreshOperation.capture(
                                       RefreshDataSource.shuiyu);
+                              if (!dialogContext.mounted) return;
                               final exportResult =
                                   await DivingFishProbeManager()
                                       .exportLatestToDivingFish(
                                 onProgress: (p) {
+                                  if (!dialogContext.mounted) return;
                                   setState(() {
                                     currentStage = p.stage;
                                     statusText = p.message;
@@ -858,10 +883,10 @@ class SyncScoreDialogs {
                                 },
                                 bindCachedImportToken: false,
                               );
+                              if (!dialogContext.mounted) return;
                               if (exportResult.isSuccess) {
                                 finishAttempt(ok: true);
-                                if (context.mounted)
-                                  ConfettiEffect.show(context);
+                                ConfettiEffect.show(dialogContext);
                                 setState(() {
                                   statusText = dialogContext.l10n
                                       .flowSyncSucceededRefreshingLocalData;
@@ -935,202 +960,22 @@ class SyncScoreDialogs {
     return result;
   }
 
-  /// 显示水鱼登录对话框；返回值表示是否登录成功。
+  /// 显示水鱼 OAuth 登录与授权对话框；返回值表示是否完成登录授权。
   static Future<bool> showDivingFishLoginDialog(
       BuildContext context, SyncCallbacks callbacks) async {
-    final brightness = Theme.of(context).brightness;
-    final TextEditingController userController = TextEditingController();
-    final TextEditingController passController = TextEditingController();
-    ModalRoute<dynamic>? dialogRoute;
-    bool isLoggingIn = false;
-    bool loginSuccess = false;
-    String? importedToken;
-    String statusText = '';
-    String? errorMsg;
-
-    await showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext dialogContext) {
-        dialogRoute ??= ModalRoute.of(dialogContext);
-        return StatefulBuilder(
-          builder: (ctx, setState) {
-            return AppAlertDialog(
-              title: Row(
-                children: [
-                  Icon(
-                    loginSuccess ? Icons.check_circle : Icons.login,
-                    color: loginSuccess
-                        ? AppColors.successGreen(brightness)
-                        : Theme.of(context).colorScheme.onSurface,
-                    size: 22,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(loginSuccess
-                      ? dialogContext.l10n.flowSignedIn
-                      : dialogContext.l10n.featureSignInToDivingFish),
-                ],
-              ),
-              content: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (!loginSuccess) ...[
-                      Text(
-                        dialogContext
-                            .l10n.flowEnterYourDivingFishCredentialsToObtain,
-                        style: TextStyle(
-                            fontSize: 13,
-                            color: AppColors.greyHint(brightness)),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: userController,
-                        decoration: InputDecoration(
-                          labelText: dialogContext.l10n.flowUsername,
-                          hintText: dialogContext.l10n.flowDivingFishUsername2,
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 10),
-                        ).insetLabel(context),
-                      ),
-                      const SizedBox(height: 10),
-                      TextField(
-                        controller: passController,
-                        obscureText: true,
-                        decoration: InputDecoration(
-                          labelText: dialogContext.l10n.flowPassword,
-                          hintText: dialogContext.l10n.flowDivingFishPassword2,
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 10),
-                        ).insetLabel(context),
-                      ),
-                      if (errorMsg != null) ...[
-                        const SizedBox(height: 8),
-                        Text(errorMsg!,
-                            style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.errorRed(brightness))),
-                      ],
-                    ] else ...[
-                      Icon(Icons.check_circle,
-                          color: AppColors.successGreen(brightness), size: 48),
-                      const SizedBox(height: 12),
-                      Text(
-                        statusText.isNotEmpty
-                            ? statusText
-                            : dialogContext.l10n.flowSignedIn,
-                        style: const TextStyle(
-                            fontSize: 14, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(dialogContext.l10n.flowImportTokenRetrievedAndSaved,
-                          style: TextStyle(
-                              fontSize: 13,
-                              color: AppColors.greyHint(brightness))),
-                      const SizedBox(height: 4),
-                      Text('Token: ${importedToken ?? "***"}',
-                          style: TextStyle(
-                              fontSize: 11,
-                              color:
-                                  AppColors.greyHint(brightness, shade: 600))),
-                      const SizedBox(height: 4),
-                      Text(dialogContext.l10n.flowYouCanNowSyncScoresToDiving,
-                          style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.greyHint(brightness))),
-                    ],
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: Text(loginSuccess
-                      ? dialogContext.l10n.featureDone
-                      : dialogContext.l10n.featureCancel),
-                ),
-                if (!loginSuccess)
-                  ElevatedButton.icon(
-                    icon: isLoggingIn
-                        ? const ExpressiveLoadingIndicator(size: 16, color: Colors.white)
-                        : const Icon(Icons.login, size: 18),
-                    label: Text(isLoggingIn
-                        ? dialogContext.l10n.flowSigningIn
-                        : dialogContext.l10n.flowSignIn),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                    ),
-                    onPressed: isLoggingIn
-                        ? null
-                        : () async {
-                            final username = userController.text.trim();
-                            final password = passController.text.trim();
-                            if (username.isEmpty || password.isEmpty) {
-                              setState(() => errorMsg = dialogContext
-                                  .l10n.flowEnterUsernameAndPassword);
-                              return;
-                            }
-                            setState(() {
-                              isLoggingIn = true;
-                              errorMsg = null;
-                            });
-                            final manager = DivingFishProbeManager();
-                            final result = await manager.loginDivingFishDirect(
-                                username, password);
-                            if (result != null &&
-                                result.tryGet<String>('importToken') != null) {
-                              final bindQQ =
-                                  result.tryGet<String>('bind_qq')?.trim() ??
-                                      '';
-                              if (bindQQ.isEmpty) {
-                                setState(() {
-                                  isLoggingIn = false;
-                                  errorMsg = divingFishMissingBindQqMessage;
-                                });
-                                return;
-                              }
-                              final token =
-                                  result.tryGet<String>('importToken') ?? '';
-                              final nickname =
-                                  result.tryGet<String>('nickname') ?? '';
-                              final plate =
-                                  result.tryGet<String>('plate') ?? '';
-                              setState(() {
-                                isLoggingIn = false;
-                                loginSuccess = true;
-                                importedToken = token.isNotEmpty
-                                    ? '${token.substring(0, token.length > 12 ? 12 : token.length)}...'
-                                    : '***';
-                                statusText = dialogContext.l10n.flowWelcomeP0P1(
-                                    (nickname).toString(),
-                                    (plate.isNotEmpty ? " ($plate)" : "")
-                                        .toString());
-                              });
-                              await callbacks.onSaveQQ(bindQQ);
-                              await callbacks.onLoginStateChanged();
-                            } else {
-                              setState(() {
-                                isLoggingIn = false;
-                                errorMsg = manager.lastLoginFailure?.message ??
-                                    dialogContext
-                                        .l10n.flowSignInFailedTryAgainLater;
-                              });
-                            }
-                          },
-                  ),
-              ],
-            );
-          },
-        );
-      },
+    final authorized = await showDivingFishAuthorizationDialog(
+      context,
+      autoCloseOnAuthorized: true,
     );
-
-    // 弹窗关闭后释放 controllers，避免泄漏（等退场动画结束再放，见助手注释）
-    await _disposeAfterDialogCloses(
-        dialogRoute, [userController, passController]);
-    return loginSuccess;
+    if (!authorized) return false;
+    final bindQQ = (await DivingFishOAuthManager.readVerifiedQq()) ??
+        (await DivingFishProbeManager().fetchBindQQ())?.trim() ??
+        '';
+    if (bindQQ.isNotEmpty) {
+      await callbacks.onSaveQQ(bindQQ);
+    }
+    await callbacks.onLoginStateChanged();
+    return true;
   }
 
   // ===== 内部辅助 =====

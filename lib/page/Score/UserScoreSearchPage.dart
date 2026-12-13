@@ -419,34 +419,34 @@ class _UserScoreSearchPageState extends State<UserScoreSearchPage> {
     return range;
   }
 
-  // 显示定数筛选对话框
+  // 显示定数筛选对话框：先立即弹出，再在对话框内异步提取定数等级选项。
   Future<void> _showDsFilterDialog() async {
-    final levels = await _getLevelOptions();
-    if (!mounted) return;
-    final options = [
-      for (final level in levels)
-        () {
-          final String range;
-          if (level == '15') {
-            range = '15.0-15.0';
-          } else if (level.endsWith('+')) {
-            final base = level.substring(0, level.length - 1);
-            range = '$base.6-$base.9';
-          } else {
-            range = '$level.0-$level.5';
-          }
-          return (label: level, range: range);
-        }(),
-    ];
     final result = await showDialog<List<String>>(
       context: context,
-      builder: (_) => _RangeFilterDialog(
-        title: context.l10n.flowConstantFilter,
-        options: options,
+      builder: (dialogCtx) => _RangeFilterDialog(
+        title: dialogCtx.l10n.flowConstantFilter,
+        loadOptions: () async {
+          final levels = await _getLevelOptions();
+          return [
+            for (final level in levels)
+              () {
+                final String range;
+                if (level == '15') {
+                  range = '15.0-15.0';
+                } else if (level.endsWith('+')) {
+                  final base = level.substring(0, level.length - 1);
+                  range = '$base.6-$base.9';
+                } else {
+                  range = '$level.0-$level.5';
+                }
+                return (label: level, range: range);
+              }(),
+          ];
+        },
         initial: _filterConditions['定数筛选']!,
         minHint: '1.0',
         maxHint: '15.0',
-        hint: context.l10n.flowUpToOneDecimalPlaceLeaveBlank,
+        hint: dialogCtx.l10n.flowUpToOneDecimalPlaceLeaveBlank,
       ),
     );
     _applyFilter('定数筛选', result);
@@ -1683,6 +1683,7 @@ class _ChoiceFilterDialogState extends State<_ChoiceFilterDialog> {
 class _RangeFilterDialog extends StatefulWidget {
   final String title;
   final List<({String label, String range})> options;
+  final Future<List<({String label, String range})>> Function()? loadOptions;
   final List<String> initial;
   final String minHint;
   final String maxHint;
@@ -1690,7 +1691,8 @@ class _RangeFilterDialog extends StatefulWidget {
 
   const _RangeFilterDialog({
     required this.title,
-    required this.options,
+    this.options = const [],
+    this.loadOptions,
     required this.initial,
     required this.minHint,
     required this.maxHint,
@@ -1704,13 +1706,31 @@ class _RangeFilterDialog extends StatefulWidget {
 class _RangeFilterDialogState extends State<_RangeFilterDialog> {
   final TextEditingController _minController = TextEditingController();
   final TextEditingController _maxController = TextEditingController();
-  late final Set<String> _selected;
+  late List<({String label, String range})> _options = widget.options;
+  late bool _loadingOptions = widget.loadOptions != null;
+  late final Set<String> _selected = {};
+  bool _customEdited = false;
 
   @override
   void initState() {
     super.initState();
-    final known = widget.options.map((option) => option.range).toSet();
-    _selected = widget.initial.where(known.contains).toSet();
+    _syncInitialWithOptions(_options, updateCustomFields: true);
+    if (widget.loadOptions != null) {
+      _loadPresetOptions();
+    }
+  }
+
+  void _syncInitialWithOptions(
+    List<({String label, String range})> options, {
+    required bool updateCustomFields,
+  }) {
+    final known = options.map((option) => option.range).toSet();
+    _selected
+      ..clear()
+      ..addAll(widget.initial.where(known.contains));
+    if (!updateCustomFields) return;
+    _minController.clear();
+    _maxController.clear();
     for (final range in widget.initial) {
       if (known.contains(range)) continue;
       final parts = range.split('-');
@@ -1718,6 +1738,24 @@ class _RangeFilterDialogState extends State<_RangeFilterDialog> {
         _minController.text = parts[0];
         _maxController.text = parts[1];
       }
+    }
+  }
+
+  Future<void> _loadPresetOptions() async {
+    try {
+      final loaded = await widget.loadOptions!();
+      if (!mounted) return;
+      setState(() {
+        _options = loaded;
+        _loadingOptions = false;
+        _syncInitialWithOptions(
+          loaded,
+          updateCustomFields: !_customEdited,
+        );
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadingOptions = false);
     }
   }
 
@@ -1732,7 +1770,7 @@ class _RangeFilterDialogState extends State<_RangeFilterDialog> {
     return TextField(
       controller: controller,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      onChanged: (_) => setState(() {}),
+      onChanged: (_) => setState(() => _customEdited = true),
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
@@ -1741,7 +1779,10 @@ class _RangeFilterDialogState extends State<_RangeFilterDialog> {
             : IconButton(
                 tooltip: context.l10n.flowClearP0((label).toString()),
                 icon: const Icon(Icons.clear),
-                onPressed: () => setState(controller.clear),
+                onPressed: () => setState(() {
+                  _customEdited = true;
+                  controller.clear();
+                }),
               ),
       ).insetLabel(context),
     );
@@ -1757,7 +1798,7 @@ class _RangeFilterDialogState extends State<_RangeFilterDialog> {
       (min, max) = (max, min);
     }
     Navigator.of(context).pop([
-      for (final option in widget.options)
+      for (final option in _options)
         if (_selected.contains(option.range)) option.range,
       if (min.isNotEmpty || max.isNotEmpty) '$min-$max',
     ]);
@@ -1781,22 +1822,30 @@ class _RangeFilterDialogState extends State<_RangeFilterDialog> {
         children: [
           Text(context.l10n.flowQuickOptions, style: heading),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final option in widget.options)
-                GuessChoicePill(
-                  label: option.label,
-                  selected: _selected.contains(option.range),
-                  onTap: () => setState(() {
-                    if (!_selected.remove(option.range)) {
-                      _selected.add(option.range);
-                    }
-                  }),
-                ),
-            ],
-          ),
+          if (_loadingOptions)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Center(
+                child: ExpressiveLoadingIndicator.contained(size: 36),
+              ),
+            )
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final option in _options)
+                  GuessChoicePill(
+                    label: option.label,
+                    selected: _selected.contains(option.range),
+                    onTap: () => setState(() {
+                      if (!_selected.remove(option.range)) {
+                        _selected.add(option.range);
+                      }
+                    }),
+                  ),
+              ],
+            ),
           const SizedBox(height: 16),
           Text(context.l10n.flowCustomRange, style: heading),
           const SizedBox(height: 10),

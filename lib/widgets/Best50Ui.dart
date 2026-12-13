@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constant/CacheKeyConstant.dart';
+import '../entity/DXRating/MaiTagsModel.dart';
+import '../service/AWMC/AwmcChartTagService.dart';
 import '../utils/AppDesignTokens.dart';
 import '../utils/AppTheme.dart';
 import '../utils/RatingFormula.dart';
@@ -20,6 +22,7 @@ import 'AppUi.dart';
 import 'AppDialogs.dart';
 import 'AppToast.dart';
 import 'B50GameCardWidget.dart';
+import 'ExpressiveLoadingIndicator.dart';
 import 'MarqueeText.dart';
 
 /// Best50 系列页共用的界面组件。
@@ -2372,6 +2375,167 @@ class Best50ExportTieSection extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// 谱面标签选择对话框：先立即展示弹窗，再在内部异步拉取并分组展示标签列表。
+Future<TagItem?> showChartTagSelectionDialog(
+  BuildContext context, {
+  int? selectedTagId,
+}) {
+  return showDialog<TagItem>(
+    context: context,
+    builder: (_) => _ChartTagSelectionDialog(selectedTagId: selectedTagId),
+  );
+}
+
+class _ChartTagSelectionDialog extends StatefulWidget {
+  final int? selectedTagId;
+
+  const _ChartTagSelectionDialog({this.selectedTagId});
+
+  @override
+  State<_ChartTagSelectionDialog> createState() =>
+      _ChartTagSelectionDialogState();
+}
+
+class _ChartTagSelectionDialogState extends State<_ChartTagSelectionDialog> {
+  bool _loading = true;
+  bool _failed = false;
+  Map<String, List<TagItem>> _groupedTags = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTags(fromInit: true);
+  }
+
+  Future<void> _loadTags({bool fromInit = false}) async {
+    if (!fromInit) {
+      setState(() {
+        _loading = true;
+        _failed = false;
+      });
+    }
+    try {
+      final tagsEntity = await AwmcChartTagService.getTagsEntity();
+      if (!mounted) return;
+      if (tagsEntity == null || tagsEntity.tags.isEmpty) {
+        setState(() {
+          _groupedTags = const {};
+          _loading = false;
+        });
+        return;
+      }
+      final groupIdToName = <int, String>{
+        for (final group in tagsEntity.tagGroups)
+          group.id: group.localizedName.zhHans,
+      };
+      final grouped = <String, List<TagItem>>{};
+      for (final tag in tagsEntity.tags) {
+        final groupName = groupIdToName[tag.groupId] ?? '其他';
+        grouped.putIfAbsent(groupName, () => []).add(tag);
+      }
+      setState(() {
+        _groupedTags = grouped;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _failed = true;
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    return AppAlertDialog(
+      title: Text(l10n.flowSelectTag),
+      content: _loading
+          ? Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const ExpressiveLoadingIndicator.contained(size: 40),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.flowLoading2,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : _failed
+              ? Text(
+                  l10n.flowNoTagDataFound,
+                  style: TextStyle(color: scheme.error),
+                )
+              : _groupedTags.isEmpty
+                  ? AppDialogEmpty(
+                      icon: Icons.label_off_outlined,
+                      message: l10n.flowNoTagDataFound,
+                    )
+                  : SizedBox(
+                      width: double.maxFinite,
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: _groupedTags.entries.map((entry) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 8.0),
+                                  child: Text(
+                                    entry.key,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: scheme.primary,
+                                    ),
+                                  ),
+                                ),
+                                ...entry.value.map((tag) {
+                                  final desc =
+                                      tag.localizedDescription.zhHans.trim();
+                                  return ListTile(
+                                    title: Text(tag.localizedName.zhHans),
+                                    subtitle:
+                                        desc.isNotEmpty ? Text(desc) : null,
+                                    dense: true,
+                                    selected: widget.selectedTagId == tag.id,
+                                    onTap: () => Navigator.of(context).pop(tag),
+                                  );
+                                }),
+                              ],
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ),
+      actions: [
+        if (_failed)
+          TextButton(
+            onPressed: _loadTags,
+            child: Text(l10n.flowRetry),
+          ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(_groupedTags.isEmpty && !_loading && !_failed
+              ? l10n.featureOK
+              : l10n.featureCancel),
+        ),
+      ],
     );
   }
 }

@@ -12,6 +12,7 @@ import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppTheme.dart';
 import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppToast.dart';
+import '../../widgets/ExpressiveLoadingIndicator.dart';
 import '../../widgets/LxnsAssetImage.dart';
 import '../../widgets/SyncDialogUi.dart';
 import '../../widgets/TrophyTitleBadge.dart';
@@ -30,20 +31,24 @@ abstract final class AwmcCabinetAppearanceFlow {
       AppToast.show(l10n.cabinetAppearanceSignIn, tone: AppToastTone.warning);
       return;
     }
-    await store.sync(player);
-    if (!context.mounted || store.value.playerId != player) return;
+    // 立即弹出二维码输入框，同时并发同步云端装扮状态，避免先等网络请求再弹框。
+    final syncFuture = store.sync(player);
+    final qr = await showDialog<String>(
+      context: context,
+      builder: (_) => _CabinetAppearanceQrDialog(
+        expectedPlayerId: player,
+        initialSyncFuture: syncFuture,
+        onRetrySync: () => store.sync(player),
+      ),
+    );
+    if (qr == null || !context.mounted || store.value.playerId != player) {
+      return;
+    }
     if (store.value.level != AvatarSyncLevel.synced) {
       AppToast.show(l10n.cabinetAppearanceCouldNotCheckCloud,
           tone: AppToastTone.warning);
       return;
     }
-
-    final qr = await showDialog<String>(
-      context: context,
-      builder: (_) => const _CabinetAppearanceQrDialog(),
-    );
-    if (qr == null || !context.mounted || store.value.playerId != player)
-      return;
     onProgress(l10n.cabinetAppearanceReading);
     final response = await AwmcApiService.userData(token: '', qrcode: qr);
     await AwmcAuditLog.record(response, note: l10n.cabinetAppearanceSync);
@@ -144,7 +149,15 @@ abstract final class AwmcCabinetAppearanceFlow {
 }
 
 class _CabinetAppearanceQrDialog extends StatefulWidget {
-  const _CabinetAppearanceQrDialog();
+  final String expectedPlayerId;
+  final Future<void> initialSyncFuture;
+  final Future<void> Function() onRetrySync;
+
+  const _CabinetAppearanceQrDialog({
+    required this.expectedPlayerId,
+    required this.initialSyncFuture,
+    required this.onRetrySync,
+  });
 
   @override
   State<_CabinetAppearanceQrDialog> createState() =>
@@ -154,6 +167,15 @@ class _CabinetAppearanceQrDialog extends StatefulWidget {
 class _CabinetAppearanceQrDialogState
     extends State<_CabinetAppearanceQrDialog> {
   final _controller = TextEditingController();
+  bool _checkingCloud = true;
+  bool _cloudReady = false;
+  int _syncGeneration = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _awaitSync(widget.initialSyncFuture, fromInit: true);
+  }
 
   @override
   void dispose() {
@@ -161,9 +183,33 @@ class _CabinetAppearanceQrDialogState
     super.dispose();
   }
 
+  Future<void> _awaitSync(Future<void> future, {bool fromInit = false}) async {
+    final gen = ++_syncGeneration;
+    if (!fromInit) {
+      setState(() {
+        _checkingCloud = true;
+        _cloudReady = false;
+      });
+    }
+    try {
+      await future;
+    } catch (_) {
+      // 由下方 store 状态判断是否已同步。
+    }
+    if (!mounted || gen != _syncGeneration) return;
+    final current = CommunityAvatarStore.instance.value;
+    final ok = current.playerId == widget.expectedPlayerId &&
+        current.level == AvatarSyncLevel.synced;
+    setState(() {
+      _checkingCloud = false;
+      _cloudReady = ok;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
     return AppAlertDialog(
       title: Text(l10n.cabinetAppearanceSync),
       scrollable: true,
@@ -171,6 +217,67 @@ class _CabinetAppearanceQrDialogState
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (_checkingCloud) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusSmall),
+              ),
+              child: Row(
+                children: [
+                  const ExpressiveLoadingIndicator(size: 16),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l10n.cabinetAppearanceCheckingCloud,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+          ] else if (!_cloudReady) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: scheme.errorContainer.withValues(alpha: 0.45),
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusSmall),
+                border:
+                    Border.all(color: scheme.error.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.error_outline_rounded,
+                      size: 16, color: scheme.error),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l10n.cabinetAppearanceCouldNotCheckCloud,
+                      style: TextStyle(fontSize: 12, color: scheme.error),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => _awaitSync(widget.onRetrySync()),
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    child: Text(l10n.flowRetry),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
           Text(l10n.cabinetAppearanceQrHint),
           const SizedBox(height: 12),
           SyncQrInput(
@@ -185,16 +292,18 @@ class _CabinetAppearanceQrDialogState
           child: Text(l10n.cancel),
         ),
         FilledButton(
-          onPressed: () {
-            final qr = _controller.text.trim();
-            if (!AwmcCredentials.isValidQrcode(qr)) {
-              AppToast.show(l10n.flowEnterAValidSGWCMAIDCabinetLoginQR,
-                  tone: AppToastTone.warning);
-              return;
-            }
-            FocusManager.instance.primaryFocus?.unfocus();
-            Navigator.pop(context, qr);
-          },
+          onPressed: !_cloudReady
+              ? null
+              : () {
+                  final qr = _controller.text.trim();
+                  if (!AwmcCredentials.isValidQrcode(qr)) {
+                    AppToast.show(l10n.flowEnterAValidSGWCMAIDCabinetLoginQR,
+                        tone: AppToastTone.warning);
+                    return;
+                  }
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  Navigator.pop(context, qr);
+                },
           child: Text(l10n.cabinetAppearanceRead),
         ),
       ],

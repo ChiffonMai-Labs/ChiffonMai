@@ -158,6 +158,31 @@ extension _SongInfoLayout on _SongInfoPageState {
               label: l10n.featureCalculators2,
               onTap: _openCalculator,
             ),
+            _SongSheetAction(
+              icon: Icons.album_outlined,
+              label: '主屏开场预览',
+              onTap: () {
+                final userRecord = SongInfoService().getUserBestRecord(
+                  _userData,
+                  widget.songId,
+                  _currentDiffIndex,
+                );
+                final diff = widget.songId.length >= 6
+                    ? SubMonitorChartDifficulty.utage
+                    : SubMonitorChartDifficulty
+                        .values[_currentDiffIndex.clamp(0, 4)];
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => TrackStartPreviewPage(
+                      initialSongId: widget.songId,
+                      initialDifficulty: diff,
+                      initialRecord: userRecord,
+                    ),
+                  ),
+                );
+              },
+            ),
           ],
         );
       },
@@ -1900,14 +1925,16 @@ extension _SongInfoLayout on _SongInfoPageState {
     final manager = SongAliasManager.instance;
     final title = _songData?['basic_info']?['title']?.toString();
     if (title == null || title.isEmpty) return;
-    await manager.loadLocalAliases();
-    if (!mounted) return;
     final l10n = context.l10n;
+    // 先立即弹出编辑对话框，再在对话框内异步加载本地别名列表。
     final result = await showDialog<List<String>>(
       context: context,
       builder: (_) => _LocalSongAliasesDialog(
         songTitle: title,
-        initialAliases: manager.localAliasesFor(title),
+        loadAliases: () async {
+          await manager.loadLocalAliases();
+          return manager.localAliasesFor(title);
+        },
       ),
     );
     if (result == null || !mounted) return;
@@ -2699,11 +2726,13 @@ class _OpportunityTextSwitcherState extends State<_OpportunityTextSwitcher>
 class _LocalSongAliasesDialog extends StatefulWidget {
   const _LocalSongAliasesDialog({
     required this.songTitle,
-    required this.initialAliases,
+    this.initialAliases = const [],
+    this.loadAliases,
   });
 
   final String songTitle;
   final List<String> initialAliases;
+  final Future<List<String>> Function()? loadAliases;
 
   @override
   State<_LocalSongAliasesDialog> createState() =>
@@ -2715,12 +2744,40 @@ class _LocalSongAliasesDialogState extends State<_LocalSongAliasesDialog> {
   static const int _maxAliasLength = 80;
 
   late final List<String> _aliases = List<String>.from(widget.initialAliases);
+  late bool _loading = widget.loadAliases != null;
   final TextEditingController _addController = TextEditingController();
   final TextEditingController _editController = TextEditingController();
 
   String? _inputError;
   int? _editingIndex;
   String? _editError;
+
+  @override
+  void initState() {
+    super.initState();
+    final loader = widget.loadAliases;
+    if (loader != null) {
+      _loadInitialAliases(loader);
+    }
+  }
+
+  Future<void> _loadInitialAliases(
+    Future<List<String>> Function() loader,
+  ) async {
+    try {
+      final loaded = await loader();
+      if (!mounted) return;
+      setState(() {
+        _aliases
+          ..clear()
+          ..addAll(loaded);
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -2815,6 +2872,9 @@ class _LocalSongAliasesDialogState extends State<_LocalSongAliasesDialog> {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final screenHeight = MediaQuery.sizeOf(context).height;
+    final viewInsetsBottom = MediaQuery.viewInsetsOf(context).bottom;
+    final listMaxHeight =
+        math.max(120.0, math.min(screenHeight * 0.36, screenHeight - viewInsetsBottom - 320));
 
     return AppAlertDialog(
       icon: appDialogIconTile(
@@ -2836,6 +2896,7 @@ class _LocalSongAliasesDialogState extends State<_LocalSongAliasesDialog> {
                   child: TextField(
                     controller: _addController,
                     maxLength: _maxAliasLength,
+                    enabled: !_loading,
                     textInputAction: TextInputAction.done,
                     onSubmitted: (_) => _addAlias(),
                     onChanged: (_) {
@@ -2856,8 +2917,9 @@ class _LocalSongAliasesDialogState extends State<_LocalSongAliasesDialog> {
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: FilledButton.tonal(
-                    onPressed:
-                        _aliases.length >= _maxAliases ? null : _addAlias,
+                    onPressed: (_loading || _aliases.length >= _maxAliases)
+                        ? null
+                        : _addAlias,
                     child: Text(l10n.songLocalAliasAdd),
                   ),
                 ),
@@ -2877,9 +2939,17 @@ class _LocalSongAliasesDialogState extends State<_LocalSongAliasesDialog> {
               ],
             ),
             const SizedBox(height: 8),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: screenHeight * 0.36),
-              child: _aliases.isEmpty
+            Flexible(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: listMaxHeight),
+                child: _loading
+                    ? const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 20),
+                        child: Center(
+                          child: ExpressiveLoadingIndicator.contained(size: 36),
+                        ),
+                      )
+                    : _aliases.isEmpty
                   ? Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 18),
@@ -2984,6 +3054,7 @@ class _LocalSongAliasesDialogState extends State<_LocalSongAliasesDialog> {
                         );
                       },
                     ),
+              ),
             ),
           ],
         ),
@@ -2994,7 +3065,7 @@ class _LocalSongAliasesDialogState extends State<_LocalSongAliasesDialog> {
           child: Text(l10n.featureCancel),
         ),
         FilledButton(
-          onPressed: _save,
+          onPressed: _loading ? null : _save,
           child: Text(l10n.save),
         ),
       ],
