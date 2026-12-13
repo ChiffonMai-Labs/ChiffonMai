@@ -11,7 +11,7 @@ import '../../constant/CacheKeyConstant.dart';
 import '../../utils/ApiClient.dart';
 import '../../utils/AppError.dart';
 import '../../utils/SecureCredentialStore.dart';
-import 'SyncStatsService.dart';
+import 'package:my_first_flutter_app/service/Sync/SyncStatsService.dart';
 import '../AWMC/AwmcQuickIdentityStore.dart';
 import '../AWMC/AwmcQuickSyncService.dart';
 import '../../manager/AWMC/AwmcForumOAuthManager.dart';
@@ -408,11 +408,40 @@ class AutoSyncService {
     throw AutoSyncException(appL10n.svcCouldNotReadTheAutoSyncSettings);
   }
 
+  static String _storageKey(SyncPlatform platform, String accountId) {
+    final id = accountId.trim();
+    return id.isEmpty ? platform.key : '${platform.key}:$id';
+  }
+
+  AutoSyncRegistration _parseRegistration(
+      SyncPlatform platform, dynamic value) {
+    if (value is! Map ||
+        value['token'] is! String ||
+        !RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(value['token']) ||
+        value['source'] is! String ||
+        value['accountId'] is! String) {
+      throw AutoSyncException(appL10n.svcCouldNotReadTheAutoSyncCredentials);
+    }
+    return AutoSyncRegistration(
+      platform,
+      value['source'],
+      value['accountId'],
+      value['token'],
+      lastKnownEnabled: value['enabled'] == true,
+      credentialPending: value['credentialPending'] == true,
+    );
+  }
+
   Future<void> _store(
       SyncPlatform platform, AutoSyncRegistration registration) {
     final next = _writes.then((_) async {
       final data = await _read();
-      data[platform.key] = registration._toJson();
+      data[_storageKey(platform, registration.accountId)] =
+          registration._toJson();
+      final legacy = data[platform.key];
+      if (legacy is Map && legacy['accountId'] == registration.accountId) {
+        data.remove(platform.key);
+      }
       await SecureCredentialStore.write(
           CacheKeyConstant.autoSyncTasks, jsonEncode(data));
     });
@@ -420,10 +449,21 @@ class AutoSyncService {
     return next;
   }
 
-  Future<void> _remove(SyncPlatform platform) {
+  Future<void> _remove(SyncPlatform platform, {String? accountId}) {
     final next = _writes.then((_) async {
       final data = await _read();
-      data.remove(platform.key);
+      final targetId = (accountId != null && accountId.trim().isNotEmpty)
+          ? accountId.trim()
+          : await AccountStore.activeAccountIdOf(
+              AwmcQuickSyncService.sourceOf(platform));
+      if (targetId.isNotEmpty) {
+        data.remove(_storageKey(platform, targetId));
+      }
+      final legacy = data[platform.key];
+      if (targetId.isEmpty ||
+          (legacy is Map && legacy['accountId'] == targetId)) {
+        data.remove(platform.key);
+      }
       if (data.isEmpty) {
         await SecureCredentialStore.delete(CacheKeyConstant.autoSyncTasks);
       } else {
@@ -435,21 +475,29 @@ class AutoSyncService {
     return next;
   }
 
-  Future<AutoSyncRegistration?> registration(SyncPlatform platform) async {
+  Future<AutoSyncRegistration?> registration(
+    SyncPlatform platform, {
+    String? accountId,
+  }) async {
     await _writes;
-    final value = (await _read())[platform.key];
-    if (value == null) return null;
-    if (value is! Map ||
-        value['token'] is! String ||
-        !RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(value['token']) ||
-        value['source'] is! String ||
-        value['accountId'] is! String) {
-      throw AutoSyncException(appL10n.svcCouldNotReadTheAutoSyncCredentials);
+    final data = await _read();
+    final targetId = (accountId != null && accountId.trim().isNotEmpty)
+        ? accountId.trim()
+        : await AccountStore.activeAccountIdOf(
+            AwmcQuickSyncService.sourceOf(platform));
+    if (targetId.isNotEmpty) {
+      final keyed = data[_storageKey(platform, targetId)];
+      if (keyed != null) {
+        return _parseRegistration(platform, keyed);
+      }
     }
-    return AutoSyncRegistration(
-        platform, value['source'], value['accountId'], value['token'],
-        lastKnownEnabled: value['enabled'] == true,
-        credentialPending: value['credentialPending'] == true);
+    final legacy = data[platform.key];
+    if (legacy == null) return null;
+    final parsed = _parseRegistration(platform, legacy);
+    if (targetId.isNotEmpty && parsed.accountId != targetId) {
+      return null;
+    }
+    return parsed;
   }
 
   Future<AutoSyncTask> _request(
@@ -508,7 +556,10 @@ class AutoSyncService {
       // Hub 会后台查询摘要，旧查询不能覆盖刚开启/关闭任务的本机凭据。
       if (method != 'GET' && action != 'keepalive') {
         if (!task.enabled) {
-          await _remove(registration.platform);
+          await _remove(
+            registration.platform,
+            accountId: registration.accountId,
+          );
         } else {
           await _store(
               registration.platform,
@@ -569,12 +620,16 @@ class AutoSyncService {
     final revision = AccountSwitchService.revision;
     final next = _refreshQueue.then((_) async {
       final prefs = await SharedPreferences.getInstance();
-      final marker = 'auto_sync_refreshed_${entry.platform.key}';
+      final marker =
+          'auto_sync_refreshed_${entry.platform.key}_${entry.accountId}';
       if (prefs.getString(marker) == stamp ||
           CurrentDataSourceNotifier.instance.value != source ||
           AccountSwitchService.revision != revision) return;
       final current = (await AccountStore.loadAll())[source.key];
-      final registration = await this.registration(entry.platform);
+      final registration = await this.registration(
+        entry.platform,
+        accountId: entry.accountId,
+      );
       if (current?.id != entry.accountId ||
           registration?._token != entry._token ||
           registration?.accountKey != entry.accountKey) return;
@@ -791,7 +846,7 @@ class AutoSyncService {
           String? credential,
           required int userId}) =>
       _mutate(platform, () async {
-        var entry = await registration(platform);
+        var entry = await registration(platform, accountId: accountId);
         if (entry != null && entry.accountId != accountId) {
           await _request('DELETE', entry);
           entry = null;
@@ -825,28 +880,60 @@ class AutoSyncService {
         }
       });
 
-  Future<AutoSyncTask> disable(SyncPlatform platform) =>
+  Future<AutoSyncTask> disable(SyncPlatform platform, {String? accountId}) =>
       _mutate(platform, () async {
-        var entry = await registration(platform);
+        var entry = await registration(platform, accountId: accountId);
         if (entry == null) {
           await _recoverIfAvailableUnserialized(platform);
-          entry = await registration(platform);
+          entry = await registration(platform, accountId: accountId);
         }
         if (entry == null) return const AutoSyncTask();
         return _request('DELETE', entry);
       });
 
+  Future<void> disableForAccount(String source, String accountId) =>
+      disableForAccountKey('$source:$accountId');
+
   Future<void> disableForAccountKey(String accountKey) async {
-    for (final platform in SyncPlatform.values) {
-      final entry = await registration(platform);
-      if (entry?.accountKey == accountKey) await disable(platform);
+    await _writes;
+    final data = await _read();
+    final targets = <({SyncPlatform platform, String accountId})>[];
+    data.forEach((rawKey, value) {
+      if (value is! Map) return;
+      final src = value['source']?.toString() ?? '';
+      final id = value['accountId']?.toString() ?? '';
+      if ('$src:$id' != accountKey) return;
+      final prefix = rawKey.split(':').first;
+      for (final p in SyncPlatform.values) {
+        if (p.key == prefix) {
+          targets.add((platform: p, accountId: id));
+          break;
+        }
+      }
+    });
+    for (final target in targets) {
+      await disable(target.platform, accountId: target.accountId);
     }
   }
 
   Future<void> disableForSource(String source) async {
-    for (final platform in SyncPlatform.values) {
-      final entry = await registration(platform);
-      if (entry?.source == source) await disable(platform);
+    await _writes;
+    final data = await _read();
+    final targets = <({SyncPlatform platform, String accountId})>[];
+    data.forEach((rawKey, value) {
+      if (value is! Map) return;
+      if (value['source']?.toString() != source) return;
+      final id = value['accountId']?.toString() ?? '';
+      final prefix = rawKey.split(':').first;
+      for (final p in SyncPlatform.values) {
+        if (p.key == prefix) {
+          targets.add((platform: p, accountId: id));
+          break;
+        }
+      }
+    });
+    for (final target in targets) {
+      await disable(target.platform, accountId: target.accountId);
     }
   }
 

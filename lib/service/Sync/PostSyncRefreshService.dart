@@ -2,6 +2,7 @@ import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../constant/CacheKeyConstant.dart';
+import '../../manager/DivingFish/DivingFishOAuthManager.dart';
 import '../../manager/LuoXue/LuoXueOAuthManager.dart';
 import '../../utils/SecureCredentialStore.dart';
 import '../../widgets/RefreshDataDialog.dart'
@@ -133,9 +134,11 @@ class PostSyncRefreshOperation {
     }
   }
 
-  static Future<String?> _readAuthorization(RefreshDataSource source) =>
-      // 落雪 OAuth 会正常轮换；身份由刷新回包中的 friendCode 校验，不能比较短期令牌。
-      source != RefreshDataSource.shuiyu
-          ? Future.value(null)
-          : SecureCredentialStore.read(CacheKeyConstant.probeDivingFishToken);
+  static Future<String?> _readAuthorization(RefreshDataSource source) async {
+    // 落雪 OAuth 会正常轮换；身份由刷新回包中的 friendCode 校验，不能比较短期令牌。
+    if (source != RefreshDataSource.shuiyu) return null;
+    return (await DivingFishOAuthManager.readAuthToken()) ??
+        await SecureCredentialStore.read(
+            CacheKeyConstant.probeDivingFishToken);
+  }
 }

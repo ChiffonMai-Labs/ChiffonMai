@@ -1,51 +1,181 @@
+import 'dart:async';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../constant/CacheKeyConstant.dart';
+import '../manager/AWMC/AwmcForumOAuthManager.dart';
+import '../manager/DivingFish/DivingFishOAuthManager.dart';
+import '../service/AWMC/AwmcPlayerConnection.dart';
+import '../service/Account/AccountCredentialVault.dart';
 import '../service/Account/AccountStore.dart';
 import '../service/Account/AccountSwitchService.dart';
 import '../utils/AppError.dart';
 import '../utils/AppTheme.dart';
 import '../utils/CurrentDataSourceNotifier.dart';
+import '../utils/SecureCredentialStore.dart';
+import 'AccountAuthorizationDialog.dart';
+import 'DivingFishAuthorizationDialog.dart';
 import 'FishIcon.dart';
 import 'MarqueeText.dart';
 import '../widgets/AppDialogs.dart';
 import '../widgets/AppToast.dart';
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
+
+class _SwitchAccountEntry {
+  final RefreshDataSource source;
+  final String id;
+  final String nickname;
+  final int best50TotalRA;
+  final int best35TotalRA;
+  final int best15TotalRA;
+  final bool hasData;
+  final bool hasCredential;
+  final bool isCurrent;
+  final bool isSourceActive;
+  final int updatedAt;
+
+  const _SwitchAccountEntry({
+    required this.source,
+    required this.id,
+    required this.nickname,
+    required this.best50TotalRA,
+    required this.best35TotalRA,
+    required this.best15TotalRA,
+    required this.hasData,
+    required this.hasCredential,
+    required this.isCurrent,
+    required this.isSourceActive,
+    required this.updatedAt,
+  });
+
+  String get key => '${source.key}:$id';
+  String get idLabel => id.isEmpty ? '' : '${source.idIsQQ ? 'QQ' : 'ID'} $id';
+}
+
+Future<Map<RefreshDataSource, List<_SwitchAccountEntry>>>
+    _loadGroupedSwitchEntries() async {
+  await AccountSwitchService.ensureMigrated();
+  final prefs = await SharedPreferences.getInstance();
+  final currentSource = CurrentDataSourceNotifier.instance.value;
+  final currentSlotId = AccountStore.resolveActiveIdFor(prefs, currentSource);
+  final allMetas = await AccountStore.loadAllAccounts();
+  final vaultAll = await AccountCredentialVault.listAll();
+  final grouped = <RefreshDataSource, Map<String, _SwitchAccountEntry>>{
+    for (final s in RefreshDataSource.values) s: {},
+  };
+
+  final activeBySource = <RefreshDataSource, String>{
+    for (final s in RefreshDataSource.values)
+      s: await AccountStore.activeAccountIdOf(s),
+  };
+
+  for (final meta in allMetas) {
+    final source = RefreshDataSource.tryFromKey(meta.source);
+    final id = meta.id.trim();
+    if (source == null || id.isEmpty) continue;
+    final hasCache = await AccountStore.hasCache(source.key, accountId: id);
+    final vaultEntry = await AccountCredentialVault.read(source, id);
+    final hasCredential = vaultEntry?.hasAnyCredential ?? false;
+    final isCurrent = source == currentSource &&
+        (currentSlotId == id ||
+            (currentSlotId.isEmpty && activeBySource[source] == id));
+    grouped[source]![id] = _SwitchAccountEntry(
+      source: source,
+      id: id,
+      nickname: meta.nickname.trim().isNotEmpty
+          ? meta.nickname.trim()
+          : (vaultEntry?.username.trim() ?? ''),
+      best50TotalRA: meta.best50TotalRA,
+      best35TotalRA: meta.best35TotalRA,
+      best15TotalRA: meta.best15TotalRA,
+      hasData: meta.hasData || hasCache,
+      hasCredential: hasCredential,
+      isCurrent: isCurrent,
+      isSourceActive: activeBySource[source] == id,
+      updatedAt: meta.updatedAt,
+    );
+  }
+
+  for (final vaultEntry in vaultAll.values) {
+    final source = RefreshDataSource.tryFromKey(vaultEntry.source);
+    final id = vaultEntry.id.trim();
+    if (source == null || id.isEmpty || !vaultEntry.hasAnyCredential) continue;
+    if (grouped[source]!.containsKey(id)) continue;
+    final hasCache = await AccountStore.hasCache(source.key, accountId: id);
+    final isCurrent = source == currentSource &&
+        (currentSlotId == id ||
+            (currentSlotId.isEmpty && activeBySource[source] == id));
+    grouped[source]![id] = _SwitchAccountEntry(
+      source: source,
+      id: id,
+      nickname: vaultEntry.username.trim(),
+      best50TotalRA: 0,
+      best35TotalRA: 0,
+      best15TotalRA: 0,
+      hasData: hasCache,
+      hasCredential: true,
+      isCurrent: isCurrent,
+      isSourceActive: activeBySource[source] == id,
+      updatedAt: vaultEntry.updatedAt,
+    );
+  }
+
+  final result = <RefreshDataSource, List<_SwitchAccountEntry>>{};
+  for (final source in RefreshDataSource.values) {
+    final list = grouped[source]!.values.toList()
+      ..sort((a, b) {
+        if (a.isCurrent != b.isCurrent) return a.isCurrent ? -1 : 1;
+        if (a.isSourceActive != b.isSourceActive) {
+          return a.isSourceActive ? -1 : 1;
+        }
+        return b.updatedAt.compareTo(a.updatedAt);
+      });
+    result[source] = list;
+  }
+  return result;
+}
+
+bool _accountSwitchOpen = false;
+
 /// 弹出「切换账号」底部面板。
 ///
-/// 三个数据源（水鱼 / 落雪 / AWMC NET）各占一行；点击即用**缓存**切换数据源与
-/// 玩家信息，不联网。目标账号没有缓存时提示并回调 [onNeedRefresh] 引导去刷新。
+/// 按数据源分组展示多个账号（支持单数据源添加/切换/清理多账号）；点击即用**缓存**
+/// 切换数据源与玩家信息，不联网。目标账号没有缓存时提示并回调 [onNeedRefresh] 引导去刷新。
 Future<void> showAccountSwitchSheet(
   BuildContext context, {
   required Future<void> Function(RefreshDataSource source) onNeedRefresh,
 }) async {
-  final metas = await AccountStore.loadAll();
-  if (!context.mounted) return;
-  final navigator = Navigator.of(context);
-  final localizations = MaterialLocalizations.of(context);
-  // 拖拽锁定会更换 Material 面板的包裹层，保留正在处理的表单状态。
-  final sheetKey = GlobalKey<_AccountSwitchSheetState>();
-  late final _AccountSwitchSheetRoute route;
-  route = _AccountSwitchSheetRoute(
-    capturedThemes:
-        InheritedTheme.capture(from: context, to: navigator.context),
-    barrierLabel: localizations.scrimLabel,
-    barrierOnTapHint:
-        localizations.scrimOnTapHint(localizations.bottomSheetLabel),
-    modalBarrierColor: Theme.of(context).bottomSheetTheme.modalBarrierColor,
-    isScrollControlled: true,
-    constraints:
-        BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .85),
-    builder: (_) => _AccountSwitchSheet(
-      key: sheetKey,
-      initialMetas: metas,
-      onNeedRefresh: onNeedRefresh,
-      onBusyChanged: route.setBusy,
-    ),
-  );
-  await navigator.push(route);
+  if (_accountSwitchOpen) return;
+  _accountSwitchOpen = true;
+  try {
+    final navigator = Navigator.of(context);
+    final localizations = MaterialLocalizations.of(context);
+    // 拖拽锁定会更换 Material 面板的包裹层，保留正在处理的表单状态。
+    final sheetKey = GlobalKey<_AccountSwitchSheetState>();
+    late final _AccountSwitchSheetRoute route;
+    route = _AccountSwitchSheetRoute(
+      capturedThemes:
+          InheritedTheme.capture(from: context, to: navigator.context),
+      barrierLabel: localizations.scrimLabel,
+      barrierOnTapHint:
+          localizations.scrimOnTapHint(localizations.bottomSheetLabel),
+      modalBarrierColor: Theme.of(context).bottomSheetTheme.modalBarrierColor,
+      isScrollControlled: true,
+      constraints:
+          BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .85),
+      builder: (_) => _AccountSwitchSheet(
+        key: sheetKey,
+        onNeedRefresh: onNeedRefresh,
+        onBusyChanged: route.setBusy,
+      ),
+    );
+    await navigator.push(route);
+  } finally {
+    _accountSwitchOpen = false;
+  }
 }
 
 /// 处理账号时锁定遮罩、拖拽和系统返回。
@@ -115,8 +245,8 @@ Future<void> showAccountSwitchDialog(
   BuildContext context, {
   required Future<void> Function(RefreshDataSource source) onNeedRefresh,
 }) async {
-  final metas = await AccountStore.loadAll();
-  if (!context.mounted) return;
+  if (_accountSwitchOpen) return;
+  _accountSwitchOpen = true;
   final navigator = Navigator.of(context, rootNavigator: true);
   final sheetKey = GlobalKey<_AccountSwitchSheetState>();
   final busyNotifier = ValueNotifier<bool>(false);
@@ -130,12 +260,11 @@ Future<void> showAccountSwitchDialog(
       builder: (_, busy, __) => PopScope(
         canPop: !busy,
         child: AppAlertDialog(
-          title: Text(context.l10n.flowSwitchAccount),
+          title: Text(dialogCtx.l10n.flowSwitchAccount),
           content: SizedBox(
             width: 520,
             child: _AccountSwitchSheet(
               key: sheetKey,
-              initialMetas: metas,
               onNeedRefresh: onNeedRefresh,
               dialog: true,
               onBusyChanged: (isBusy) {
@@ -147,7 +276,7 @@ Future<void> showAccountSwitchDialog(
           actions: [
             TextButton(
               onPressed: busy ? null : () => Navigator.of(dialogCtx).pop(),
-              child: Text(context.l10n.featureCancel),
+              child: Text(dialogCtx.l10n.featureCancel),
             ),
           ],
         ),
@@ -157,20 +286,21 @@ Future<void> showAccountSwitchDialog(
   try {
     await navigator.push(route);
   } finally {
+    _accountSwitchOpen = false;
     busyNotifier.dispose();
   }
 }
 
 class _AccountSwitchSheet extends StatefulWidget {
   final bool dialog;
-  final Map<String, AccountMeta> initialMetas;
+  final Map<RefreshDataSource, List<_SwitchAccountEntry>>? initialEntries;
   final Future<void> Function(RefreshDataSource source) onNeedRefresh;
   final ValueChanged<bool>? onBusyChanged;
 
   const _AccountSwitchSheet({
     super.key,
     this.dialog = false,
-    required this.initialMetas,
+    this.initialEntries,
     required this.onNeedRefresh,
     this.onBusyChanged,
   });
@@ -180,57 +310,138 @@ class _AccountSwitchSheet extends StatefulWidget {
 }
 
 class _AccountSwitchSheetState extends State<_AccountSwitchSheet> {
-  late final Map<String, AccountMeta> _metas = widget.initialMetas;
+  late Map<RefreshDataSource, List<_SwitchAccountEntry>> _entries =
+      widget.initialEntries ?? const {};
+  late bool _loading = widget.initialEntries == null;
   bool _busy = false;
 
-  /// 正在切换到哪个源（用于在对应行上显示转圈）
-  RefreshDataSource? _switchingTo;
+  /// 正在处理的账号 key（`<source>:<id>`）与动作类型
+  String? _switchingKey;
+  RefreshDataSource? _switchingSource;
+  String? _clearingKey;
 
-  /// 正在清除哪个源的数据
-  RefreshDataSource? _clearing;
+  @override
+  void initState() {
+    super.initState();
+    if (_loading) {
+      unawaited(_reloadEntries());
+    }
+  }
 
-  /// 清除某个账号的缓存数据（保留登录状态）
-  Future<void> _onClearAccount(RefreshDataSource source) async {
+  Future<void> _reloadEntries() async {
+    try {
+      final loaded = await _loadGroupedSwitchEntries();
+      if (!mounted) return;
+      setState(() {
+        _entries = loaded;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _extraClearCredentialsFor(RefreshDataSource source) async {
+    final prefs = await SharedPreferences.getInstance();
+    switch (source) {
+      case RefreshDataSource.shuiyu:
+        await DivingFishOAuthManager.clearAuthorizedSession(notifyServer: true);
+        await SecureCredentialStore.delete(
+            CacheKeyConstant.probeDivingFishToken);
+        await SecureCredentialStore.delete(
+            CacheKeyConstant.probeDivingFishImportToken);
+        for (final key in [
+          CacheKeyConstant.probeDivingFishBindQQ,
+          CacheKeyConstant.shuiyuRankingsCache,
+          CacheKeyConstant.shuiyuRankingsCacheTimestamp,
+          CacheKeyConstant.totalRankingsCache,
+          CacheKeyConstant.totalRankingsCacheTimestamp,
+        ]) {
+          await prefs.remove(key);
+        }
+        break;
+      case RefreshDataSource.luoxue:
+        await SecureCredentialStore.delete(CacheKeyConstant.luoxueAccessToken);
+        await SecureCredentialStore.delete(CacheKeyConstant.luoxueRefreshToken);
+        await SecureCredentialStore.delete(
+            CacheKeyConstant.probeLxnsImportToken);
+        await prefs.remove(CacheKeyConstant.luoxueUserId);
+        break;
+      case RefreshDataSource.awmc:
+        await AwmcPlayerConnection.disconnect();
+        await AwmcForumOAuthManager.clearAuthorizedSession();
+        await SecureCredentialStore.delete(CacheKeyConstant.awmcToken);
+        await SecureCredentialStore.delete(
+            CacheKeyConstant.awmcNetImportToken);
+        await prefs.remove(CacheKeyConstant.awmcUserId);
+        await prefs.remove(CacheKeyConstant.awmcLookupQQ);
+        await prefs.remove(CacheKeyConstant.awmcNetSyncQQ);
+        break;
+    }
+  }
+
+  /// 清理或移除单个账号（支持「仅清成绩缓存」与「移除账号及授权」）。
+  Future<void> _onClearOrRemoveAccount(_SwitchAccountEntry entry) async {
     if (_busy) return;
-    final confirmed = await showDialog<bool>(
+    final displayTitle =
+        entry.nickname.isNotEmpty ? '${entry.nickname}（${entry.idLabel}）' : entry.idLabel;
+    final action = await showDialog<String>(
       context: context,
       builder: (dialogCtx) => AppAlertDialog(
-        title: Text(context.l10n
-            .flowClearP0AccountData(appLocalizeLabel(source.displayName))),
-        content: Text(context.l10n.flowThisDeletesLocalP0CachesScoresBest50(
-            appLocalizeLabel(source.displayName))),
+        title: Text('管理 ${entry.source.displayName} 账号'),
+        content: Text(
+          '目标账号：$displayTitle\n\n'
+          '• 仅清缓存：删除该账号的本地成绩与 Best50 缓存，保留授权状态；\n'
+          '• 移除账号：连同本机授权凭据一并删除，并停止该账号的自动同步任务（同数据源其他账号不受影响）。',
+        ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            onPressed: () => Navigator.of(dialogCtx).pop(),
             child: Text(context.l10n.featureCancel),
           ),
+          if (entry.hasData && entry.hasCredential)
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop('cache'),
+              child: const Text('仅清缓存'),
+            ),
           TextButton(
-            onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: Text(context.l10n.flowClear,
-                style: TextStyle(color: Theme.of(dialogCtx).colorScheme.error)),
+            onPressed: () => Navigator.of(dialogCtx).pop('remove'),
+            child: Text(
+              '移除账号',
+              style: TextStyle(color: Theme.of(dialogCtx).colorScheme.error),
+            ),
           ),
         ],
       ),
     );
-    if (confirmed != true || !mounted || _busy) return;
+    if (action == null || !mounted || _busy) return;
+    final removeCredentials = action == 'remove';
 
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _busy = true;
-      _clearing = source;
+      _clearingKey = entry.key;
     });
     widget.onBusyChanged?.call(true);
     try {
-      await AccountSwitchService.clearAccountData(source);
-      final loaded = await AccountStore.loadAll();
+      await AccountSwitchService.clearSpecificAccount(
+        entry.source,
+        entry.id,
+        removeCredentials: removeCredentials,
+        extraClearCredentials: removeCredentials
+            ? () => _extraClearCredentialsFor(entry.source)
+            : null,
+      );
+      await _reloadEntries();
       if (!mounted) return;
-      setState(() => _metas
-        ..clear()
-        ..addAll(loaded));
       AppToast.show(
-          context.l10n
-              .flowClearedP0AccountData(appLocalizeLabel(source.displayName)),
-          tone: AppToastTone.success);
+        removeCredentials
+            ? '已移除账号 $displayTitle'
+            : context.l10n.flowClearedP0AccountData(
+                appLocalizeLabel(entry.source.displayName)),
+        tone: AppToastTone.success,
+      );
     } catch (e, stack) {
       if (!mounted) return;
       AppToast.showError(e, stack: stack, stage: '清除账号数据');
@@ -238,17 +449,76 @@ class _AccountSwitchSheetState extends State<_AccountSwitchSheet> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _clearing = null;
+          _clearingKey = null;
         });
         widget.onBusyChanged?.call(false);
       }
     }
   }
 
-  Future<void> _onTapAccount(RefreshDataSource source) async {
+  Future<void> _onAddAccount(RefreshDataSource source) async {
     if (_busy) return;
-    final current = CurrentDataSourceNotifier.instance.value;
-    if (source == current) {
+    var added = false;
+    switch (source) {
+      case RefreshDataSource.shuiyu:
+        added = await showDivingFishAuthorizationDialog(
+          context,
+          addingNewAccount: true,
+        );
+        break;
+      case RefreshDataSource.luoxue:
+        final res = await showAccountAuthorizationDialog(
+          context,
+          luoxue: true,
+          addingNewAccount: true,
+        );
+        added = res.saved;
+        break;
+      case RefreshDataSource.awmc:
+        final res = await showAccountAuthorizationDialog(
+          context,
+          luoxue: false,
+          addingNewAccount: true,
+        );
+        added = res.saved;
+        break;
+    }
+    if (!mounted) return;
+    await _reloadEntries();
+    if (!added || !mounted) return;
+    final activeId = await AccountStore.activeAccountIdOf(source);
+    final hasCache = activeId.isNotEmpty &&
+        await AccountStore.hasCache(source.key, accountId: activeId);
+    if (!hasCache && mounted && ModalRoute.of(context)?.isCurrent == true) {
+      final refreshNow = await showDialog<bool>(
+        context: context,
+        builder: (dialogCtx) => AppAlertDialog(
+          title: Text('已添加 ${source.displayName} 账号'),
+          content: const Text('该账号还没有本地成绩缓存，是否立即刷新并拉取该账号的成绩？'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(false),
+              child: Text(context.l10n.featureCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(true),
+              child: Text(context.l10n.flowRefreshNow),
+            ),
+          ],
+        ),
+      );
+      if (refreshNow == true &&
+          mounted &&
+          ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.of(context).pop();
+        await widget.onNeedRefresh(source);
+      }
+    }
+  }
+
+  Future<void> _onTapEntry(_SwitchAccountEntry entry) async {
+    if (_busy) return;
+    if (entry.isCurrent) {
       if (mounted) Navigator.of(context).pop();
       return;
     }
@@ -256,19 +526,30 @@ class _AccountSwitchSheetState extends State<_AccountSwitchSheet> {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _busy = true;
-      _switchingTo = source;
+      _switchingKey = entry.key;
+      _switchingSource = entry.source;
     });
     widget.onBusyChanged?.call(true);
     var outcome = SwitchOutcome.failed;
     try {
-      outcome = await AccountSwitchService.switchTo(source);
+      outcome = await AccountSwitchService.switchToAccount(
+        entry.source,
+        entry.id,
+      );
+      if (outcome == SwitchOutcome.noCache) {
+        await AccountSwitchService.selectAccountForSource(
+          entry.source,
+          entry.id,
+        );
+      }
     } catch (error) {
       debugPrint('切换账号失败：$error');
     } finally {
       if (mounted) {
         setState(() {
           _busy = false;
-          _switchingTo = null;
+          _switchingKey = null;
+          _switchingSource = null;
         });
         widget.onBusyChanged?.call(false);
       }
@@ -278,10 +559,10 @@ class _AccountSwitchSheetState extends State<_AccountSwitchSheet> {
     switch (outcome) {
       case SwitchOutcome.switched:
         Navigator.of(context).pop();
-        AppToast.show(
-            context.l10n
-                .flowSwitchedToP0Account(appLocalizeLabel(source.displayName)),
-            tone: AppToastTone.success);
+        final label = entry.nickname.isNotEmpty
+            ? '${entry.source.displayName} · ${entry.nickname}'
+            : '${entry.source.displayName} · ${entry.idLabel}';
+        AppToast.show('已切换到账号：$label', tone: AppToastTone.success);
         break;
       case SwitchOutcome.sameSource:
         Navigator.of(context).pop();
@@ -292,7 +573,7 @@ class _AccountSwitchSheetState extends State<_AccountSwitchSheet> {
             code: 'DATA-ACCOUNT-SWITCH',
             userMessage: context.l10n.flowAccountSwitchFailedAttemptedToRestoreThe,
             stage: '切换账号',
-            source: source.key,
+            source: entry.source.key,
           ),
           stage: '切换账号',
         );
@@ -306,8 +587,9 @@ class _AccountSwitchSheetState extends State<_AccountSwitchSheet> {
           context: context,
           builder: (dialogCtx) => AppAlertDialog(
             title: Text(context.l10n.flowNoCachedDataForThisAccount),
-            content: Text(context.l10n.flowNoDataHasBeenCachedForP0(
-                appLocalizeLabel(source.displayName))),
+            content: Text(
+              '已为你选中 ${entry.source.displayName} 账号（${entry.idLabel}），但该账号暂无本地成绩缓存，是否立即刷新？',
+            ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogCtx).pop(false),
@@ -323,7 +605,9 @@ class _AccountSwitchSheetState extends State<_AccountSwitchSheet> {
         if (confirmed == true) {
           if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
           Navigator.of(context).pop();
-          await widget.onNeedRefresh(source);
+          await widget.onNeedRefresh(entry.source);
+        } else {
+          await _reloadEntries();
         }
         break;
     }
@@ -335,143 +619,261 @@ class _AccountSwitchSheetState extends State<_AccountSwitchSheet> {
     return PopScope(
       canPop: !_busy,
       child: SafeArea(
-      child: SingleChildScrollView(
+        child: SingleChildScrollView(
           child: Padding(
-        padding: widget.dialog
-            ? EdgeInsets.zero
-            : const EdgeInsets.fromLTRB(20, 0, 20, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (!widget.dialog) ...[
-              // 拖拽手柄始终占满 48dp，避免切换期间路由移除原生手柄引发面板高度塌陷。
-              SizedBox(
-                height: kMinInteractiveDimension,
-                child: Center(
-                  child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 160),
-                    opacity: _busy ? 0.0 : 1.0,
-                    child: Container(
-                      width: 32,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: scheme.onSurfaceVariant.withValues(alpha: 0.4),
-                        borderRadius: BorderRadius.circular(2),
+            padding: widget.dialog
+                ? EdgeInsets.zero
+                : const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (!widget.dialog) ...[
+                  // 拖拽手柄始终占满 48dp，避免切换期间路由移除原生手柄引发面板高度塌陷。
+                  SizedBox(
+                    height: kMinInteractiveDimension,
+                    child: Center(
+                      child: AnimatedOpacity(
+                        duration: const Duration(milliseconds: 160),
+                        opacity: _busy ? 0.0 : 1.0,
+                        child: Container(
+                          width: 32,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color:
+                                scheme.onSurfaceVariant.withValues(alpha: 0.4),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
                       ),
                     ),
                   ),
+                  Text(context.l10n.flowSwitchAccount,
+                      style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: scheme.onSurface)),
+                ],
+                const SizedBox(height: 4),
+                // 切换中：固定最小高度避免状态文案 1~2 行切换引起高度跳动
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 34),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: (_switchingSource != null || _clearingKey != null)
+                        ? Row(children: [
+                            ExpressiveLoadingIndicator(
+                                size: 14, color: scheme.primary),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Semantics(
+                                liveRegion: true,
+                                child: Text(
+                                  _clearingKey != null
+                                      ? context.l10n.accountSwitchSheetBusy
+                                      : (widget.dialog
+                                          ? context.l10n.flowSwitchingToP0(
+                                              appLocalizeLabel(
+                                                  _switchingSource!
+                                                      .displayName))
+                                          : context.l10n.accountSwitchSheetBusy),
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: scheme.primary),
+                                ),
+                              ),
+                            ),
+                          ])
+                        : Text(context.l10n.flowTapAnAccountToSwitchSourceAnd,
+                            style: TextStyle(
+                                fontSize: 12, color: scheme.onSurfaceVariant)),
+                  ),
                 ),
-              ),
-              Text(context.l10n.flowSwitchAccount,
-                  style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: scheme.onSurface)),
-            ],
-            const SizedBox(height: 4),
-            // 切换中：固定最小高度避免状态文案 1~2 行切换引起高度跳动
-            ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 34),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: (_switchingTo != null || _clearing != null)
-                    ? Row(children: [
-                        ExpressiveLoadingIndicator(size: 14, color: scheme.primary),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Semantics(
-                            liveRegion: true,
-                            child: Text(
-                              _clearing != null
-                                  ? context.l10n.accountSwitchSheetBusy
-                                  : (widget.dialog
-                                      ? context.l10n.flowSwitchingToP0(
-                                          appLocalizeLabel(
-                                              _switchingTo!.displayName))
-                                      : context.l10n.accountSwitchSheetBusy),
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: scheme.primary),
+                const SizedBox(height: 10),
+                if (_loading)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const ExpressiveLoadingIndicator.contained(size: 40),
+                          const SizedBox(height: 12),
+                          Text(
+                            context.l10n.flowReadingAccountState,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: scheme.onSurfaceVariant,
                             ),
                           ),
-                        ),
-                      ])
-                    : Text(context.l10n.flowTapAnAccountToSwitchSourceAnd,
-                        style: TextStyle(
-                            fontSize: 12, color: scheme.onSurfaceVariant)),
+                        ],
+                      ),
+                    ),
+                  )
+                else ...[
+                  for (final source in RefreshDataSource.values) ...[
+                    _buildSourceSection(source),
+                    const SizedBox(height: 12),
+                  ],
+                  Text(context.l10n.flowRefreshToUpdateTheActiveAccountDiving,
+                      style: TextStyle(
+                          fontSize: 11, color: scheme.onSurfaceVariant)),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSourceSection(RefreshDataSource source) {
+    final scheme = Theme.of(context).colorScheme;
+    final list = _entries[source] ?? const <_SwitchAccountEntry>[];
+    final hasCurrent = list.any((e) => e.isCurrent);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            _sourceIcon(
+              source,
+              hasCurrent ? scheme.primary : scheme.onSurfaceVariant,
+              size: 18,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              source.displayName,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: hasCurrent ? scheme.primary : scheme.onSurface,
               ),
             ),
-            const SizedBox(height: 12),
-            // 逐个源渲染（水鱼 / 落雪 / AWMC NET）。
-            // 原来是写死两行，加第三个源时必须记得再加一行；改成枚举就不会漏。
-            for (final source in RefreshDataSource.values) ...[
-              _buildAccountTile(source),
-              const SizedBox(height: 8),
+            if (list.isNotEmpty) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '${list.length}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             ],
-            const SizedBox(height: 4),
-            Text(context.l10n.flowRefreshToUpdateTheActiveAccountDiving,
-                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+            const Spacer(),
+            TextButton.icon(
+              onPressed: _busy ? null : () => _onAddAccount(source),
+              icon: const Icon(Icons.person_add_alt_1_outlined, size: 15),
+              label: const Text('添加账号', style: TextStyle(fontSize: 12)),
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              ),
+            ),
           ],
         ),
-      )),
-    ),
+        const SizedBox(height: 6),
+        if (list.isEmpty)
+          InkWell(
+            borderRadius: BorderRadius.circular(12),
+            splashFactory: NoSplash.splashFactory,
+            highlightColor: Colors.transparent,
+            onTap: _busy ? null : () => _onAddAccount(source),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: scheme.outlineVariant),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.add_circle_outline,
+                      size: 18, color: scheme.onSurfaceVariant),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      '暂无已添加的 ${source.displayName} 账号，点击授权添加',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          for (var i = 0; i < list.length; i++) ...[
+            if (i > 0) const SizedBox(height: 6),
+            _buildAccountTile(list[i]),
+          ],
+      ],
     );
   }
 
   /// 各数据源的图标：水鱼用自绘的 FishIcon，落雪雪花，AWMC NET 用云（它是 web 查分站）。
-  Widget _sourceIcon(RefreshDataSource source, Color color) {
+  Widget _sourceIcon(RefreshDataSource source, Color color,
+      {double size = 24}) {
     switch (source) {
       case RefreshDataSource.shuiyu:
-        return FishIcon(size: 24, color: color);
+        return FishIcon(size: size, color: color);
       case RefreshDataSource.luoxue:
-        return Icon(Icons.ac_unit_outlined, color: color);
+        return Icon(Icons.ac_unit_outlined, size: size, color: color);
       case RefreshDataSource.awmc:
-        return Icon(Icons.cloud_outlined, color: color);
+        return Icon(Icons.cloud_outlined, size: size, color: color);
     }
   }
 
-  Widget _buildAccountTile(RefreshDataSource source) {
+  Widget _buildAccountTile(_SwitchAccountEntry entry) {
     final scheme = Theme.of(context).colorScheme;
-    final bool isCurrent = CurrentDataSourceNotifier.instance.value == source;
-    final meta = _metas[source.key];
-    final bool hasData = meta?.hasData ?? false;
-    final String nickname = (meta?.nickname.isNotEmpty ?? false)
-        ? meta!.nickname
-        : context.l10n.flowP0Account(appLocalizeLabel(source.displayName));
-    // 水鱼 / AWMC NET 都是按 QQ，只有落雪是 friendCode
-    final String idLine = (meta?.id.isNotEmpty ?? false)
-        ? '${source.idIsQQ ? 'QQ' : 'ID'} ${meta!.id}'
-        : context.l10n.flowNotLinked;
-    final int totalRa = meta?.best50TotalRA ?? 0;
-    final int b35Ra = meta?.best35TotalRA ?? 0;
-    final int b15Ra = meta?.best15TotalRA ?? 0;
-    final bool isSwitching = _switchingTo == source;
-    final bool isClearing = _clearing == source;
+    final brightness = Theme.of(context).brightness;
+    final isCurrent = entry.isCurrent;
+    final hasData = entry.hasData;
+    final nickname = entry.nickname.isNotEmpty
+        ? entry.nickname
+        : context.l10n.flowP0Account(appLocalizeLabel(entry.source.displayName));
+    final idLine =
+        entry.idLineOrFallback(context.l10n.flowNotLinked);
+    final totalRa = entry.best50TotalRA;
+    final b35Ra = entry.best35TotalRA;
+    final b15Ra = entry.best15TotalRA;
+    final isSwitching = _switchingKey == entry.key;
+    final isClearing = _clearingKey == entry.key;
 
     final tile = InkWell(
       borderRadius: BorderRadius.circular(12),
       splashFactory: NoSplash.splashFactory,
       highlightColor: Colors.transparent,
-      onTap: _busy ? null : () => _onTapAccount(source),
+      onTap: _busy ? null : () => _onTapEntry(entry),
       child: Container(
         padding: EdgeInsets.symmetric(
           horizontal: widget.dialog ? 12 : 14,
-          vertical: widget.dialog ? 11 : 12,
+          vertical: widget.dialog ? 10 : 11,
         ),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: scheme.outlineVariant),
+          border: Border.all(
+            color: isCurrent
+                ? scheme.primary.withValues(alpha: 0.45)
+                : scheme.outlineVariant,
+          ),
           color: isCurrent
               ? scheme.primary.withValues(alpha: 0.06)
               : Colors.transparent,
         ),
         child: Row(
           children: [
-            _sourceIcon(
-                source, isCurrent ? scheme.primary : scheme.onSurfaceVariant),
-            SizedBox(width: widget.dialog ? 10 : 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -480,24 +882,39 @@ class _AccountSwitchSheetState extends State<_AccountSwitchSheet> {
                     if (isCurrent) ...[
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
+                            horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
                           color: scheme.primary.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(context.l10n.flowCurrent,
                             style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 10.5,
                                 fontWeight: FontWeight.bold,
                                 color: scheme.primary)),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
+                    ] else if (entry.isSourceActive) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: scheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text('源内默认',
+                            style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: scheme.onSurfaceVariant)),
+                      ),
+                      const SizedBox(width: 6),
                     ],
                     Expanded(
                         child: MarqueeText(
                             text: nickname,
                             style: TextStyle(
-                                fontSize: 15,
+                                fontSize: 14.5,
                                 fontWeight: FontWeight.w700,
                                 color: scheme.onSurface))),
                   ]),
@@ -508,74 +925,88 @@ class _AccountSwitchSheetState extends State<_AccountSwitchSheet> {
                       style: TextStyle(
                           fontSize: 12, color: scheme.onSurfaceVariant)),
                   const SizedBox(height: 3),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
+                  if (hasData)
+                    Align(
                       alignment: Alignment.centerLeft,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'RA $totalRa',
-                            maxLines: 1,
-                            softWrap: false,
-                            style: AppTheme.number(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 5),
-                            child: Text(
-                              '·',
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'RA $totalRa',
                               maxLines: 1,
                               softWrap: false,
-                              style: TextStyle(
+                              style: AppTheme.number(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
-                                color: scheme.outline,
+                                color: scheme.onSurfaceVariant,
                               ),
                             ),
-                          ),
-                          Text(
-                            'B35 $b35Ra',
-                            maxLines: 1,
-                            softWrap: false,
-                            style: AppTheme.number(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w500,
-                              color: scheme.onSurfaceVariant,
+                            Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 5),
+                              child: Text(
+                                '·',
+                                maxLines: 1,
+                                softWrap: false,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: scheme.outline,
+                                ),
+                              ),
                             ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 5),
-                            child: Text(
-                              '·',
+                            Text(
+                              'B35 $b35Ra',
                               maxLines: 1,
                               softWrap: false,
-                              style: TextStyle(
+                              style: AppTheme.number(
                                 fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                                color: scheme.outline,
+                                fontWeight: FontWeight.w500,
+                                color: scheme.onSurfaceVariant,
                               ),
                             ),
-                          ),
-                          Text(
-                            'B15 $b15Ra',
-                            maxLines: 1,
-                            softWrap: false,
-                            style: AppTheme.number(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w500,
-                              color: scheme.onSurfaceVariant,
+                            Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 5),
+                              child: Text(
+                                '·',
+                                maxLines: 1,
+                                softWrap: false,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: scheme.outline,
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
+                            Text(
+                              'B15 $b15Ra',
+                              maxLines: 1,
+                              softWrap: false,
+                              style: AppTheme.number(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w500,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else
+                    Text(
+                      entry.hasCredential ? '已授权 · 待刷新成绩' : '暂无成绩缓存',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        color: entry.hasCredential
+                            ? AppColors.successForeground(brightness)
+                            : scheme.onSurfaceVariant,
                       ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -589,19 +1020,16 @@ class _AccountSwitchSheetState extends State<_AccountSwitchSheet> {
                         TextStyle(fontSize: 11, color: scheme.onSurfaceVariant))
               else if (!isCurrent)
                 Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
-              // 只有缓存过数据才显示「清除」入口
-              if (hasData)
-                IconButton(
-                  onPressed: _busy ? null : () => _onClearAccount(source),
-                  tooltip: context.l10n.flowClearP0AccountData(
-                      appLocalizeLabel(source.displayName)),
-                  visualDensity: VisualDensity.compact,
-                  iconSize: 18,
-                  icon: Icon(
-                    Icons.cleaning_services_outlined,
-                    color: scheme.onSurfaceVariant,
-                  ),
+              IconButton(
+                onPressed: _busy ? null : () => _onClearOrRemoveAccount(entry),
+                tooltip: '清理或移除该账号',
+                visualDensity: VisualDensity.compact,
+                iconSize: 18,
+                icon: Icon(
+                  Icons.delete_outline_rounded,
+                  color: scheme.onSurfaceVariant,
                 ),
+              ),
             ],
           ],
         ),
@@ -614,4 +1042,9 @@ class _AccountSwitchSheetState extends State<_AccountSwitchSheet> {
     }
     return tile;
   }
+}
+
+extension on _SwitchAccountEntry {
+  String idLineOrFallback(String fallback) =>
+      idLabel.isNotEmpty ? idLabel : fallback;
 }

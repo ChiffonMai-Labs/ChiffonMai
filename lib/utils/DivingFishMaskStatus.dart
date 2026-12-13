@@ -33,6 +33,12 @@ class DivingFishMaskStatus extends ValueNotifier<bool> {
     }
   }
 
+  /// 账号切换或变更后强制从偏好重新加载掩码标记。
+  Future<void> reload() async {
+    _loaded = false;
+    await load();
+  }
+
   /// 从一次 `/player/profile` 响应里记下 `mask`；响应里没有这个字段时保持原值。
   Future<void> updateFromProfile(Map<String, dynamic> profile) async {
     final raw = profile['mask'];

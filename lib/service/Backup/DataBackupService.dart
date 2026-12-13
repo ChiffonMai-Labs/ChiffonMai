@@ -89,6 +89,7 @@ class DataBackupService {
     CacheKeyConstant.accountRotationPending,
     'account_history_identity_migrated_v1',
     'account_history_owners_v1',
+    'account_multi_migrated_v2',
     'user_play_data_last_update',
     'awmc_net_user_play_data_last_update',
     'loading_tips_catalogue_v1',

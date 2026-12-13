@@ -13,6 +13,7 @@ import '../../utils/QuotaRetryHint.dart';
 import '../../service/Account/AccountSwitchService.dart';
 import 'MaimaiMusicDataManager.dart';
 import 'UserBest50Manager.dart';
+import 'DivingFishOAuthManager.dart';
 import '../../utils/JsonIsolate.dart';
 
 class UserPlayDataManager {
@@ -34,9 +35,13 @@ class UserPlayDataManager {
     try {
       // 构建 API URL
       final url = Uri.parse('$_apiUrl?qq=$qq');
+      final headers = await DivingFishOAuthManager.authHeaders(expectedQq: qq);
 
       // 发送 GET 请求（ApiClient 会自动附加 x-prober-key 头）
-      final response = await ApiClient.get(url);
+      final response = await ApiClient.get(
+        url,
+        headers: headers.isEmpty ? null : headers,
+      );
 
       if (response.statusCode == 200) {
         // 水鱼 /player/records 的返回结构不固定：可能是直接数组，也可能是

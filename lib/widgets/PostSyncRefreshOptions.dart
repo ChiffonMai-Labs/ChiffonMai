@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constant/CacheKeyConstant.dart';
+import '../manager/DivingFish/DivingFishOAuthManager.dart';
 import '../utils/AppDesignTokens.dart';
 import '../utils/AppTheme.dart';
 import '../utils/SecureCredentialStore.dart';
@@ -52,21 +53,24 @@ class PostSyncRefreshOptionsState extends State<PostSyncRefreshOptions> {
 
   Future<_RefreshCredentials> _loadCredentials() async {
     final prefsFuture = SharedPreferences.getInstance();
+    final oauthFuture = DivingFishOAuthManager.hasValidOAuthSession();
     final jwtFuture =
         SecureCredentialStore.read(CacheKeyConstant.probeDivingFishToken);
     final awmcFuture = AccountAuthorizationStore.readAwmcQQ();
     final results = await Future.wait<Object?>([
       prefsFuture,
+      oauthFuture,
       jwtFuture,
       awmcFuture,
     ]);
     final prefs = results[0]! as SharedPreferences;
-    final jwt = (results[1] as String?) ?? '';
-    final awmcId = results[2]! as String;
+    final hasOAuth = results[1]! as bool;
+    final jwt = (results[2] as String?) ?? '';
+    final awmcId = results[3]! as String;
     final bindQQ =
         prefs.getString(CacheKeyConstant.probeDivingFishBindQQ) ?? '';
     return _RefreshCredentials(
-      hasDivingFishLogin: jwt.isNotEmpty,
+      hasDivingFishLogin: hasOAuth || jwt.isNotEmpty,
       bindQQ: bindQQ,
       awmcQQ: awmcId.isNotEmpty
           ? awmcId

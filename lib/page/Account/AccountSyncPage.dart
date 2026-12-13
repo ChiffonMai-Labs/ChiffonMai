@@ -3,17 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../constant/CacheKeyConstant.dart';
-import '../../manager/DivingFish/DivingFishProbeManager.dart';
+import '../../manager/DivingFish/DivingFishOAuthManager.dart';
+import '../../widgets/DivingFishAuthorizationDialog.dart';
 import '../../widgets/ThemeAwareBackground.dart';
 import '../../utils/UserProfileNotifier.dart';
 import '../../utils/SecureCredentialStore.dart';
 import '../Hub/HubComponents.dart';
 import '../../widgets/ErrorMessageDialog.dart';
-import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/AppUi.dart';
 
-import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 class AccountSyncPage extends StatefulWidget {
   const AccountSyncPage({super.key});
 
@@ -42,6 +41,8 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
 
   Future<void> _loadAccountState() async {
     final prefs = await SharedPreferences.getInstance();
+    final hasOAuth = await DivingFishOAuthManager.hasValidOAuthSession();
+    final oauthQq = await DivingFishOAuthManager.readVerifiedQq();
     final jwt =
         await SecureCredentialStore.read(CacheKeyConstant.probeDivingFishToken);
     final awmcToken =
@@ -49,8 +50,10 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     if (!mounted) return;
     _awmcTokenController.text = awmcToken ?? '';
     setState(() {
-      _loggedIn = jwt?.isNotEmpty == true;
-      _cachedQQ = prefs.getString(CacheKeyConstant.probeDivingFishBindQQ) ?? '';
+      _loggedIn = hasOAuth || jwt?.isNotEmpty == true;
+      _cachedQQ = oauthQq ??
+          prefs.getString(CacheKeyConstant.probeDivingFishBindQQ) ??
+          '';
       _awmcToken = awmcToken?.isNotEmpty == true ? awmcToken : null;
       _loading = false;
     });
@@ -88,25 +91,11 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
   }
 
   Future<void> _login() async {
-    final loggedIn = await showDialog<bool>(
-      context: context,
-      builder: (_) => _LoginDialog(
-        onSubmit: (username, password) async {
-          final manager = DivingFishProbeManager();
-          final response = await manager.loginDivingFishDirect(
-            username,
-            password,
-          );
-          if (response == null) {
-            return manager.lastLoginFailure?.message ?? context.l10n.flowSignInFailedTryAgainLater;
-          }
-          final bindQQ = response.tryGet<String>('bind_qq')?.trim() ?? '';
-          if (bindQQ.isEmpty) return divingFishMissingBindQqMessage;
-          return null;
-        },
-      ),
+    final loggedIn = await showDivingFishAuthorizationDialog(
+      context,
+      autoCloseOnAuthorized: true,
     );
-    if (loggedIn != true || !mounted) return;
+    if (!loggedIn || !mounted) return;
     await _loadAccountState();
     if (mounted) {
       AppToast.show(context.l10n.flowSignedInToDivingFish,
@@ -144,8 +133,8 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
               icon: Icons.account_circle_outlined,
               children: [
                 HubActionTile(
-                  title: _loggedIn ? '重新登录水鱼' : '登录水鱼',
-                  subtitle: '使用水鱼账号获取 ImportToken',
+                  title: _loggedIn ? '重新授权水鱼' : '登录水鱼',
+                  subtitle: '通过水鱼 OAuth 一键登录并授权',
                   icon: Icons.login,
                   onTap: _login,
                 ),
@@ -232,98 +221,5 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
 
   void _showUnavailableMessage(String message) {
     AppToast.show(message, tone: AppToastTone.info);
-  }
-}
-
-class _LoginDialog extends StatefulWidget {
-  /// 返回 null 表示成功，否则返回要在输入框下方显示的红色错误提示。
-  final Future<String?> Function(String username, String password) onSubmit;
-
-  const _LoginDialog({required this.onSubmit});
-
-  @override
-  State<_LoginDialog> createState() => _LoginDialogState();
-}
-
-class _LoginDialogState extends State<_LoginDialog> {
-  final _usernameController = TextEditingController();
-  final _passwordController = TextEditingController();
-  bool _isLoggingIn = false;
-  String? _errorMessage;
-
-  @override
-  void dispose() {
-    _usernameController.dispose();
-    _passwordController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    final username = _usernameController.text.trim();
-    final password = _passwordController.text.trim();
-    if (username.isEmpty || password.isEmpty) {
-      setState(() => _errorMessage = context.l10n.flowEnterUsernameAndPassword);
-      return;
-    }
-    setState(() {
-      _isLoggingIn = true;
-      _errorMessage = null;
-    });
-    final error = await widget.onSubmit(username, password);
-    if (!mounted) return;
-    if (error != null) {
-      setState(() {
-        _isLoggingIn = false;
-        _errorMessage = error;
-      });
-      return;
-    }
-    Navigator.pop(context, true);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AppAlertDialog(
-      title: Text(context.l10n.featureSignInToDivingFish),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _usernameController,
-            decoration: InputDecoration(labelText: context.l10n.flowUsername)
-                .insetLabel(context),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _passwordController,
-            obscureText: true,
-            decoration: InputDecoration(labelText: context.l10n.flowPassword)
-                .insetLabel(context),
-          ),
-          if (_errorMessage != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              _errorMessage!,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.error,
-                fontSize: 12,
-              ),
-            ),
-          ],
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(context.l10n.featureCancel),
-        ),
-        FilledButton(
-          onPressed: _isLoggingIn ? null : _submit,
-          child: _isLoggingIn
-              ? const ExpressiveLoadingIndicator(size: 18)
-              : Text(context.l10n.flowSignIn),
-        ),
-      ],
-    );
   }
 }

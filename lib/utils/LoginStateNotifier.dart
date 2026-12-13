@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../constant/CacheKeyConstant.dart';
+import '../manager/DivingFish/DivingFishOAuthManager.dart';
 import 'SecureCredentialStore.dart';
 
 /// 水鱼账号登录态：跨页面共享的实时状态。
@@ -11,9 +11,13 @@ import 'SecureCredentialStore.dart';
 class LoginStateNotifier {
   static final ValueNotifier<bool> instance = ValueNotifier<bool>(false);
 
-  /// 从 SharedPreferences 加载登录状态（应用启动时调用一次）。
+  /// 从安全存储加载登录状态（应用启动时调用一次）。
   static Future<void> load() async {
-    final prefs = await SharedPreferences.getInstance();
+    final hasOAuth = await DivingFishOAuthManager.hasValidOAuthSession();
+    if (hasOAuth) {
+      _publish(true);
+      return;
+    }
     final jwt = await SecureCredentialStore.read(
             CacheKeyConstant.probeDivingFishToken) ??
         '';

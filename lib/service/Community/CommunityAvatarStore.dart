@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../constant/CacheKeyConstant.dart';
 import '../../entity/LuoXue/Collection.dart';
+import '../../manager/DivingFish/DivingFishOAuthManager.dart';
 import '../../utils/ApiClient.dart';
 import '../../utils/AppError.dart';
 import '../../utils/CurrentDataSourceNotifier.dart';
@@ -145,10 +146,11 @@ class CommunityAvatarStore extends ValueNotifier<AvatarSyncState> {
     if (marker?.startsWith('${source.key}:') == true &&
         RefreshDataSource.parseUserIdMarker(marker) != null) return marker;
     if (source == RefreshDataSource.shuiyu &&
-        (await SecureCredentialStore.read(
-                    CacheKeyConstant.probeDivingFishToken))
-                ?.isNotEmpty ==
-            true) {
+        (await DivingFishOAuthManager.hasValidOAuthSession() ||
+            (await SecureCredentialStore.read(
+                        CacheKeyConstant.probeDivingFishToken))
+                    ?.isNotEmpty ==
+                true)) {
       final qq =
           prefs.getString(CacheKeyConstant.probeDivingFishBindQQ)?.trim();
       if (qq != null && RegExp(r'^[1-9]\d{4,11}$').hasMatch(qq))

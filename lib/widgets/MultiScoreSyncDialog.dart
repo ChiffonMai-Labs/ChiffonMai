@@ -6,7 +6,6 @@ import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 
 import '../api/ApiUrls.dart';
 import '../constant/CacheKeyConstant.dart';
-import '../manager/DivingFish/DivingFishOAuthManager.dart';
 import '../manager/LuoXue/LuoXueOAuthManager.dart';
 import '../service/AWMC/AwmcQrSyncService.dart';
 import '../service/AWMC/AwmcQuickSyncService.dart';
@@ -19,8 +18,8 @@ import '../widgets/AppDialogs.dart';
 import 'AccountAuthorizationDialog.dart';
 import 'AccountBindingManager.dart' show StatusChip;
 import 'AnimatedReveal.dart';
-import 'AppToast.dart';
 import 'AppUi.dart' hide AnimatedReveal;
+import 'DivingFishAuthorizationDialog.dart';
 import 'ErrorMessageDialog.dart';
 import 'PostSyncRefreshOptions.dart';
 import 'QuickSyncOption.dart';
@@ -196,17 +195,16 @@ class _MultiScoreSyncDialogState extends State<MultiScoreSyncDialog> {
   }
 
   Future<void> _openFishOAuth() async {
-    if (_openingAuth || !_qqPattern.hasMatch(_dfQq)) return;
+    if (_openingAuth) return;
     setState(() => _openingAuth = true);
     try {
-      final opened = await DivingFishOAuthManager().openBindingLink(_dfQq);
-      if (!mounted) return;
-      AppToast.show(
-        opened
-            ? context.l10n.flowAuthorizationOpenedCompleteItInYourBrowser
-            : context.l10n.flowCouldNotStartAuthorizationTryAgain,
-        tone: opened ? AppToastTone.success : AppToastTone.error,
+      final authorized = await showDivingFishAuthorizationDialog(
+        context,
+        autoCloseOnAuthorized: true,
       );
+      if (mounted && authorized) {
+        await _refreshOAuthState(SyncPlatform.divingFish);
+      }
     } finally {
       if (mounted) setState(() => _openingAuth = false);
     }
@@ -533,14 +531,13 @@ class _MultiScoreSyncDialogState extends State<MultiScoreSyncDialog> {
                                       child: const Text('通过 AWMC 论坛授权'),
                                     ),
                                   if (platform == SyncPlatform.divingFish) ...[
-                                    if (_qqPattern.hasMatch(_dfQq))
-                                      FilledButton.tonal(
-                                        onPressed: _openingAuth
-                                            ? null
-                                            : _openFishOAuth,
-                                        child: Text(context
-                                            .l10n.flowOpenAuthorizationLink),
-                                      ),
+                                    FilledButton.tonal(
+                                      onPressed: _openingAuth
+                                          ? null
+                                          : _openFishOAuth,
+                                      child: Text(context
+                                          .l10n.flowOpenAuthorizationLink),
+                                    ),
                                     OutlinedButton(
                                       onPressed: _openingAuth
                                           ? null

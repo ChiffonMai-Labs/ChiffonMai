@@ -4,7 +4,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../api/ApiUrls.dart';
 import '../../constant/CacheKeyConstant.dart';
 import '../../service/Account/AccountAuthorizationStore.dart';
+import '../../service/Account/AccountCredentialVault.dart';
 import '../../utils/ApiClient.dart';
+import '../../utils/CurrentDataSourceNotifier.dart';
 import '../../utils/SecureCredentialStore.dart';
 
 /// 一次 AWMC 论坛 OAuth 登录事务（由服务端签发 state 与 PKCE）。
@@ -59,23 +61,44 @@ class AwmcForumOAuthManager {
   static final AwmcForumOAuthManager instance = AwmcForumOAuthManager._();
   static final RegExp _qqRe = RegExp(r'^[1-9]\d{4,11}$');
 
-  /// 保存论坛 OAuth 授权得到的查分 QQ 与服务端会话令牌。
+  /// 保存论坛 OAuth 授权得到的查分 QQ 与服务端会话令牌，并写入分账号凭据库。
   static Future<void> saveAuthorizedSession({
     required String qq,
     required String authToken,
+    String username = '',
   }) async {
     final normalizedQq = qq.trim();
     final normalizedToken = authToken.trim();
     if (!_qqRe.hasMatch(normalizedQq) || !_isCurrentToken(normalizedToken)) {
       throw const FormatException('AWMC 论坛授权结果无效');
     }
+    final prefs = await SharedPreferences.getInstance();
+    final prevVerifiedQq = (await SecureCredentialStore.read(
+                CacheKeyConstant.awmcOAuthVerifiedQq))
+            ?.trim() ??
+        '';
+    final prevLookupQq =
+        prefs.getString(CacheKeyConstant.awmcLookupQQ)?.trim() ?? '';
+    final prevQq = prevVerifiedQq.isNotEmpty ? prevVerifiedQq : prevLookupQq;
+    if (prevQq.isNotEmpty && prevQq != normalizedQq) {
+      await AccountCredentialVault.snapshotActiveSlotToVault(
+          RefreshDataSource.awmc, prevQq);
+      // 避免上一个 AWMC 账号的成绩导入 Token 串入新授权账号。
+      await SecureCredentialStore.delete(
+          CacheKeyConstant.awmcNetImportToken);
+    }
+
     await SecureCredentialStore.write(
         CacheKeyConstant.awmcOAuthToken, normalizedToken);
     await SecureCredentialStore.write(
         CacheKeyConstant.awmcOAuthVerifiedQq, normalizedQq);
     await AccountAuthorizationStore.saveAwmcQQ(normalizedQq);
-    final prefs = await SharedPreferences.getInstance();
     await prefs.setString(CacheKeyConstant.awmcNetSyncQQ, normalizedQq);
+    await AccountCredentialVault.saveAwmc(
+      qq: normalizedQq,
+      username: username,
+      authToken: normalizedToken,
+    );
     AccountAuthorizationStore.setAwmcOAuthAuthorized(true);
   }
 

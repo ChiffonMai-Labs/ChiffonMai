@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constant/CacheKeyConstant.dart';
+import '../manager/DivingFish/DivingFishOAuthManager.dart';
 import 'SecureCredentialStore.dart';
 import 'DivingFishMaskStatus.dart';
 import 'CurrentDataSourceNotifier.dart';
@@ -140,6 +141,7 @@ class UserProfileNotifier {
   static Future<void> clearShuiyuAccountCache() =>
       AccountSwitchService.onAccountLoggedOut(RefreshDataSource.shuiyu,
           clearCredentials: () async {
+        await DivingFishOAuthManager.clearAuthorizedSession(notifyServer: true);
         final prefs = await SharedPreferences.getInstance();
         await SecureCredentialStore.delete(
             CacheKeyConstant.probeDivingFishToken);

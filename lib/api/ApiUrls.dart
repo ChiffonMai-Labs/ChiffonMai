@@ -6,6 +6,10 @@ class ApiUrls {
   // 其余第三方数据源 App 直连。
   static const String BackendBaseUrl = 'https://chiffonmai.cloud';
   static const String ProberBaseUrl = '$BackendBaseUrl/api/prober';
+  static const String ProberOAuthStartUrl = '$ProberBaseUrl/oauth/start';
+  static const String ProberOAuthStatusUrl = '$ProberBaseUrl/oauth/status';
+  static const String ProberOAuthProfileUrl = '$ProberBaseUrl/oauth/profile';
+  static const String ProberOAuthLogoutUrl = '$ProberBaseUrl/oauth/logout';
   static const String PublicDataUrl = '$BackendBaseUrl/api/public-data';
 
   /// 同步耗时统计代理。Redis 凭据只保留在服务端，App 不再直连 Redis。
@@ -228,6 +232,12 @@ class ApiUrls {
   static const String NotoSansScVfFontUrl =
       '$BackendBaseUrl/api/assets/fonts/noto-sans-sc-vf.ttf';
 
+  // 自托管副屏机台字体（FOT-NewRodin Pro EB.otf & SEGA_MARUGOTHICDB.ttf，按需首次询问下载）
+  static const String SubMonitorRodinFontUrl =
+      '$BackendBaseUrl/api/assets/fonts/fot-newrodin-pro-eb.otf';
+  static const String SubMonitorMaruGothicFontUrl =
+      '$BackendBaseUrl/api/assets/fonts/sega-marugothic-db.ttf';
+
   // 单曲 maidata 兜底（wmc.pub）
   //
   // 全量 / 单曲本地缓存都没命中时，最后一道兜底：直接按 songId 拉这家的 maidata.txt。
@@ -271,6 +281,10 @@ class ApiUrls {
   /// 落雪 OAuth 换票代理；client_secret 只留在服务端环境变量，不进入 APK。
   static const String LuoXueOAuthProxyTokenUrl =
       '$BackendBaseUrl/api/luoxue/oauth/token';
+  static const String LuoXueOAuthStartUrl =
+      '$BackendBaseUrl/api/luoxue/oauth/start';
+  static const String LuoXueOAuthStatusUrl =
+      '$BackendBaseUrl/api/luoxue/oauth/status';
   static const String LuoXueOAuthAuthorizeUrl =
       'https://maimai.lxns.net/oauth/authorize';
 
@@ -330,6 +344,10 @@ class ApiUrls {
   static const String CommunityBlocksUrl =
       '$BackendBaseUrl/api/community/blocks';
   static const String AccountDeleteUrl = '$BackendBaseUrl/api/account';
+
+  // 问题反馈与功能许愿（Issues）API 地址（自家后端）
+  static const String IssuesBaseUrl = '$BackendBaseUrl/api/issues';
+  static const String AdminIssuesBaseUrl = '$BackendBaseUrl/api/admin/issues';
 
   // B站播放量 Redis 缓存 API（自家后端）
   static const String BiliRedisBaseUrl =

@@ -21,6 +21,7 @@ import '../utils/SecureCredentialStore.dart';
 import 'RefreshDataDialog.dart'
     show CurrentDataSourceNotifier, RefreshDataRequest, RefreshDataSource;
 import 'DivingFishAccountSection.dart';
+import 'DivingFishAuthorizationDialog.dart';
 import '../widgets/AppDialogs.dart';
 import 'AppUi.dart' show AnimatedReveal, FadeSwitcher;
 import '../widgets/AppToast.dart';
@@ -202,11 +203,12 @@ class AdvancedRefreshDataPanelState extends State<AdvancedRefreshDataPanel> {
 
   Future<void> _loadDivingFishLogin() async {
     try {
+      final hasOAuth = await DivingFishOAuthManager.hasValidOAuthSession();
       final jwt = await SecureCredentialStore.read(
           CacheKeyConstant.probeDivingFishToken);
       if (!mounted) return;
       setState(() {
-        _hasDivingFishLogin = jwt?.isNotEmpty == true;
+        _hasDivingFishLogin = hasOAuth || jwt?.isNotEmpty == true;
         _divingFishLoginLoaded = true;
       });
     } catch (error, stack) {
@@ -275,25 +277,36 @@ class AdvancedRefreshDataPanelState extends State<AdvancedRefreshDataPanel> {
     await _checkAuthorization();
   }
 
-  /// 「去授权」：发起设备码绑定并打开授权页（不自动重查，见下方注释）。
+  /// 「去授权 / 登录并授权」：弹出免账密水鱼 OAuth 授权对话框。
   Future<void> _startAuthorization() async {
-    final qq = _bindQQ;
-    if (qq.isEmpty) {
-      AppToast.show(context.l10n.flowNoQQIDFound, tone: AppToastTone.warning);
-      return;
-    }
     setState(() => _recheckingAuth = true);
-    final ok = await DivingFishOAuthManager().openBindingLink(qq);
-    if (!mounted) return;
-    setState(() {
-      _recheckingAuth = false;
-      if (ok) _consentPending = true;
-    });
-    AppToast.show(
-        ok
-            ? context.l10n.flowAuthorizationOpenedReturnAfterAuthorizingAndTap
-            : context.l10n.flowCouldNotStartAuthorizationTryAgain,
-        tone: AppToastTone.success);
+    try {
+      final authorized = await showDivingFishAuthorizationDialog(
+        context,
+        autoCloseOnAuthorized: true,
+      );
+      if (!mounted) return;
+      final hasOAuth = await DivingFishOAuthManager.hasValidOAuthSession();
+      final jwt = await SecureCredentialStore.read(
+          CacheKeyConstant.probeDivingFishToken);
+      final qq = (await DivingFishOAuthManager.readVerifiedQq()) ??
+          (await DivingFishProbeManager().fetchBindQQ())?.trim() ??
+          _bindQQ;
+      if (!mounted) return;
+      setState(() {
+        _hasDivingFishLogin = hasOAuth || jwt?.isNotEmpty == true;
+        if (qq.isNotEmpty) _bindQQ = qq;
+        if (authorized) {
+          _isAuthorized = true;
+          _consentPending = false;
+        }
+      });
+      if (qq.isNotEmpty && !authorized) {
+        await _checkAuthorization();
+      }
+    } finally {
+      if (mounted) setState(() => _recheckingAuth = false);
+    }
   }
 
   /// 「我已授权，重新检测」：显式重查一次授权状态。

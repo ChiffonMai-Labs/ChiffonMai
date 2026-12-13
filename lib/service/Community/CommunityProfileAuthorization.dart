@@ -2,6 +2,7 @@ import 'dart:convert';
 import '../../constant/CacheKeyConstant.dart';
 import '../../utils/SecureCredentialStore.dart';
 import '../../manager/AWMC/AwmcForumOAuthManager.dart';
+import '../../manager/DivingFish/DivingFishOAuthManager.dart';
 import '../../manager/LuoXue/LuoXueOAuthManager.dart';
 
 /// 资料、排行榜与签到接口共用各数据源的身份头。
@@ -21,8 +22,10 @@ abstract final class CommunityProfileAuthorization {
     }
     final String? token;
     if (source == 'shuiyu') {
-      token = await SecureCredentialStore.read(
-          CacheKeyConstant.probeDivingFishToken);
+      final qq = player.substring('shuiyu:'.length);
+      token = (await DivingFishOAuthManager.readAuthToken(expectedQq: qq)) ??
+          await SecureCredentialStore.read(
+              CacheKeyConstant.probeDivingFishToken);
     } else if (source == 'luoxue') {
       token = await LuoXueOAuthManager().getAccessToken();
     } else {

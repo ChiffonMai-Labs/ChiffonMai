@@ -119,9 +119,14 @@ class CacheKeyConstant {
   /// Best50 末尾同分谱面的自选结果（按账号与榜单类型分键持久化）。
   static const String best50TieSelections = 'best50_tie_selections_v1';
 
-  // ===== 三账号系统（水鱼 / 落雪 / AWMC NET 各一套缓存）=====
-  // 账号元信息（昵称 / Rating / id / 是否有缓存），一个 JSON map
+  // ===== 多账号系统（单数据源可同时缓存并切换多个账号）=====
+  // 账号元信息（兼容 v1 活跃账号镜像 + v2 全量多账号表）
   static const String accountStore = 'account_store_v1';
+  static const String accountStoreV2 = 'account_store_v2';
+  // 当前生效账号（format: <source>__<base64Url(id)>）
+  static const String activeAccountKey = 'active_account_key_v2';
+  // 分账号安全凭据库（保存在系统安全存储，不进明文备份）
+  static const String accountCredentialsVault = 'account_credentials_vault_v1';
   // 账号身份存档（昵称 / QQ / id / 评论身份 / 排行榜参与开关）：属于用户数据，进备份
   static const String accountArchiveIdentityPrefix =
       'account_archive_identity_';
@@ -350,6 +355,8 @@ class CacheKeyConstant {
   static const String probeDivingFishImportToken =
       'probe_diving_fish_import_token';
   static const String probeDivingFishBindQQ = 'probe_diving_fish_bind_qq';
+  static const String fishOAuthToken = 'fish_oauth_token';
+  static const String fishOAuthVerifiedQq = 'fish_oauth_verified_qq';
 
   /// 水鱼 `/player/profile` 的 `mask`：用户是否「对非网页查询的成绩使用掩码」。
   static const String probeDivingFishMask = 'probe_diving_fish_mask';
@@ -369,4 +376,8 @@ class CacheKeyConstant {
   static const String songUnlocksCache = 'song_unlocks_cache';
   static const String songUnlocksCacheTimestamp =
       'song_unlocks_cache_timestamp';
+
+  /// 问题反馈与功能许愿中心：本机匿名追踪令牌与开发者管理密钥。
+  static const String issueClientToken = 'issue_client_token_v1';
+  static const String issueAdminKey = 'issue_admin_key_v1';
 }

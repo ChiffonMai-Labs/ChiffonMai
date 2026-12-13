@@ -118,6 +118,16 @@ class DivingFishAccountSection extends StatelessWidget {
           appL10n.flowTheAppNeedsYourLinkedQQBefore,
           brightness,
         ),
+        const SizedBox(height: 10),
+        FilledButton.tonalIcon(
+          icon: const Icon(Icons.login_rounded, size: 16),
+          label: const Text('通过水鱼 OAuth 登录并授权',
+              style: TextStyle(fontSize: 13)),
+          style: FilledButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          ),
+          onPressed: onStartAuthorization,
+        ),
       ],
     );
   }

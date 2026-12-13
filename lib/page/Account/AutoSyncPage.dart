@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import '../../service/Sync/AutoSyncService.dart';
 import '../../service/Account/AccountStore.dart';
 import '../../constant/CacheKeyConstant.dart';
-import '../../manager/DivingFish/DivingFishOAuthManager.dart';
 import '../../utils/SecureCredentialStore.dart';
 import '../../utils/ExternalLaunchUtil.dart';
 import '../../service/AWMC/AwmcQrSyncService.dart';
@@ -21,6 +20,7 @@ import '../../utils/AppTheme.dart';
 import '../../utils/AutoSyncDisplay.dart';
 import '../../widgets/AppDialogs.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
+import '../../widgets/DivingFishAuthorizationDialog.dart';
 import '../../widgets/ErrorMessageDialog.dart';
 import '../../widgets/FishIcon.dart';
 import '../../widgets/GuideLinkText.dart';
@@ -1216,14 +1216,15 @@ class _AutoSyncPageState extends State<AutoSyncPage>
     if (_openingFishAuth) return;
     setState(() => _openingFishAuth = true);
     try {
-      final opened = await DivingFishOAuthManager().openBindingLink(qq);
-      if (!mounted) return;
-      AppToast.show(
-        opened
-            ? context.l10n.flowAuthorizationOpenedCompleteItInYourBrowser
-            : context.l10n.flowCouldNotStartAuthorizationTryAgain,
-        tone: opened ? AppToastTone.success : AppToastTone.error,
+      final authorized = await showDivingFishAuthorizationDialog(
+        context,
+        autoCloseOnAuthorized: true,
       );
+      if (!mounted) return;
+      if (authorized) {
+        _fishWriteCache.remove(qq);
+        await _load();
+      }
     } finally {
       if (mounted) setState(() => _openingFishAuth = false);
     }

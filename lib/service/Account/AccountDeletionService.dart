@@ -1,5 +1,6 @@
 import '../AWMC/AwmcPlayerConnection.dart';
 import '../../manager/AWMC/AwmcForumOAuthManager.dart';
+import '../../manager/DivingFish/DivingFishOAuthManager.dart';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -10,7 +11,7 @@ import '../../constant/CacheKeyConstant.dart';
 import '../../utils/ApiClient.dart';
 import '../../utils/CurrentDataSourceNotifier.dart';
 import '../../utils/SecureCredentialStore.dart';
-import '../../utils/UserProfileNotifier.dart';
+import 'AccountCredentialVault.dart';
 import 'AccountStore.dart';
 import 'AccountSwitchService.dart';
 import '../Community/CommentBlockStore.dart';
@@ -53,15 +54,51 @@ class AccountDeletionService {
 
   static const int _batchConcurrency = 6;
 
-  /// 找出本机保存过身份或凭据的账号，按数据源顺序展示。
+  /// 找出本机保存过身份或凭据的账号（包含同一数据源下的多个账号），按数据源顺序展示。
   static Future<List<DeletionAccount>> loadAccounts() async {
     final prefs = await SharedPreferences.getInstance();
-    final metas = await AccountStore.loadAll();
+    final metas = await AccountStore.loadAllAccounts();
+    final vault = await AccountCredentialVault.listAll();
     final current = CurrentDataSourceNotifier.instance.value;
-    final result = <DeletionAccount>[];
+    final byKey = <String, DeletionAccount>{};
+
+    void merge(RefreshDataSource source, String id, String nickname) {
+      final normalizedId = id.trim();
+      if (normalizedId.isEmpty) return;
+      final key = '${source.key}:$normalizedId';
+      final prev = byKey[key];
+      final nick = nickname.trim().isNotEmpty
+          ? nickname.trim()
+          : (prev?.nickname ?? '');
+      byKey[key] = DeletionAccount(
+        source: source,
+        id: normalizedId,
+        nickname: nick,
+      );
+    }
+
+    for (final meta in metas) {
+      final source = RefreshDataSource.tryFromKey(meta.source);
+      if (source == null || meta.id.trim().isEmpty) continue;
+      final hasCache =
+          await AccountStore.hasCache(source.key, accountId: meta.id);
+      final hasVault =
+          (await AccountCredentialVault.read(source, meta.id))?.hasAnyCredential ==
+              true;
+      if (!hasCache && !hasVault && !meta.hasData) continue;
+      merge(source, meta.id, meta.nickname);
+    }
+
+    for (final entry in vault.values) {
+      final source = RefreshDataSource.tryFromKey(entry.source);
+      if (source == null || !entry.hasAnyCredential) continue;
+      merge(source, entry.id, entry.username);
+    }
+
+    // 兜底检查未归档到 v2/Vault 的活动槽账号。
+    final activeMetas = await AccountStore.loadAll();
     for (final source in RefreshDataSource.values) {
-      var id = metas[source.key]?.id ?? '';
-      id = id.trim();
+      var id = activeMetas[source.key]?.id.trim() ?? '';
       if (id.isEmpty) {
         id = RefreshDataSource.parseUserIdMarker(
                 prefs.getString(source.userIdCacheKey)) ??
@@ -80,14 +117,12 @@ class AccountDeletionService {
             '';
       }
       if (id.isEmpty) continue;
-
-      final hasMeta = metas.containsKey(source.key);
-      final hasCache = await AccountStore.hasCache(source.key);
       var hasCredential = false;
       switch (source) {
         case RefreshDataSource.shuiyu:
           hasCredential =
-              await _hasCredential(CacheKeyConstant.probeDivingFishToken);
+              await _hasCredential(CacheKeyConstant.fishOAuthToken) ||
+                  await _hasCredential(CacheKeyConstant.probeDivingFishToken);
         case RefreshDataSource.luoxue:
           hasCredential =
               await _hasCredential(CacheKeyConstant.luoxueAccessToken);
@@ -97,14 +132,19 @@ class AccountDeletionService {
               await _hasCredential(CacheKeyConstant.awmcOAuthToken) ||
               await _hasCredential(CacheKeyConstant.awmcNetImportToken);
       }
+      final hasMeta = activeMetas.containsKey(source.key);
+      final hasCache = await AccountStore.hasCache(source.key, accountId: id);
       if (!hasMeta && !hasCache && !hasCredential) continue;
-
-      result.add(DeletionAccount(
-        source: source,
-        id: id,
-        nickname: metas[source.key]?.nickname ?? '',
-      ));
+      merge(source, id, activeMetas[source.key]?.nickname ?? '');
     }
+
+    final order = {
+      for (var i = 0; i < RefreshDataSource.values.length; i++)
+        RefreshDataSource.values[i].key: i,
+    };
+    final result = byKey.values.toList()
+      ..sort((a, b) =>
+          (order[a.source.key] ?? 99).compareTo(order[b.source.key] ?? 99));
     return result;
   }
 
@@ -133,7 +173,7 @@ class AccountDeletionService {
         await _deleteRatings(account, report);
         await _deleteRankings(account, report);
       }
-      await _clearLocal(account.source, report);
+      await _clearLocal(account, report);
     }
 
     await CommentBlockStore.clearLocal();
@@ -270,7 +310,7 @@ class AccountDeletionService {
 
   static Future<void> _deleteRatings(
       DeletionAccount account, AccountDeletionReport report) async {
-    final targets = await _ratingTargets(account.source);
+    final targets = await _ratingTargets(account);
     if (targets.isEmpty) return;
     final headers =
         await CommunityProfileAuthorization.ownerHeaders(account.playerId);
@@ -337,19 +377,29 @@ class AccountDeletionService {
   /// 从本机成绩存档里收集「歌曲 + 难度」，作为评分删除的目标。
   /// 评分必须先有成绩，所以成绩覆盖到的谱面就是可能的评分集合。
   static Future<List<_RatingTarget>> _ratingTargets(
-      RefreshDataSource source) async {
+      DeletionAccount account) async {
     final prefs = await SharedPreferences.getInstance();
-    String? raw = prefs
-        .getString('${CacheKeyConstant.accountArchivePlayPrefix}${source.key}');
-    if (CurrentDataSourceNotifier.instance.value == source) {
-      raw = prefs.getString(CacheKeyConstant.userPlayData) ?? raw;
-    } else if (raw != null) {
-      try {
-        final archive = json.decode(raw);
-        if (archive is Map) {
-          raw = archive[CacheKeyConstant.userPlayData]?.toString() ?? raw;
-        }
-      } catch (_) {}
+    final source = account.source;
+    String? raw;
+    if (CurrentDataSourceNotifier.instance.value == source &&
+        AccountStore.resolveActiveIdFor(prefs, source) == account.id) {
+      raw = prefs.getString(CacheKeyConstant.userPlayData);
+    } else {
+      raw = prefs.getString(
+            AccountStore.playArchiveKey(source.key, accountId: account.id),
+          ) ??
+          (!prefs.containsKey(CacheKeyConstant.accountStoreV2)
+              ? prefs.getString(
+                  '${CacheKeyConstant.accountArchivePlayPrefix}${source.key}')
+              : null);
+      if (raw != null) {
+        try {
+          final archive = json.decode(raw);
+          if (archive is Map) {
+            raw = archive[CacheKeyConstant.userPlayData]?.toString() ?? raw;
+          }
+        } catch (_) {}
+      }
     }
     if (raw == null || raw.isEmpty) return const [];
 
@@ -381,17 +431,33 @@ class AccountDeletionService {
   // ───────────────────────── 本机清理 ─────────────────────────
 
   static Future<void> _clearLocal(
-      RefreshDataSource source, AccountDeletionReport report) async {
+      DeletionAccount account, AccountDeletionReport report) async {
+    final source = account.source;
     try {
-      if (source == RefreshDataSource.shuiyu) {
-        await UserProfileNotifier.clearShuiyuAccountCache();
-        return;
-      }
-      await AccountSwitchService.clearAccountData(
+      await AccountSwitchService.clearSpecificAccount(
         source,
-        clearCredentials: () async {
+        account.id,
+        removeCredentials: true,
+        extraClearCredentials: () async {
           final prefs = await SharedPreferences.getInstance();
           switch (source) {
+            case RefreshDataSource.shuiyu:
+              await DivingFishOAuthManager.clearAuthorizedSession(
+                  notifyServer: true);
+              await SecureCredentialStore.delete(
+                  CacheKeyConstant.probeDivingFishToken);
+              await SecureCredentialStore.delete(
+                  CacheKeyConstant.probeDivingFishImportToken);
+              for (final key in [
+                CacheKeyConstant.probeDivingFishBindQQ,
+                CacheKeyConstant.shuiyuRankingsCache,
+                CacheKeyConstant.shuiyuRankingsCacheTimestamp,
+                CacheKeyConstant.totalRankingsCache,
+                CacheKeyConstant.totalRankingsCacheTimestamp,
+              ]) {
+                await prefs.remove(key);
+              }
+              break;
             case RefreshDataSource.luoxue:
               await SecureCredentialStore.delete(
                   CacheKeyConstant.luoxueAccessToken);
@@ -410,8 +476,6 @@ class AccountDeletionService {
               await prefs.remove(CacheKeyConstant.awmcUserId);
               await prefs.remove(CacheKeyConstant.awmcLookupQQ);
               await prefs.remove(CacheKeyConstant.awmcNetSyncQQ);
-              break;
-            case RefreshDataSource.shuiyu:
               break;
           }
         },

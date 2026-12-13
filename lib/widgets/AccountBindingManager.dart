@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../constant/CacheKeyConstant.dart';
 import '../l10n/LocalizationsExtension.dart';
+
 import '../manager/DivingFish/DivingFishOAuthManager.dart';
 import '../manager/LuoXue/LuoXueOAuthManager.dart';
 import '../service/Account/AccountAuthorizationStore.dart';
+import '../service/Account/AccountCredentialVault.dart';
 import '../service/Account/AccountStore.dart';
 import '../utils/CurrentDataSourceNotifier.dart';
 import '../service/AWMC/AwmcQuickIdentityStore.dart';
@@ -12,7 +13,6 @@ import '../utils/AppDesignTokens.dart';
 import '../utils/AppTheme.dart';
 import '../utils/LoginStateNotifier.dart';
 import '../utils/MaimaiHubLoginNotifier.dart';
-import '../utils/SecureCredentialStore.dart';
 import 'AccountAuthorizationStatus.dart';
 import 'AppDialogs.dart';
 
@@ -21,7 +21,6 @@ enum AccountBindingTarget {
   awmc,
   cabinet,
   scoreHub,
-  divingFish,
   divingFishAuth,
   lxns
 }
@@ -30,7 +29,6 @@ extension AccountBindingTargetState on AccountBindingTarget {
   /// 当前是否已登录 / 授权 / 绑定；数据全部来自共享通知器，读值不触发 IO。
   bool get done => switch (this) {
         AccountBindingTarget.scoreHub => MaimaiHubLoginNotifier.instance.value,
-        AccountBindingTarget.divingFish => LoginStateNotifier.instance.value,
         AccountBindingTarget.divingFishAuth =>
           LoginStateNotifier.instance.value &&
               DivingFishOAuthManager().authorizationState.value == true,
@@ -45,8 +43,7 @@ extension AccountBindingTargetState on AccountBindingTarget {
     final l10n = context.l10n;
     return switch (this) {
       AccountBindingTarget.scoreHub => l10n.accountBindingScoreHub,
-      AccountBindingTarget.divingFish => l10n.accountBindingDivingFish,
-      AccountBindingTarget.divingFishAuth => l10n.accountBindingDivingFishAuth,
+      AccountBindingTarget.divingFishAuth => l10n.accountBindingDivingFish,
       AccountBindingTarget.lxns => l10n.accountBindingLxns,
       AccountBindingTarget.awmc => l10n.accountBindingAwmc,
       AccountBindingTarget.cabinet => l10n.accountBindingCabinet,
@@ -57,7 +54,7 @@ extension AccountBindingTargetState on AccountBindingTarget {
     final l10n = context.l10n;
     final ok = done;
     return switch (this) {
-      AccountBindingTarget.scoreHub || AccountBindingTarget.divingFish =>
+      AccountBindingTarget.scoreHub =>
         ok ? l10n.accountBindingSignedIn : l10n.accountBindingSignedOut,
       AccountBindingTarget.divingFishAuth => ok
           ? l10n.accountBindingAuthorized
@@ -72,14 +69,11 @@ extension AccountBindingTargetState on AccountBindingTarget {
     };
   }
 
-  /// 对话框里每一项的操作名称（水鱼已登录时变为登出）。
+  /// 对话框里每一项的操作名称。
   String action(BuildContext context) {
     final l10n = context.l10n;
     return switch (this) {
       AccountBindingTarget.scoreHub => l10n.featureSignInToMaimaiScoreHub,
-      AccountBindingTarget.divingFish => done
-          ? l10n.featureSignOutOfDivingFish
-          : l10n.featureSignInToDivingFish,
       AccountBindingTarget.divingFishAuth => l10n.flowDivingFishAuthorization,
       AccountBindingTarget.lxns => l10n.accountAuthorizeLXNS,
       AccountBindingTarget.awmc => l10n.accountLinkAWMC,
@@ -89,8 +83,7 @@ extension AccountBindingTargetState on AccountBindingTarget {
 
   IconData get icon => switch (this) {
         AccountBindingTarget.scoreHub => Icons.document_scanner_outlined,
-        AccountBindingTarget.divingFish => Icons.water_outlined,
-        AccountBindingTarget.divingFishAuth => Icons.verified_user_outlined,
+        AccountBindingTarget.divingFishAuth => Icons.water_outlined,
         AccountBindingTarget.lxns => Icons.ac_unit_outlined,
         AccountBindingTarget.awmc => Icons.link_outlined,
         AccountBindingTarget.cabinet => Icons.qr_code_2,
@@ -195,77 +188,6 @@ class StatusChipRow extends StatelessWidget {
       );
 }
 
-/// 「成绩导入凭据」按钮下方的三个数据源状态标签。
-/// 凭据写入或删除后由 [SecureCredentialStore.revision] 触发重新读取。
-class ImportCredentialStatusFooter extends StatefulWidget {
-  const ImportCredentialStatusFooter({super.key});
-
-  @override
-  State<ImportCredentialStatusFooter> createState() =>
-      _ImportCredentialStatusFooterState();
-}
-
-class _ImportCredentialStatusFooterState
-    extends State<ImportCredentialStatusFooter> {
-  static const _keys = {
-    RefreshDataSource.awmc: CacheKeyConstant.awmcNetImportToken,
-    RefreshDataSource.shuiyu: CacheKeyConstant.probeDivingFishImportToken,
-    RefreshDataSource.luoxue: CacheKeyConstant.probeLxnsImportToken,
-  };
-  Map<RefreshDataSource, bool> _saved = const {};
-  int _request = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    SecureCredentialStore.revision.addListener(_load);
-    _load();
-  }
-
-  @override
-  void dispose() {
-    SecureCredentialStore.revision.removeListener(_load);
-    super.dispose();
-  }
-
-  Future<void> _load() async {
-    final request = ++_request;
-    final saved = await Future.wait(_keys.entries.map((entry) async {
-      var hasToken = false;
-      try {
-        hasToken = (await SecureCredentialStore.read(entry.value))
-                ?.trim()
-                .isNotEmpty ??
-            false;
-      } catch (_) {}
-      return MapEntry(entry.key, hasToken);
-    }));
-    // 旧请求不覆盖新结果。
-    if (mounted && request == _request) {
-      setState(() => _saved = Map.fromEntries(saved));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    // 只显示名称，状态由图标与配色表达，三个标签保持原尺寸放进一行。
-    return StatusChipRow(chips: RefreshDataSource.values.map((source) {
-      final name = switch (source) {
-        RefreshDataSource.awmc => l10n.accountBindingAwmc,
-        RefreshDataSource.shuiyu => l10n.accountBindingDivingFish,
-        RefreshDataSource.luoxue => l10n.accountBindingLxns,
-      };
-      final done = _saved[source] == true;
-      return StatusChip(
-        done: done,
-        text: name,
-        semanticsLabel: '$name · ${done ? l10n.flowSet : l10n.flowNotSet}',
-      );
-    }).toList());
-  }
-}
-
 /// 「绑定与授权管理」按钮下方的状态标签，自己订阅通知器即时更新。
 class AccountBindingStatusFooter extends StatelessWidget {
   const AccountBindingStatusFooter({super.key});
@@ -330,7 +252,7 @@ class AccountSwitchStatusFooter extends StatefulWidget {
 }
 
 class _AccountSwitchStatusFooterState extends State<AccountSwitchStatusFooter> {
-  Set<String> _saved = const {};
+  Map<String, int> _counts = const {};
   int _request = 0;
 
   @override
@@ -349,12 +271,26 @@ class _AccountSwitchStatusFooterState extends State<AccountSwitchStatusFooter> {
   Future<void> _load() async {
     final request = ++_request;
     try {
-      final all = await AccountStore.loadAll();
-      final saved = {
-        for (final e in all.entries)
-          if (e.value.id.isNotEmpty) e.key,
+      final metas = await AccountStore.loadAllAccounts();
+      final vault = await AccountCredentialVault.listAll();
+      final idsBySource = <String, Set<String>>{
+        for (final s in RefreshDataSource.values) s.key: <String>{},
       };
-      if (mounted && request == _request) setState(() => _saved = saved);
+      for (final m in metas) {
+        if (m.id.trim().isNotEmpty) {
+          idsBySource[m.source]?.add(m.id.trim());
+        }
+      }
+      for (final v in vault.values) {
+        if (v.id.trim().isNotEmpty && v.hasAnyCredential) {
+          idsBySource[v.source]?.add(v.id.trim());
+        }
+      }
+      final counts = {
+        for (final e in idsBySource.entries)
+          if (e.value.isNotEmpty) e.key: e.value.length,
+      };
+      if (mounted && request == _request) setState(() => _counts = counts);
     } catch (_) {
       // 读取失败时保留上次结果。
     }
@@ -367,21 +303,26 @@ class _AccountSwitchStatusFooterState extends State<AccountSwitchStatusFooter> {
       valueListenable: CurrentDataSourceNotifier.instance,
       builder: (context, current, _) => StatusChipRow(chips: [
         for (final source in RefreshDataSource.values)
-          StatusChip(
-            done: _saved.contains(source.key),
-            highlighted: source == current,
-            // 当前使用中的账号：描边之外再加「当前：」前缀。
-            text: source == current
-                ? l10n.accountSwitchCurrentLabel(source.displayName)
-                : source.displayName,
-            semanticsLabel: [
-              source.displayName,
-              _saved.contains(source.key)
-                  ? l10n.accountSwitchSaved
-                  : l10n.accountSwitchNotSaved,
-              if (source == current) l10n.accountSwitchCurrent,
-            ].join(' · '),
-          ),
+          Builder(builder: (_) {
+            final count = _counts[source.key] ?? 0;
+            final saved = count > 0;
+            final nameWithCount = count > 1
+                ? '${source.displayName} ($count)'
+                : source.displayName;
+            return StatusChip(
+              done: saved,
+              highlighted: source == current,
+              // 当前使用中的账号：描边之外再加「当前：」前缀。
+              text: source == current
+                  ? l10n.accountSwitchCurrentLabel(nameWithCount)
+                  : nameWithCount,
+              semanticsLabel: [
+                nameWithCount,
+                saved ? l10n.accountSwitchSaved : l10n.accountSwitchNotSaved,
+                if (source == current) l10n.accountSwitchCurrent,
+              ].join(' · '),
+            );
+          }),
       ]),
     );
   }

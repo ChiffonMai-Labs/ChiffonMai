@@ -5,7 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../constant/CacheKeyConstant.dart';
 import '../../l10n/LocalizationsExtension.dart';
-import '../../manager/DivingFish/DivingFishOAuthManager.dart';
 import '../../manager/DivingFish/DivingFishProbeManager.dart';
 import '../../service/Account/AccountAuthorizationStore.dart';
 import '../../service/RankingList/RankingUploadGuard.dart';
@@ -35,7 +34,6 @@ import '../../widgets/RefreshDataDialog.dart'
         SharedRefreshData,
         executeAdvancedRefreshData;
 import '../../widgets/SmoothLinearProgressIndicator.dart';
-import '../../widgets/SyncScoreDialogs.dart' show SyncCallbacks, SyncScoreDialogs;
 
 /// 首次安装完成基础引导后的账号快速绑定引导页。
 class FirstAccountBindingPage extends StatefulWidget {
@@ -132,22 +130,6 @@ class _FirstAccountBindingPageState extends State<FirstAccountBindingPage> {
     }
   }
 
-  SyncCallbacks get _syncCallbacks => SyncCallbacks(
-        onSaveQQ: (qq) async {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString(CacheKeyConstant.probeDivingFishBindQQ, qq);
-        },
-        onRefreshAfterSync: ({
-          required String qq,
-          required void Function(double progress, String text) onProgress,
-          required bool participateRankings,
-          required bool showNickname,
-        }) async {},
-        onLoginStateChanged: () async {
-          LoginStateNotifier.setLoggedIn(true);
-        },
-      );
-
   Future<String> _resolveDivingFishBindQQ() async {
     final prefs = await SharedPreferences.getInstance();
     final cached =
@@ -187,37 +169,15 @@ class _FirstAccountBindingPageState extends State<FirstAccountBindingPage> {
     if (_busyAction || _refreshing) return;
     setState(() => _busyAction = true);
     try {
-      if (!LoginStateNotifier.instance.value) {
-        final loggedIn = await SyncScoreDialogs.showDivingFishLoginDialog(
-            context, _syncCallbacks);
-        if (!mounted || !loggedIn) return;
-        final bindQQ = await _resolveDivingFishBindQQ();
-        if (bindQQ.isNotEmpty) {
-          final authorized =
-              await DivingFishOAuthManager().checkAuthorization(bindQQ);
-          if (!mounted) return;
-          if (authorized == true) {
-            setState(() => _markNewlyBound(RefreshDataSource.shuiyu));
-            return;
-          }
-        }
-        final becameAuthorized =
-            await showDivingFishAuthorizationDialog(context);
-        if (!mounted) return;
-        setState(() {
-          if (becameAuthorized || _isSourceReady(RefreshDataSource.shuiyu)) {
-            _markNewlyBound(RefreshDataSource.shuiyu);
-          } else {
-            _syncSelectionWithReady();
-          }
-        });
-        return;
-      }
-
-      final becameAuthorized = await showDivingFishAuthorizationDialog(context);
+      final wasReady = _isSourceReady(RefreshDataSource.shuiyu);
+      final becameAuthorized = await showDivingFishAuthorizationDialog(
+        context,
+        autoCloseOnAuthorized: !wasReady,
+      );
       if (!mounted) return;
       setState(() {
-        if (becameAuthorized && _isSourceReady(RefreshDataSource.shuiyu)) {
+        if ((becameAuthorized || wasReady) &&
+            _isSourceReady(RefreshDataSource.shuiyu)) {
           _markNewlyBound(RefreshDataSource.shuiyu);
         } else {
           _syncSelectionWithReady();
@@ -707,21 +667,15 @@ class _FirstAccountBindingPageState extends State<FirstAccountBindingPage> {
         actionLabel = ready ? l10n.firstBindActionEdit : l10n.firstBindActionLink;
         onAction = _handleAwmcAction;
       case RefreshDataSource.shuiyu:
-        final loggedIn = LoginStateNotifier.instance.value;
         icon = Icons.water_outlined;
         title = l10n.featureFish;
         description = l10n.firstBindFishDesc;
         statusDone = ready;
-        if (ready) {
-          statusText = l10n.firstBindReady;
-          actionLabel = l10n.firstBindActionAuthStatus;
-        } else if (loggedIn) {
-          statusText = l10n.firstBindNeedAuth;
-          actionLabel = l10n.firstBindActionAuthorize;
-        } else {
-          statusText = l10n.accountBindingSignedOut;
-          actionLabel = l10n.firstBindActionSignIn;
-        }
+        statusText =
+            ready ? l10n.accountBindingAuthorized : l10n.accountBindingUnauthorized;
+        actionLabel = ready
+            ? l10n.firstBindActionAuthStatus
+            : l10n.firstBindActionAuthorize;
         onAction = _handleDivingFishAction;
       case RefreshDataSource.luoxue:
         icon = Icons.ac_unit_outlined;

@@ -124,9 +124,25 @@ class AccountStore {
     CacheKeyConstant.commentNickname,
   ];
 
-  static String _identityArchiveKey(String source) =>
+  /// 稳定的同步编码键：`<source>__<base64Url(accountId)>`。
+  static String encodeAccountKey(String sourceKey, String accountId) {
+    final source = sourceKey.trim();
+    final id = accountId.trim();
+    if (source.contains('__')) return source;
+    if (id.isEmpty) return source;
+    return '${source}__${base64Url.encode(utf8.encode(id)).replaceAll('=', '')}';
+  }
+
+  static String identityArchiveKey(String source, {String? accountId}) =>
+      '${CacheKeyConstant.accountArchiveIdentityPrefix}${encodeAccountKey(source, accountId ?? '')}';
+
+  static String playArchiveKey(String source, {String? accountId}) =>
+      '${CacheKeyConstant.accountArchivePlayPrefix}${encodeAccountKey(source, accountId ?? '')}';
+
+  static String _legacyIdentityArchiveKey(String source) =>
       '${CacheKeyConstant.accountArchiveIdentityPrefix}$source';
-  static String _playArchiveKey(String source) =>
+
+  static String _legacyPlayArchiveKey(String source) =>
       '${CacheKeyConstant.accountArchivePlayPrefix}$source';
 
   /// 当前活动槽里按 QQ/ID 分键的 Best50 缓存键（键名形如 `best50_data_{id}`，没有则 null）。
@@ -136,10 +152,9 @@ class AccountStore {
     return 'best50_data_$lastQQ';
   }
 
-  // ───────────────────────── 元信息 ─────────────────────────
+  // ───────────────────────── 元信息（v2 多账号 + v1 活跃镜像）─────────────────────────
 
-  static Future<Map<String, AccountMeta>> loadAll() async {
-    final prefs = await SharedPreferences.getInstance();
+  static Map<String, AccountMeta> _decodeV1Map(SharedPreferences prefs) {
     final raw = prefs.getString(CacheKeyConstant.accountStore);
     final result = <String, AccountMeta>{};
     if (raw != null && raw.isNotEmpty) {
@@ -156,26 +171,270 @@ class AccountStore {
           });
         }
       } catch (e) {
-        debugPrint('读取账号元信息失败: $e');
+        debugPrint('读取 v1 账号元信息失败: $e');
       }
     }
     return result;
   }
 
-  static Future<void> upsert(AccountMeta meta) async {
-    final all = await loadAll();
-    all[meta.source] = meta;
-    await _persistAll(all);
+  static ({Map<String, AccountMeta> accounts, Map<String, String> activeBySource})
+      _loadV2FromPrefs(SharedPreferences prefs) {
+    final rawV2 = prefs.getString(CacheKeyConstant.accountStoreV2);
+    final accounts = <String, AccountMeta>{};
+    final activeBySource = <String, String>{};
+    if (rawV2 != null && rawV2.isNotEmpty) {
+      try {
+        final decoded = json.decode(rawV2);
+        if (decoded is Map) {
+          final rawAccounts = decoded['accounts'];
+          if (rawAccounts is Map) {
+            rawAccounts.forEach((k, v) {
+              final map = v is Map<String, dynamic>
+                  ? v
+                  : (v is Map ? Map<String, dynamic>.from(v) : null);
+              if (map == null) return;
+              final meta = AccountMeta.fromJson(map);
+              if (meta.source.isNotEmpty && meta.id.trim().isNotEmpty) {
+                accounts[encodeAccountKey(meta.source, meta.id)] = meta;
+              }
+            });
+          }
+          final rawActive = decoded['activeBySource'];
+          if (rawActive is Map) {
+            rawActive.forEach((k, v) {
+              final id = v?.toString().trim() ?? '';
+              if (k.toString().isNotEmpty && id.isNotEmpty) {
+                activeBySource[k.toString()] = id;
+              }
+            });
+          }
+          return (accounts: accounts, activeBySource: activeBySource);
+        }
+      } catch (e) {
+        debugPrint('读取 v2 账号元信息失败: $e');
+      }
+    }
+
+    // 未迁移到 v2 前，兼容回落到 v1 数据。
+    final v1 = _decodeV1Map(prefs);
+    v1.forEach((sourceKey, meta) {
+      final id = meta.id.trim();
+      if (id.isEmpty) return;
+      accounts[encodeAccountKey(sourceKey, id)] = meta;
+      activeBySource[sourceKey] = id;
+    });
+    return (accounts: accounts, activeBySource: activeBySource);
+  }
+
+  static String _pickActiveIdForSource(
+    String sourceKey,
+    Map<String, AccountMeta> accounts,
+    Map<String, String> activeBySource,
+  ) {
+    final preferred = activeBySource[sourceKey]?.trim() ?? '';
+    if (preferred.isNotEmpty &&
+        accounts.containsKey(encodeAccountKey(sourceKey, preferred))) {
+      return preferred;
+    }
+    final remaining = accounts.values
+        .where((m) => m.source == sourceKey && m.id.trim().isNotEmpty)
+        .toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return remaining.isNotEmpty ? remaining.first.id.trim() : '';
+  }
+
+  /// 返回每个数据源当前活跃账号的元信息表（兼容所有既有单源读取方）。
+  static Future<Map<String, AccountMeta>> loadAll() async {
+    final prefs = await SharedPreferences.getInstance();
+    final v2 = _loadV2FromPrefs(prefs);
+    final v1 = _decodeV1Map(prefs);
+    final result = <String, AccountMeta>{};
+    for (final source in RefreshDataSource.values) {
+      final activeId =
+          _pickActiveIdForSource(source.key, v2.accounts, v2.activeBySource);
+      if (activeId.isNotEmpty) {
+        final meta = v2.accounts[encodeAccountKey(source.key, activeId)];
+        if (meta != null) {
+          result[source.key] = meta;
+          continue;
+        }
+      }
+      final fallback = v1[source.key];
+      if (fallback != null) {
+        result[source.key] = fallback;
+      }
+    }
+    return result;
+  }
+
+  /// 返回本机保存的所有有 ID 账号列表（按最近更新时间倒序）。
+  static Future<List<AccountMeta>> loadAllAccounts() async {
+    final prefs = await SharedPreferences.getInstance();
+    final v2 = _loadV2FromPrefs(prefs);
+    final list = v2.accounts.values
+        .where((m) => m.source.isNotEmpty && m.id.trim().isNotEmpty)
+        .toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return list;
+  }
+
+  /// 返回指定数据源下保存的全部账号（活跃账号置顶，其余按更新时间倒序）。
+  static Future<List<AccountMeta>> accountsForSource(
+      RefreshDataSource source) async {
+    final prefs = await SharedPreferences.getInstance();
+    final v2 = _loadV2FromPrefs(prefs);
+    final activeId =
+        _pickActiveIdForSource(source.key, v2.accounts, v2.activeBySource);
+    final list = v2.accounts.values
+        .where((m) => m.source == source.key && m.id.trim().isNotEmpty)
+        .toList()
+      ..sort((a, b) {
+        if (a.id == activeId && b.id != activeId) return -1;
+        if (b.id == activeId && a.id != activeId) return 1;
+        return b.updatedAt.compareTo(a.updatedAt);
+      });
+    return list;
+  }
+
+  static Future<String> activeAccountIdOf(RefreshDataSource source) async {
+    final prefs = await SharedPreferences.getInstance();
+    final v2 = _loadV2FromPrefs(prefs);
+    final picked =
+        _pickActiveIdForSource(source.key, v2.accounts, v2.activeBySource);
+    if (picked.isNotEmpty) return picked;
+    final activeSource = RefreshDataSource.fromKey(
+        prefs.getString(CacheKeyConstant.lastDataSource));
+    if (activeSource == source) {
+      return resolveActiveIdFor(prefs, source);
+    }
+    return '';
+  }
+
+  static Future<bool> hasAccount(
+    RefreshDataSource source,
+    String accountId,
+  ) async {
+    final id = accountId.trim();
+    if (id.isEmpty) return false;
+    final prefs = await SharedPreferences.getInstance();
+    final v2 = _loadV2FromPrefs(prefs);
+    return v2.accounts.containsKey(encodeAccountKey(source.key, id));
+  }
+
+  static Future<void> setActiveAccountIdOf(
+    RefreshDataSource source,
+    String accountId,
+  ) async {
+    final normalizedId = accountId.trim();
+    if (normalizedId.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    final v2 = _loadV2FromPrefs(prefs);
+    v2.activeBySource[source.key] = normalizedId;
+    await _persistV2(prefs, v2.accounts, v2.activeBySource);
+  }
+
+  static Future<void> upsertAccount(
+    AccountMeta meta, {
+    bool makeActive = true,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final v2 = _loadV2FromPrefs(prefs);
+    final normalizedId = meta.id.trim();
+    if (normalizedId.isEmpty) {
+      // 无 ID 占位元信息仅在该源尚未有具名账号时写入 v1 兼容槽。
+      final hasNamed = v2.accounts.values.any((m) => m.source == meta.source);
+      if (hasNamed) return;
+      final v1 = _decodeV1Map(prefs);
+      v1[meta.source] = meta;
+      await _requireWrite(prefs.setString(
+        CacheKeyConstant.accountStore,
+        json.encode(v1.map((k, v) => MapEntry(k, v.toJson()))),
+      ));
+      revision.value++;
+      return;
+    }
+
+    final normalizedMeta = meta.copyWith(id: normalizedId);
+    final key = encodeAccountKey(meta.source, normalizedId);
+    v2.accounts[key] = normalizedMeta;
+    final currentActive = v2.activeBySource[meta.source]?.trim() ?? '';
+    if (makeActive ||
+        currentActive.isEmpty ||
+        !v2.accounts.containsKey(encodeAccountKey(meta.source, currentActive))) {
+      v2.activeBySource[meta.source] = normalizedId;
+    }
+    await _persistV2(prefs, v2.accounts, v2.activeBySource);
+  }
+
+  static Future<void> upsert(AccountMeta meta) =>
+      upsertAccount(meta, makeActive: true);
+
+  /// 移除指定数据源下的单个账号存档；[cacheOnly] 为 true 时保留账号条目并仅清成绩缓存。
+  static Future<void> removeAccount(
+    RefreshDataSource source,
+    String accountId, {
+    bool cacheOnly = false,
+  }) async {
+    final normalizedId = accountId.trim();
+    if (normalizedId.isEmpty) {
+      await remove(source.key);
+      return;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final v2 = _loadV2FromPrefs(prefs);
+    final key = encodeAccountKey(source.key, normalizedId);
+
+    await prefs.remove(identityArchiveKey(source.key, accountId: normalizedId));
+    await prefs.remove(playArchiveKey(source.key, accountId: normalizedId));
+
+    if (cacheOnly) {
+      final existing = v2.accounts[key];
+      if (existing != null) {
+        v2.accounts[key] = existing.copyWith(
+          hasData: false,
+          best50TotalRA: 0,
+          best35TotalRA: 0,
+          best15TotalRA: 0,
+          updatedAt: DateTime.now().millisecondsSinceEpoch,
+        );
+        await _persistV2(prefs, v2.accounts, v2.activeBySource);
+      }
+      return;
+    }
+
+    v2.accounts.remove(key);
+    final remaining = v2.accounts.values
+        .where((m) => m.source == source.key && m.id.trim().isNotEmpty)
+        .toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    if (remaining.isEmpty) {
+      v2.activeBySource.remove(source.key);
+      await AwmcQuickIdentityStore.forgetSource(source.key);
+      await prefs.remove(_legacyIdentityArchiveKey(source.key));
+      await prefs.remove(_legacyPlayArchiveKey(source.key));
+    } else if (v2.activeBySource[source.key]?.trim() == normalizedId) {
+      v2.activeBySource[source.key] = remaining.first.id.trim();
+    }
+    await _persistV2(prefs, v2.accounts, v2.activeBySource);
   }
 
   static Future<void> remove(String source) async {
+    final dataSource = RefreshDataSource.tryFromKey(source);
+    if (dataSource != null) {
+      final activeId = await activeAccountIdOf(dataSource);
+      if (activeId.isNotEmpty) {
+        await removeAccount(dataSource, activeId);
+        return;
+      }
+    }
     await AwmcQuickIdentityStore.forgetSource(source);
     final prefs = await SharedPreferences.getInstance();
-    final all = await loadAll();
-    all.remove(source);
-    await _persistAll(all);
-    await prefs.remove(_identityArchiveKey(source));
-    await prefs.remove(_playArchiveKey(source));
+    final v2 = _loadV2FromPrefs(prefs);
+    v2.accounts.removeWhere((_, m) => m.source == source);
+    v2.activeBySource.remove(source);
+    await _persistV2(prefs, v2.accounts, v2.activeBySource);
+    await prefs.remove(_legacyIdentityArchiveKey(source));
+    await prefs.remove(_legacyPlayArchiveKey(source));
   }
 
   static Future<void> _requireWrite(Future<bool> result) async {
@@ -192,20 +451,107 @@ class AccountStore {
   /// 账号列表每次写入后递增，供「切换账号」下方的状态标签即时刷新。
   static final ValueNotifier<int> revision = ValueNotifier(0);
 
-  static Future<void> _persistAll(Map<String, AccountMeta> all) async {
-    final prefs = await SharedPreferences.getInstance();
+  static Future<void> _persistV2(
+    SharedPreferences prefs,
+    Map<String, AccountMeta> accounts,
+    Map<String, String> activeBySource,
+  ) async {
+    final cleanedActive = <String, String>{};
+    for (final source in RefreshDataSource.values) {
+      final picked =
+          _pickActiveIdForSource(source.key, accounts, activeBySource);
+      if (picked.isNotEmpty) cleanedActive[source.key] = picked;
+    }
+
+    final v2Payload = <String, dynamic>{
+      'accounts': accounts.map((k, v) => MapEntry(k, v.toJson())),
+      'activeBySource': cleanedActive,
+    };
+    await _requireWrite(prefs.setString(
+      CacheKeyConstant.accountStoreV2,
+      json.encode(v2Payload),
+    ));
+
+    // 同步写入 v1 活跃账号镜像，保证现有仅按 source 查询的模块无缝兼容。
+    final v1Mirror = <String, dynamic>{};
+    for (final entry in cleanedActive.entries) {
+      final meta = accounts[encodeAccountKey(entry.key, entry.value)];
+      if (meta != null) {
+        v1Mirror[entry.key] = meta.toJson();
+      }
+    }
     await _requireWrite(prefs.setString(
       CacheKeyConstant.accountStore,
-      json.encode(all.map((k, v) => MapEntry(k, v.toJson()))),
+      json.encode(v1Mirror),
     ));
+
+    final currentSource = RefreshDataSource.fromKey(
+        prefs.getString(CacheKeyConstant.lastDataSource));
+    final currentActiveId = cleanedActive[currentSource.key] ?? '';
+    await prefs.setString(
+      CacheKeyConstant.activeAccountKey,
+      encodeAccountKey(currentSource.key, currentActiveId),
+    );
     revision.value++;
   }
 
   // ───────────────────────── 存档读写 ─────────────────────────
 
-  static Future<bool> hasCache(String source) async {
+  static String? _resolvePlayArchiveRaw(
+    SharedPreferences prefs,
+    String source,
+    String accountId,
+  ) {
+    final normalizedId = accountId.trim();
+    if (normalizedId.isNotEmpty) {
+      final keyedRaw =
+          prefs.getString(playArchiveKey(source, accountId: normalizedId));
+      if (keyedRaw != null && keyedRaw.isNotEmpty) return keyedRaw;
+      // 仅在尚未完成 v2 迁移且 v1 记录归属该 ID 时兼容旧单槽键，防止把一号存档错判给二号。
+      if (!prefs.containsKey(CacheKeyConstant.accountStoreV2)) {
+        final v1 = _decodeV1Map(prefs);
+        if (v1[source]?.id.trim() == normalizedId) {
+          return prefs.getString(_legacyPlayArchiveKey(source));
+        }
+      }
+      return null;
+    }
+    return prefs.getString(_legacyPlayArchiveKey(source));
+  }
+
+  static String? _resolveIdentityArchiveRaw(
+    SharedPreferences prefs,
+    String source,
+    String accountId,
+  ) {
+    final normalizedId = accountId.trim();
+    if (normalizedId.isNotEmpty) {
+      final keyedRaw =
+          prefs.getString(identityArchiveKey(source, accountId: normalizedId));
+      if (keyedRaw != null && keyedRaw.isNotEmpty) return keyedRaw;
+      if (!prefs.containsKey(CacheKeyConstant.accountStoreV2)) {
+        final v1 = _decodeV1Map(prefs);
+        if (v1[source]?.id.trim() == normalizedId) {
+          return prefs.getString(_legacyIdentityArchiveKey(source));
+        }
+      }
+      return null;
+    }
+    return prefs.getString(_legacyIdentityArchiveKey(source));
+  }
+
+  static Future<bool> hasCache(String source, {String? accountId}) async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_playArchiveKey(source));
+    var targetId = accountId?.trim() ?? '';
+    if (targetId.isEmpty) {
+      final dataSource = RefreshDataSource.tryFromKey(source);
+      if (dataSource != null) {
+        final v2 = _loadV2FromPrefs(prefs);
+        targetId =
+            _pickActiveIdForSource(source, v2.accounts, v2.activeBySource);
+      }
+    }
+    final raw = _resolvePlayArchiveRaw(prefs, source, targetId);
     if (raw == null || raw.isEmpty) return false;
     try {
       final decoded = json.decode(raw);
@@ -216,10 +562,28 @@ class AccountStore {
     return false;
   }
 
-  /// 把当前活动槽写进 [source] 的存档。
-  static Future<void> writeActiveSlotToArchive(String source) async {
+  /// 把当前活动槽写进 [source] + [accountId] 的存档。
+  static Future<void> writeActiveSlotToArchive(
+    String source, {
+    String? accountId,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
     try {
+      var targetId = accountId?.trim() ?? '';
+      if (targetId.isEmpty) {
+        final dataSource = RefreshDataSource.tryFromKey(source);
+        if (dataSource != null) {
+          final slotId = resolveActiveIdFor(prefs, dataSource);
+          if (slotId.isNotEmpty) {
+            targetId = slotId;
+          } else {
+            final v2 = _loadV2FromPrefs(prefs);
+            targetId =
+                _pickActiveIdForSource(source, v2.accounts, v2.activeBySource);
+          }
+        }
+      }
+
       final playMap = <String, dynamic>{};
       for (final k in playKeys) {
         final v = prefs.get(k);
@@ -230,8 +594,8 @@ class AccountStore {
         final v = prefs.get(best50Key);
         if (v != null) playMap[best50Key] = v;
       }
-      await _requireWrite(
-          prefs.setString(_playArchiveKey(source), json.encode(playMap)));
+      final playKey = playArchiveKey(source, accountId: targetId);
+      await _requireWrite(prefs.setString(playKey, json.encode(playMap)));
 
       final identityMap = <String, dynamic>{};
       for (final k in identityKeys) {
@@ -242,34 +606,41 @@ class AccountStore {
         final v = prefs.get(k);
         if (v != null) identityMap[k] = v;
       }
-      await _requireWrite(prefs.setString(
-        _identityArchiveKey(source),
-        json.encode(identityMap),
-      ));
+      final identityKey = identityArchiveKey(source, accountId: targetId);
+      await _requireWrite(
+        prefs.setString(identityKey, json.encode(identityMap)),
+      );
     } catch (e) {
       debugPrint('写账号存档失败($source): $e');
       rethrow;
     }
   }
 
-  /// 把 [source] 的存档写回活动槽（覆盖）。
-  static Future<void> loadArchiveIntoActiveSlot(String source) async {
+  /// 把 [source] + [accountId] 的存档写回活动槽（覆盖）。
+  static Future<void> loadArchiveIntoActiveSlot(
+    String source, {
+    String? accountId,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
-    // 先验证两份存档，再清槽；恢复时缺失的键也必须移除。
-    for (final key in [_identityArchiveKey(source), _playArchiveKey(source)]) {
-      final raw = prefs.getString(key);
-      if (raw != null && json.decode(raw) is! Map) {
+    var targetId = accountId?.trim() ?? '';
+    if (targetId.isEmpty) {
+      final v2 = _loadV2FromPrefs(prefs);
+      targetId = _pickActiveIdForSource(source, v2.accounts, v2.activeBySource);
+    }
+    final identityRaw = _resolveIdentityArchiveRaw(prefs, source, targetId);
+    final playRaw = _resolvePlayArchiveRaw(prefs, source, targetId);
+    for (final raw in [identityRaw, playRaw]) {
+      if (raw != null && raw.isNotEmpty && json.decode(raw) is! Map) {
         throw FormatException(appL10n.svcTheAccountArchiveHasAnInvalidFormat);
       }
     }
     await clearActiveSlot();
-    await _applyArchive(prefs, _identityArchiveKey(source), source);
-    await _applyArchive(prefs, _playArchiveKey(source), source);
+    await _applyArchiveRaw(prefs, identityRaw, source);
+    await _applyArchiveRaw(prefs, playRaw, source);
   }
 
-  static Future<void> _applyArchive(
-      SharedPreferences prefs, String archiveKey, String source) async {
-    final raw = prefs.getString(archiveKey);
+  static Future<void> _applyArchiveRaw(
+      SharedPreferences prefs, String? raw, String source) async {
     if (raw == null || raw.isEmpty) return;
     try {
       final decoded = json.decode(raw);
@@ -307,7 +678,7 @@ class AccountStore {
         }
       }
     } catch (e) {
-      debugPrint('读账号存档失败($archiveKey): $e');
+      debugPrint('读账号存档失败($source): $e');
       rethrow;
     }
   }
@@ -341,18 +712,26 @@ class AccountStore {
             : null;
         id ??= prefs.getString(CacheKeyConstant.cachedQQ);
       } else {
-        id = (await loadAll())[source]?.id;
+        final dataSource = RefreshDataSource.tryFromKey(source);
+        id = dataSource != null
+            ? await activeAccountIdOf(dataSource)
+            : (await loadAll())[source]?.id;
       }
     }
-    return id == null || id.isEmpty
-        ? source
-        : '${source}__${base64Url.encode(utf8.encode(id)).replaceAll('=', '')}';
+    return encodeAccountKey(source, id ?? '');
   }
 
   static Future<Map<String, dynamic>> settingsFor(
-      RefreshDataSource source) async {
+    RefreshDataSource source, {
+    String? accountId,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
-    if (CurrentDataSourceNotifier.instance.value == source) {
+    final targetId = (accountId != null && accountId.trim().isNotEmpty)
+        ? accountId.trim()
+        : await activeAccountIdOf(source);
+    final activeSlotId = resolveActiveIdFor(prefs, source);
+    if (CurrentDataSourceNotifier.instance.value == source &&
+        (targetId.isEmpty || activeSlotId == targetId)) {
       return {
         CacheKeyConstant.participateRankings:
             prefs.getBool(CacheKeyConstant.participateRankings) ?? false,
@@ -362,7 +741,7 @@ class AccountStore {
             prefs.getBool(CacheKeyConstant.showBriefProfile) ?? false,
       };
     }
-    final raw = prefs.getString(_playArchiveKey(source.key));
+    final raw = _resolvePlayArchiveRaw(prefs, source.key, targetId);
     if (raw == null) return {};
     final data = json.decode(raw);
     return data is Map ? Map<String, dynamic>.from(data) : {};
@@ -376,12 +755,13 @@ class AccountStore {
         prefs.getString(CacheKeyConstant.lastDataSource));
     String? raw;
     String? owner;
-    if (active == source) {
-      owner = _resolveActiveId(prefs, source);
+    if (active == source && resolveActiveIdFor(prefs, source) == accountId) {
+      owner = resolveActiveIdFor(prefs, source);
       raw = prefs.getString(CacheKeyConstant.userPlayData);
     } else {
-      final identityRaw = prefs.getString(_identityArchiveKey(source.key));
-      final playRaw = prefs.getString(_playArchiveKey(source.key));
+      final identityRaw =
+          _resolveIdentityArchiveRaw(prefs, source.key, accountId);
+      final playRaw = _resolvePlayArchiveRaw(prefs, source.key, accountId);
       if (identityRaw != null && playRaw != null) {
         final identity = jsonDecode(identityRaw) as Map;
         final play = jsonDecode(playRaw) as Map;
@@ -430,7 +810,7 @@ class AccountStore {
     final best50 = prefs.getInt('best50TotalRA') ?? 0;
     final best35 = prefs.getInt('best35TotalRA') ?? 0;
     final best15 = prefs.getInt('best15TotalRA') ?? 0;
-    final resolvedId = id ?? _resolveActiveId(prefs, source);
+    final resolvedId = id ?? resolveActiveIdFor(prefs, source);
     final resolvedNick = nickname ?? prefs.getString('userNickname') ?? '';
     return AccountMeta(
       source: source.key,
@@ -450,14 +830,19 @@ class AccountStore {
   /// 优先用按源区分的标记键（`shuiyu_user_id` / `luoxue_user_id` / `awmc_user_id`，
   /// 只会被对应源的刷新写入），避免共用的 `cachedQQ` 在异常路径下把另一个源的
   /// QQ/ID 串过来。
-  static String _resolveActiveId(
+  static String resolveActiveIdFor(
       SharedPreferences prefs, RefreshDataSource source) {
     final marker = prefs.getString(source.userIdCacheKey);
     final value = marker?.startsWith('${source.key}:') == true
         ? RefreshDataSource.parseUserIdMarker(marker)
         : null;
-    if (value != null) return value;
-    // 兜底：只有拿不到按源标记时才用共用的 cachedQQ
-    return prefs.getString(CacheKeyConstant.cachedQQ) ?? '';
+    if (value != null && value.isNotEmpty) return value;
+    // 兜底：只有拿不到按源标记时才用共用的 cachedQQ（仅限当前源确实是该源）
+    final current = RefreshDataSource.fromKey(
+        prefs.getString(CacheKeyConstant.lastDataSource));
+    if (current == source) {
+      return prefs.getString(CacheKeyConstant.cachedQQ) ?? '';
+    }
+    return '';
   }
 }

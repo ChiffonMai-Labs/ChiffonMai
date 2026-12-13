@@ -13,6 +13,7 @@ import '../../utils/DivingFishMaskStatus.dart';
 import '../../service/Community/PlayerExperienceService.dart';
 import 'package:my_first_flutter_app/utils/ApiClient.dart';
 import '../../utils/MaimaiHubLoginNotifier.dart';
+import 'DivingFishOAuthManager.dart';
 
 // =============================================================================
 // 调试开关
@@ -1237,12 +1238,29 @@ class DivingFishProbeManager {
     _log('fetchBindQQ 被调用');
     final prefs = await SharedPreferences.getInstance();
 
-    // 优先读本地缓存（loginDivingFishDirect 时写入）
+    // 优先读本地缓存（OAuth 或直登时写入）
     final cached = prefs.getString(CacheKeyConstant.probeDivingFishBindQQ);
     if (cached != null && cached.isNotEmpty) {
       _log('  ✓ 命中本地缓存: $cached');
       return cached;
     }
+
+    final verifiedQq = await DivingFishOAuthManager.readVerifiedQq();
+    if (verifiedQq != null && verifiedQq.isNotEmpty) {
+      await prefs.setString(CacheKeyConstant.probeDivingFishBindQQ, verifiedQq);
+      _log('  ✓ 命中水鱼 OAuth 会话 QQ: $verifiedQq');
+      return verifiedQq;
+    }
+
+    try {
+      final oauthProfile = await DivingFishOAuthManager().fetchOAuthProfile();
+      final bindQQ = (oauthProfile?['bind_qq'] as String?)?.trim() ?? '';
+      if (bindQQ.isNotEmpty) {
+        await prefs.setString(CacheKeyConstant.probeDivingFishBindQQ, bindQQ);
+        _log('  ✓ 从水鱼 OAuth profile 取得 bind_qq: $bindQQ');
+        return bindQQ;
+      }
+    } catch (_) {}
 
     // 回退：用 JWT 调 API
     final jwtToken =
@@ -2191,7 +2209,7 @@ class DivingFishProbeManager {
           }
           if (hasLxns != true) {
             _log('✗ 未设置落雪 importToken');
-            return SyncResult.failure('尚未设置落雪个人 API 密钥，请先在「成绩导入凭据」中设置');
+            return SyncResult.failure('尚未设置落雪个人 API 密钥，请先在「自动同步 → 个人密钥」设置或通过落雪 OAuth 授权');
           }
 
           _log('── 导出到落雪 ──');

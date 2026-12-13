@@ -14,6 +14,7 @@ class SecureCredentialStore {
   );
 
   static const _keys = <String>{
+    CacheKeyConstant.accountCredentialsVault,
     CacheKeyConstant.autoSyncTasks,
     CacheKeyConstant.awmcQuickIdentities,
     CacheKeyConstant.luoxueAccessToken,
@@ -21,6 +22,8 @@ class SecureCredentialStore {
     CacheKeyConstant.probeAuthToken,
     CacheKeyConstant.probeDivingFishToken,
     CacheKeyConstant.probeDivingFishImportToken,
+    CacheKeyConstant.fishOAuthToken,
+    CacheKeyConstant.fishOAuthVerifiedQq,
     CacheKeyConstant.probeLxnsImportToken,
     CacheKeyConstant.awmcToken,
     CacheKeyConstant.awmcNetImportToken,

@@ -4,6 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../api/ApiUrls.dart';
 import '../../constant/CacheKeyConstant.dart';
+import '../../service/Account/AccountCredentialVault.dart';
+import '../../service/Account/AccountStore.dart';
+import '../../utils/CurrentDataSourceNotifier.dart';
 import '../../utils/SecureCredentialStore.dart';
 import 'package:my_first_flutter_app/utils/ApiClient.dart';
 
@@ -94,7 +97,7 @@ class LuoXueOAuthManager {
           return null;
         }
 
-        await _saveToken(tokenResponse);
+        await _saveToken(tokenResponse, syncActiveAccountVault: false);
         _oauthLog('✅ 令牌获取成功，已保存到缓存');
         return tokenResponse;
       } else {
@@ -223,7 +226,12 @@ class LuoXueOAuthManager {
     return {'Content-Type': 'application/json'};
   }
 
-  Future<void> _saveToken(OAuthTokenResponse token) async {
+  Future<void> _saveToken(
+    OAuthTokenResponse token, {
+    bool syncActiveAccountVault = true,
+    String? friendCode,
+    String? nickname,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
     await SecureCredentialStore.write(_accessTokenKey, token.accessToken);
     if (token.refreshToken != null) {
@@ -235,6 +243,66 @@ class LuoXueOAuthManager {
     await prefs.setString(_tokenTypeKey, token.tokenType);
     _credentialRevision++;
     _authorizationState.value = true;
+    if (syncActiveAccountVault) {
+      var id = friendCode?.trim() ?? '';
+      if (id.isEmpty) {
+        id = await AccountStore.activeAccountIdOf(RefreshDataSource.luoxue);
+      }
+      if (id.isEmpty) {
+        id = RefreshDataSource.parseUserIdMarker(
+                prefs.getString(CacheKeyConstant.luoxueUserId)) ??
+            '';
+      }
+      if (id.isNotEmpty) {
+        await AccountCredentialVault.saveLuoXue(
+          friendCode: id,
+          nickname: nickname ?? '',
+          accessToken: token.accessToken,
+          refreshToken: token.refreshToken,
+          expiresAt: expiresAt,
+          tokenType: token.tokenType,
+        );
+      }
+    }
+  }
+
+  /// 新授权完成并拿到玩家信息后，将当前活动槽的落雪令牌归档到对应好友码名下。
+  Future<void> bindActiveTokenToAccount({
+    required String friendCode,
+    String nickname = '',
+  }) async {
+    final normalizedId = friendCode.trim();
+    if (normalizedId.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    final accessToken = (await _getAccessToken())?.trim() ?? '';
+    final refreshToken = (await _getRefreshToken())?.trim();
+    final expiresAt = prefs.getInt(_expiresAtKey);
+    final tokenType = prefs.getString(_tokenTypeKey)?.trim();
+    final personalKey =
+        (await SecureCredentialStore.read(CacheKeyConstant.probeLxnsImportToken))
+            ?.trim();
+    if (accessToken.isEmpty &&
+        (refreshToken == null || refreshToken.isEmpty) &&
+        (personalKey == null || personalKey.isEmpty)) {
+      return;
+    }
+    await AccountCredentialVault.saveLuoXue(
+      friendCode: normalizedId,
+      nickname: nickname,
+      accessToken: accessToken.isNotEmpty ? accessToken : null,
+      refreshToken: refreshToken?.isNotEmpty == true ? refreshToken : null,
+      expiresAt: expiresAt,
+      tokenType: tokenType?.isNotEmpty == true ? tokenType : null,
+      personalApiKey: personalKey?.isNotEmpty == true ? personalKey : null,
+    );
+  }
+
+  /// 切换账号后从本地存储同步落雪授权状态通知器（不触发网络刷新）。
+  Future<void> syncStateFromStorage() async {
+    final token = (await _getAccessToken())?.trim() ?? '';
+    final refresh = (await _getRefreshToken())?.trim() ?? '';
+    _credentialRevision++;
+    _authorizationState.value = token.isNotEmpty || refresh.isNotEmpty;
   }
 
   Future<String?> _getAccessToken() async {
@@ -254,6 +322,151 @@ class LuoXueOAuthManager {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_tokenTypeKey);
   }
+
+  /// 发起落雪带回调一键 OAuth 事务（PKCE + state 由服务端生成托管）。
+  Future<({LuoXueOAuthSession? session, String? error})>
+      startOAuthSession() async {
+    try {
+      final response = await ApiClient.post(
+        Uri.parse(ApiUrls.LuoXueOAuthStartUrl),
+        headers: {'Content-Type': 'application/json'},
+        body: '{}',
+        timeout: const Duration(seconds: 15),
+      );
+      final data = _tryDecodeMap(response.body);
+      if (response.statusCode == 200 && data != null) {
+        final sessionId = (data['sessionId'] as String?)?.trim() ?? '';
+        final authorizeUrl = (data['authorizeUrl'] as String?)?.trim() ?? '';
+        final expires = (data['expiresInSeconds'] as num?)?.toInt() ?? 600;
+        if (sessionId.isNotEmpty && authorizeUrl.isNotEmpty) {
+          return (
+            session: LuoXueOAuthSession(
+              sessionId: sessionId,
+              authorizeUrl: authorizeUrl,
+              expiresInSeconds: expires,
+            ),
+            error: null,
+          );
+        }
+      }
+      final msg = _extractErrorMessage(data) ??
+          '发起落雪 OAuth 授权失败（HTTP ${response.statusCode}）';
+      return (session: null, error: msg);
+    } catch (e) {
+      _oauthLog('发起落雪一键 OAuth 异常: $e');
+      return (session: null, error: '网络请求失败，无法连接授权服务，请稍后重试');
+    }
+  }
+
+  /// 轮询落雪一键 OAuth 回调结果；completed 时自动将令牌写入安全存储。
+  Future<LuoXueOAuthPollResult> pollOAuthStatus(String sessionId) async {
+    try {
+      final response = await ApiClient.get(
+        Uri.parse(ApiUrls.LuoXueOAuthStatusUrl),
+        headers: {'X-LuoXue-OAuth-Session': sessionId},
+        timeout: const Duration(seconds: 10),
+      );
+      final data = _tryDecodeMap(response.body);
+      if (response.statusCode == 404 || data?['status'] == 'expired') {
+        return LuoXueOAuthPollResult(
+          status: LuoXueOAuthPollStatus.expired,
+          error: _extractErrorMessage(data) ?? '授权会话已过期，请重新发起授权',
+        );
+      }
+      if (response.statusCode == 200 && data != null) {
+        final status = (data['status'] as String?) ?? '';
+        if (status == 'completed') {
+          final rawToken = data['token'];
+          if (rawToken is Map<String, dynamic>) {
+            final tokenResponse = OAuthTokenResponse.fromJson(rawToken);
+            if (tokenResponse.accessToken.isNotEmpty &&
+                tokenResponse.expiresIn > 0) {
+              await _saveToken(tokenResponse, syncActiveAccountVault: false);
+              return LuoXueOAuthPollResult(
+                status: LuoXueOAuthPollStatus.completed,
+                token: tokenResponse,
+              );
+            }
+          }
+          return const LuoXueOAuthPollResult(
+            status: LuoXueOAuthPollStatus.failed,
+            error: '授权响应未包含有效的落雪令牌，请重试',
+          );
+        }
+        if (status == 'failed') {
+          return LuoXueOAuthPollResult(
+            status: LuoXueOAuthPollStatus.failed,
+            errorCode: (data['errorCode'] as String?)?.trim() ?? '',
+            error: _extractErrorMessage(data) ?? '落雪授权失败，请重试',
+          );
+        }
+        return const LuoXueOAuthPollResult(
+          status: LuoXueOAuthPollStatus.pending,
+        );
+      }
+      // 临时网络抖动或 5xx 时保持 pending，避免切回应用瞬间误中断等待。
+      return const LuoXueOAuthPollResult(
+        status: LuoXueOAuthPollStatus.pending,
+      );
+    } catch (e) {
+      _oauthLog('轮询落雪 OAuth 状态异常: $e');
+      return const LuoXueOAuthPollResult(
+        status: LuoXueOAuthPollStatus.pending,
+      );
+    }
+  }
+
+  static Map<String, dynamic>? _tryDecodeMap(String body) {
+    if (body.isEmpty) return null;
+    try {
+      final decoded = json.decode(body);
+      return decoded is Map<String, dynamic> ? decoded : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static String? _extractErrorMessage(Map<String, dynamic>? data) {
+    if (data == null) return null;
+    for (final key in const ['userMessage', 'message', 'error']) {
+      final value = data[key];
+      if (value is String && value.trim().isNotEmpty) return value.trim();
+    }
+    return null;
+  }
+}
+
+class LuoXueOAuthSession {
+  final String sessionId;
+  final String authorizeUrl;
+  final int expiresInSeconds;
+
+  const LuoXueOAuthSession({
+    required this.sessionId,
+    required this.authorizeUrl,
+    required this.expiresInSeconds,
+  });
+}
+
+enum LuoXueOAuthPollStatus {
+  pending,
+  completed,
+  failed,
+  expired,
+}
+
+class LuoXueOAuthPollResult {
+  final LuoXueOAuthPollStatus status;
+  final OAuthTokenResponse? token;
+  final String errorCode;
+  final String? error;
+
+  const LuoXueOAuthPollResult({
+    required this.status,
+    this.token,
+    this.errorCode = '',
+    this.error,
+  });
 }
 
 /// OAuth令牌响应

@@ -285,9 +285,11 @@ class AwmcQrSyncService {
       AwmcForumOAuthManager.authHeaders(awmcQq?.trim());
 
   static Future<Map<String, String>> _migrationAuthHeaders(String awmcQq) async {
-    final fishToken = (await SecureCredentialStore.read(
-      CacheKeyConstant.probeDivingFishToken,
-    ))?.trim();
+    final fishToken = (await DivingFishOAuthManager.readAuthToken())?.trim() ??
+        (await SecureCredentialStore.read(
+          CacheKeyConstant.probeDivingFishToken,
+        ))
+            ?.trim();
     return {
       ...await _awmcAuthHeaders(awmcQq),
       if (fishToken != null && fishToken.isNotEmpty)

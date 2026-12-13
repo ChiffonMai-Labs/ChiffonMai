@@ -1,12 +1,12 @@
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:flutter/material.dart';
-import '../manager/DivingFish/DivingFishOAuthManager.dart';
 import '../manager/DivingFish/ProberException.dart';
 import 'ExternalUrlPolicy.dart';
 import 'ExternalLaunchUtil.dart';
 import '../widgets/ErrorMessageDialog.dart';
 import '../widgets/AppDialogs.dart';
 import '../widgets/AppToast.dart';
+import '../widgets/DivingFishAuthorizationDialog.dart';
 import '../service/Account/AccountSwitchService.dart';
 import '../service/RankingList/RankingUploadGuard.dart';
 
@@ -47,23 +47,18 @@ Future<void> presentRefreshError(
     return;
   }
   if (error is ProberException && error.code == 'CONSENT_REQUIRED') {
-    // 好友对比路径会带上现成的授权链接；没有就现发起一次设备码绑定。
-    var url = error.bindingUrl ?? '';
-    if (url.isEmpty && qq.isNotEmpty) {
-      url = await DivingFishOAuthManager().startBinding(qq);
-    }
-    if (!context.mounted) return;
-
+    // 好友对比路径会带上现成的授权链接；本人刷新场景直接弹出免账密 OAuth 授权框。
+    final url = error.bindingUrl ?? '';
     if (url.isEmpty) {
-      await showErrorMessageDialog(
-        context,
-        title: context.l10n.flowCouldNotRefreshData,
-        message: qq.isEmpty
-            ? error.message
-            : context.l10n.flowQQP0HasNotAuthorizedThisApp((qq).toString()),
-      );
+      if (context.mounted) {
+        await showDivingFishAuthorizationDialog(
+          context,
+          autoCloseOnAuthorized: true,
+        );
+      }
       return;
     }
+    if (!context.mounted) return;
 
     // 只打开，不重查授权状态：用户此刻还没点「同意」，
     // 立刻回查必然仍是未授权（真正的重查入口在刷新对话框里）。

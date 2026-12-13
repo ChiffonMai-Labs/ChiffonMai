@@ -9,12 +9,17 @@ import '../manager/LuoXue/LuoXueOAuthManager.dart';
 import '../manager/LuoXue/LuoXueUserPlayDataManager.dart';
 import '../service/AWMC/AwmcQrSyncService.dart';
 import '../service/Account/AccountAuthorizationStore.dart';
+import '../service/Account/AccountCredentialVault.dart';
+import '../service/Account/AccountStore.dart';
+import '../service/Account/AccountSwitchService.dart';
 import '../utils/AppTaskActivity.dart';
 import '../utils/AppTheme.dart';
+import '../utils/CurrentDataSourceNotifier.dart';
 import '../utils/ExternalLaunchUtil.dart';
 import 'AppDialogs.dart';
 import 'AppToast.dart';
 import 'AppUi.dart';
+import 'OAuthCrossAccountGuard.dart';
 import 'RefreshDataDialog.dart' show launchUrlFallback;
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
@@ -29,42 +34,56 @@ class AccountAuthorizationResult {
   /// AWMC NET 绑定的 QQ 号（落雪场景为空）。
   final String awmcQQ;
 
+  /// 本次授权确认的账号 ID（水鱼/AWMC 为 QQ，落雪为 friendCode；未取到则为空）。
+  final String accountId;
+
   const AccountAuthorizationResult({
     required this.saved,
     required this.becameSuccessful,
     required this.awmcQQ,
+    this.accountId = '',
   });
 }
+
+bool _accountAuthDialogOpen = false;
 
 /// 账号配置只保存授权或查询账号，刷新由独立入口执行。
 Future<AccountAuthorizationResult> showAccountAuthorizationDialog(
   BuildContext context, {
   required bool luoxue,
-}) =>
-    AppTaskActivity.run<AccountAuthorizationResult>(() async {
-      final qq = luoxue ? '' : await AccountAuthorizationStore.awmcQQ();
-      final authorized = luoxue && await LuoXueOAuthManager().isLoggedIn();
-      if (!context.mounted) {
-        return const AccountAuthorizationResult(
-          saved: false,
-          becameSuccessful: false,
-          awmcQQ: '',
-        );
-      }
-      final hadBefore =
-          luoxue ? authorized : RegExp(r'^\d{5,12}$').hasMatch(qq);
+  bool addingNewAccount = false,
+}) async {
+  if (_accountAuthDialogOpen) {
+    return const AccountAuthorizationResult(
+      saved: false,
+      becameSuccessful: false,
+      awmcQQ: '',
+    );
+  }
+  _accountAuthDialogOpen = true;
+  try {
+    return await AppTaskActivity.run<AccountAuthorizationResult>(() async {
+      var initialAwmcQq = '';
+      var hadBefore = false;
       final result = await showDialog<String?>(
         context: context,
         barrierDismissible: false,
         builder: (_) => _AccountAuthorizationDialog(
           luoxue: luoxue,
-          initialQQ: qq,
-          authorized: authorized,
+          addingNewAccount: addingNewAccount,
+          onInitialStateResolved: ({
+            required bool hadBeforeResolved,
+            required String resolvedAwmcQq,
+          }) {
+            hadBefore = hadBeforeResolved;
+            initialAwmcQq = resolvedAwmcQq;
+          },
         ),
       );
       final saved = result != null && result.isNotEmpty;
       final becameSuccessful = saved && !hadBefore;
-      final savedAwmcQQ = !luoxue && saved ? result : qq;
+      final savedAwmcQQ = !luoxue && saved ? result : initialAwmcQq;
+      final accountId = saved && result != 'ok' ? result : '';
       if (luoxue && becameSuccessful && context.mounted) {
         await maybeOfferReverseMigrationToLuoXue(context);
       }
@@ -72,8 +91,13 @@ Future<AccountAuthorizationResult> showAccountAuthorizationDialog(
         saved: saved,
         becameSuccessful: becameSuccessful,
         awmcQQ: savedAwmcQQ,
+        accountId: accountId,
       );
     });
+  } finally {
+    _accountAuthDialogOpen = false;
+  }
+}
 
 /// 若用户已绑定 AWMC NET，首次完成落雪授权后可选一次性将 AWMC NET 成绩迁入落雪。
 Future<void> maybeOfferReverseMigrationToLuoXue(BuildContext context) async {
@@ -190,13 +214,17 @@ Future<void> maybeOfferReverseMigrationToFish(
 }
 
 class _AccountAuthorizationDialog extends StatefulWidget {
-  const _AccountAuthorizationDialog(
-      {required this.luoxue,
-      required this.initialQQ,
-      required this.authorized});
+  const _AccountAuthorizationDialog({
+    required this.luoxue,
+    this.addingNewAccount = false,
+    this.onInitialStateResolved,
+  });
   final bool luoxue;
-  final String initialQQ;
-  final bool authorized;
+  final bool addingNewAccount;
+  final void Function({
+    required bool hadBeforeResolved,
+    required String resolvedAwmcQq,
+  })? onInitialStateResolved;
   @override
   State<_AccountAuthorizationDialog> createState() =>
       _AccountAuthorizationDialogState();
@@ -208,6 +236,7 @@ class _AccountAuthorizationDialogState
   String _boundAwmcQq = '';
   bool _hasAwmcOAuthToken = false;
   bool _saving = false;
+  bool _loadingInitial = false;
   bool _initializingProfile = false;
   String? _boundFishQq;
   bool _hasLxAuth = false;
@@ -217,7 +246,14 @@ class _AccountAuthorizationDialogState
   String? _awmcOAuthError;
   Timer? _awmcOAuthTimer;
   int _awmcOAuthGeneration = 0;
-  late final bool _hasSavedLuoXueToken = widget.authorized;
+  LuoXueOAuthSession? _lxOAuthSession;
+  bool _lxOAuthStarting = false;
+  bool _lxOAuthPolling = false;
+  String? _lxOAuthError;
+  Timer? _lxOAuthTimer;
+  int _lxOAuthGeneration = 0;
+  bool _showManualLxCode = false;
+  bool _hasSavedLuoXueToken = false;
 
   bool get _hasBoundAwmcQq => RegExp(r'^\d{5,12}$').hasMatch(_boundAwmcQq);
 
@@ -225,10 +261,56 @@ class _AccountAuthorizationDialogState
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _boundAwmcQq = widget.initialQQ.trim();
-    if (!widget.luoxue) {
-      _loadExternalSources();
-      _loadAwmcOAuthState();
+    _loadingInitial = !widget.addingNewAccount;
+    if (widget.addingNewAccount) {
+      widget.onInitialStateResolved?.call(
+        hadBeforeResolved: false,
+        resolvedAwmcQq: '',
+      );
+      if (!widget.luoxue) {
+        _loadExternalSources();
+      }
+    } else {
+      unawaited(_loadInitialState());
+    }
+  }
+
+  /// 先弹出对话框，再在内部异步读取既有授权状态与绑定 QQ，避免阻塞首帧弹出。
+  Future<void> _loadInitialState() async {
+    try {
+      if (widget.luoxue) {
+        final authorized = await LuoXueOAuthManager().isLoggedIn();
+        widget.onInitialStateResolved?.call(
+          hadBeforeResolved: authorized,
+          resolvedAwmcQq: '',
+        );
+        if (!mounted) return;
+        setState(() {
+          _hasSavedLuoXueToken = authorized;
+          _loadingInitial = false;
+        });
+      } else {
+        final qq = (await AccountAuthorizationStore.awmcQQ()).trim();
+        final hasQqBefore = RegExp(r'^\d{5,12}$').hasMatch(qq);
+        widget.onInitialStateResolved?.call(
+          hadBeforeResolved: hasQqBefore,
+          resolvedAwmcQq: qq,
+        );
+        if (!mounted) return;
+        setState(() {
+          _boundAwmcQq = qq;
+          _loadingInitial = false;
+        });
+        unawaited(_loadExternalSources());
+        unawaited(_loadAwmcOAuthState());
+      }
+    } catch (_) {
+      widget.onInitialStateResolved?.call(
+        hadBeforeResolved: false,
+        resolvedAwmcQq: '',
+      );
+      if (!mounted) return;
+      setState(() => _loadingInitial = false);
     }
   }
 
@@ -241,19 +323,26 @@ class _AccountAuthorizationDialogState
     setState(() => _hasAwmcOAuthToken = hasToken);
   }
 
-  Future<void> _persistAwmcQq(String qq, {String authToken = ''}) async {
+  Future<void> _persistAwmcQq(
+    String qq, {
+    String authToken = '',
+    String username = '',
+  }) async {
     await AwmcForumOAuthManager.saveAuthorizedSession(
       qq: qq,
       authToken: authToken,
+      username: username,
     );
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed &&
-        _awmcOAuthSession != null &&
-        !_saving) {
+    if (state != AppLifecycleState.resumed || _saving) return;
+    if (_awmcOAuthSession != null) {
       unawaited(_pollAwmcOAuthOnce());
+    }
+    if (_lxOAuthSession != null) {
+      unawaited(_pollLxOAuthOnce());
     }
   }
 
@@ -264,6 +353,155 @@ class _AccountAuthorizationDialogState
     _awmcOAuthPolling = false;
     _awmcOAuthSession = null;
     if (clearError) _awmcOAuthError = null;
+  }
+
+  void _stopLxOAuth({bool clearError = false}) {
+    _lxOAuthGeneration++;
+    _lxOAuthTimer?.cancel();
+    _lxOAuthTimer = null;
+    _lxOAuthPolling = false;
+    _lxOAuthSession = null;
+    if (clearError) _lxOAuthError = null;
+  }
+
+  Future<void> _snapshotActiveLuoXueIfNeeded() async {
+    final activeId =
+        await AccountStore.activeAccountIdOf(RefreshDataSource.luoxue);
+    if (activeId.isNotEmpty) {
+      await AccountCredentialVault.snapshotActiveSlotToVault(
+        RefreshDataSource.luoxue,
+        activeId,
+      );
+    }
+  }
+
+  Future<void> _finalizeLuoXueAuthorization() async {
+    setState(() => _saving = true);
+    try {
+      final player = await LuoXueUserPlayDataManager().getPlayerInfo();
+      if (!mounted) return;
+      if (player != null) {
+        final friendCode = player.friendCode.toString();
+        final alreadyExisted =
+            await AccountStore.hasAccount(
+                    RefreshDataSource.luoxue, friendCode) ||
+                await AccountCredentialVault.hasAccount(
+                    RefreshDataSource.luoxue, friendCode);
+        await LuoXueOAuthManager().bindActiveTokenToAccount(
+          friendCode: friendCode,
+          nickname: player.name,
+        );
+        await AccountSwitchService.onAccountAuthorized(
+          source: RefreshDataSource.luoxue,
+          accountId: friendCode,
+          nickname: player.name,
+        );
+        if (!mounted) return;
+        if (widget.addingNewAccount && alreadyExisted) {
+          setState(() => _saving = false);
+          final retry = await showCrossAccountDetectedDialog(
+            context,
+            source: RefreshDataSource.luoxue,
+            accountId: friendCode,
+            displayName: player.name,
+          );
+          if (!mounted) return;
+          if (retry) {
+            unawaited(_startLxOAuth());
+            return;
+          }
+          Navigator.of(context).pop<String?>(friendCode);
+          return;
+        }
+        AppToast.show(
+          player.name.isNotEmpty
+              ? '已完成落雪授权：${player.name}（ID $friendCode）'
+              : '已完成落雪授权（ID $friendCode）',
+          tone: AppToastTone.success,
+        );
+        Navigator.of(context).pop<String?>(friendCode);
+        return;
+      }
+      AppToast.show(context.l10n.accountConfigurationSaved,
+          tone: AppToastTone.success);
+      Navigator.of(context).pop<String?>('ok');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _startLxOAuth() async {
+    if (_saving || _lxOAuthStarting) return;
+    setState(() {
+      _stopLxOAuth(clearError: true);
+      _lxOAuthStarting = true;
+    });
+    await _snapshotActiveLuoXueIfNeeded();
+    final gen = _lxOAuthGeneration;
+    final res = await LuoXueOAuthManager().startOAuthSession();
+    if (!mounted || gen != _lxOAuthGeneration) return;
+    if (res.session == null) {
+      setState(() {
+        _lxOAuthStarting = false;
+        _lxOAuthError = res.error ?? '发起落雪一键授权失败，请稍后重试';
+      });
+      AppToast.show(_lxOAuthError!, tone: AppToastTone.error);
+      return;
+    }
+    final session = res.session!;
+    setState(() {
+      _lxOAuthStarting = false;
+      _lxOAuthSession = session;
+      _lxOAuthError = null;
+    });
+    _lxOAuthTimer = Timer.periodic(
+      const Duration(seconds: 2),
+      (_) => unawaited(_pollLxOAuthOnce()),
+    );
+    await _openOAuthUrl(session.authorizeUrl, label: '落雪授权');
+  }
+
+  Future<void> _openOAuthUrl(String url, {required String label}) async {
+    try {
+      if (await ExternalLaunchUtil.openString(url)) {
+        return;
+      }
+    } catch (e) {
+      debugPrint('打开$label链接失败: $e');
+    }
+    if (!mounted) return;
+    launchUrlFallback(url, context);
+  }
+
+  Future<void> _pollLxOAuthOnce() async {
+    final session = _lxOAuthSession;
+    if (session == null || _lxOAuthPolling || _saving) return;
+    final gen = _lxOAuthGeneration;
+    _lxOAuthPolling = true;
+    try {
+      final result =
+          await LuoXueOAuthManager().pollOAuthStatus(session.sessionId);
+      if (!mounted || gen != _lxOAuthGeneration) return;
+      switch (result.status) {
+        case LuoXueOAuthPollStatus.pending:
+          return;
+        case LuoXueOAuthPollStatus.completed:
+          _stopLxOAuth(clearError: true);
+          await _finalizeLuoXueAuthorization();
+          return;
+        case LuoXueOAuthPollStatus.failed:
+        case LuoXueOAuthPollStatus.expired:
+          final msg = result.error ?? '落雪 OAuth 授权未完成，请重试';
+          setState(() {
+            _stopLxOAuth();
+            _lxOAuthError = msg;
+          });
+          AppToast.show(msg, tone: AppToastTone.error);
+          return;
+      }
+    } finally {
+      _lxOAuthPolling = false;
+    }
   }
 
   Future<void> _startAwmcOAuth() async {
@@ -328,11 +566,38 @@ class _AccountAuthorizationDialogState
             _saving = true;
           });
           try {
+            final alreadyExisted =
+                await AccountStore.hasAccount(
+                        RefreshDataSource.awmc, result.qq) ||
+                    await AccountCredentialVault.hasAccount(
+                        RefreshDataSource.awmc, result.qq);
             await _persistAwmcQq(
               result.qq,
               authToken: result.authToken,
+              username: result.username,
+            );
+            await AccountSwitchService.onAccountAuthorized(
+              source: RefreshDataSource.awmc,
+              accountId: result.qq,
+              nickname: result.username,
             );
             if (!mounted) return;
+            if (widget.addingNewAccount && alreadyExisted) {
+              setState(() => _saving = false);
+              final retry = await showCrossAccountDetectedDialog(
+                context,
+                source: RefreshDataSource.awmc,
+                accountId: result.qq,
+                displayName: result.username,
+              );
+              if (!mounted) return;
+              if (retry) {
+                unawaited(_startAwmcOAuth());
+                return;
+              }
+              Navigator.of(context).pop<String?>(result.qq);
+              return;
+            }
             final label = result.username.isNotEmpty
                 ? '${result.username}（QQ ${result.qq}）'
                 : 'QQ ${result.qq}';
@@ -421,6 +686,7 @@ class _AccountAuthorizationDialogState
   @override
   void dispose() {
     _stopAwmcOAuth();
+    _stopLxOAuth();
     WidgetsBinding.instance.removeObserver(this);
     authCodeController.dispose();
     super.dispose();
@@ -443,12 +709,11 @@ class _AccountAuthorizationDialogState
     final failureMessage = context.l10n.accountAuthorizationFailed;
     setState(() => _saving = true);
     try {
+      await _snapshotActiveLuoXueIfNeeded();
       final token = await LuoXueOAuthManager().exchangeCodeForToken(value);
       if (token == null) throw StateError(failureMessage);
       if (!mounted) return;
-      AppToast.show(context.l10n.accountConfigurationSaved,
-          tone: AppToastTone.success);
-      Navigator.of(context).pop<String?>('ok');
+      await _finalizeLuoXueAuthorization();
     } catch (_) {
       if (mounted) {
         AppToast.show(context.l10n.accountAuthorizationFailed,
@@ -460,130 +725,345 @@ class _AccountAuthorizationDialogState
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
+    return PopScope(
       canPop: !_saving,
       child: AppAlertDialog(
-        title: Text(widget.luoxue
-            ? context.l10n.accountAuthorizeLXNS
-            : context.l10n.accountLinkAWMC),
+        title: Text(widget.addingNewAccount
+            ? (widget.luoxue ? '添加落雪账号' : '添加 AWMC NET 账号')
+            : (widget.luoxue
+                ? l10n.accountAuthorizeLXNS
+                : l10n.accountLinkAWMC)),
         content: SizedBox(
-            width: 520,
-            child: SingleChildScrollView(
-                child: AbsorbPointer(
+          width: 520,
+          child: _loadingInitial
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const ExpressiveLoadingIndicator.contained(size: 40),
+                      const SizedBox(height: 12),
+                      Text(
+                        widget.luoxue
+                            ? l10n.flowCheckingAuthorization
+                            : l10n.flowReadingAccountState,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : SingleChildScrollView(
+                  child: AbsorbPointer(
                     absorbing: _saving,
                     child: widget.luoxue
                         ? _buildLuoXuePanel(Theme.of(context).brightness)
-                        : _buildAwmcPanel(Theme.of(context).brightness)))),
-        actions: widget.luoxue
+                        : _buildAwmcPanel(Theme.of(context).brightness),
+                  ),
+                ),
+        ),
+        actions: !_loadingInitial && widget.luoxue && _showManualLxCode
             ? [
                 TextButton(
                     onPressed:
                         _saving ? null : () => Navigator.of(context).pop(),
-                    child: Text(context.l10n.featureCancel)),
+                    child: Text(l10n.featureCancel)),
                 FilledButton(
                     onPressed: _saving ? null : _save,
-                    child: Text(_saving
-                        ? context.l10n.flowLoading2
-                        : context.l10n.save)),
+                    child: Text(_saving ? l10n.flowLoading2 : l10n.save)),
               ]
             : [
                 TextButton(
                     onPressed:
                         _saving ? null : () => Navigator.of(context).pop(),
-                    child: Text(context.l10n.featureClose)),
+                    child: Text(_loadingInitial
+                        ? l10n.featureCancel
+                        : l10n.featureClose)),
               ],
-      ));
+      ),
+    );
+  }
 
   Widget _buildLuoXuePanel(Brightness brightness) {
+    final scheme = Theme.of(context).colorScheme;
+    final activeSession = _lxOAuthSession;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (_hasSavedLuoXueToken)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-                context.l10n.flowLXNSAuthorizationSavedItRenewsAutomaticallyNo,
-                style: TextStyle(color: AppColors.successGreen(brightness))),
+        if (_hasSavedLuoXueToken) ...[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppColors.successSurface(brightness),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: AppColors.successForeground(brightness)
+                    .withValues(alpha: 0.28),
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.check_circle_rounded,
+                  size: 16,
+                  color: AppColors.successForeground(brightness),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    context.l10n.flowLXNSAuthorizationSavedItRenewsAutomaticallyNo,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.successForeground(brightness),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ElevatedButton(
-          onPressed: () async {
-            final url = LuoXueUserPlayDataManager().getAuthorizationUrl();
-            try {
-              if (await ExternalLaunchUtil.openString(url)) {
-                return;
-              } else {
-                if (!mounted) return;
-                launchUrlFallback(url, context);
-              }
-            } catch (e) {
-              debugPrint('打开落雪授权链接失败: $e');
-              if (!mounted) return;
-              launchUrlFallback(url, context);
-            }
-          },
-          child: Text(context.l10n.flowAuthorize2),
-        ),
-        const SizedBox(height: 8),
+          const SizedBox(height: 10),
+        ],
+        if (_hasSavedLuoXueToken || widget.addingNewAccount) ...[
+          buildOAuthCrossAccountTip(
+            context,
+            source: RefreshDataSource.luoxue,
+            addingNewAccount: widget.addingNewAccount,
+          ),
+          const SizedBox(height: 10),
+        ],
         Container(
+          width: double.infinity,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: AppColors.warningOrange(brightness).withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-                color:
-                    AppColors.warningOrange(brightness).withValues(alpha: 0.3)),
+            color: scheme.primaryContainer.withValues(alpha: 0.35),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: scheme.outlineVariant),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Icon(Icons.info_outline,
-                      size: 16, color: AppColors.warningOrange(brightness)),
+                  Icon(Icons.verified_user_outlined,
+                      size: 16, color: scheme.primary),
                   const SizedBox(width: 6),
-                  Text(context.l10n.flowAuthorizationButtonNotWorking,
-                      style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.warningOrange(brightness))),
+                  Text(
+                    '落雪查分器一键授权',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(height: 6),
-              Text(context.l10n.flowCopyThisLinkAndOpenItManually,
-                  style: TextStyle(
-                      fontSize: 12, color: AppColors.greyHint(brightness))),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.copy, size: 16),
-                label: Text(context.l10n.flowCopyAuthorizationLink,
-                    style: TextStyle(fontSize: 13)),
-                style: OutlinedButton.styleFrom(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                ),
-                onPressed: () {
-                  final url = LuoXueUserPlayDataManager().getAuthorizationUrl();
-                  Clipboard.setData(ClipboardData(text: url));
-                  AppToast.show(
-                      context.l10n.flowAuthorizationLinkCopiedPasteItIntoYour,
-                      tone: AppToastTone.warning);
-                },
+              const SizedBox(height: 4),
+              Text(
+                '点击下方按钮在浏览器中同意落雪查分器（maimai.lxns.net）授权，完成后切回本应用即可自动保存，无需复制粘贴授权码。',
+                style: TextStyle(
+                    fontSize: 12, color: AppColors.greyHint(brightness)),
               ),
+              const SizedBox(height: 10),
+              if (activeSession == null)
+                FilledButton.icon(
+                  icon: _lxOAuthStarting
+                      ? ExpressiveLoadingIndicator(
+                          size: 14, color: scheme.onPrimary)
+                      : const Icon(Icons.login_rounded, size: 16),
+                  label: Text(
+                    _lxOAuthStarting
+                        ? '正在发起授权…'
+                        : (_hasSavedLuoXueToken
+                            ? '重新授权落雪账号'
+                            : '前往落雪一键授权'),
+                  ),
+                  onPressed:
+                      (_saving || _lxOAuthStarting) ? null : _startLxOAuth,
+                )
+              else ...[
+                Row(
+                  children: [
+                    const ExpressiveLoadingIndicator(size: 14),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '等待在浏览器中完成落雪授权，完成后切回本应用即可自动保存…',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.open_in_new, size: 15),
+                      label: const Text('重新打开',
+                          style: TextStyle(fontSize: 12.5)),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                      ),
+                      onPressed: () => _openOAuthUrl(
+                        activeSession.authorizeUrl,
+                        label: '落雪授权',
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.copy, size: 15),
+                      label: const Text('复制链接',
+                          style: TextStyle(fontSize: 12.5)),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                      ),
+                      onPressed: () {
+                        Clipboard.setData(
+                            ClipboardData(text: activeSession.authorizeUrl));
+                        AppToast.show(
+                          '已复制落雪授权链接，请粘贴到浏览器打开',
+                          tone: AppToastTone.success,
+                        );
+                      },
+                    ),
+                    TextButton(
+                      onPressed: () => setState(() => _stopLxOAuth()),
+                      child: const Text('取消等待',
+                          style: TextStyle(fontSize: 12.5)),
+                    ),
+                  ],
+                ),
+              ],
+              if (_lxOAuthError != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _lxOAuthError!,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: scheme.error,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
         const SizedBox(height: 8),
-        Text(context.l10n.flowAfterAuthorizingCopyTheCodeShownOn,
-            style:
-                TextStyle(fontSize: 12, color: AppColors.greyHint(brightness))),
-        const SizedBox(height: 8),
-        TextField(
-          controller: authCodeController,
-          decoration: InputDecoration(
-            labelText: context.l10n.flowEnterAuthorizationCode,
-            hintText: context.l10n.flowPasteAuthorizationCode,
-          ).insetLabel(context),
+        TextButton.icon(
+          icon: Icon(
+            _showManualLxCode
+                ? Icons.keyboard_arrow_up_rounded
+                : Icons.keyboard_arrow_down_rounded,
+            size: 18,
+          ),
+          label: Text(
+            _showManualLxCode ? '收起手动授权码' : '无法自动跳转？改用手动授权码',
+            style: const TextStyle(fontSize: 12.5),
+          ),
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          ),
+          onPressed: _saving
+              ? null
+              : () => setState(() => _showManualLxCode = !_showManualLxCode),
         ),
+        if (_showManualLxCode) ...[
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.warningOrange(brightness).withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                  color: AppColors.warningOrange(brightness)
+                      .withValues(alpha: 0.3)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.info_outline,
+                        size: 16, color: AppColors.warningOrange(brightness)),
+                    const SizedBox(width: 6),
+                    Text(context.l10n.flowAuthorizationButtonNotWorking,
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.warningOrange(brightness))),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(context.l10n.flowCopyThisLinkAndOpenItManually,
+                    style: TextStyle(
+                        fontSize: 12, color: AppColors.greyHint(brightness))),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.open_in_new, size: 16),
+                      label: Text(context.l10n.flowAuthorize2,
+                          style: const TextStyle(fontSize: 13)),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
+                      ),
+                      onPressed: () {
+                        final url =
+                            LuoXueUserPlayDataManager().getAuthorizationUrl();
+                        unawaited(_openOAuthUrl(url, label: '落雪手动授权'));
+                      },
+                    ),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.copy, size: 16),
+                      label: Text(context.l10n.flowCopyAuthorizationLink,
+                          style: const TextStyle(fontSize: 13)),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
+                      ),
+                      onPressed: () {
+                        final url =
+                            LuoXueUserPlayDataManager().getAuthorizationUrl();
+                        Clipboard.setData(ClipboardData(text: url));
+                        AppToast.show(
+                            context.l10n.flowAuthorizationLinkCopiedPasteItIntoYour,
+                            tone: AppToastTone.warning);
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(context.l10n.flowAfterAuthorizingCopyTheCodeShownOn,
+              style: TextStyle(
+                  fontSize: 12, color: AppColors.greyHint(brightness))),
+          const SizedBox(height: 8),
+          TextField(
+            controller: authCodeController,
+            decoration: InputDecoration(
+              labelText: context.l10n.flowEnterAuthorizationCode,
+              hintText: context.l10n.flowPasteAuthorizationCode,
+            ).insetLabel(context),
+          ),
+        ],
       ],
     );
   }
@@ -595,7 +1075,7 @@ class _AccountAuthorizationDialogState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (hasBoundQq) ...[
+        if (hasBoundQq && !widget.addingNewAccount) ...[
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -655,6 +1135,14 @@ class _AccountAuthorizationDialogState
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: 10),
+        ],
+        if (hasBoundQq || widget.addingNewAccount) ...[
+          buildOAuthCrossAccountTip(
+            context,
+            source: RefreshDataSource.awmc,
+            addingNewAccount: widget.addingNewAccount,
           ),
           const SizedBox(height: 10),
         ],
