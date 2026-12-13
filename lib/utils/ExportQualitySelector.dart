@@ -100,6 +100,7 @@ class ExportQualitySelector {
     BuildContext context, {
     required int estimatedPngSize,
     String? exportingLabel,
+    bool showThemePicker = true,
     bool enableThunderMode = false,
     bool enableBest50Background = false,
     bool initialThunderMode = false,
@@ -197,39 +198,41 @@ class ExportQualitySelector {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(
-                              context.l10n.flowImageTheme,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: scheme.onSurfaceVariant,
+                            if (showThemePicker) ...[
+                              Text(
+                                context.l10n.flowImageTheme,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: scheme.onSurfaceVariant,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 6),
-                            SegmentedTabs(
-                              height: 38,
-                              items: [
-                                for (final item in ExportImageTheme.values)
-                                  SegmentedTabItem(switch (item) {
-                                    ExportImageTheme.light =>
-                                      context.l10n.lightMode,
-                                    ExportImageTheme.dark =>
-                                      context.l10n.darkMode,
-                                    ExportImageTheme.black =>
-                                      context.l10n.exportBlackTheme,
-                                  }),
-                              ],
-                              selectedIndex: theme.index,
-                              onChanged: (index) {
-                                if (index == theme.index) return;
-                                setState(() =>
-                                    theme = ExportImageTheme.values[index]);
-                                // 选择即记忆，和导出质量一样。
-                                unawaited(preferences.setInt(
-                                    CacheKeyConstant.exportImageTheme, index));
-                              },
-                            ),
-                            const SizedBox(height: 12),
+                              const SizedBox(height: 6),
+                              SegmentedTabs(
+                                height: 38,
+                                items: [
+                                  for (final item in ExportImageTheme.values)
+                                    SegmentedTabItem(switch (item) {
+                                      ExportImageTheme.light =>
+                                        context.l10n.lightMode,
+                                      ExportImageTheme.dark =>
+                                        context.l10n.darkMode,
+                                      ExportImageTheme.black =>
+                                        context.l10n.exportBlackTheme,
+                                    }),
+                                ],
+                                selectedIndex: theme.index,
+                                onChanged: (index) {
+                                  if (index == theme.index) return;
+                                  setState(() =>
+                                      theme = ExportImageTheme.values[index]);
+                                  // 选择即记忆，和导出质量一样。
+                                  unawaited(preferences.setInt(
+                                      CacheKeyConstant.exportImageTheme, index));
+                                },
+                              ),
+                              const SizedBox(height: 12),
+                            ],
                             if (enableBest50Background) ...[
                               Text(
                                 context.l10n.exportImageBackground,

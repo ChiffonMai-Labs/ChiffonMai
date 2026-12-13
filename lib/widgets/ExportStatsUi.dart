@@ -41,26 +41,33 @@ class ExportPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final image = background.image;
+    final palette = ExportPalette.forTheme(theme);
     return ExportThemeScope(
       theme: theme,
-      child: Container(
-        width: width,
-        height: height,
-        padding: padding,
-        decoration: BoxDecoration(
-          color: ExportPalette.forTheme(theme).page,
-          image: image == null
-              ? null
-              : DecorationImage(
-                  image: image,
-                  fit: backgroundRepeat == ImageRepeat.noRepeat
-                      ? BoxFit.fill
-                      : BoxFit.contain,
-                  alignment: Alignment.topLeft,
-                  repeat: backgroundRepeat,
-                ),
+      child: DefaultTextStyle.merge(
+        style: TextStyle(
+          color: palette.ink,
+          fontWeight: FontWeight.w400,
         ),
-        child: child,
+        child: Container(
+          width: width,
+          height: height,
+          padding: padding,
+          decoration: BoxDecoration(
+            color: palette.page,
+            image: image == null
+                ? null
+                : DecorationImage(
+                    image: image,
+                    fit: backgroundRepeat == ImageRepeat.noRepeat
+                        ? BoxFit.fill
+                        : BoxFit.contain,
+                    alignment: Alignment.topLeft,
+                    repeat: backgroundRepeat,
+                  ),
+          ),
+          child: child,
+        ),
       ),
     );
   }
@@ -299,27 +306,17 @@ class ExportPosterHeader extends StatelessWidget {
                   ),
                 ),
               ),
-              SizedBox(height: 8 * scale),
-              Row(
+              SizedBox(height: 10 * scale),
+              Wrap(
+                spacing: 14 * scale,
+                runSpacing: 8 * scale,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  ColorUtil.buildRatingBadge(totalRating, height: 52 * scale),
-                  SizedBox(width: 18 * scale),
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'B35 $best35  ·  B15 $best15',
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontSize: 28 * scale,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white.withValues(alpha: 0.85),
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                          shadows: shadows,
-                        ),
-                      ),
-                    ),
+                  ColorUtil.buildRatingBadge(totalRating, height: 54 * scale),
+                  _ratingBreakdownPills(
+                    best35: best35,
+                    best15: best15,
+                    shadows: shadows,
                   ),
                 ],
               ),
@@ -343,6 +340,69 @@ class ExportPosterHeader extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _ratingBreakdownPills({
+    required int best35,
+    required int best15,
+    required List<Shadow>? shadows,
+  }) {
+    Widget item(String label, int value) => Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 22 * scale,
+                fontWeight: FontWeight.w700,
+                color: Colors.white.withValues(alpha: 0.86),
+                shadows: shadows,
+              ),
+            ),
+            SizedBox(width: 6 * scale),
+            Text(
+              '$value',
+              style: TextStyle(
+                fontSize: 32 * scale,
+                height: 1.0,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                shadows: shadows,
+              ),
+            ),
+          ],
+        );
+
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: 16 * scale,
+        vertical: 7 * scale,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.24),
+        borderRadius: BorderRadius.circular(14 * scale),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.22),
+          width: 1.5 * scale,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          item('B35', best35),
+          Container(
+            width: 1.5 * scale,
+            height: 22 * scale,
+            margin: EdgeInsets.symmetric(horizontal: 14 * scale),
+            color: Colors.white.withValues(alpha: 0.28),
+          ),
+          item('B15', best15),
+        ],
+      ),
     );
   }
 

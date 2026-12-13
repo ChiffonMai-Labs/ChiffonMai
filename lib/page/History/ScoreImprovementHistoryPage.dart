@@ -4,25 +4,21 @@ import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 
 import '../../service/Account/AccountStore.dart';
 import '../../service/History/ChartHistoryStore.dart';
 import '../../service/History/ScoreImprovementCore.dart';
+import '../../service/History/ScoreImprovementExportService.dart';
 import '../../service/Library/SongSearchService.dart';
+import '../../service/System/BackgroundExportService.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppTheme.dart';
 import '../../utils/CurrentDataSourceNotifier.dart';
-import '../../utils/AppTaskActivity.dart';
-import '../../utils/ExportPathUtil.dart';
-import '../../utils/ExportUserInfoWidget.dart';
+import '../../utils/ExportQualitySelector.dart';
 import '../../utils/ImageEncodeUtil.dart';
 import '../../utils/UserProfileNotifier.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/HistoryDateTimeDialog.dart';
-import '../../widgets/ExportStatsUi.dart';
-import '../../widgets/ExportSuccessDialog.dart';
-import '../../widgets/AppToast.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 import '../../widgets/ScoreImprovementCard.dart';
 import '../../widgets/SongSearchEntry.dart';
@@ -50,7 +46,6 @@ class _ScoreImprovementHistoryPageState
   int _searchGeneration = 0;
   List<DailyScoreImprovement> _entries = [];
   bool _loading = true;
-  bool _exporting = false;
   String? _error;
   String _accountLabel = '';
   int _startedAtMs = 0;
@@ -422,7 +417,7 @@ class _ScoreImprovementHistoryPageState
       title: context.l10n.featureScoreImprovementHistory,
       actions: [
         IconButton(
-          onPressed: _loading || _exporting ? null : _showGrowthExport,
+          onPressed: _loading ? null : _showGrowthExport,
           tooltip: context.l10n.awmcGrowthPoster,
           icon: const Icon(Icons.ios_share),
         ),
@@ -617,100 +612,40 @@ class _ScoreImprovementHistoryPageState
         ],
       ),
     );
-    if (!mounted ||
-        period == null ||
-        _exporting ||
-        !identical(_entries, sourceEntries)) return;
+    if (!mounted || period == null || !identical(_entries, sourceEntries)) return;
     final (start, next) = ranges[period.index];
     final startKey = _date(start);
     final rows = rowsByPeriod[period.index];
-    final uniqueCharts = rows.map((row) => row.after.key).toSet().length;
     final end = DateTime(next.year, next.month, next.day - 1);
-    final caption = '${labels[period.index]} · $startKey – ${_date(end)}';
-    final filename = 'chiffonmai-growth-${period.name}-$startKey.png';
-    final key = GlobalKey();
-    final entry = OverlayEntry(
-        builder: (_) => Positioned(
-              left: -9999,
-              top: 0,
-              width: 720,
-              child: Material(
-                  child: RepaintBoundary(
-                      key: key,
-                      child: ExportPage(
-                        theme: ExportImageTheme.light,
-                        width: 720,
-                        padding: const EdgeInsets.all(32),
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              ExportPosterHeader(
-                                  title: l10n.awmcGrowthPoster,
-                                  caption: caption,
-                                  scale: 0.65),
-                              const SizedBox(height: 20),
-                              ExportHeroBlock(
-                                  label: l10n.awmcImprovedCharts,
-                                  value: '$uniqueCharts'),
-                              const SizedBox(height: 16),
-                              ExportStatsPanel(
-                                  child: Column(children: [
-                                for (final row in rows.take(12))
-                                  Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          vertical: 6),
-                                      child: Row(children: [
-                                        Expanded(
-                                            child: Text(
-                                                '${row.after.title}  ${row.after.level}',
-                                                maxLines: 1,
-                                                overflow:
-                                                    TextOverflow.ellipsis)),
-                                        const SizedBox(width: 12),
-                                        Text(
-                                            '${row.after.achievement.toStringAsFixed(4)}%'),
-                                      ])),
-                              ])),
-                            ]),
-                      ))),
-            ));
-    await ExportUserInfoWidget.precacheFrame(context);
-    if (!mounted || _exporting || !identical(_entries, sourceEntries)) return;
-    final overlay = Overlay.of(context);
-    setState(() => _exporting = true);
-    overlay.insert(entry);
-    try {
-      final finish = AppTaskActivity.begin();
-      try {
-        await ImageEncodeUtil.waitForRender();
-        final boundary = key.currentContext?.findRenderObject();
-        if (boundary is! RenderRepaintBoundary)
-          throw StateError('Growth canvas not ready');
-        final image = await ImageEncodeUtil.encodeBoundary(boundary);
-        if (!mounted || !identical(_entries, sourceEntries)) return;
-        String? fallback;
-        final file = await ExportPathUtil.writeExportFile(
-            fileName: filename,
-            bytes: image.bytes,
-            subDir: '成长海报',
-            onFallback: (path) => fallback = path);
-        if (mounted) {
-          await showExportSuccessDialog(context,
-              filePath: file.path,
-              fileName: filename,
-              fallbackPath: fallback,
-              showViewImage: true);
-        }
-      } finally {
-        finish();
-      }
-    } catch (_) {
-      if (mounted)
-        AppToast.show(l10n.flowExportFailedTryAgain, tone: AppToastTone.error);
-    } finally {
-      entry.remove();
-      if (mounted) setState(() => _exporting = false);
-    }
+    final periodCaption = '${labels[period.index]} · $startKey – ${_date(end)}';
+    final periodKey = '${period.name}_$startKey';
+    final posterLabel = l10n.awmcGrowthPoster;
+    final quality = await ExportQualitySelector.show(
+      context,
+      estimatedPngSize: ImageEncodeUtil.estimatePngSize(
+        songCount: rows.length.clamp(6, 18),
+      ),
+      exportingLabel: posterLabel,
+      previewBuilder: (previewContext, previewQuality) =>
+          ScoreImprovementExportService.buildExportWidget(
+        previewContext,
+        rows: rows,
+        periodCaption: periodCaption,
+        theme: previewQuality.theme,
+      ),
+    );
+    if (quality == null || !mounted) return;
+    BackgroundExport.run(
+      label: posterLabel,
+      task: (exportContext) => ScoreImprovementExportService.convertToImage(
+        exportContext,
+        rows: rows,
+        periodCaption: periodCaption,
+        periodKey: periodKey,
+        theme: quality.theme,
+        jpegQuality: quality.jpegQuality,
+      ),
+    );
   }
 
   static String _date(DateTime date) =>
