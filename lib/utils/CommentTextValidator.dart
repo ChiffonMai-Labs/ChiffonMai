@@ -30,8 +30,11 @@ class CommentTextValidator {
     RegExp(r'.+不在哪'),
   ];
 
-  // 校验结果（异步）
-  static Future<String?> validate(String text) async {
+  // 校验结果（异步）；[allowWhereQuestion] 为 true 时放行“在哪”类功能咨询句式。
+  static Future<String?> validate(
+    String text, {
+    bool allowWhereQuestion = false,
+  }) async {
     await _ensureInitialized();
 
     if (text.trim().isEmpty) {
@@ -63,9 +66,11 @@ class CommentTextValidator {
     }
 
     // 5. 自定义正则模式匹配
-    for (final pattern in _customPatterns) {
-      if (pattern.hasMatch(text)) {
-        return appL10n.flowContentContainsDisallowedWordingEditItAnd;
+    if (!allowWhereQuestion) {
+      for (final pattern in _customPatterns) {
+        if (pattern.hasMatch(text)) {
+          return appL10n.flowContentContainsDisallowedWordingEditItAnd;
+        }
       }
     }
 

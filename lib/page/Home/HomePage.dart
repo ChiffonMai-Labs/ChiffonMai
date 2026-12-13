@@ -39,6 +39,7 @@ import '../../utils/SecureCredentialStore.dart';
 import '../../utils/ExternalLaunchUtil.dart';
 import '../Library/DifficultyDistributionPage.dart';
 import '../System/SettingsPage.dart';
+import '../../manager/DivingFish/DivingFishOAuthManager.dart';
 import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
 import '../../manager/DivingFish/UserBest50Manager.dart';
 import '../../manager/Song/MaidataManager.dart';
@@ -62,6 +63,8 @@ import '../History/RatingHistoryPage.dart';
 import '../History/ScoreImprovementHistoryPage.dart';
 import '../Attendance/GlobalArcadeMapPage.dart';
 import '../Collection/CollectionSearchPage.dart';
+import '../Collection/SubMonitorPreviewPage.dart';
+import '../Collection/TrackStartPreviewPage.dart';
 import '../GuessChartGame/GuessChartByAliaPage.dart';
 import '../GuessChartGame/GuessChartByBlurredCoverPage.dart';
 import '../GuessChartGame/GuessChartByCoverPage.dart';
@@ -95,6 +98,7 @@ import '../Library/UpdateCalendarPage.dart';
 import '../Score/UserScoreSearchPage.dart';
 import '../About/AboutAppPage.dart';
 import '../About/AnnouncementsPage.dart';
+import '../Community/IssuesBoardPage.dart';
 import '../../service/About/AnnouncementService.dart';
 import '../About/SupportDeveloperPage.dart';
 import '../About/FriendLinksPage.dart';
@@ -518,11 +522,12 @@ class HomePageState extends State<HomePage> {
   }
 
   Future<void> _checkDivingFishLoginStatus() async {
+    final hasOAuth = await DivingFishOAuthManager.hasValidOAuthSession();
     final jwt = await SecureCredentialStore.read(
             CacheKeyConstant.probeDivingFishToken) ??
         '';
     // 只更新 ValueNotifier；登录态变化本身就是触发重建的信号，不需要再 setState
-    final loggedIn = jwt.isNotEmpty;
+    final loggedIn = hasOAuth || jwt.isNotEmpty;
     _loginStateNotifier.value = loggedIn;
     // 同步共享 LoginStateNotifier，让"我的"页等监听者也能感知登录态变化
     LoginStateNotifier.setLoggedIn(loggedIn);
@@ -2677,6 +2682,18 @@ class HomePageState extends State<HomePage> {
         MaterialPageRoute(builder: (context) => CollectionSearchPage()),
       );
     }
+    if (item.title == '副屏搭配预览') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const SubMonitorPreviewPage()),
+      );
+    }
+    if (item.title == '主屏开场预览') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const TrackStartPreviewPage()),
+      );
+    }
     if (item.title == '根据模糊曲绘猜歌') {
       Navigator.push(
         context,
@@ -2819,9 +2836,16 @@ class HomePageState extends State<HomePage> {
         MaterialPageRoute(builder: (context) => const SupportDeveloperPage()),
       );
     }
-    if (item.title == '问卷调查' || item.title == '问题反馈') {
-      final uri = Uri.parse(
-          item.title == '问题反馈' ? AppLinks.feedbackUrl : AppLinks.surveyUrl);
+    if (item.title == '问题反馈') {
+      FocusManager.instance.primaryFocus?.unfocus();
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const IssuesBoardPage()),
+      );
+      return;
+    }
+    if (item.title == '问卷调查') {
+      final uri = Uri.parse(AppLinks.surveyUrl);
       try {
         if (await ExternalLaunchUtil.open(uri)) {
           return;
@@ -2962,10 +2986,7 @@ class HomePageState extends State<HomePage> {
         return;
       }
       try {
-        await _withHomeLoadingDialog(
-          context.featureText('正在检查更新...'),
-          () => updateManager.showUpdateDialog(context, force: true),
-        );
+        await updateManager.showUpdateDialog(context, force: true);
       } catch (e, stack) {
         if (!mounted) return;
         await showErrorMessageDialog(

@@ -345,6 +345,21 @@ class ApiClient {
         .timeout(timeout);
   }
 
+  static Future<http.Response> patch(
+    Uri url, {
+    Map<String, String>? headers,
+    Object? body,
+    Encoding? encoding,
+    Duration timeout = _defaultTimeout,
+  }) {
+    return _client
+        .patch(url,
+            headers: _mergeHeaders(url, headers),
+            body: body,
+            encoding: encoding)
+        .timeout(timeout);
+  }
+
   static Future<http.Response> delete(
     Uri url, {
     Map<String, String>? headers,

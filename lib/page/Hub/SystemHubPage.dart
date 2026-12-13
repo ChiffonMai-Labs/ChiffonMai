@@ -21,6 +21,7 @@ import '../Account/DeleteAccountPage.dart';
 import '../System/DataBackupPage.dart';
 import '../Account/AutoSyncPage.dart';
 import '../System/MaimaiServerStatusPage.dart';
+import '../Community/IssuesBoardPage.dart';
 import '../Community/RecentCommentsPage.dart';
 import '../Community/RecentRatingsPage.dart';
 import '../About/AboutAppPage.dart';
@@ -31,7 +32,6 @@ import '../Awmc/AwmcPlayCountSyncFlow.dart';
 import '../About/SupportDeveloperPage.dart';
 import '../About/FriendLinksPage.dart';
 import '../System/LoadingTipsPage.dart';
-import '../../manager/DivingFish/DivingFishOAuthManager.dart';
 import '../../manager/DivingFish/DivingFishProbeManager.dart';
 import '../../manager/AppUpdate/LZYCheckUpdateManager.dart';
 import '../../manager/DivingFish/ProberException.dart';
@@ -45,7 +45,7 @@ import '../../utils/UpdateNotifier.dart';
 import '../../widgets/SyncStatsFooter.dart';
 import '../../widgets/AutoSyncStatusFooter.dart';
 import '../../widgets/SyncFlowMixin.dart';
-import '../../widgets/SyncScoreDialogs.dart' show SyncScoreDialogs, SyncCallbacks;
+import '../../widgets/SyncScoreDialogs.dart' show SyncCallbacks;
 import '../../widgets/CollectionPickerSheet.dart';
 import '../../service/System/LogExportService.dart';
 import '../../widgets/ExportSuccessDialog.dart';
@@ -66,7 +66,6 @@ import '../../utils/ExternalLaunchUtil.dart';
 import '../../utils/ExportPathUtil.dart';
 import '../../service/Community/CommunityAvatarStore.dart';
 import '../../widgets/CommunityAvatar.dart';
-import '../../widgets/ErrorMessageDialog.dart';
 import '../../widgets/CacheManagementDialog.dart';
 import '../../widgets/AccountRegistrationGuideDialog.dart';
 import '../../widgets/ConfettiEffect.dart';
@@ -74,7 +73,6 @@ import '../../entity/Home/FeatureModels.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppModePreferences.dart';
 import '../../utils/AppTaskActivity.dart';
-import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/AppUi.dart';
 import '../../utils/MaimaiHubLoginNotifier.dart';
@@ -171,8 +169,8 @@ class SystemHubPageState extends State<SystemHubPage>
   // 线路落盘仍走 SyncRouteStore（同一套 prefs 键）。
 
   // ===== 登出水鱼确认 + 进度 =====
-  bool _loggingOut = false;
-  String _logoutText = '';
+  final bool _loggingOut = false;
+  final String _logoutText = '';
 
   // ===== 社区装扮；头像与姓名框同时兼容 Best50 图片导出 =====
   List<Collection> _avatarIcons = [];
@@ -684,10 +682,6 @@ class SystemHubPageState extends State<SystemHubPage>
   // 按钮上的进度文案从 syncingDivingFish / luoXueText 等 getter 读。
   // 线路1 = AWMC 网关、线路2 = maimai Score Hub（详见 SyncRouteStore）。
 
-  Future<bool> _loginDivingFish() {
-    return SyncScoreDialogs.showDivingFishLoginDialog(context, syncCallbacks);
-  }
-
   /// 读取当前已登录水鱼账号绑定的 QQ 号；本地未缓存时回退查询账号资料。
   Future<String> _resolveDivingFishBindQQ() async {
     final prefs = await SharedPreferences.getInstance();
@@ -733,33 +727,12 @@ class SystemHubPageState extends State<SystemHubPage>
     switch (target) {
       case AccountBindingTarget.scoreHub:
         await _loginMaimaiHub();
-      case AccountBindingTarget.divingFish:
-        if (LoginStateNotifier.instance.value) {
-          await _logoutDivingFish();
-        } else {
-          final loggedIn = await _loginDivingFish();
-          if (loggedIn && mounted && !anyBusy) {
-            final bindQQ = await _resolveDivingFishBindQQ();
-            if (bindQQ.isNotEmpty) {
-              final authorized =
-                  await DivingFishOAuthManager().checkAuthorization(bindQQ);
-              if (authorized == true && mounted && !anyBusy) {
-                await _autoRefreshAfterAuthSuccess(
-                  RefreshDataSource.shuiyu,
-                  qq: bindQQ,
-                );
-              }
-            }
-          }
-        }
       case AccountBindingTarget.divingFishAuth:
-        if (!LoginStateNotifier.instance.value) {
-          AppToast.show(context.l10n.flowNotSignedInToDivingFish,
-              tone: AppToastTone.warning);
-          return;
-        }
-        final becameAuthorized =
-            await showDivingFishAuthorizationDialog(context);
+        final wasAuthorized = AccountBindingTarget.divingFishAuth.done;
+        final becameAuthorized = await showDivingFishAuthorizationDialog(
+          context,
+          autoCloseOnAuthorized: !wasAuthorized,
+        );
         if (becameAuthorized &&
             mounted &&
             !anyBusy &&
@@ -778,65 +751,6 @@ class SystemHubPageState extends State<SystemHubPage>
         await _authorizePlatform(luoxue: false);
       case AccountBindingTarget.cabinet:
         await showBindCabinetIdentityDialog(context);
-    }
-  }
-
-  Future<bool> _confirmLogout() async {
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AppAlertDialog(
-        title: Text(context.l10n.flowSignOutOfDivingFish),
-        content: Text(context.l10n.flowSigningOutClearsSavedLoginDetailsAnd),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(context.l10n.featureCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(context.l10n.flowSignOut),
-          ),
-        ],
-      ),
-    );
-    return result == true;
-  }
-
-  /// 登出水鱼账号：先弹出确认对话框，再清除账号相关缓存。
-  Future<void> _logoutDivingFish() async {
-    if (_loggingOut) return;
-    if (!await _confirmLogout() || !mounted || anyBusy) return;
-    setState(() {
-      _loggingOut = true;
-      _logoutText = context.l10n.flowSigningOutOfDivingFish2;
-    });
-    _publishActiveTask();
-    try {
-      await UserProfileNotifier.clearShuiyuAccountCache();
-      if (!mounted) return;
-      LoginStateNotifier.setLoggedIn(false);
-      AppToast.show(context.l10n.flowSignedOutOfDivingFish,
-          tone: AppToastTone.success);
-    } catch (e, stack) {
-      debugPrint('登出水鱼账号失败：$e');
-      if (mounted) {
-        await showErrorMessageDialog(
-          context,
-          title: context.l10n.flowSigningOutOfDivingFish,
-          error: e,
-          stack: stack,
-          stage: '登出水鱼账号',
-          source: 'shuiyu',
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _loggingOut = false;
-          _logoutText = '';
-        });
-        _publishActiveTask();
-      }
     }
   }
 
@@ -1513,14 +1427,7 @@ class SystemHubPageState extends State<SystemHubPage>
       ];
 
   List<Widget> _buildFeedbackSupportTiles(BuildContext ctx) => [
-        HubActionTile(
-          title: '问题反馈',
-          subtitle: '反馈使用中遇到的问题',
-          icon: Icons.feedback_outlined,
-          isFavorited: _isFavorited('问题反馈'),
-          onToggleFavorite: () => _toggleFavorite('问题反馈'),
-          onTap: () => _launchExternal(ctx, AppLinks.feedbackUrl, '反馈链接'),
-        ),
+        _buildFeedbackTile(ctx),
         HubActionTile(
           title: '加入 QQ 群',
           subtitle: ctx.l10n.hubJoinGroup(AppLinks.qqGroupNumber),
@@ -1594,6 +1501,18 @@ class SystemHubPageState extends State<SystemHubPage>
         onTap: () {
           FocusManager.instance.primaryFocus?.unfocus();
           _open(ctx, const AnnouncementsPage());
+        },
+      );
+
+  Widget _buildFeedbackTile(BuildContext ctx) => HubActionTile(
+        title: '问题反馈',
+        subtitle: '上报问题、功能许愿与查看实时处理进度',
+        icon: Icons.feedback_outlined,
+        isFavorited: _isFavorited('问题反馈'),
+        onToggleFavorite: () => _toggleFavorite('问题反馈'),
+        onTap: () {
+          FocusManager.instance.primaryFocus?.unfocus();
+          _open(ctx, const IssuesBoardPage());
         },
       );
 
@@ -1726,6 +1645,7 @@ class SystemHubPageState extends State<SystemHubPage>
             children: [
               _buildCheckUpdateTile(),
               _buildAnnouncementsTile(context),
+              _buildFeedbackTile(context),
               HubActionTile(
                 title: '关于与反馈',
                 subtitle: '关于 APP · 官网 · 友链 · QQ 群 · 反馈 · 支持',

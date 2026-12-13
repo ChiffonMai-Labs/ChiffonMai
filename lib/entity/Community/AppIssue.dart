@@ -1,0 +1,378 @@
+/// 问题反馈与功能许愿中心的数据模型定义。
+enum IssueType {
+  bug('bug'),
+  feature('feature'),
+  other('other');
+
+  final String apiValue;
+  const IssueType(this.apiValue);
+
+  static IssueType fromApi(String? raw) => switch (raw) {
+        'bug' => IssueType.bug,
+        'feature' => IssueType.feature,
+        _ => IssueType.other,
+      };
+}
+
+enum IssueStatus {
+  open('open'),
+  triaging('triaging'),
+  inProgress('in_progress'),
+  resolved('resolved'),
+  closed('closed');
+
+  final String apiValue;
+  const IssueStatus(this.apiValue);
+
+  static IssueStatus fromApi(String? raw) => switch (raw) {
+        'open' => IssueStatus.open,
+        'triaging' => IssueStatus.triaging,
+        'in_progress' => IssueStatus.inProgress,
+        'resolved' => IssueStatus.resolved,
+        'closed' => IssueStatus.closed,
+        _ => IssueStatus.open,
+      };
+}
+
+enum IssueSort {
+  updated('updated'),
+  votes('votes'),
+  newest('newest');
+
+  final String apiValue;
+  const IssueSort(this.apiValue);
+}
+
+/// 服务端白名单内的模块标签键。
+abstract final class IssueLabelKeys {
+  static const List<String> all = <String>[
+    'sync',
+    'ui',
+    'score',
+    'chart',
+    'library',
+    'community',
+    'update',
+    'performance',
+  ];
+}
+
+class IssueStats {
+  final int total;
+  final int open;
+  final int triaging;
+  final int inProgress;
+  final int resolved;
+  final int closed;
+
+  const IssueStats({
+    this.total = 0,
+    this.open = 0,
+    this.triaging = 0,
+    this.inProgress = 0,
+    this.resolved = 0,
+    this.closed = 0,
+  });
+
+  int get working => triaging + inProgress;
+
+  factory IssueStats.fromJson(Map<String, dynamic>? json) {
+    if (json == null) return const IssueStats();
+    return IssueStats(
+      total: (json['total'] as num?)?.toInt() ?? 0,
+      open: (json['open'] as num?)?.toInt() ?? 0,
+      triaging: (json['triaging'] as num?)?.toInt() ?? 0,
+      inProgress: (json['inProgress'] as num?)?.toInt() ?? 0,
+      resolved: (json['resolved'] as num?)?.toInt() ?? 0,
+      closed: (json['closed'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class AppIssueSummary {
+  final int id;
+  final IssueType type;
+  final IssueStatus status;
+  final String title;
+  final String body;
+  final List<String> labels;
+  final List<String> images;
+  final String? targetVersion;
+  final bool isPinned;
+  final bool isHidden;
+  final String? authorPlayerId;
+  final String authorNickname;
+  final int? authorAvatarId;
+  final String? appVersion;
+  final String? platform;
+  final String? contactPrivate;
+  final int upvoteCount;
+  final int commentCount;
+  final bool hasUpvoted;
+  final bool isMine;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  const AppIssueSummary({
+    required this.id,
+    required this.type,
+    required this.status,
+    required this.title,
+    required this.body,
+    this.labels = const [],
+    this.images = const [],
+    this.targetVersion,
+    this.isPinned = false,
+    this.isHidden = false,
+    this.authorPlayerId,
+    this.authorNickname = '匿名玩家',
+    this.authorAvatarId,
+    this.appVersion,
+    this.platform,
+    this.contactPrivate,
+    this.upvoteCount = 0,
+    this.commentCount = 0,
+    this.hasUpvoted = false,
+    this.isMine = false,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  factory AppIssueSummary.fromJson(Map<String, dynamic> json) {
+    final rawLabels = json['labels'];
+    final labels = rawLabels is List
+        ? rawLabels.map((e) => e.toString()).where((e) => e.isNotEmpty).toList()
+        : const <String>[];
+    final rawImages = json['images'];
+    final images = rawImages is List
+        ? rawImages.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList()
+        : const <String>[];
+    return AppIssueSummary(
+      id: (json['id'] as num).toInt(),
+      type: IssueType.fromApi(json['type']?.toString()),
+      status: IssueStatus.fromApi(json['status']?.toString()),
+      title: (json['title'] ?? '').toString(),
+      body: (json['body'] ?? '').toString(),
+      labels: labels,
+      images: images,
+      targetVersion: _nonEmpty(json['targetVersion']),
+      isPinned: json['isPinned'] == true,
+      isHidden: json['isHidden'] == true,
+      authorPlayerId: _nonEmpty(json['authorPlayerId']),
+      authorNickname: _nonEmpty(json['authorNickname']) ?? '匿名玩家',
+      authorAvatarId: (json['authorAvatarId'] as num?)?.toInt(),
+      appVersion: _nonEmpty(json['appVersion']),
+      platform: _nonEmpty(json['platform']),
+      contactPrivate: _nonEmpty(json['contactPrivate']),
+      upvoteCount: (json['upvoteCount'] as num?)?.toInt() ?? 0,
+      commentCount: (json['commentCount'] as num?)?.toInt() ?? 0,
+      hasUpvoted: json['hasUpvoted'] == true,
+      isMine: json['isMine'] == true,
+      createdAt: _parseDate(json['createdAt']),
+      updatedAt: _parseDate(json['updatedAt']),
+    );
+  }
+
+  AppIssueSummary copyWith({
+    IssueType? type,
+    IssueStatus? status,
+    String? title,
+    String? body,
+    List<String>? labels,
+    List<String>? images,
+    String? targetVersion,
+    bool clearTargetVersion = false,
+    bool? isPinned,
+    bool? isHidden,
+    int? upvoteCount,
+    int? commentCount,
+    bool? hasUpvoted,
+    DateTime? updatedAt,
+  }) {
+    return AppIssueSummary(
+      id: id,
+      type: type ?? this.type,
+      status: status ?? this.status,
+      title: title ?? this.title,
+      body: body ?? this.body,
+      labels: labels ?? this.labels,
+      images: images ?? this.images,
+      targetVersion:
+          clearTargetVersion ? null : (targetVersion ?? this.targetVersion),
+      isPinned: isPinned ?? this.isPinned,
+      isHidden: isHidden ?? this.isHidden,
+      authorPlayerId: authorPlayerId,
+      authorNickname: authorNickname,
+      authorAvatarId: authorAvatarId,
+      appVersion: appVersion,
+      platform: platform,
+      contactPrivate: contactPrivate,
+      upvoteCount: upvoteCount ?? this.upvoteCount,
+      commentCount: commentCount ?? this.commentCount,
+      hasUpvoted: hasUpvoted ?? this.hasUpvoted,
+      isMine: isMine,
+      createdAt: createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+}
+
+class AppIssueComment {
+  final int id;
+  final int issueId;
+  final String? authorPlayerId;
+  final String authorNickname;
+  final int? authorAvatarId;
+  final bool isOfficial;
+  final bool isAuthor;
+  final String body;
+  final List<String> images;
+  final DateTime? createdAt;
+
+  const AppIssueComment({
+    required this.id,
+    required this.issueId,
+    this.authorPlayerId,
+    this.authorNickname = '匿名玩家',
+    this.authorAvatarId,
+    this.isOfficial = false,
+    this.isAuthor = false,
+    required this.body,
+    this.images = const [],
+    this.createdAt,
+  });
+
+  factory AppIssueComment.fromJson(Map<String, dynamic> json) {
+    final rawImages = json['images'];
+    final images = rawImages is List
+        ? rawImages.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList()
+        : const <String>[];
+    return AppIssueComment(
+      id: (json['id'] as num).toInt(),
+      issueId: (json['issueId'] as num?)?.toInt() ?? 0,
+      authorPlayerId: _nonEmpty(json['authorPlayerId']),
+      authorNickname: _nonEmpty(json['authorNickname']) ?? '匿名玩家',
+      authorAvatarId: (json['authorAvatarId'] as num?)?.toInt(),
+      isOfficial: json['isOfficial'] == true,
+      isAuthor: json['isAuthor'] == true,
+      body: (json['body'] ?? '').toString(),
+      images: images,
+      createdAt: _parseDate(json['createdAt']),
+    );
+  }
+}
+
+class AppIssueEvent {
+  final int id;
+  final int issueId;
+  final String eventType;
+  final String actorName;
+  final bool isOfficial;
+  final String? fromValue;
+  final String? toValue;
+  final String? note;
+  final DateTime? createdAt;
+
+  const AppIssueEvent({
+    required this.id,
+    required this.issueId,
+    required this.eventType,
+    required this.actorName,
+    this.isOfficial = false,
+    this.fromValue,
+    this.toValue,
+    this.note,
+    this.createdAt,
+  });
+
+  factory AppIssueEvent.fromJson(Map<String, dynamic> json) {
+    return AppIssueEvent(
+      id: (json['id'] as num).toInt(),
+      issueId: (json['issueId'] as num?)?.toInt() ?? 0,
+      eventType: (json['eventType'] ?? '').toString(),
+      actorName: _nonEmpty(json['actorName']) ?? 'ChiffonOwO',
+      isOfficial: json['isOfficial'] == true,
+      fromValue: _nonEmpty(json['fromValue']),
+      toValue: _nonEmpty(json['toValue']),
+      note: _nonEmpty(json['note']),
+      createdAt: _parseDate(json['createdAt']),
+    );
+  }
+}
+
+class IssueTimelineEntry {
+  final AppIssueComment? comment;
+  final AppIssueEvent? event;
+
+  const IssueTimelineEntry.comment(AppIssueComment this.comment) : event = null;
+  const IssueTimelineEntry.event(AppIssueEvent this.event) : comment = null;
+
+  bool get isEvent => event != null;
+  DateTime get sortTime =>
+      (comment?.createdAt ?? event?.createdAt) ??
+      DateTime.fromMillisecondsSinceEpoch(0);
+}
+
+class AppIssueDetail {
+  final AppIssueSummary issue;
+  final List<AppIssueComment> comments;
+  final List<AppIssueEvent> events;
+
+  const AppIssueDetail({
+    required this.issue,
+    this.comments = const [],
+    this.events = const [],
+  });
+
+  factory AppIssueDetail.fromJson(Map<String, dynamic> json) {
+    final issueJson = Map<String, dynamic>.from(json['issue'] as Map);
+    final rawComments = json['comments'] as List? ?? const [];
+    final rawEvents = json['events'] as List? ?? const [];
+    return AppIssueDetail(
+      issue: AppIssueSummary.fromJson(issueJson),
+      comments: rawComments
+          .whereType<Map>()
+          .map((e) => AppIssueComment.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+      events: rawEvents
+          .whereType<Map>()
+          .map((e) => AppIssueEvent.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+    );
+  }
+
+  /// 将状态变更事件与讨论评论按时间顺序混排展示。
+  List<IssueTimelineEntry> get timeline {
+    final entries = <IssueTimelineEntry>[
+      for (final e in events) IssueTimelineEntry.event(e),
+      for (final c in comments) IssueTimelineEntry.comment(c),
+    ];
+    entries.sort((a, b) => a.sortTime.compareTo(b.sortTime));
+    return entries;
+  }
+}
+
+class IssuePageResult {
+  final IssueStats stats;
+  final List<AppIssueSummary> items;
+  final int total;
+  final int? nextOffset;
+
+  const IssuePageResult({
+    required this.stats,
+    required this.items,
+    required this.total,
+    required this.nextOffset,
+  });
+}
+
+String? _nonEmpty(Object? raw) {
+  if (raw == null) return null;
+  final s = raw.toString().trim();
+  return s.isEmpty ? null : s;
+}
+
+DateTime? _parseDate(Object? raw) {
+  if (raw == null) return null;
+  return DateTime.tryParse(raw.toString())?.toLocal();
+}

@@ -54,7 +54,7 @@ class FeatureRegistry {
           title: '图鉴与资料',
           subtitle: '更新日历、收藏品与定数分析',
           icon: Icons.library_books_outlined,
-          titles: ['更新日历', '收藏品查询', '国服更新对照', '版本对照', '定数分布']),
+          titles: ['更新日历', '收藏品查询', '副屏搭配预览', '主屏开场预览', '国服更新对照', '版本对照', '定数分布']),
       FeatureSection(
           title: '图像识别',
           subtitle: '通过曲绘找歌，识别结算成绩',
@@ -286,6 +286,14 @@ class FeatureRegistry {
           icon: Icons.collections_bookmark,
           title: '收藏品查询',
           subtitle: '查看头像、姓名框等收藏品'),
+      '副屏搭配预览': const ButtonItem(
+          icon: Icons.desktop_windows_outlined,
+          title: '副屏搭配预览',
+          subtitle: '自定义姓名框、头像、背景、旅行伙伴与乐曲搭配'),
+      '主屏开场预览': const ButtonItem(
+          icon: Icons.album_outlined,
+          title: '主屏开场预览',
+          subtitle: '模拟主屏 Track Start 圆形画面，支持多版本主题与成绩展示'),
       '成绩查询': const ButtonItem(
           icon: Icons.score, title: '成绩查询', subtitle: '浏览全部游玩记录与筛选结果'),
       '个性化成绩查询': const ButtonItem(
@@ -526,7 +534,9 @@ class FeatureRegistry {
         subtitle: '发现同好项目',
       ),
       '问题反馈': const ButtonItem(
-          icon: Icons.feedback_outlined, title: '问题反馈', subtitle: '反馈使用中遇到的问题'),
+          icon: Icons.feedback_outlined,
+          title: '问题反馈',
+          subtitle: '上报问题、功能许愿与查看实时处理进度'),
       '加入 QQ 群': const ButtonItem(
           icon: Icons.groups_outlined, title: '加入 QQ 群', subtitle: '一键跳转官方交流群'),
       '问卷调查': const ButtonItem(

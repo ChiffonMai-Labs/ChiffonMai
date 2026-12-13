@@ -1638,6 +1638,114 @@ class AppColors {
           );
   }
 
+  /// 问题反馈状态色（参考 GitHub Issues 状态语义，自适应明暗主题）。
+  static ({Color background, Color foreground, Color dot}) issueStatusColors(
+      String status, Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    switch (status) {
+      case 'open':
+        return dark
+            ? (
+                background: const Color(0xFF1B3A26),
+                foreground: const Color(0xFF9BE6B4),
+                dot: const Color(0xFF3FB950),
+              )
+            : (
+                background: const Color(0xFFDDF4E4),
+                foreground: const Color(0xFF116329),
+                dot: const Color(0xFF1A7F37),
+              );
+      case 'triaging':
+        return dark
+            ? (
+                background: const Color(0xFF433015),
+                foreground: const Color(0xFFF6CB86),
+                dot: const Color(0xFFD29922),
+              )
+            : (
+                background: const Color(0xFFFBEDD2),
+                foreground: const Color(0xFF7D4E00),
+                dot: const Color(0xFFBF8700),
+              );
+      case 'in_progress':
+        return dark
+            ? (
+                background: const Color(0xFF1A324D),
+                foreground: const Color(0xFF99C8FF),
+                dot: const Color(0xFF58A6FF),
+              )
+            : (
+                background: const Color(0xFFDCEBFF),
+                foreground: const Color(0xFF0A4B94),
+                dot: const Color(0xFF0969DA),
+              );
+      case 'resolved':
+        return dark
+            ? (
+                background: const Color(0xFF31244E),
+                foreground: const Color(0xFFD2B8FF),
+                dot: const Color(0xFFA371F7),
+              )
+            : (
+                background: const Color(0xFFECE2FE),
+                foreground: const Color(0xFF5A2CA0),
+                dot: const Color(0xFF8250DF),
+              );
+      case 'closed':
+      default:
+        return dark
+            ? (
+                background: const Color(0xFF2D3339),
+                foreground: const Color(0xFFB4BDC6),
+                dot: const Color(0xFF8B949E),
+              )
+            : (
+                background: const Color(0xFFE9EDF1),
+                foreground: const Color(0xFF4B5563),
+                dot: const Color(0xFF6E7781),
+              );
+    }
+  }
+
+  /// 问题反馈类型色（Bug / Feature Wish / Other）。
+  static ({Color background, Color foreground}) issueTypeColors(
+      String type, Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    switch (type) {
+      case 'bug':
+        return dark
+            ? (
+                background: const Color(0xFF4C2224),
+                foreground: const Color(0xFFFFB4B4),
+              )
+            : (
+                background: const Color(0xFFFCE2E2),
+                foreground: const Color(0xFFA61B1B),
+              );
+      case 'feature':
+        return dark
+            ? (
+                background: const Color(0xFF173A3A),
+                foreground: const Color(0xFF8FE4DF),
+              )
+            : (
+                background: const Color(0xFFD9F3F1),
+                foreground: const Color(0xFF0B5B58),
+              );
+      case 'other':
+      default:
+        return dark
+            ? (
+                background: const Color(0xFF2B3540),
+                foreground: const Color(0xFFBCCAE0),
+              )
+            : (
+                background: const Color(0xFFE6ECF4),
+                foreground: const Color(0xFF354A66),
+              );
+    }
+  }
+
   /// Rating 段位（对应游戏里 Rating 框的颜色），用于首页总 Rating 旁的小标识。
   ///
   /// [colors] 至少两个色值，用于渐变；[foreground] 是压在渐变上的文字色。
