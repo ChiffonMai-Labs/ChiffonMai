@@ -855,8 +855,7 @@ class MainActivity : AudioServiceActivity() {
     }
 
     /**
-     * 获取与当前分辨率一致的可用显示模式列表，避免为凑高刷切换物理分辨率；
-     * 若过滤后为空则退回全部模式。
+     * 获取与当前分辨率及无缝切换组一致的可用显示模式列表，避免误选不可无缝切入的私有模式组。
      */
     private fun sameResolutionModes(display: Display): List<Display.Mode> {
         val modes = display.supportedModes ?: return emptyList()
@@ -867,7 +866,20 @@ class MainActivity : AudioServiceActivity() {
             it.physicalWidth == current.physicalWidth &&
                 it.physicalHeight == current.physicalHeight
         }
-        return if (sameResolution.isNotEmpty()) sameResolution else modes.toList()
+        val resolutionPool = if (sameResolution.isNotEmpty()) sameResolution else modes.toList()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val altRates = current.alternativeRefreshRates
+            if (altRates.isNotEmpty()) {
+                val sameGroup = resolutionPool.filter { mode ->
+                    mode.modeId == current.modeId ||
+                        altRates.any { kotlin.math.abs(it - mode.refreshRate) < 0.5f }
+                }
+                if (sameGroup.isNotEmpty()) {
+                    return sameGroup
+                }
+            }
+        }
+        return resolutionPool
     }
 
     /** 收集需要参与高刷投票的根视图、Flutter 视图以及所有 SurfaceView。 */
