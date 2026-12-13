@@ -2181,7 +2181,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowNoQQIDFoundRefreshDataOr =>
-      'QQ 番号がありません。データを更新するか水魚にログインしてください';
+      '連携済みの QQ 番号が見つかりません。水魚サイトで QQ を設定してから再度 OAuth 認可を行ってください。';
 
   @override
   String get flowAuthorized => '認証済み';
@@ -2266,7 +2266,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowSigningOutClearsSavedLoginDetailsAnd =>
-      'ログアウトすると保存したログイン情報と ImportToken を削除します。続けますか？';
+      'ログアウトすると現在の水魚アカウントの OAuth セッション・ローカル成績キャッシュ・旧認証情報を削除します（同じソースの他アカウントには影響しません）。続けますか？';
 
   @override
   String get flowSignOut => 'ログアウト';
@@ -2760,7 +2760,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowRefreshToUpdateTheActiveAccountDiving =>
-      '更新すると現在のアカウントを更新します。水魚と落雪のログインは別々です。AWMC NET は QQ 番号で照会し、ログインは不要です。';
+      '同一データソースで複数アカウントの登録・切替に対応しており、キャッシュと認可情報はアカウントごとに独立して保存されます。「アカウントを追加」で追加でき、更新は現在のアカウントのみに反映されます。';
 
   @override
   String get flowCurrent => '現在';
@@ -3198,7 +3198,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowLXNSAuthorizationSavedItRenewsAutomaticallyNo =>
-      '落雪の認証を保存しました。自動更新されるため、認証コードの再入力は不要です。';
+      '落雪 OAuth 認可を保存しました。今後は自動更新されます。';
 
   @override
   String get flowAuthorize2 => '認証へ';
@@ -3250,7 +3250,8 @@ class AppLocalizationsJa extends AppLocalizations {
       'maidata は引き続き別のバックグラウンド処理で更新します';
 
   @override
-  String get flowSignInThroughMeSignInTo => '先に「マイページ → 水魚にログイン」でログインしてください';
+  String get flowSignInThroughMeSignInTo =>
+      '先に「マイページ → アカウントと認証 → 連携と認証の管理」で水魚 OAuth 認可を完了してください';
 
   @override
   String get flowYourDivingFishAccountHasNoQQ =>
@@ -3621,7 +3622,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowNoDivingFishImportTokenSignIn =>
-      '水魚の Import-Token がありません。先にログインしてください';
+      '単曲 OCR アップロードには水魚の Import-Token が必要です。水魚サイトのプロフィール編集からコピーし、自動同期の個人キー設定に保存してください。';
 
   @override
   String flowAddedToDivingFishP0(String p0) {
@@ -4417,7 +4418,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flow1SignInThroughMeSignIn =>
-      '①「マイページ → 連携と認証の管理」で水魚にログインし、ImportToken を取得します。\n②「成績取り込み認証情報 → 水魚 成績取り込み Token」をコピーします。\n③ ここに貼り付けて保存します。';
+      '① 水魚チャ分器（diving-fish.com/maimaidx/prober/）にログインし「プロフィール編集」を開きます。\n②「成績取り込み Token」を発行またはコピーします。\n③ ここに貼り付けて保存します（水魚 OAuth の書き込み権限を認可済みの場合は不要です）。';
 
   @override
   String get flowQuickSyncing => 'クイック同期中…';
@@ -4602,7 +4603,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowScoreImportTokenRotateItUsingThe =>
-      '成績取り込み Token：右の更新アイコンで必ず再発行してください。未更新ではアプリからログインできません。';
+      '成績取り込み Token：通常のスコア取得はパスワード不要の OAuth 認可に移行したため、再発行や入力は不要です（手動 OCR アップロードなど旧機能利用時のみ必要）。';
 
   @override
   String get flowLinkedQQRequiredAvoidUsingTheSame =>
@@ -4641,7 +4642,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowOAuthInMeRefreshDataChooseLXNS =>
-      'OAuth 認証：アプリの「マイページ → アカウント連携と認証」で落雪の認証を選び、案内に従うと OAuth アプリ一覧に ChiffonMai が表示されます。';
+      'OAuth 認可：アプリの「マイページ → アカウントと認証 → 連携と認証の管理」で落雪ワンタップ認可を選択して完了してください。認可後、ここの OAuth アプリ一覧に ChiffonMai が表示されます。';
 
   @override
   String get flowPersonalAPIKeyResetItThenPaste =>
@@ -4693,7 +4694,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowTheAppNeedsYourLinkedQQBefore =>
-      '水魚の成績取得にはアカウントに連携した QQ が必要です。\n「マイページ → 水魚にログイン」でログインしてから戻ってください。';
+      '水魚の成績を取得する前に、水魚アカウントセンターで OAuth 認可ログインを行い、連携済みの QQ 番号を読み取る必要があります。';
 
   @override
   String get flowTheAppIdentifiesYourDivingFishAccount =>
@@ -4880,7 +4881,7 @@ class AppLocalizationsJa extends AppLocalizations {
       '認証情報が揃ったソースを1つ以上選択してください';
 
   @override
-  String get flowLXNSAuthorizationCodeMissing => '落雪の認証コードが未入力です';
+  String get flowLXNSAuthorizationCodeMissing => '先に落雪 OAuth 認可を完了してください';
 
   @override
   String flowNoLookupIDObtainedForP0(String p0) {
@@ -6592,7 +6593,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowLinkYourQQThroughSyncScoresTo =>
-      '先に「AWMC NETに成績を同期」からQQを連携してください';
+      'AWMC NET が未連携です。先に「マイページ → アカウントと認証 → 連携と認証の管理」から AWMC フォーラム認可を行ってください。';
 
   @override
   String flowNoRatingRecordsForQQP0On(String p0) {
@@ -13469,15 +13470,16 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get svcSavedOnThisDeviceOnlySyncsAfter => 'この端末にのみ保存 · 水魚にログインすると自動同期';
+  String get svcSavedOnThisDeviceOnlySyncsAfter =>
+      'この端末にのみ保存 · 水魚 OAuth 認可後に自動同期';
 
   @override
   String get svcSavedOnThisDeviceOnlySignIn =>
-      'この端末にのみ保存 · 先に落雪アカウントにログインして更新してください';
+      'この端末にのみ保存 · 先に落雪 OAuth 認可とアカウント更新を完了してください';
 
   @override
   String get svcSavedOnThisDeviceOnlyEnterThe =>
-      'この端末にのみ保存 · 先にAWMCアカウントのQQ番号を入力してください';
+      'この端末にのみ保存 · 先にAWMCフォーラム認可とアカウント更新を完了してください';
 
   @override
   String get svcLoadingCommunityAppearance => 'コミュニティの装いを読み込み中';
@@ -14284,7 +14286,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get svcNoDivingFishImportTokenYetSign =>
-      '水魚のImport-Tokenがまだありません。先に水魚アカウントにログインしてください。';
+      '水魚の Import-Token が未保存です。水魚サイトのプロフィール編集からコピーし、個人キー設定に保存してください。';
 
   @override
   String svcCouldNotConnectToDivingFishP0(String p0) {
@@ -14318,7 +14320,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get svcYourLXNSAccountIsNotAuthorizedComplete =>
-      '落雪アカウントが認証されていません。「連携と認証の管理」でOAuth認証を完了するか、OCR画面の落雪ステータスバーに個人APIキーを貼り付けてください。';
+      '落雪アカウントが未認証です。「マイページ → アカウントと認証 → 連携と認証の管理」で落雪ワンタップ OAuth 認可を行うか、自動同期で個人 API キーを保存してください。';
 
   @override
   String svcCouldNotConnectToLXNSP0(String p0) {
@@ -15581,7 +15583,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowNoDivingFishQqBoundHint =>
-      '水魚アカウントに紐付けられた QQ 番号が見つかりません。先に水魚アカウントへログインして QQ を設定してください。';
+      '水魚アカウントに紐付けられた QQ 番号が見つかりません。「連携と認証の管理」で水魚 OAuth 認可を行い、水魚サイトで QQ が設定されているか確認してください。';
 
   @override
   String flowAWMCNETQQBoundP0(String p0) {
@@ -16050,10 +16052,12 @@ class AppLocalizationsJa extends AppLocalizations {
       'AWMC フォーラムの OAuth 認可で登録済みの QQ メールを自動認識し、成績を取得・同期できます。';
 
   @override
-  String get firstBindFishDesc => 'Diving-Fish にログインし、ブラウザで認可すると成績の取得と同期ができます。';
+  String get firstBindFishDesc =>
+      '水魚アカウントセンターのワンタップ OAuth 認可でパスワード入力なしに成績の取得・同期ができます。';
 
   @override
-  String get firstBindLxnsDesc => 'ブラウザで OAuth 認可コードを取得します（以降は自動更新されます）。';
+  String get firstBindLxnsDesc =>
+      '落雪查分器のワンタップ OAuth 認可でアプリに戻ると自動保存・自動更新されます（手動認可コードも予備として利用可能）。';
 
   @override
   String get firstBindActionLink => '連携する';
@@ -16088,11 +16092,11 @@ class AppLocalizationsJa extends AppLocalizations {
       'Diving-Fish・LXNS・AWMC NET の登録ガイドを見る';
 
   @override
-  String get firstBindLaterHint => '後から「マイページ → アカウント連携・認可管理」でいつでも設定できます。';
+  String get firstBindLaterHint =>
+      '後から「マイページ → アカウントと認証 → 連携と認証の管理」または「アカウント切替」で複数アカウントや筐体IDを管理できます。';
 
   @override
-  String get firstBindFishAuthPrompt =>
-      'Diving-Fish にログイン済みです。上の「認可する」からブラウザ認可を完了してください。';
+  String get firstBindFishAuthPrompt => '上の水魚項目から OAuth 認可を完了してからデータを取得してください。';
 
   @override
   String firstBindPullAndEnter(String source) {
@@ -16488,4 +16492,350 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get nextPlayTargetReached => '目標達成済み';
+
+  @override
+  String get featureReportFeedbackAndWishesSubtitle => '不具合報告・機能要望の投稿と対応状況の確認';
+
+  @override
+  String get issueBoardSubtitle => '公開フィードバック · 対応状況をリアルタイム表示';
+
+  @override
+  String get issueNewButton => '報告 / 要望を投稿';
+
+  @override
+  String get issueSearchHint => 'タイトル・本文・#番号で検索';
+
+  @override
+  String get issueStatsOpen => '未対応';
+
+  @override
+  String get issueStatsWorking => '対応中';
+
+  @override
+  String get issueStatsResolved => '解決済み';
+
+  @override
+  String get issueStatsTotal => '合計';
+
+  @override
+  String get issueStatusOpen => '未対応';
+
+  @override
+  String get issueStatusTriaging => '確認済み';
+
+  @override
+  String get issueStatusInProgress => '対応中';
+
+  @override
+  String get issueStatusResolved => '解決済み';
+
+  @override
+  String get issueStatusClosed => 'クローズ';
+
+  @override
+  String get issueTypeBug => '不具合';
+
+  @override
+  String get issueTypeFeature => '機能要望';
+
+  @override
+  String get issueTypeOther => 'その他';
+
+  @override
+  String get issueFilterAll => 'すべて';
+
+  @override
+  String get issueFilterActive => '進行中';
+
+  @override
+  String get issueFilterMine => '自分の投稿';
+
+  @override
+  String get issueSortUpdated => '更新順';
+
+  @override
+  String get issueSortVotes => '賛同順';
+
+  @override
+  String get issueSortNewest => '新着順';
+
+  @override
+  String get issueLabelSync => 'スコア同期';
+
+  @override
+  String get issueLabelUi => 'UI・操作';
+
+  @override
+  String get issueLabelScore => 'スコア統計';
+
+  @override
+  String get issueLabelChart => '譜面再生';
+
+  @override
+  String get issueLabelLibrary => '楽曲データ';
+
+  @override
+  String get issueLabelCommunity => 'コミュニティ';
+
+  @override
+  String get issueLabelUpdate => 'アップデート';
+
+  @override
+  String get issueLabelPerformance => 'パフォーマンス';
+
+  @override
+  String get issueEmptyTitle => '一致する報告・要望はありません';
+
+  @override
+  String get issueEmptySubtitle => '右下のボタンから不具合報告や機能要望を投稿できます';
+
+  @override
+  String get issuePinned => '固定';
+
+  @override
+  String get issueHiddenTag => '非表示';
+
+  @override
+  String issueTargetVersionBadge(String p0) {
+    return '予定 $p0';
+  }
+
+  @override
+  String get issueLoadMore => 'さらに読み込む';
+
+  @override
+  String get issueCreateTitle => '不具合報告・機能要望を投稿';
+
+  @override
+  String get issueTitleLabel => 'タイトル（必須）';
+
+  @override
+  String get issueTitleHint => '問題や要望を簡潔に要約（3〜120文字）';
+
+  @override
+  String get issueBodyLabel => '詳細（必須）';
+
+  @override
+  String get issueBodyHintBug => '再現手順・実際の挙動・期待される動作を記入';
+
+  @override
+  String get issueBodyHintFeature => '利用シーンや期待する機能を記入';
+
+  @override
+  String get issueBodyHintOther => '改善案や翻訳修正などを記入';
+
+  @override
+  String get issueLabelsTitle => '関連モジュール（任意・最大3つ）';
+
+  @override
+  String get issueIdentityTitle => '投稿情報';
+
+  @override
+  String issueIdentityLoggedIn(String p0) {
+    return '「$p0」として投稿';
+  }
+
+  @override
+  String get issueIdentityAnonymousHint => 'ニックネーム（任意）';
+
+  @override
+  String get issueContactLabel => '連絡先（任意・開発者のみ閲覧可能）';
+
+  @override
+  String get issueContactHint => 'QQ / メール（開発者のみ表示）';
+
+  @override
+  String get issueEnvToggleTitle => 'アプリバージョンとOS情報を添付';
+
+  @override
+  String get issueSubmitButton => '公開ボードに投稿';
+
+  @override
+  String issueSubmitSuccess(String p0) {
+    return '#$p0 として投稿しました';
+  }
+
+  @override
+  String get issueTitleTooShort => 'タイトルは3文字以上で入力してください';
+
+  @override
+  String get issueBodyTooShort => '詳細は5文字以上で入力してください';
+
+  @override
+  String get issueUpvoteAction => '賛同 / 自分も発生';
+
+  @override
+  String get issueUpvotedAction => '賛同済み';
+
+  @override
+  String get issueOfficialBadge => '開発者';
+
+  @override
+  String get issueAuthorBadge => '投稿者';
+
+  @override
+  String get issueAuthorClose => 'クローズする';
+
+  @override
+  String get issueAuthorReopen => '再開する';
+
+  @override
+  String get issueAuthorCloseConfirmTitle => 'この投稿をクローズしますか？';
+
+  @override
+  String get issueAuthorCloseConfirmBody => 'クローズ後もこの画面からいつでも再開できます。';
+
+  @override
+  String issueEventStatusChanged(String p0, String p1) {
+    return '$p0 がステータスを「$p1」に変更';
+  }
+
+  @override
+  String issueEventVersionSet(String p0, String p1) {
+    return '$p0 が予定バージョンを $p1 に設定';
+  }
+
+  @override
+  String issueEventVersionCleared(String p0) {
+    return '$p0 が予定バージョンを解除';
+  }
+
+  @override
+  String issueEventPinned(String p0) {
+    return '$p0 がこの投稿を固定';
+  }
+
+  @override
+  String issueEventUnpinned(String p0) {
+    return '$p0 が固定を解除';
+  }
+
+  @override
+  String issueEventClosedByAuthor(String p0) {
+    return '$p0 がこの投稿をクローズ';
+  }
+
+  @override
+  String issueEventReopened(String p0) {
+    return '$p0 がこの投稿を再開';
+  }
+
+  @override
+  String get issueCommentHint => '返信や補足を入力…';
+
+  @override
+  String get issueCommentEmptyTip => 'まだコメントはありません。最初の返信を投稿しましょう';
+
+  @override
+  String get issueFallbackSurvey => '予備アンケートフォーム';
+
+  @override
+  String get issueAdminMode => '開発者管理モード';
+
+  @override
+  String get issueAdminModeActiveBanner => '開発者管理モードが有効です（ステータス更新・公式返信が可能）';
+
+  @override
+  String get issueAdminModeExit => '終了';
+
+  @override
+  String get issueAdminKeyTitle => '開発者管理モードを解除';
+
+  @override
+  String get issueAdminKeyHint => 'サーバーの ADMIN_API_KEY を入力';
+
+  @override
+  String get issueAdminKeyUnlocked => '開発者管理モードを有効にしました';
+
+  @override
+  String get issueAdminKeyCleared => '開発者管理モードを終了しました';
+
+  @override
+  String get issueAdminActionButton => '管理操作';
+
+  @override
+  String issueAdminPanelTitle(String p0) {
+    return '投稿 #$p0 を管理';
+  }
+
+  @override
+  String get issueAdminTargetVersionLabel => '対応予定バージョン（任意）';
+
+  @override
+  String get issueAdminTargetVersionHint => '例: v3.1.2（空欄で解除）';
+
+  @override
+  String get issueAdminNoteLabel => '進捗メモ（任意・タイムラインに記録）';
+
+  @override
+  String get issueAdminNoteHint => '例: 原因を特定しました。次回アップデートで修正予定です';
+
+  @override
+  String get issueAdminPinLabel => '上部に固定';
+
+  @override
+  String get issueAdminHideLabel => '非表示にする（管理者のみ閲覧可能）';
+
+  @override
+  String get issueAdminSave => '変更を保存';
+
+  @override
+  String get issueAdminDelete => '完全削除';
+
+  @override
+  String issueAdminDeleteConfirmTitle(String p0) {
+    return '#$p0 を完全に削除しますか？';
+  }
+
+  @override
+  String get issueAdminDeleteConfirmBody =>
+      '本文・コメント・タイムライン・賛同記録がすべて削除され、元に戻せません。';
+
+  @override
+  String get issueAdminOfficialReplyToggle => '開発者として公式返信する';
+
+  @override
+  String issueTimelineTitle(String p0) {
+    return '進捗とディスカッション ($p0)';
+  }
+
+  @override
+  String issuePrivateContactDisplay(String p0) {
+    return '非公開連絡先（開発者のみ）: $p0';
+  }
+
+  @override
+  String get issueImagesSectionTitle => 'スクリーンショット（任意・最大3枚）';
+
+  @override
+  String get issueAddImage => '画像を追加';
+
+  @override
+  String issueViewImages(String p0) {
+    return '画像を見る ($p0)';
+  }
+
+  @override
+  String get issueImagesFromIssue => '投稿の画像';
+
+  @override
+  String get issueImagesFromComment => 'コメントの画像';
+
+  @override
+  String get issueImageTooLarge => '1枚あたりの画像サイズは 4 MB 以下にしてください';
+
+  @override
+  String get issueImageLimitReached => '画像は最大3枚まで添付できます';
+
+  @override
+  String get issueUploadingImages => '画像をアップロード中…';
+
+  @override
+  String get issueImageLoadFailed => '画像を読み込めませんでした';
+
+  @override
+  String get featureSubMonitorPreview => '上画面コーデ試着';
+
+  @override
+  String get featureSubMonitorPreviewSubtitle => 'プレート・アイコン・フレーム・ちほー・楽曲達成率を確認';
 }

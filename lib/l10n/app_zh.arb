@@ -1,8 +1,23 @@
 {
   "qqPlayerMerge": "将机台玩家「{arcade}」关联到已有档案「{archive}」。确认两者都是你的成绩后再导入。",
-  "@qqPlayerMerge": {"placeholders":{"archive":{"type":"String"},"arcade":{"type":"String"}}},
+  "@qqPlayerMerge": {
+    "placeholders": {
+      "archive": {
+        "type": "String"
+      },
+      "arcade": {
+        "type": "String"
+      }
+    }
+  },
   "qqPlayerScoreCount": "{count} 条成绩",
-  "@qqPlayerScoreCount": {"placeholders":{"count":{"type":"int"}}},
+  "@qqPlayerScoreCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "qqPlayerResend": "重新发送验证码",
   "qqPlayerConnect": "连接我的舞萌",
   "qqPlayerIntro": "通过 AWMC 论坛（bbs.wmc.pub）OAuth 2.0 授权绑定账号。已有成绩可直接查看 Best 50，首次连接可扫码导入。",
@@ -908,33 +923,102 @@
   "flowJoinLeaderboards": "参与排行榜",
   "flowRankingDivingFishMasked": "你的水鱼账号开启了「对非网页查询的成绩使用掩码」，App 读到的水鱼成绩不准确，暂不能用水鱼数据参与排行榜。可在水鱼查分器网页的个人资料里关闭后再试。",
   "songScoreIllegalWarning": "这条成绩数据异常：{p0}，不会上传到排行榜。",
-  "@songScoreIllegalWarning": {"placeholders": {"p0": {"type": "String"}}},
+  "@songScoreIllegalWarning": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
   "songScoreIllegalAchievement": "达成率超过上限 {p0}%",
-  "@songScoreIllegalAchievement": {"placeholders": {"p0": {"type": "String"}}},
+  "@songScoreIllegalAchievement": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
   "songScoreIllegalDx": "DX 分数超过谱面上限 {p0}",
-  "@songScoreIllegalDx": {"placeholders": {"p0": {"type": "String"}}},
+  "@songScoreIllegalDx": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
   "songScoreIllegalUnreleased": "谱面尚未在国服上线（{p0}）",
-  "@songScoreIllegalUnreleased": {"placeholders": {"p0": {"type": "String"}}},
+  "@songScoreIllegalUnreleased": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
   "flowDXScoreMAXOverP0": "DX分数（MAX +{p0}）",
-  "@flowDXScoreMAXOverP0": {"placeholders": {"p0": {"type": "String"}}},
+  "@flowDXScoreMAXOverP0": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
   "rankingUploadIncompleteTitle": "排行榜上传未完成",
   "rankingUploadIncompleteLead": "成绩已刷新并保存。本次排行榜上传未全部完成。",
   "rankingGuardFrozen": "排行榜上传资格已暂停，正在人工审核。审核期间你在排行榜上的数据会暂时隐藏。",
   "rankingGuardBlacklisted": "该账号已被禁止参与排行榜。",
   "rankingGuardUpgradeRequired": "请更新到最新版本后再上传排行榜。",
   "rankingGuardRejected": "本次排行榜上传已全部拒绝：{p0}。剩余 {p1} 次警告机会，用完后上传资格会被暂停并转人工审核。",
-  "@rankingGuardRejected": {"placeholders": {"p0": {"type": "String"}, "p1": {"type": "String"}}},
+  "@rankingGuardRejected": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      },
+      "p1": {
+        "type": "String"
+      }
+    }
+  },
   "rankingGuardReasonRating": "Rating 超过当前理论值",
   "rankingGuardReasonUnknownSong": "包含曲库中不存在的歌曲（{p0}）",
   "rankingGuardReasonUnreleased": "包含尚未上线的歌曲（{p0}）",
-  "@rankingGuardReasonUnreleased": {"placeholders": {"p0": {"type": "String"}}},
-  "@rankingGuardReasonUnknownSong": {"placeholders": {"p0": {"type": "String"}}},
+  "@rankingGuardReasonUnreleased": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "@rankingGuardReasonUnknownSong": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
   "rankingGuardReasonLevel": "难度不存在（{p0}）",
-  "@rankingGuardReasonLevel": {"placeholders": {"p0": {"type": "String"}}},
+  "@rankingGuardReasonLevel": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
   "rankingGuardReasonAchievement": "达成率超出上限（{p0}）",
-  "@rankingGuardReasonAchievement": {"placeholders": {"p0": {"type": "String"}}},
+  "@rankingGuardReasonAchievement": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
   "rankingGuardReasonDx": "DX 分数超出谱面上限（{p0}）",
-  "@rankingGuardReasonDx": {"placeholders": {"p0": {"type": "String"}}},
+  "@rankingGuardReasonDx": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
   "rankingGuardReasonInvalid": "成绩数据无效",
   "flowShowNicknameOtherwiseShownAsAnonymous": "展示昵称（不勾选则显示为匿名用户）",
   "flowScoresFetchedLinkYourDivingFishAccount": "成绩已抓取成功！但要推送到水鱼，需要先绑定你的水鱼账号：",
@@ -978,7 +1062,7 @@
   "flowDataRefreshed": "数据刷新成功!",
   "flowDivingFishProfile": "水鱼 成绩导入Token",
   "flowNotSignedInToDivingFishOnly": "未登录水鱼账号，仅显示落雪相关设置",
-  "flowNoQQIDFoundRefreshDataOr": "未找到 QQ 号，请先刷新数据或登录水鱼",
+  "flowNoQQIDFoundRefreshDataOr": "未读取到绑定的 QQ 号，请先在水鱼网站绑定 QQ 后重新 OAuth 授权",
   "flowAuthorized": "已授权",
   "flowNotAuthorized": "未授权",
   "flowReadingDivingFishScoresRequiresBrowserAuthorization": "读取你的水鱼成绩需要先在浏览器里授权本应用。点下方按钮打开授权链接，登录水鱼并同意即可。",
@@ -1017,7 +1101,7 @@
     }
   },
   "flowConfirmSignOut": "确认登出",
-  "flowSigningOutClearsSavedLoginDetailsAnd": "登出后将清除缓存的登录信息和 ImportToken，确定要登出吗？",
+  "flowSigningOutClearsSavedLoginDetailsAnd": "登出后将清除当前水鱼账号的 OAuth 授权会话、本地成绩缓存与旧凭据（不影响同源其他已添加账号），确定要登出吗？",
   "flowSignOut": "登出",
   "flowAccountChangedChooseYourAppearanceAgain": "账号已切换，请重新选择装扮",
   "flowCouldNotSaveYourAppearanceChooseAgain": "装扮未能保存，请重新选择",
@@ -1393,7 +1477,7 @@
     }
   },
   "flowTapAnAccountToSwitchSourceAnd": "点击账号即可切换数据源与玩家信息（使用本地缓存，不联网）",
-  "flowRefreshToUpdateTheActiveAccountDiving": "刷新数据可更新当前账号；水鱼 / 落雪的登录状态相互独立，AWMC NET 按 QQ 查询无需登录。",
+  "flowRefreshToUpdateTheActiveAccountDiving": "支持同一数据源绑定并切换多个账号，各账号本地缓存与授权凭据相互独立；点击「添加账号」可新增同源账号，刷新数据仅更新当前选中账号。",
   "flowCurrent": "当前",
   "flowNoCache": "暂无缓存",
   "flowCopiedP0": "已复制：{p0}",
@@ -1685,7 +1769,7 @@
   "flowCheckFailedVerifyYourConnectionAndTry": "检测失败，请检查网络后重试",
   "flowCurrentDataSource": "当前数据源：",
   "flowConfirm": "确认",
-  "flowLXNSAuthorizationSavedItRenewsAutomaticallyNo": "已保存落雪授权，将自动续期，无需再次输入授权码。",
+  "flowLXNSAuthorizationSavedItRenewsAutomaticallyNo": "已保存落雪 OAuth 授权，后续将自动续期。",
   "flowAuthorize2": "点击授权",
   "flowAuthorizationButtonNotWorking": "点击授权没反应？",
   "flowCopyThisLinkAndOpenItManually": "请复制链接后在浏览器中手动打开完成授权：",
@@ -1701,7 +1785,7 @@
   "flowLinkQQUploadScoresOnAWMCNET": "去 AWMC NET 绑定 / 上传成绩",
   "flowForceFullRefreshIgnoreStaticCaches": "强制完整刷新（忽略静态数据缓存）",
   "flowMaidataStillUpdatesAsASeparateBackground": "maidata 仍作为独立后台辅助任务更新",
-  "flowSignInThroughMeSignInTo": "请先在「系统 → 登录水鱼」登录水鱼账号",
+  "flowSignInThroughMeSignInTo": "请先在「我的 → 账号与授权 → 绑定与授权管理」完成水鱼 OAuth 授权",
   "flowYourDivingFishAccountHasNoQQ": "你的水鱼账号还没绑定 QQ 号，请先到水鱼官网「编辑个人资料」里填上",
   "flowEnterYourLXNSAuthorizationCodeFirst": "请先填写落雪授权码",
   "flowEnterYourAWMCNETQQID": "请输入 AWMC NET 的 QQ 号",
@@ -1958,7 +2042,7 @@
   "flowDragTheCornersToSelectCoverArt": "拖动角点框选曲绘区域",
   "flowProcessing": "处理中...",
   "flowDragCornersToResizeDragInsideTo": "拖拽四角调整范围  |  拖拽框内移动位置",
-  "flowNoDivingFishImportTokenSignIn": "还没有水鱼 Import-Token，请先到「登录水鱼」完成登录",
+  "flowNoDivingFishImportTokenSignIn": "单曲 OCR 上传需要水鱼 Import-Token，请先在水鱼网页「编辑个人资料」复制并在自动同步个人密钥处保存",
   "flowAddedToDivingFishP0": "已新增到水鱼：{p0}",
   "@flowAddedToDivingFishP0": {
     "placeholders": {
@@ -2570,7 +2654,7 @@
   "flowLinkFailedCheckTheQRHasNot": "绑定失败，请确认二维码未过期后重试",
   "flowEnterYourPersonalKeyFirst": "请先填写个人 key",
   "flowAccountChangedRefreshThisPageAndEnter": "账号已变化，请刷新页面后重新填写",
-  "flow1SignInThroughMeSignIn": "① 在「我的 → 绑定与授权管理」登录水鱼，输入你的 Diving-Fish 水鱼账号密码以获取 ImportToken。\n② 打开「成绩导入凭据 → 水鱼 成绩导入Token」，点击复制。\n③ 回到这里粘贴并保存。",
+  "flow1SignInThroughMeSignIn": "① 前往水鱼查分器（diving-fish.com/maimaidx/prober/）登录并打开「编辑个人资料」。\n② 生成或复制「成绩导入 Token」。\n③ 回到这里粘贴并保存（若已完成水鱼 OAuth 写入授权则无需手动填写）。",
   "flowQuickSyncing": "正在快速同步…",
   "flowCheckingAWMCGateway": "正在检查 AWMC 网关...",
   "flowAWMCGatewayUnavailableP0SyncCancelledNo": "AWMC 网关当前不可用（{p0}），已取消同步",
@@ -2732,7 +2816,7 @@
   "flowThenChooseRegisterUnderQuickActionsOn": "，点击右侧“快捷操作”区域的“注册”。",
   "flowFollowThePageInstructionsToRegisterA": "随页面引导填写信息，即可注册水鱼账号。",
   "flowAfterSigningInOpenEditProfileAt": "登录后点页面右上角的“编辑个人资料”，按下面的说明设置：",
-  "flowScoreImportTokenRotateItUsingThe": "成绩导入 Token：必须轮换！点 Token 右边的刷新图标即可，否则无法在 App 内登录。",
+  "flowScoreImportTokenRotateItUsingThe": "成绩导入 Token：普通查分已改用 OAuth 免密授权登录，无需填写或轮换；仅在手动 OCR 上传等旧场景需要时再生成。",
   "flowLinkedQQRequiredAvoidUsingTheSame": "绑定 QQ 号：必须填写。如果有小号，尽量不要和小号重复。",
   "flowNicknameRecommendedWithoutOneTheAppSaves": "昵称：建议填写。不填的话，App 内会默认以“shuiyu:QQ 号”的形式保存。",
   "flowChannelIDAndRankNoSpecificRequirements": "绑定频道 ID 和段位：没有特别要求。",
@@ -2742,7 +2826,7 @@
   "flowThenChooseNewUserRegistrationInThe": "，点击左侧边栏的“新用户注册”或页面中间处的“注册 maimai DX 查分器账号”。",
   "flowFollowThePageInstructionsToRegisterAn": "随页面引导填写信息，即可注册落雪咖啡屋账号。",
   "flowAfterSigningInOpenAccountDetailsIn": "登录后在侧边栏点“账号详情”，再点页面上方的“第三方应用”：",
-  "flowOAuthInMeRefreshDataChooseLXNS": "OAuth 授权：在 App 的“我的 → 绑定与授权管理”中选择落雪账号授权，并按引导完成。授权后，这里的 OAuth 应用列表会出现 ChiffonMai。",
+  "flowOAuthInMeRefreshDataChooseLXNS": "OAuth 授权：在 App 的「我的 → 账号与授权 → 绑定与授权管理」中选择落雪一键授权，并按引导完成。授权后，这里的 OAuth 应用列表会出现 ChiffonMai。",
   "flowPersonalAPIKeyResetItThenPaste": "个人 API 密钥：仅开启落雪自动同步时需要，点“重置 API 密钥”后到“自动同步”页面粘贴保存；手动同步完成上方 OAuth 授权即可。",
   "flowYouCanAlsoVisitChiffonChuFromThe": "也欢迎支持一下中二查歌，在“首页游玩 → 出勤”的轮播图里可以跳转过去。",
   "flowMessage": "私聊 ",
@@ -2756,7 +2840,7 @@
   "flowCouldNotOpenQQAWMCGroup1": "无法打开 QQ，已复制 AWMC 交流 1 群的群号，请在 QQ 中搜索加入",
   "flowCouldNotOpenQQAWMCGroup2": "无法打开 QQ，已复制 AWMC 交流 2 群的群号，请在 QQ 中搜索加入",
   "flowCloseImage": "关闭图片",
-  "flowTheAppNeedsYourLinkedQQBefore": "读取水鱼成绩前，App 要先从水鱼读出你账号上绑定的 QQ 号。\n请到「系统 → 登录水鱼」完成登录后再回来刷新。",
+  "flowTheAppNeedsYourLinkedQQBefore": "读取水鱼成绩前，需先通过水鱼账号中心完成 OAuth 授权登录并读取你绑定的 QQ 号。",
   "flowTheAppIdentifiesYourDivingFishAccount": "App 用 QQ 号来识别你的水鱼账号，而你账号里的「绑定 QQ 号」是空的，\n所以现在读不到成绩。这不是登录出了问题，只是少填了一个字段。",
   "flow1OpenDivingFishAndSignIn": "① 打开水鱼查分器官网并登录",
   "flow2OpenEditProfileEnterLinkedQQ": "② 进入「编辑个人资料」→ 填上「绑定 QQ 号」并保存",
@@ -2952,7 +3036,7 @@
   "flowEnterA512DigitQQID": "请填写 5～12 位 QQ 号",
   "flowCouldNotSaveQQID": "保存 QQ 失败",
   "flowSelectAtLeastOneSourceWithCredentials": "请至少选择一个已具备凭据的数据源",
-  "flowLXNSAuthorizationCodeMissing": "未填写落雪授权码",
+  "flowLXNSAuthorizationCodeMissing": "请先完成落雪 OAuth 授权",
   "flowNoLookupIDObtainedForP0": "未拿到{p0}的查询标识",
   "@flowNoLookupIDObtainedForP0": {
     "placeholders": {
@@ -4375,7 +4459,7 @@
       }
     }
   },
-  "flowLinkYourQQThroughSyncScoresTo": "AWMC NET 还没绑定 QQ，请先在「同步成绩到 AWMC NET」入口绑定",
+  "flowLinkYourQQThroughSyncScoresTo": "AWMC NET 尚未绑定，请先在「我的 → 账号与授权 → 绑定与授权管理」通过 AWMC 论坛完成授权绑定",
   "flowNoRatingRecordsForQQP0On": "AWMC NET 上 QQ {p0} 近 90 天没有任何 Rating 记录",
   "@flowNoRatingRecordsForQQP0On": {
     "placeholders": {
@@ -9295,9 +9379,9 @@
       }
     }
   },
-  "svcSavedOnThisDeviceOnlySyncsAfter": "仅本机保存 · 登录水鱼后自动同步",
-  "svcSavedOnThisDeviceOnlySignIn": "仅本机保存 · 请先登录并刷新落雪账号",
-  "svcSavedOnThisDeviceOnlyEnterThe": "仅本机保存 · 请先填写 AWMC 账号的 QQ 号",
+  "svcSavedOnThisDeviceOnlySyncsAfter": "仅本机保存 · 完成水鱼授权后自动同步",
+  "svcSavedOnThisDeviceOnlySignIn": "仅本机保存 · 请先完成落雪授权并刷新账号",
+  "svcSavedOnThisDeviceOnlyEnterThe": "仅本机保存 · 请先完成 AWMC 论坛授权并刷新账号",
   "svcLoadingCommunityAppearance": "正在读取社区装扮",
   "svcAppearanceWaitingToSync": "装扮待同步",
   "svcAppearanceWaitingToSyncSignInOr": "装扮待同步 · 请登录或验证对应账号后重试",
@@ -9818,7 +9902,9 @@
   "svcAWMCNETChimeUserReadFailed": "机台成绩读取失败：Chime 获取用户失败（业务码 3002，HTTP {p0}）。请使用新二维码重试；若仍失败，请稍后再试，或使用已绑定机台身份的快速同步。",
   "@svcAWMCNETChimeUserReadFailed": {
     "placeholders": {
-      "p0": { "type": "String" }
+      "p0": {
+        "type": "String"
+      }
     }
   },
   "svcAWMCNETServerErrorHTTPP0Try": "AWMC NET 服务端异常（HTTP {p0}），请稍后重试",
@@ -9837,7 +9923,7 @@
       }
     }
   },
-  "svcNoDivingFishImportTokenYetSign": "还没有水鱼 Import-Token，请先登录水鱼账号",
+  "svcNoDivingFishImportTokenYetSign": "尚未保存水鱼 Import-Token，请从水鱼网页「编辑个人资料」复制并在个人密钥处保存",
   "svcCouldNotConnectToDivingFishP0": "无法连接水鱼查分器：{p0}",
   "@svcCouldNotConnectToDivingFishP0": {
     "placeholders": {
@@ -9869,7 +9955,7 @@
       }
     }
   },
-  "svcYourLXNSAccountIsNotAuthorizedComplete": "落雪账号未认证：在「绑定与授权管理」完成 OAuth 授权，或在 OCR 页的落雪状态条里粘贴个人 API 密钥",
+  "svcYourLXNSAccountIsNotAuthorizedComplete": "落雪账号未认证：请在「我的 → 账号与授权 → 绑定与授权管理」完成落雪一键 OAuth 授权，或在自动同步处保存个人 API 密钥",
   "svcCouldNotConnectToLXNSP0": "无法连接落雪咖啡屋：{p0}",
   "@svcCouldNotConnectToLXNSP0": {
     "placeholders": {
@@ -10216,7 +10302,13 @@
   "accountAWMCLinked": "AWMC NET 账号已绑定",
   "accountAWMCLinkedSubtitle": "已绑定 QQ：{qq}；点击可更换账号",
   "accountCabinetLinkedSubtitle": "快速同步身份已保存，点击可重新绑定",
-  "@accountAWMCLinkedSubtitle": {"placeholders": {"qq": {"type": "String"}}},
+  "@accountAWMCLinkedSubtitle": {
+    "placeholders": {
+      "qq": {
+        "type": "String"
+      }
+    }
+  },
   "accountBindingManage": "绑定与授权管理",
   "accountBindingManageSubtitle": "登录、授权与绑定各数据源账号",
   "accountBindingScoreHub": "maimai Score Hub",
@@ -10264,13 +10356,37 @@
   "customTagDelete": "删除",
   "customTagDeleteTitle": "删除标签",
   "customTagChartCount": "{count} 张谱面",
-  "@customTagChartCount": {"placeholders": {"count": {"type": "int"}}},
+  "@customTagChartCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "customTagDeleteMessage": "删除「{name}」后，它会从所有谱面上移除，且无法恢复。",
-  "@customTagDeleteMessage": {"placeholders": {"name": {"type": "String"}}},
+  "@customTagDeleteMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "accountSwitchCurrentLabel": "当前：{name}",
-  "@accountSwitchCurrentLabel": {"placeholders": {"name": {"type": "String"}}},
+  "@accountSwitchCurrentLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "customTagMarked": "{name}（自定义）",
-  "@customTagMarked": {"placeholders": {"name": {"type": "String"}}},
+  "@customTagMarked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "chartCodeFont": "代码字体",
   "chartCodeSyntaxHighlight": "语法高亮",
   "chartCodeHighlightSaveFailed": "语法高亮已切换，但未能保存设置",
@@ -10295,11 +10411,29 @@
   "arcadeClosedNow": "已打烊",
   "arcadeHoursUnknown": "营业时间未知",
   "arcadeClosesAt": "{p0} 打烊",
-  "@arcadeClosesAt": {"placeholders": {"p0": {"type": "String"}}},
+  "@arcadeClosesAt": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
   "arcadeOpensAt": "{p0} 开门",
-  "@arcadeOpensAt": {"placeholders": {"p0": {"type": "String"}}},
+  "@arcadeOpensAt": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
   "arcadeOpensTomorrowAt": "明天 {p0} 开门",
-  "@arcadeOpensTomorrowAt": {"placeholders": {"p0": {"type": "String"}}},
+  "@arcadeOpensTomorrowAt": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
   "arcadeClearFilters": "清除筛选",
   "arcadeRandomPick": "随机挑一家",
   "arcadeRandomEmpty": "当前范围内没有可挑选的机厅",
@@ -10314,7 +10448,16 @@
   "arcadeDownloadData": "下载机厅数据",
   "arcadeNoDataHint": "下载后可以离线浏览机厅信息。",
   "arcadeUpdating": "正在更新 {p0} / {p1}",
-  "@arcadeUpdating": {"placeholders": {"p0": {"type": "String"}, "p1": {"type": "String"}}},
+  "@arcadeUpdating": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      },
+      "p1": {
+        "type": "String"
+      }
+    }
+  },
   "arcadeUpdateFailed": "更新失败，已保留当前数据",
   "arcadeNoMatchTitle": "没有符合条件的机厅",
   "arcadeNoMatchHint": "换个筛选条件，或者移动一下地图吧。",
@@ -10330,12 +10473,33 @@
   "arcadeEveryDay": "每天",
   "arcadeToday": "今天",
   "arcadeMetroWalk": "{p0}站 · 步行约 {p1} 分钟",
-  "@arcadeMetroWalk": {"placeholders": {"p0": {"type": "String"}, "p1": {"type": "String"}}},
+  "@arcadeMetroWalk": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      },
+      "p1": {
+        "type": "String"
+      }
+    }
+  },
   "arcadeMetroStation": "{p0}站",
-  "@arcadeMetroStation": {"placeholders": {"p0": {"type": "String"}}},
+  "@arcadeMetroStation": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
   "arcadeNote": "备注",
   "arcadeFromYou": "距你 {p0}",
-  "@arcadeFromYou": {"placeholders": {"p0": {"type": "String"}}},
+  "@arcadeFromYou": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
   "arcadeFilterAction": "筛选",
   "arcadeFilterSearchHint": "搜索机种",
   "arcadeFilterEmpty": "没有匹配的机种",
@@ -10434,9 +10598,15 @@
   "deleteAccountResultCounts": "已删除评论 {p0} 条、评分 {p1} 条、排行榜记录 {p2} 条。",
   "@deleteAccountResultCounts": {
     "placeholders": {
-      "p0": { "type": "int" },
-      "p1": { "type": "int" },
-      "p2": { "type": "int" }
+      "p0": {
+        "type": "int"
+      },
+      "p1": {
+        "type": "int"
+      },
+      "p2": {
+        "type": "int"
+      }
     }
   },
   "deleteAccountResultFailures": "以下内容未能自动删除，可以发邮件申请：",
@@ -10584,7 +10754,7 @@
   "flowUseImportTokenFallback": "改用导入 Token",
   "flowLuoXueRoute1AuthDialogTitle": "需要落雪账号授权",
   "flowLuoXueRoute1AuthDialogBody": "落雪线路 1 已支持通过官方 OAuth 免个人 API 密钥同步成绩，请前往「我的 → 账号与授权 → 绑定与授权管理」完成落雪账号授权。",
-  "flowNoDivingFishQqBoundHint": "未找到水鱼账号关联的 QQ 号，请先在「绑定与授权管理」登录水鱼账号并绑定 QQ。",
+  "flowNoDivingFishQqBoundHint": "未找到水鱼账号关联的 QQ 号，请先在「绑定与授权管理」完成水鱼 OAuth 授权并确认水鱼网站已绑定 QQ。",
   "flowAWMCNETQQBoundP0": "已关联 QQ：{p0}",
   "@flowAWMCNETQQBoundP0": {
     "placeholders": {
@@ -10817,8 +10987,8 @@
   "firstBindReady": "已就绪",
   "firstBindNeedAuth": "已登录 · 待授权",
   "firstBindAwmcDesc": "通过 AWMC 论坛 OAuth 授权自动识别绑定的 QQ 邮箱即可查询与同步成绩。",
-  "firstBindFishDesc": "登录水鱼账号并完成浏览器授权，即可拉取与同步成绩。",
-  "firstBindLxnsDesc": "通过浏览器 OAuth 获取授权码，授权后自动续期。",
+  "firstBindFishDesc": "通过水鱼账号中心一键 OAuth 授权登录，无需输入水鱼密码，即可拉取与同步成绩。",
+  "firstBindLxnsDesc": "通过落雪查分器一键 OAuth 授权，切回应用自动保存并续期（仍保留手动授权码备用）。",
   "firstBindActionLink": "去绑定",
   "firstBindActionEdit": "修改",
   "firstBindActionSignIn": "去登录",
@@ -10829,8 +10999,8 @@
   "firstBindTapToSelectSource": "点击已绑定卡片可勾选或取消，支持一次拉取多个平台数据",
   "firstBindNoAccountTitle": "还没有查分器账号？",
   "firstBindNoAccountSubtitle": "查看水鱼、落雪与 AWMC NET 的注册与配置引导",
-  "firstBindLaterHint": "之后可随时在「我的 → 绑定与授权管理」管理更多账号或机台身份。",
-  "firstBindFishAuthPrompt": "水鱼账号已登录，请点击上方「去授权」完成浏览器授权后再拉取数据。",
+  "firstBindLaterHint": "之后可随时在「我的 → 账号与授权 → 绑定与授权管理」或「切换账号」管理多账号与机台身份。",
+  "firstBindFishAuthPrompt": "请点击上方水鱼入口完成水鱼 OAuth 授权后再拉取数据。",
   "firstBindPullAndEnter": "拉取 {source} 数据并进入",
   "@firstBindPullAndEnter": {
     "placeholders": {
@@ -11117,5 +11287,221 @@
       }
     }
   },
-  "nextPlayTargetReached": "已达成目标"
+  "nextPlayTargetReached": "已达成目标",
+  "featureReportFeedbackAndWishesSubtitle": "上报问题、功能许愿与查看实时处理进度",
+  "issueBoardSubtitle": "公开反馈追踪 · 实时同步处理进度",
+  "issueNewButton": "提交反馈 / 许愿",
+  "issueSearchHint": "搜索标题、正文或 #编号",
+  "issueStatsOpen": "待处理",
+  "issueStatsWorking": "处理中",
+  "issueStatsResolved": "已解决",
+  "issueStatsTotal": "总计",
+  "issueStatusOpen": "待处理",
+  "issueStatusTriaging": "已确认",
+  "issueStatusInProgress": "处理中",
+  "issueStatusResolved": "已解决",
+  "issueStatusClosed": "已关闭",
+  "issueTypeBug": "问题上报",
+  "issueTypeFeature": "功能许愿",
+  "issueTypeOther": "其他建议",
+  "issueFilterAll": "全部",
+  "issueFilterActive": "进行中",
+  "issueFilterMine": "我的提交",
+  "issueSortUpdated": "最新更新",
+  "issueSortVotes": "最多同求",
+  "issueSortNewest": "最新提交",
+  "issueLabelSync": "成绩同步",
+  "issueLabelUi": "界面交互",
+  "issueLabelScore": "查分统计",
+  "issueLabelChart": "谱面播放",
+  "issueLabelLibrary": "曲库资料",
+  "issueLabelCommunity": "社区互动",
+  "issueLabelUpdate": "更新安装",
+  "issueLabelPerformance": "性能流畅",
+  "issueEmptyTitle": "暂无匹配的反馈或许愿",
+  "issueEmptySubtitle": "点右下角即可快速上报问题或许个愿",
+  "issuePinned": "置顶",
+  "issueHiddenTag": "已隐藏",
+  "issueTargetVersionBadge": "计划 {p0}",
+  "@issueTargetVersionBadge": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "issueLoadMore": "加载更多",
+  "issueCreateTitle": "提交反馈 / 功能许愿",
+  "issueTitleLabel": "标题（必填）",
+  "issueTitleHint": "简明概括问题或许愿（3–120 字）",
+  "issueBodyLabel": "详细描述（必填）",
+  "issueBodyHintBug": "描述复现步骤、实际表现与期望结果",
+  "issueBodyHintFeature": "描述使用场景与期望效果（高同求优先排期）",
+  "issueBodyHintOther": "写下使用体验、文案修正或其他建议",
+  "issueLabelsTitle": "相关模块（可选，最多 3 个）",
+  "issueIdentityTitle": "提交信息",
+  "issueIdentityLoggedIn": "将以「{p0}」身份提交",
+  "@issueIdentityLoggedIn": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "issueIdentityAnonymousHint": "可选昵称（留空为匿名玩家）",
+  "issueContactLabel": "私密联系方式（可选，仅开发者可见）",
+  "issueContactHint": "QQ / 邮箱，仅开发者可见",
+  "issueEnvToggleTitle": "附带应用版本与系统信息",
+  "issueSubmitButton": "提交到公开看板",
+  "issueSubmitSuccess": "已提交，编号 #{p0}",
+  "@issueSubmitSuccess": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "issueTitleTooShort": "标题至少需要 3 个字符",
+  "issueBodyTooShort": "详细描述至少需要 5 个字符",
+  "issueUpvoteAction": "同求 / 我也遇到",
+  "issueUpvotedAction": "已同求",
+  "issueOfficialBadge": "开发者",
+  "issueAuthorBadge": "提交者",
+  "issueAuthorClose": "关闭此反馈",
+  "issueAuthorReopen": "重新打开",
+  "issueAuthorCloseConfirmTitle": "确认关闭此反馈？",
+  "issueAuthorCloseConfirmBody": "关闭后仍可随时在此页面重新打开。",
+  "issueEventStatusChanged": "{p0} 将状态更新为「{p1}」",
+  "@issueEventStatusChanged": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      },
+      "p1": {
+        "type": "String"
+      }
+    }
+  },
+  "issueEventVersionSet": "{p0} 设置计划版本为 {p1}",
+  "@issueEventVersionSet": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      },
+      "p1": {
+        "type": "String"
+      }
+    }
+  },
+  "issueEventVersionCleared": "{p0} 移除了计划版本",
+  "@issueEventVersionCleared": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "issueEventPinned": "{p0} 置顶了此反馈",
+  "@issueEventPinned": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "issueEventUnpinned": "{p0} 取消了置顶",
+  "@issueEventUnpinned": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "issueEventClosedByAuthor": "{p0} 关闭了此反馈",
+  "@issueEventClosedByAuthor": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "issueEventReopened": "{p0} 重新打开了此反馈",
+  "@issueEventReopened": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "issueCommentHint": "写下回复或补充细节…",
+  "issueCommentEmptyTip": "还没有人讨论，来发表第一条回复吧",
+  "issueFallbackSurvey": "备用问卷反馈",
+  "issueAdminMode": "开发者管理模式",
+  "issueAdminModeActiveBanner": "开发者管理模式已开启，可直接处理进度与官方回复",
+  "issueAdminModeExit": "退出管理",
+  "issueAdminKeyTitle": "解锁开发者管理模式",
+  "issueAdminKeyHint": "请输入服务端 ADMIN_API_KEY",
+  "issueAdminKeyUnlocked": "已解锁开发者管理模式",
+  "issueAdminKeyCleared": "已退出开发者管理模式",
+  "issueAdminActionButton": "开发者处理",
+  "issueAdminPanelTitle": "处理反馈 #{p0}",
+  "@issueAdminPanelTitle": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "issueAdminTargetVersionLabel": "目标修复 / 上线版本（可选）",
+  "issueAdminTargetVersionHint": "例如 v3.1.2，留空表示不指定",
+  "issueAdminNoteLabel": "进度说明（可选，记入时间线）",
+  "issueAdminNoteHint": "例如：已定位原因，预计下个版本修复",
+  "issueAdminPinLabel": "置顶展示",
+  "issueAdminHideLabel": "隐藏此反馈（仅管理员可见）",
+  "issueAdminSave": "保存处理状态",
+  "issueAdminDelete": "彻底删除",
+  "issueAdminDeleteConfirmTitle": "确认彻底删除 #{p0}？",
+  "@issueAdminDeleteConfirmTitle": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "issueAdminDeleteConfirmBody": "删除后将移除正文、所有评论、时间线与投票记录，且不可恢复。",
+  "issueAdminOfficialReplyToggle": "以开发者身份官方回复",
+  "issueTimelineTitle": "处理进度与讨论 ({p0})",
+  "@issueTimelineTitle": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "issuePrivateContactDisplay": "私密联系方式（仅开发者可见）：{p0}",
+  "@issuePrivateContactDisplay": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "issueImagesSectionTitle": "附带截图（可选，最多 3 张）",
+  "issueAddImage": "添加图片",
+  "issueViewImages": "查看附图 ({p0})",
+  "@issueViewImages": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "issueImagesFromIssue": "问题附图",
+  "issueImagesFromComment": "评论附图",
+  "issueImageTooLarge": "单张图片不能超过 4 MB",
+  "issueImageLimitReached": "最多可添加 3 张图片",
+  "issueUploadingImages": "正在上传图片…",
+  "issueImageLoadFailed": "图片加载失败",
+  "featureSubMonitorPreview": "副屏搭配预览",
+  "featureSubMonitorPreviewSubtitle": "自定义姓名框、头像、背景、旅行伙伴与乐曲搭配"
 }

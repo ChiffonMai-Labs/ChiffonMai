@@ -126,6 +126,8 @@ String localizeFeatureText(AppLocalizations l10n, String source) =>
         l10n.featurePhotographAResultScreenToReadScores,
       "收藏品查询" => l10n.featureCollectibleLookup,
       "查看头像、姓名框等收藏品" => l10n.featureViewIconsNameplatesAndOtherCollectibles,
+      "副屏搭配预览" => l10n.featureSubMonitorPreview,
+      "自定义姓名框、头像、背景、旅行伙伴与乐曲搭配" => l10n.featureSubMonitorPreviewSubtitle,
       "成绩查询" => l10n.featureScoreLookup,
       "浏览全部游玩记录与筛选结果" => l10n.featureBrowseAndFilterAllPlayRecords,
       "个性化成绩查询" => l10n.featureCustomScoreLookup,
@@ -292,6 +294,8 @@ String localizeFeatureText(AppLocalizations l10n, String source) =>
       "发现同好项目" => l10n.featureDiscoverCommunityProjects,
       "问题反馈" => l10n.featureReportAnIssue,
       "反馈使用中遇到的问题" => l10n.featureReportProblemsYouEncounter,
+      "上报问题、功能许愿与查看实时处理进度" =>
+        l10n.featureReportFeedbackAndWishesSubtitle,
       "加入 QQ 群" => l10n.featureJoinTheQQGroup,
       "一键跳转官方交流群" => l10n.featureOpenTheOfficialCommunityGroup,
       "问卷调查" => l10n.featureSurvey,

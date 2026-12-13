@@ -2146,7 +2146,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowNotSignedInToDivingFishOnly => '未登录水鱼账号，仅显示落雪相关设置';
 
   @override
-  String get flowNoQQIDFoundRefreshDataOr => '未找到 QQ 号，请先刷新数据或登录水鱼';
+  String get flowNoQQIDFoundRefreshDataOr =>
+      '未读取到绑定的 QQ 号，请先在水鱼网站绑定 QQ 后重新 OAuth 授权';
 
   @override
   String get flowAuthorized => '已授权';
@@ -2229,7 +2230,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get flowSigningOutClearsSavedLoginDetailsAnd =>
-      '登出后将清除缓存的登录信息和 ImportToken，确定要登出吗？';
+      '登出后将清除当前水鱼账号的 OAuth 授权会话、本地成绩缓存与旧凭据（不影响同源其他已添加账号），确定要登出吗？';
 
   @override
   String get flowSignOut => '登出';
@@ -2710,7 +2711,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get flowRefreshToUpdateTheActiveAccountDiving =>
-      '刷新数据可更新当前账号；水鱼 / 落雪的登录状态相互独立，AWMC NET 按 QQ 查询无需登录。';
+      '支持同一数据源绑定并切换多个账号，各账号本地缓存与授权凭据相互独立；点击「添加账号」可新增同源账号，刷新数据仅更新当前选中账号。';
 
   @override
   String get flowCurrent => '当前';
@@ -3136,7 +3137,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get flowLXNSAuthorizationSavedItRenewsAutomaticallyNo =>
-      '已保存落雪授权，将自动续期，无需再次输入授权码。';
+      '已保存落雪 OAuth 授权，后续将自动续期。';
 
   @override
   String get flowAuthorize2 => '点击授权';
@@ -3187,7 +3188,8 @@ class AppLocalizationsZh extends AppLocalizations {
       'maidata 仍作为独立后台辅助任务更新';
 
   @override
-  String get flowSignInThroughMeSignInTo => '请先在「系统 → 登录水鱼」登录水鱼账号';
+  String get flowSignInThroughMeSignInTo =>
+      '请先在「我的 → 账号与授权 → 绑定与授权管理」完成水鱼 OAuth 授权';
 
   @override
   String get flowYourDivingFishAccountHasNoQQ =>
@@ -3556,7 +3558,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get flowNoDivingFishImportTokenSignIn =>
-      '还没有水鱼 Import-Token，请先到「登录水鱼」完成登录';
+      '单曲 OCR 上传需要水鱼 Import-Token，请先在水鱼网页「编辑个人资料」复制并在自动同步个人密钥处保存';
 
   @override
   String flowAddedToDivingFishP0(String p0) {
@@ -4345,7 +4347,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get flow1SignInThroughMeSignIn =>
-      '① 在「我的 → 绑定与授权管理」登录水鱼，输入你的 Diving-Fish 水鱼账号密码以获取 ImportToken。\n② 打开「成绩导入凭据 → 水鱼 成绩导入Token」，点击复制。\n③ 回到这里粘贴并保存。';
+      '① 前往水鱼查分器（diving-fish.com/maimaidx/prober/）登录并打开「编辑个人资料」。\n② 生成或复制「成绩导入 Token」。\n③ 回到这里粘贴并保存（若已完成水鱼 OAuth 写入授权则无需手动填写）。';
 
   @override
   String get flowQuickSyncing => '正在快速同步…';
@@ -4527,7 +4529,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get flowScoreImportTokenRotateItUsingThe =>
-      '成绩导入 Token：必须轮换！点 Token 右边的刷新图标即可，否则无法在 App 内登录。';
+      '成绩导入 Token：普通查分已改用 OAuth 免密授权登录，无需填写或轮换；仅在手动 OCR 上传等旧场景需要时再生成。';
 
   @override
   String get flowLinkedQQRequiredAvoidUsingTheSame =>
@@ -4565,7 +4567,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get flowOAuthInMeRefreshDataChooseLXNS =>
-      'OAuth 授权：在 App 的“我的 → 绑定与授权管理”中选择落雪账号授权，并按引导完成。授权后，这里的 OAuth 应用列表会出现 ChiffonMai。';
+      'OAuth 授权：在 App 的「我的 → 账号与授权 → 绑定与授权管理」中选择落雪一键授权，并按引导完成。授权后，这里的 OAuth 应用列表会出现 ChiffonMai。';
 
   @override
   String get flowPersonalAPIKeyResetItThenPaste =>
@@ -4615,7 +4617,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get flowTheAppNeedsYourLinkedQQBefore =>
-      '读取水鱼成绩前，App 要先从水鱼读出你账号上绑定的 QQ 号。\n请到「系统 → 登录水鱼」完成登录后再回来刷新。';
+      '读取水鱼成绩前，需先通过水鱼账号中心完成 OAuth 授权登录并读取你绑定的 QQ 号。';
 
   @override
   String get flowTheAppIdentifiesYourDivingFishAccount =>
@@ -4798,7 +4800,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowSelectAtLeastOneSourceWithCredentials => '请至少选择一个已具备凭据的数据源';
 
   @override
-  String get flowLXNSAuthorizationCodeMissing => '未填写落雪授权码';
+  String get flowLXNSAuthorizationCodeMissing => '请先完成落雪 OAuth 授权';
 
   @override
   String flowNoLookupIDObtainedForP0(String p0) {
@@ -6493,7 +6495,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get flowLinkYourQQThroughSyncScoresTo =>
-      'AWMC NET 还没绑定 QQ，请先在「同步成绩到 AWMC NET」入口绑定';
+      'AWMC NET 尚未绑定，请先在「我的 → 账号与授权 → 绑定与授权管理」通过 AWMC 论坛完成授权绑定';
 
   @override
   String flowNoRatingRecordsForQQP0On(String p0) {
@@ -13255,13 +13257,13 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get svcSavedOnThisDeviceOnlySyncsAfter => '仅本机保存 · 登录水鱼后自动同步';
+  String get svcSavedOnThisDeviceOnlySyncsAfter => '仅本机保存 · 完成水鱼授权后自动同步';
 
   @override
-  String get svcSavedOnThisDeviceOnlySignIn => '仅本机保存 · 请先登录并刷新落雪账号';
+  String get svcSavedOnThisDeviceOnlySignIn => '仅本机保存 · 请先完成落雪授权并刷新账号';
 
   @override
-  String get svcSavedOnThisDeviceOnlyEnterThe => '仅本机保存 · 请先填写 AWMC 账号的 QQ 号';
+  String get svcSavedOnThisDeviceOnlyEnterThe => '仅本机保存 · 请先完成 AWMC 论坛授权并刷新账号';
 
   @override
   String get svcLoadingCommunityAppearance => '正在读取社区装扮';
@@ -13997,7 +13999,8 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get svcNoDivingFishImportTokenYetSign => '还没有水鱼 Import-Token，请先登录水鱼账号';
+  String get svcNoDivingFishImportTokenYetSign =>
+      '尚未保存水鱼 Import-Token，请从水鱼网页「编辑个人资料」复制并在个人密钥处保存';
 
   @override
   String svcCouldNotConnectToDivingFishP0(String p0) {
@@ -14030,7 +14033,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get svcYourLXNSAccountIsNotAuthorizedComplete =>
-      '落雪账号未认证：在「绑定与授权管理」完成 OAuth 授权，或在 OCR 页的落雪状态条里粘贴个人 API 密钥';
+      '落雪账号未认证：请在「我的 → 账号与授权 → 绑定与授权管理」完成落雪一键 OAuth 授权，或在自动同步处保存个人 API 密钥';
 
   @override
   String svcCouldNotConnectToLXNSP0(String p0) {
@@ -15268,7 +15271,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get flowNoDivingFishQqBoundHint =>
-      '未找到水鱼账号关联的 QQ 号，请先在「绑定与授权管理」登录水鱼账号并绑定 QQ。';
+      '未找到水鱼账号关联的 QQ 号，请先在「绑定与授权管理」完成水鱼 OAuth 授权并确认水鱼网站已绑定 QQ。';
 
   @override
   String flowAWMCNETQQBoundP0(String p0) {
@@ -15723,10 +15726,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get firstBindAwmcDesc => '通过 AWMC 论坛 OAuth 授权自动识别绑定的 QQ 邮箱即可查询与同步成绩。';
 
   @override
-  String get firstBindFishDesc => '登录水鱼账号并完成浏览器授权，即可拉取与同步成绩。';
+  String get firstBindFishDesc => '通过水鱼账号中心一键 OAuth 授权登录，无需输入水鱼密码，即可拉取与同步成绩。';
 
   @override
-  String get firstBindLxnsDesc => '通过浏览器 OAuth 获取授权码，授权后自动续期。';
+  String get firstBindLxnsDesc => '通过落雪查分器一键 OAuth 授权，切回应用自动保存并续期（仍保留手动授权码备用）。';
 
   @override
   String get firstBindActionLink => '去绑定';
@@ -15759,10 +15762,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get firstBindNoAccountSubtitle => '查看水鱼、落雪与 AWMC NET 的注册与配置引导';
 
   @override
-  String get firstBindLaterHint => '之后可随时在「我的 → 绑定与授权管理」管理更多账号或机台身份。';
+  String get firstBindLaterHint =>
+      '之后可随时在「我的 → 账号与授权 → 绑定与授权管理」或「切换账号」管理多账号与机台身份。';
 
   @override
-  String get firstBindFishAuthPrompt => '水鱼账号已登录，请点击上方「去授权」完成浏览器授权后再拉取数据。';
+  String get firstBindFishAuthPrompt => '请点击上方水鱼入口完成水鱼 OAuth 授权后再拉取数据。';
 
   @override
   String firstBindPullAndEnter(String source) {
@@ -16156,6 +16160,351 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get nextPlayTargetReached => '已达成目标';
+
+  @override
+  String get featureReportFeedbackAndWishesSubtitle => '上报问题、功能许愿与查看实时处理进度';
+
+  @override
+  String get issueBoardSubtitle => '公开反馈追踪 · 实时同步处理进度';
+
+  @override
+  String get issueNewButton => '提交反馈 / 许愿';
+
+  @override
+  String get issueSearchHint => '搜索标题、正文或 #编号';
+
+  @override
+  String get issueStatsOpen => '待处理';
+
+  @override
+  String get issueStatsWorking => '处理中';
+
+  @override
+  String get issueStatsResolved => '已解决';
+
+  @override
+  String get issueStatsTotal => '总计';
+
+  @override
+  String get issueStatusOpen => '待处理';
+
+  @override
+  String get issueStatusTriaging => '已确认';
+
+  @override
+  String get issueStatusInProgress => '处理中';
+
+  @override
+  String get issueStatusResolved => '已解决';
+
+  @override
+  String get issueStatusClosed => '已关闭';
+
+  @override
+  String get issueTypeBug => '问题上报';
+
+  @override
+  String get issueTypeFeature => '功能许愿';
+
+  @override
+  String get issueTypeOther => '其他建议';
+
+  @override
+  String get issueFilterAll => '全部';
+
+  @override
+  String get issueFilterActive => '进行中';
+
+  @override
+  String get issueFilterMine => '我的提交';
+
+  @override
+  String get issueSortUpdated => '最新更新';
+
+  @override
+  String get issueSortVotes => '最多同求';
+
+  @override
+  String get issueSortNewest => '最新提交';
+
+  @override
+  String get issueLabelSync => '成绩同步';
+
+  @override
+  String get issueLabelUi => '界面交互';
+
+  @override
+  String get issueLabelScore => '查分统计';
+
+  @override
+  String get issueLabelChart => '谱面播放';
+
+  @override
+  String get issueLabelLibrary => '曲库资料';
+
+  @override
+  String get issueLabelCommunity => '社区互动';
+
+  @override
+  String get issueLabelUpdate => '更新安装';
+
+  @override
+  String get issueLabelPerformance => '性能流畅';
+
+  @override
+  String get issueEmptyTitle => '暂无匹配的反馈或许愿';
+
+  @override
+  String get issueEmptySubtitle => '点右下角即可快速上报问题或许个愿';
+
+  @override
+  String get issuePinned => '置顶';
+
+  @override
+  String get issueHiddenTag => '已隐藏';
+
+  @override
+  String issueTargetVersionBadge(String p0) {
+    return '计划 $p0';
+  }
+
+  @override
+  String get issueLoadMore => '加载更多';
+
+  @override
+  String get issueCreateTitle => '提交反馈 / 功能许愿';
+
+  @override
+  String get issueTitleLabel => '标题（必填）';
+
+  @override
+  String get issueTitleHint => '简明概括问题或许愿（3–120 字）';
+
+  @override
+  String get issueBodyLabel => '详细描述（必填）';
+
+  @override
+  String get issueBodyHintBug => '描述复现步骤、实际表现与期望结果';
+
+  @override
+  String get issueBodyHintFeature => '描述使用场景与期望效果（高同求优先排期）';
+
+  @override
+  String get issueBodyHintOther => '写下使用体验、文案修正或其他建议';
+
+  @override
+  String get issueLabelsTitle => '相关模块（可选，最多 3 个）';
+
+  @override
+  String get issueIdentityTitle => '提交信息';
+
+  @override
+  String issueIdentityLoggedIn(String p0) {
+    return '将以「$p0」身份提交';
+  }
+
+  @override
+  String get issueIdentityAnonymousHint => '可选昵称（留空为匿名玩家）';
+
+  @override
+  String get issueContactLabel => '私密联系方式（可选，仅开发者可见）';
+
+  @override
+  String get issueContactHint => 'QQ / 邮箱，仅开发者可见';
+
+  @override
+  String get issueEnvToggleTitle => '附带应用版本与系统信息';
+
+  @override
+  String get issueSubmitButton => '提交到公开看板';
+
+  @override
+  String issueSubmitSuccess(String p0) {
+    return '已提交，编号 #$p0';
+  }
+
+  @override
+  String get issueTitleTooShort => '标题至少需要 3 个字符';
+
+  @override
+  String get issueBodyTooShort => '详细描述至少需要 5 个字符';
+
+  @override
+  String get issueUpvoteAction => '同求 / 我也遇到';
+
+  @override
+  String get issueUpvotedAction => '已同求';
+
+  @override
+  String get issueOfficialBadge => '开发者';
+
+  @override
+  String get issueAuthorBadge => '提交者';
+
+  @override
+  String get issueAuthorClose => '关闭此反馈';
+
+  @override
+  String get issueAuthorReopen => '重新打开';
+
+  @override
+  String get issueAuthorCloseConfirmTitle => '确认关闭此反馈？';
+
+  @override
+  String get issueAuthorCloseConfirmBody => '关闭后仍可随时在此页面重新打开。';
+
+  @override
+  String issueEventStatusChanged(String p0, String p1) {
+    return '$p0 将状态更新为「$p1」';
+  }
+
+  @override
+  String issueEventVersionSet(String p0, String p1) {
+    return '$p0 设置计划版本为 $p1';
+  }
+
+  @override
+  String issueEventVersionCleared(String p0) {
+    return '$p0 移除了计划版本';
+  }
+
+  @override
+  String issueEventPinned(String p0) {
+    return '$p0 置顶了此反馈';
+  }
+
+  @override
+  String issueEventUnpinned(String p0) {
+    return '$p0 取消了置顶';
+  }
+
+  @override
+  String issueEventClosedByAuthor(String p0) {
+    return '$p0 关闭了此反馈';
+  }
+
+  @override
+  String issueEventReopened(String p0) {
+    return '$p0 重新打开了此反馈';
+  }
+
+  @override
+  String get issueCommentHint => '写下回复或补充细节…';
+
+  @override
+  String get issueCommentEmptyTip => '还没有人讨论，来发表第一条回复吧';
+
+  @override
+  String get issueFallbackSurvey => '备用问卷反馈';
+
+  @override
+  String get issueAdminMode => '开发者管理模式';
+
+  @override
+  String get issueAdminModeActiveBanner => '开发者管理模式已开启，可直接处理进度与官方回复';
+
+  @override
+  String get issueAdminModeExit => '退出管理';
+
+  @override
+  String get issueAdminKeyTitle => '解锁开发者管理模式';
+
+  @override
+  String get issueAdminKeyHint => '请输入服务端 ADMIN_API_KEY';
+
+  @override
+  String get issueAdminKeyUnlocked => '已解锁开发者管理模式';
+
+  @override
+  String get issueAdminKeyCleared => '已退出开发者管理模式';
+
+  @override
+  String get issueAdminActionButton => '开发者处理';
+
+  @override
+  String issueAdminPanelTitle(String p0) {
+    return '处理反馈 #$p0';
+  }
+
+  @override
+  String get issueAdminTargetVersionLabel => '目标修复 / 上线版本（可选）';
+
+  @override
+  String get issueAdminTargetVersionHint => '例如 v3.1.2，留空表示不指定';
+
+  @override
+  String get issueAdminNoteLabel => '进度说明（可选，记入时间线）';
+
+  @override
+  String get issueAdminNoteHint => '例如：已定位原因，预计下个版本修复';
+
+  @override
+  String get issueAdminPinLabel => '置顶展示';
+
+  @override
+  String get issueAdminHideLabel => '隐藏此反馈（仅管理员可见）';
+
+  @override
+  String get issueAdminSave => '保存处理状态';
+
+  @override
+  String get issueAdminDelete => '彻底删除';
+
+  @override
+  String issueAdminDeleteConfirmTitle(String p0) {
+    return '确认彻底删除 #$p0？';
+  }
+
+  @override
+  String get issueAdminDeleteConfirmBody => '删除后将移除正文、所有评论、时间线与投票记录，且不可恢复。';
+
+  @override
+  String get issueAdminOfficialReplyToggle => '以开发者身份官方回复';
+
+  @override
+  String issueTimelineTitle(String p0) {
+    return '处理进度与讨论 ($p0)';
+  }
+
+  @override
+  String issuePrivateContactDisplay(String p0) {
+    return '私密联系方式（仅开发者可见）：$p0';
+  }
+
+  @override
+  String get issueImagesSectionTitle => '附带截图（可选，最多 3 张）';
+
+  @override
+  String get issueAddImage => '添加图片';
+
+  @override
+  String issueViewImages(String p0) {
+    return '查看附图 ($p0)';
+  }
+
+  @override
+  String get issueImagesFromIssue => '问题附图';
+
+  @override
+  String get issueImagesFromComment => '评论附图';
+
+  @override
+  String get issueImageTooLarge => '单张图片不能超过 4 MB';
+
+  @override
+  String get issueImageLimitReached => '最多可添加 3 张图片';
+
+  @override
+  String get issueUploadingImages => '正在上传图片…';
+
+  @override
+  String get issueImageLoadFailed => '图片加载失败';
+
+  @override
+  String get featureSubMonitorPreview => '副屏搭配预览';
+
+  @override
+  String get featureSubMonitorPreviewSubtitle => '自定义姓名框、头像、背景、旅行伙伴与乐曲搭配';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -18301,7 +18650,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get flowNotSignedInToDivingFishOnly => '未登錄水魚賬號，僅顯示落雪相關設置';
 
   @override
-  String get flowNoQQIDFoundRefreshDataOr => '未找到 QQ 號，請先刷新數據或登錄水魚';
+  String get flowNoQQIDFoundRefreshDataOr =>
+      '未讀取到綁定的 QQ 號，請先在水魚網站綁定 QQ 後重新 OAuth 授權';
 
   @override
   String get flowAuthorized => '已授權';
@@ -18384,7 +18734,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flowSigningOutClearsSavedLoginDetailsAnd =>
-      '登出後將清除緩存的登錄信息和 ImportToken，確定要登出嗎？';
+      '登出後將清除目前水魚帳號的 OAuth 授權工作階段、本地成績快取與舊憑證（不影響同源其他已新增帳號），確定要登出嗎？';
 
   @override
   String get flowSignOut => '登出';
@@ -18865,7 +19215,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flowRefreshToUpdateTheActiveAccountDiving =>
-      '刷新數據可更新當前賬號；水魚 / 落雪的登錄狀態相互獨立，AWMC NET 按 QQ 查詢無需登錄。';
+      '支援同一資料來源綁定並切換多個帳號，各帳號本地快取與授權憑證相互獨立；點擊「添加帳號」可新增同源帳號，刷新資料僅更新目前選中帳號。';
 
   @override
   String get flowCurrent => '當前';
@@ -19291,7 +19641,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flowLXNSAuthorizationSavedItRenewsAutomaticallyNo =>
-      '已保存落雪授權，將自動續期，無需再次輸入授權碼。';
+      '已儲存落雪 OAuth 授權，後續將自動續期。';
 
   @override
   String get flowAuthorize2 => '點擊授權';
@@ -19342,7 +19692,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       'maidata 仍作爲獨立後臺輔助任務更新';
 
   @override
-  String get flowSignInThroughMeSignInTo => '請先在「系統 → 登錄水魚」登錄水魚賬號';
+  String get flowSignInThroughMeSignInTo =>
+      '請先在「我的 → 帳號與授權 → 綁定與授權管理」完成水魚 OAuth 授權';
 
   @override
   String get flowYourDivingFishAccountHasNoQQ =>
@@ -19711,7 +20062,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flowNoDivingFishImportTokenSignIn =>
-      '還沒有水魚 Import-Token，請先到「登錄水魚」完成登錄';
+      '單曲 OCR 上傳需要水魚 Import-Token，請先在水魚網頁「編輯個人資料」複製並在自動同步個人金鑰處儲存';
 
   @override
   String flowAddedToDivingFishP0(String p0) {
@@ -20500,7 +20851,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flow1SignInThroughMeSignIn =>
-      '① 在「我的 → 綁定與授權管理」登錄水魚，輸入你的 Diving-Fish 水魚賬號密碼以獲取 ImportToken。\n② 打開「成績導入憑據 → 水魚 成績導入Token」，點擊複製。\n③ 回到這裏粘貼並保存。';
+      '① 前往水魚查分器（diving-fish.com/maimaidx/prober/）登入並打開「編輯個人資料」。\n② 產生或複製「成績導入 Token」。\n③ 回到這裡貼上並儲存（若已完成水魚 OAuth 寫入授權則無需手動填寫）。';
 
   @override
   String get flowQuickSyncing => '正在快速同步…';
@@ -20682,7 +21033,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flowScoreImportTokenRotateItUsingThe =>
-      '成績導入 Token：必須輪換！點 Token 右邊的刷新圖標即可，否則無法在 App 內登錄。';
+      '成績導入 Token：一般查分已改用 OAuth 免密授權登入，無需填寫或輪換；僅在手動 OCR 上傳等舊場景需要時再產生。';
 
   @override
   String get flowLinkedQQRequiredAvoidUsingTheSame =>
@@ -20720,7 +21071,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flowOAuthInMeRefreshDataChooseLXNS =>
-      'OAuth 授權：在 App 的「我的 → 綁定與授權管理」中選擇落雪帳號授權，並依照指引完成。授權後，這裡的 OAuth 應用程式清單會顯示 ChiffonMai。';
+      'OAuth 授權：在 App 的「我的 → 帳號與授權 → 綁定與授權管理」中選擇落雪一鍵授權，並按引導完成。授權後，這裡的 OAuth 應用程式清單會出現 ChiffonMai。';
 
   @override
   String get flowPersonalAPIKeyResetItThenPaste =>
@@ -20770,7 +21121,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flowTheAppNeedsYourLinkedQQBefore =>
-      '讀取水魚成績前，App 要先從水魚讀出你賬號上綁定的 QQ 號。\n請到「系統 → 登錄水魚」完成登錄後再回來刷新。';
+      '讀取水魚成績前，需先透過水魚帳號中心完成 OAuth 授權登入並讀取你綁定的 QQ 號。';
 
   @override
   String get flowTheAppIdentifiesYourDivingFishAccount =>
@@ -20953,7 +21304,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get flowSelectAtLeastOneSourceWithCredentials => '請至少選擇一個已具備憑據的數據源';
 
   @override
-  String get flowLXNSAuthorizationCodeMissing => '未填寫落雪授權碼';
+  String get flowLXNSAuthorizationCodeMissing => '請先完成落雪 OAuth 授權';
 
   @override
   String flowNoLookupIDObtainedForP0(String p0) {
@@ -22648,7 +22999,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flowLinkYourQQThroughSyncScoresTo =>
-      'AWMC NET 還沒綁定 QQ，請先在「同步成績到 AWMC NET」入口綁定';
+      'AWMC NET 尚未綁定，請先在「我的 → 帳號與授權 → 綁定與授權管理」透過 AWMC 論壇完成授權綁定';
 
   @override
   String flowNoRatingRecordsForQQP0On(String p0) {
@@ -29410,13 +29761,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get svcSavedOnThisDeviceOnlySyncsAfter => '僅本機保存 · 登入水魚後自動同步';
+  String get svcSavedOnThisDeviceOnlySyncsAfter => '僅本機保存 · 完成水魚授權後自動同步';
 
   @override
-  String get svcSavedOnThisDeviceOnlySignIn => '僅本機保存 · 請先登入並重新整理落雪帳號';
+  String get svcSavedOnThisDeviceOnlySignIn => '僅本機保存 · 請先完成落雪授權並重新整理帳號';
 
   @override
-  String get svcSavedOnThisDeviceOnlyEnterThe => '僅本機保存 · 請先填寫 AWMC 帳號的 QQ 號';
+  String get svcSavedOnThisDeviceOnlyEnterThe =>
+      '僅本機保存 · 請先完成 AWMC 論壇授權並重新整理帳號';
 
   @override
   String get svcLoadingCommunityAppearance => '正在讀取社群裝扮';
@@ -30153,7 +30505,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get svcNoDivingFishImportTokenYetSign => '還沒有水魚 Import-Token，請先登入水魚帳號';
+  String get svcNoDivingFishImportTokenYetSign =>
+      '尚未儲存水魚 Import-Token，請從水魚網頁「編輯個人資料」複製並在個人金鑰處儲存';
 
   @override
   String svcCouldNotConnectToDivingFishP0(String p0) {
@@ -30186,7 +30539,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get svcYourLXNSAccountIsNotAuthorizedComplete =>
-      '落雪帳號未認證：在「綁定與授權管理」完成 OAuth 授權，或在 OCR 頁的落雪狀態列裡貼上個人 API 金鑰';
+      '落雪帳號未認證：請在「我的 → 帳號與授權 → 綁定與授權管理」完成落雪一鍵 OAuth 授權，或在自動同步處儲存個人 API 金鑰';
 
   @override
   String svcCouldNotConnectToLXNSP0(String p0) {
@@ -31425,7 +31778,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flowNoDivingFishQqBoundHint =>
-      '未找到水魚帳號關聯的 QQ 號，請先在「綁定與授權管理」登錄水魚帳號並綁定 QQ。';
+      '未找到水魚帳號關聯的 QQ 號，請先在「綁定與授權管理」完成水魚 OAuth 授權並確認水魚網站已綁定 QQ。';
 
   @override
   String flowAWMCNETQQBoundP0(String p0) {
@@ -31880,10 +32233,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get firstBindAwmcDesc => '透過 AWMC 論壇 OAuth 授權自動識別綁定的 QQ 信箱即可查詢與同步成績。';
 
   @override
-  String get firstBindFishDesc => '登入水魚帳號並完成瀏覽器授權，即可拉取與同步成績。';
+  String get firstBindFishDesc => '透過水魚帳號中心一鍵 OAuth 授權登入，無需輸入水魚密碼，即可拉取與同步成績。';
 
   @override
-  String get firstBindLxnsDesc => '透過瀏覽器 OAuth 取得授權碼，授權後自動續期。';
+  String get firstBindLxnsDesc =>
+      '透過落雪查分器一鍵 OAuth 授權，切回應用程式自動儲存並續期（仍保留手動授權碼備用）。';
 
   @override
   String get firstBindActionLink => '去綁定';
@@ -31916,10 +32270,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get firstBindNoAccountSubtitle => '查看水魚、落雪與 AWMC NET 的註冊與設定引導';
 
   @override
-  String get firstBindLaterHint => '之後可隨時在「我的 → 綁定與授權管理」管理更多帳號或機台身分。';
+  String get firstBindLaterHint =>
+      '之後可隨時在「我的 → 帳號與授權 → 綁定與授權管理」或「切換帳號」管理多帳號與機台身分。';
 
   @override
-  String get firstBindFishAuthPrompt => '水魚帳號已登入，請點擊上方「去授權」完成瀏覽器授權後再拉取資料。';
+  String get firstBindFishAuthPrompt => '請點擊上方水魚入口完成水魚 OAuth 授權後再拉取資料。';
 
   @override
   String firstBindPullAndEnter(String source) {
@@ -32313,4 +32668,349 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get nextPlayTargetReached => '已達成目標';
+
+  @override
+  String get featureReportFeedbackAndWishesSubtitle => '回報問題、功能許願與查看即時處理進度';
+
+  @override
+  String get issueBoardSubtitle => '公開回饋追蹤 · 即時同步處理進度';
+
+  @override
+  String get issueNewButton => '提交回饋 / 許願';
+
+  @override
+  String get issueSearchHint => '搜尋標題、內文或 #編號';
+
+  @override
+  String get issueStatsOpen => '待處理';
+
+  @override
+  String get issueStatsWorking => '處理中';
+
+  @override
+  String get issueStatsResolved => '已解決';
+
+  @override
+  String get issueStatsTotal => '總計';
+
+  @override
+  String get issueStatusOpen => '待處理';
+
+  @override
+  String get issueStatusTriaging => '已確認';
+
+  @override
+  String get issueStatusInProgress => '處理中';
+
+  @override
+  String get issueStatusResolved => '已解決';
+
+  @override
+  String get issueStatusClosed => '已關閉';
+
+  @override
+  String get issueTypeBug => '問題回報';
+
+  @override
+  String get issueTypeFeature => '功能許願';
+
+  @override
+  String get issueTypeOther => '其他建議';
+
+  @override
+  String get issueFilterAll => '全部';
+
+  @override
+  String get issueFilterActive => '進行中';
+
+  @override
+  String get issueFilterMine => '我的提交';
+
+  @override
+  String get issueSortUpdated => '最新更新';
+
+  @override
+  String get issueSortVotes => '最多同求';
+
+  @override
+  String get issueSortNewest => '最新提交';
+
+  @override
+  String get issueLabelSync => '成績同步';
+
+  @override
+  String get issueLabelUi => '介面互動';
+
+  @override
+  String get issueLabelScore => '查分統計';
+
+  @override
+  String get issueLabelChart => '譜面播放';
+
+  @override
+  String get issueLabelLibrary => '曲庫資料';
+
+  @override
+  String get issueLabelCommunity => '社群互動';
+
+  @override
+  String get issueLabelUpdate => '更新安裝';
+
+  @override
+  String get issueLabelPerformance => '效能流暢';
+
+  @override
+  String get issueEmptyTitle => '暫無符合的回饋或許願';
+
+  @override
+  String get issueEmptySubtitle => '點右下角即可快速回報問題或許個願';
+
+  @override
+  String get issuePinned => '置頂';
+
+  @override
+  String get issueHiddenTag => '已隱藏';
+
+  @override
+  String issueTargetVersionBadge(String p0) {
+    return '計畫 $p0';
+  }
+
+  @override
+  String get issueLoadMore => '載入更多';
+
+  @override
+  String get issueCreateTitle => '提交回饋 / 功能許願';
+
+  @override
+  String get issueTitleLabel => '標題（必填）';
+
+  @override
+  String get issueTitleHint => '簡明概括問題或許願（3–120 字）';
+
+  @override
+  String get issueBodyLabel => '詳細描述（必填）';
+
+  @override
+  String get issueBodyHintBug => '描述重現步驟、實際表現與期望結果';
+
+  @override
+  String get issueBodyHintFeature => '描述使用情境與期望效果（高同求優先排期）';
+
+  @override
+  String get issueBodyHintOther => '寫下使用體驗、文案修正或其他建議';
+
+  @override
+  String get issueLabelsTitle => '相關模組（可選，最多 3 個）';
+
+  @override
+  String get issueIdentityTitle => '提交資訊';
+
+  @override
+  String issueIdentityLoggedIn(String p0) {
+    return '將以「$p0」身分提交';
+  }
+
+  @override
+  String get issueIdentityAnonymousHint => '可選暱稱（留空為匿名玩家）';
+
+  @override
+  String get issueContactLabel => '私密聯絡方式（可選，僅開發者可見）';
+
+  @override
+  String get issueContactHint => 'QQ / 信箱，僅開發者可見';
+
+  @override
+  String get issueEnvToggleTitle => '附帶應用版本與系統資訊';
+
+  @override
+  String get issueSubmitButton => '提交到公開看板';
+
+  @override
+  String issueSubmitSuccess(String p0) {
+    return '已提交，編號 #$p0';
+  }
+
+  @override
+  String get issueTitleTooShort => '標題至少需要 3 個字元';
+
+  @override
+  String get issueBodyTooShort => '詳細描述至少需要 5 個字元';
+
+  @override
+  String get issueUpvoteAction => '同求 / 我也遇到';
+
+  @override
+  String get issueUpvotedAction => '已同求';
+
+  @override
+  String get issueOfficialBadge => '開發者';
+
+  @override
+  String get issueAuthorBadge => '提交者';
+
+  @override
+  String get issueAuthorClose => '關閉此回饋';
+
+  @override
+  String get issueAuthorReopen => '重新開啟';
+
+  @override
+  String get issueAuthorCloseConfirmTitle => '確認關閉此回饋？';
+
+  @override
+  String get issueAuthorCloseConfirmBody => '關閉後仍可隨時在此頁面重新開啟。';
+
+  @override
+  String issueEventStatusChanged(String p0, String p1) {
+    return '$p0 將狀態更新為「$p1」';
+  }
+
+  @override
+  String issueEventVersionSet(String p0, String p1) {
+    return '$p0 設定計畫版本為 $p1';
+  }
+
+  @override
+  String issueEventVersionCleared(String p0) {
+    return '$p0 移除了計畫版本';
+  }
+
+  @override
+  String issueEventPinned(String p0) {
+    return '$p0 置頂了此回饋';
+  }
+
+  @override
+  String issueEventUnpinned(String p0) {
+    return '$p0 取消了置頂';
+  }
+
+  @override
+  String issueEventClosedByAuthor(String p0) {
+    return '$p0 關閉了此回饋';
+  }
+
+  @override
+  String issueEventReopened(String p0) {
+    return '$p0 重新開啟了此回饋';
+  }
+
+  @override
+  String get issueCommentHint => '寫下回覆或補充細節…';
+
+  @override
+  String get issueCommentEmptyTip => '還沒有人討論，來發表第一條回覆吧';
+
+  @override
+  String get issueFallbackSurvey => '備用問卷回饋';
+
+  @override
+  String get issueAdminMode => '開發者管理模式';
+
+  @override
+  String get issueAdminModeActiveBanner => '開發者管理模式已開啟，可直接處理進度與官方回覆';
+
+  @override
+  String get issueAdminModeExit => '退出管理';
+
+  @override
+  String get issueAdminKeyTitle => '解鎖開發者管理模式';
+
+  @override
+  String get issueAdminKeyHint => '請輸入伺服器 ADMIN_API_KEY';
+
+  @override
+  String get issueAdminKeyUnlocked => '已解鎖開發者管理模式';
+
+  @override
+  String get issueAdminKeyCleared => '已退出開發者管理模式';
+
+  @override
+  String get issueAdminActionButton => '開發者處理';
+
+  @override
+  String issueAdminPanelTitle(String p0) {
+    return '處理回饋 #$p0';
+  }
+
+  @override
+  String get issueAdminTargetVersionLabel => '目標修復 / 上線版本（可選）';
+
+  @override
+  String get issueAdminTargetVersionHint => '例如 v3.1.2，留空表示不指定';
+
+  @override
+  String get issueAdminNoteLabel => '進度說明（可選，記入時間軸）';
+
+  @override
+  String get issueAdminNoteHint => '例如：已定位原因，預計下個版本修復';
+
+  @override
+  String get issueAdminPinLabel => '置頂展示';
+
+  @override
+  String get issueAdminHideLabel => '隱藏此回饋（僅管理員可見）';
+
+  @override
+  String get issueAdminSave => '儲存處理狀態';
+
+  @override
+  String get issueAdminDelete => '徹底刪除';
+
+  @override
+  String issueAdminDeleteConfirmTitle(String p0) {
+    return '確認徹底刪除 #$p0？';
+  }
+
+  @override
+  String get issueAdminDeleteConfirmBody => '刪除後將移除內文、所有評論、時間軸與投票記錄，且無法復原。';
+
+  @override
+  String get issueAdminOfficialReplyToggle => '以開發者身分官方回覆';
+
+  @override
+  String issueTimelineTitle(String p0) {
+    return '處理進度與討論 ($p0)';
+  }
+
+  @override
+  String issuePrivateContactDisplay(String p0) {
+    return '私密聯絡方式（僅開發者可見）：$p0';
+  }
+
+  @override
+  String get issueImagesSectionTitle => '附帶截圖（可選，最多 3 張）';
+
+  @override
+  String get issueAddImage => '新增圖片';
+
+  @override
+  String issueViewImages(String p0) {
+    return '查看附圖 ($p0)';
+  }
+
+  @override
+  String get issueImagesFromIssue => '問題附圖';
+
+  @override
+  String get issueImagesFromComment => '評論附圖';
+
+  @override
+  String get issueImageTooLarge => '單張圖片不能超過 4 MB';
+
+  @override
+  String get issueImageLimitReached => '最多可新增 3 張圖片';
+
+  @override
+  String get issueUploadingImages => '正在上傳圖片…';
+
+  @override
+  String get issueImageLoadFailed => '圖片載入失敗';
+
+  @override
+  String get featureSubMonitorPreview => '副螢幕搭配預覽';
+
+  @override
+  String get featureSubMonitorPreviewSubtitle => '自訂姓名框、頭像、背景、旅行夥伴與樂曲搭配';
 }

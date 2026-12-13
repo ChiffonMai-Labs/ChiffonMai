@@ -2330,7 +2330,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowNoQQIDFoundRefreshDataOr =>
-      'No QQ ID found. Refresh data or sign in to Diving-Fish first.';
+      'No linked QQ ID was found. Link a QQ ID on Diving-Fish and re-authorize via OAuth.';
 
   @override
   String get flowAuthorized => 'Authorized';
@@ -2417,7 +2417,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowSigningOutClearsSavedLoginDetailsAnd =>
-      'Signing out clears saved login details and ImportToken. Continue?';
+      'Signing out clears the current Diving-Fish account\'s OAuth session, local score cache, and legacy credentials without affecting other added accounts. Continue?';
 
   @override
   String get flowSignOut => 'Sign out';
@@ -2923,7 +2923,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowRefreshToUpdateTheActiveAccountDiving =>
-      'Refresh to update the active account. Diving-Fish and LXNS sign-ins are separate; AWMC NET uses a QQ ID without sign-in.';
+      'Multiple accounts per data source are supported with isolated local caches and OAuth credentials. Tap \"Add account\" to add another account on the same source; refreshing updates only the active account.';
 
   @override
   String get flowCurrent => 'Current';
@@ -3371,7 +3371,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowLXNSAuthorizationSavedItRenewsAutomaticallyNo =>
-      'LXNS authorization saved. It renews automatically; no new code is needed.';
+      'LXNS OAuth authorization saved and will renew automatically.';
 
   @override
   String get flowAuthorize2 => 'Authorize';
@@ -3429,7 +3429,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowSignInThroughMeSignInTo =>
-      'Sign in through Me → Sign in to Diving-Fish first';
+      'Complete Diving-Fish OAuth authorization in Me → Account & Auth → Links & authorization first';
 
   @override
   String get flowYourDivingFishAccountHasNoQQ =>
@@ -3807,7 +3807,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowNoDivingFishImportTokenSignIn =>
-      'No Diving-Fish Import-Token. Sign in to Diving-Fish first.';
+      'OCR score upload requires a Diving-Fish Import-Token. Copy it from Diving-Fish Edit Profile and save it in Auto Sync personal key settings.';
 
   @override
   String flowAddedToDivingFishP0(String p0) {
@@ -4630,7 +4630,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flow1SignInThroughMeSignIn =>
-      '1. Sign in to Diving-Fish through Me → Links & authorization to get an ImportToken.\n2. Open Score import credentials → Diving-Fish score import Token and copy it.\n3. Paste it here and save.';
+      '1. Sign in on Diving-Fish (diving-fish.com/maimaidx/prober/) and open Edit Profile.\n2. Generate or copy your Score Import Token.\n3. Paste and save it here (not needed if Diving-Fish OAuth write permission is already authorized).';
 
   @override
   String get flowQuickSyncing => 'Quick syncing…';
@@ -4818,7 +4818,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowScoreImportTokenRotateItUsingThe =>
-      'Score import Token: rotate it using the refresh icon, or app sign-in will not work.';
+      'Score import Token: regular score queries now use passwordless OAuth sign-in, so rotating or entering this token is no longer required unless used by legacy manual OCR uploads.';
 
   @override
   String get flowLinkedQQRequiredAvoidUsingTheSame =>
@@ -4858,7 +4858,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowOAuthInMeRefreshDataChooseLXNS =>
-      'OAuth: open Me → Account linking & authorization, choose LXNS authorization, and follow the prompts. ChiffonMai then appears in the OAuth app list.';
+      'OAuth authorization: choose LXNS one-tap authorization in Me → Account & Auth → Links & authorization and follow the prompt. ChiffonMai will then appear in your authorized OAuth apps list.';
 
   @override
   String get flowPersonalAPIKeyResetItThenPaste =>
@@ -4910,7 +4910,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowTheAppNeedsYourLinkedQQBefore =>
-      'The app needs your linked QQ before reading Diving-Fish scores.\nSign in through Me → Sign in to Diving-Fish, then return.';
+      'Before reading Diving-Fish scores, complete Diving-Fish OAuth sign-in and authorization to read your linked QQ ID.';
 
   @override
   String get flowTheAppIdentifiesYourDivingFishAccount =>
@@ -5102,7 +5102,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowLXNSAuthorizationCodeMissing =>
-      'LXNS authorization code missing';
+      'Complete LXNS OAuth authorization first';
 
   @override
   String flowNoLookupIDObtainedForP0(String p0) {
@@ -6860,7 +6860,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowLinkYourQQThroughSyncScoresTo =>
-      'Link your QQ through “Sync scores to AWMC NET” first';
+      'AWMC NET is not linked yet. Authorize through the AWMC forum in Me → Account & Auth → Links & authorization first.';
 
   @override
   String flowNoRatingRecordsForQQP0On(String p0) {
@@ -13958,15 +13958,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get svcSavedOnThisDeviceOnlySyncsAfter =>
-      'Saved on this device only · Syncs after signing in to Diving-Fish';
+      'Saved on this device only · Syncs after Diving-Fish OAuth authorization';
 
   @override
   String get svcSavedOnThisDeviceOnlySignIn =>
-      'Saved on this device only · Sign in and refresh your LXNS account first';
+      'Saved on this device only · Complete LXNS OAuth and refresh your account first';
 
   @override
   String get svcSavedOnThisDeviceOnlyEnterThe =>
-      'Saved on this device only · Enter the QQ number of your AWMC account first';
+      'Saved on this device only · Complete AWMC forum OAuth and refresh your account first';
 
   @override
   String get svcLoadingCommunityAppearance => 'Loading community appearance';
@@ -14808,7 +14808,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get svcNoDivingFishImportTokenYetSign =>
-      'No Diving-Fish Import-Token yet. Sign in to your Diving-Fish account first.';
+      'No Diving-Fish Import-Token saved yet. Copy it from Diving-Fish Edit Profile and save it in personal key settings.';
 
   @override
   String svcCouldNotConnectToDivingFishP0(String p0) {
@@ -14843,7 +14843,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get svcYourLXNSAccountIsNotAuthorizedComplete =>
-      'Your LXNS account is not authorized. Complete OAuth in Links & authorization, or paste a personal API key in the LXNS status bar on the OCR page.';
+      'Your LXNS account is not authorized. Complete one-tap LXNS OAuth in Me → Account & Auth → Links & authorization, or save a personal API key in Auto Sync.';
 
   @override
   String svcCouldNotConnectToLXNSP0(String p0) {
@@ -16167,7 +16167,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowNoDivingFishQqBoundHint =>
-      'No QQ ID linked to Diving-Fish was found. Sign in to Diving-Fish and bind a QQ ID first.';
+      'No QQ ID linked to Diving-Fish was found. Complete Diving-Fish OAuth in Links & authorization and ensure a QQ ID is bound on Diving-Fish.';
 
   @override
   String flowAWMCNETQQBoundP0(String p0) {
@@ -16680,11 +16680,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get firstBindFishDesc =>
-      'Sign in to Diving-Fish and authorize in your browser to fetch and sync scores.';
+      'One-tap passwordless OAuth sign-in via Diving-Fish Account Center to fetch and sync scores.';
 
   @override
   String get firstBindLxnsDesc =>
-      'Get an OAuth code via browser; renewals happen automatically afterward.';
+      'One-tap OAuth authorization via LXNS that saves and renews automatically upon returning (manual code fallback still available).';
 
   @override
   String get firstBindActionLink => 'Link';
@@ -16720,11 +16720,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get firstBindLaterHint =>
-      'You can manage more accounts or cabinet identity anytime in Me → Account & Auth.';
+      'You can manage multiple accounts or cabinet identity anytime in Me → Account & Auth → Links & authorization or Switch account.';
 
   @override
   String get firstBindFishAuthPrompt =>
-      'Diving-Fish is signed in. Tap \"Authorize\" above to complete browser authorization before fetching data.';
+      'Tap Diving-Fish above to complete OAuth authorization before fetching data.';
 
   @override
   String firstBindPullAndEnter(String source) {
@@ -17130,4 +17130,360 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nextPlayTargetReached => 'Target reached';
+
+  @override
+  String get featureReportFeedbackAndWishesSubtitle =>
+      'Report bugs, wish for features, and track live progress';
+
+  @override
+  String get issueBoardSubtitle => 'Public issue tracker with live progress';
+
+  @override
+  String get issueNewButton => 'New Issue / Wish';
+
+  @override
+  String get issueSearchHint => 'Search title, body, or #number';
+
+  @override
+  String get issueStatsOpen => 'Open';
+
+  @override
+  String get issueStatsWorking => 'In Progress';
+
+  @override
+  String get issueStatsResolved => 'Resolved';
+
+  @override
+  String get issueStatsTotal => 'Total';
+
+  @override
+  String get issueStatusOpen => 'Open';
+
+  @override
+  String get issueStatusTriaging => 'Confirmed';
+
+  @override
+  String get issueStatusInProgress => 'In Progress';
+
+  @override
+  String get issueStatusResolved => 'Resolved';
+
+  @override
+  String get issueStatusClosed => 'Closed';
+
+  @override
+  String get issueTypeBug => 'Bug';
+
+  @override
+  String get issueTypeFeature => 'Feature';
+
+  @override
+  String get issueTypeOther => 'Other';
+
+  @override
+  String get issueFilterAll => 'All';
+
+  @override
+  String get issueFilterActive => 'Active';
+
+  @override
+  String get issueFilterMine => 'Mine';
+
+  @override
+  String get issueSortUpdated => 'Recently updated';
+
+  @override
+  String get issueSortVotes => 'Most upvoted';
+
+  @override
+  String get issueSortNewest => 'Newest';
+
+  @override
+  String get issueLabelSync => 'Sync';
+
+  @override
+  String get issueLabelUi => 'UI / UX';
+
+  @override
+  String get issueLabelScore => 'Scores';
+
+  @override
+  String get issueLabelChart => 'Charts';
+
+  @override
+  String get issueLabelLibrary => 'Library';
+
+  @override
+  String get issueLabelCommunity => 'Community';
+
+  @override
+  String get issueLabelUpdate => 'Updates';
+
+  @override
+  String get issueLabelPerformance => 'Performance';
+
+  @override
+  String get issueEmptyTitle => 'No matching issues or wishes yet';
+
+  @override
+  String get issueEmptySubtitle =>
+      'Tap the button below to report a bug or suggest a feature';
+
+  @override
+  String get issuePinned => 'Pinned';
+
+  @override
+  String get issueHiddenTag => 'Hidden';
+
+  @override
+  String issueTargetVersionBadge(String p0) {
+    return 'Target $p0';
+  }
+
+  @override
+  String get issueLoadMore => 'Load more';
+
+  @override
+  String get issueCreateTitle => 'New Issue / Feature Wish';
+
+  @override
+  String get issueTitleLabel => 'Title (required)';
+
+  @override
+  String get issueTitleHint => 'Briefly summarize the issue or wish';
+
+  @override
+  String get issueBodyLabel => 'Details (required)';
+
+  @override
+  String get issueBodyHintBug =>
+      'Steps to reproduce, actual vs. expected behavior';
+
+  @override
+  String get issueBodyHintFeature =>
+      'Use case and desired effect (popular wishes prioritized)';
+
+  @override
+  String get issueBodyHintOther => 'Feedback, wording fixes, or other ideas';
+
+  @override
+  String get issueLabelsTitle => 'Modules (optional, up to 3)';
+
+  @override
+  String get issueIdentityTitle => 'Submission Info';
+
+  @override
+  String issueIdentityLoggedIn(String p0) {
+    return 'Submitting as $p0';
+  }
+
+  @override
+  String get issueIdentityAnonymousHint => 'Optional nickname';
+
+  @override
+  String get issueContactLabel => 'Private contact (optional, maintainer only)';
+
+  @override
+  String get issueContactHint => 'QQ / Email (maintainers only)';
+
+  @override
+  String get issueEnvToggleTitle => 'Include app version & platform';
+
+  @override
+  String get issueSubmitButton => 'Submit to Public Board';
+
+  @override
+  String issueSubmitSuccess(String p0) {
+    return 'Submitted as #$p0';
+  }
+
+  @override
+  String get issueTitleTooShort => 'Title must be at least 3 characters';
+
+  @override
+  String get issueBodyTooShort => 'Details must be at least 5 characters';
+
+  @override
+  String get issueUpvoteAction => 'Upvote / Same here';
+
+  @override
+  String get issueUpvotedAction => 'Upvoted';
+
+  @override
+  String get issueOfficialBadge => 'Maintainer';
+
+  @override
+  String get issueAuthorBadge => 'Author';
+
+  @override
+  String get issueAuthorClose => 'Close issue';
+
+  @override
+  String get issueAuthorReopen => 'Reopen';
+
+  @override
+  String get issueAuthorCloseConfirmTitle => 'Close this issue?';
+
+  @override
+  String get issueAuthorCloseConfirmBody =>
+      'You can reopen it anytime from this page.';
+
+  @override
+  String issueEventStatusChanged(String p0, String p1) {
+    return '$p0 changed status to $p1';
+  }
+
+  @override
+  String issueEventVersionSet(String p0, String p1) {
+    return '$p0 set target version to $p1';
+  }
+
+  @override
+  String issueEventVersionCleared(String p0) {
+    return '$p0 cleared the target version';
+  }
+
+  @override
+  String issueEventPinned(String p0) {
+    return '$p0 pinned this issue';
+  }
+
+  @override
+  String issueEventUnpinned(String p0) {
+    return '$p0 unpinned this issue';
+  }
+
+  @override
+  String issueEventClosedByAuthor(String p0) {
+    return '$p0 closed this issue';
+  }
+
+  @override
+  String issueEventReopened(String p0) {
+    return '$p0 reopened this issue';
+  }
+
+  @override
+  String get issueCommentHint => 'Write a reply or add details…';
+
+  @override
+  String get issueCommentEmptyTip => 'No comments yet. Start the discussion!';
+
+  @override
+  String get issueFallbackSurvey => 'Legacy feedback form';
+
+  @override
+  String get issueAdminMode => 'Maintainer Mode';
+
+  @override
+  String get issueAdminModeActiveBanner =>
+      'Maintainer mode active — you can update status & post official replies';
+
+  @override
+  String get issueAdminModeExit => 'Exit';
+
+  @override
+  String get issueAdminKeyTitle => 'Unlock Maintainer Mode';
+
+  @override
+  String get issueAdminKeyHint => 'Enter server ADMIN_API_KEY';
+
+  @override
+  String get issueAdminKeyUnlocked => 'Maintainer mode unlocked';
+
+  @override
+  String get issueAdminKeyCleared => 'Exited maintainer mode';
+
+  @override
+  String get issueAdminActionButton => 'Manage';
+
+  @override
+  String issueAdminPanelTitle(String p0) {
+    return 'Manage Issue #$p0';
+  }
+
+  @override
+  String get issueAdminTargetVersionLabel => 'Target version (optional)';
+
+  @override
+  String get issueAdminTargetVersionHint => 'e.g. v3.1.2, leave blank to clear';
+
+  @override
+  String get issueAdminNoteLabel =>
+      'Progress note (optional, recorded in timeline)';
+
+  @override
+  String get issueAdminNoteHint =>
+      'e.g. Root cause found, fix planned for next release';
+
+  @override
+  String get issueAdminPinLabel => 'Pin to top';
+
+  @override
+  String get issueAdminHideLabel => 'Hide issue (maintainer only)';
+
+  @override
+  String get issueAdminSave => 'Save Changes';
+
+  @override
+  String get issueAdminDelete => 'Delete';
+
+  @override
+  String issueAdminDeleteConfirmTitle(String p0) {
+    return 'Permanently delete #$p0?';
+  }
+
+  @override
+  String get issueAdminDeleteConfirmBody =>
+      'This removes the issue, all comments, timeline events, and votes permanently.';
+
+  @override
+  String get issueAdminOfficialReplyToggle =>
+      'Post as official maintainer reply';
+
+  @override
+  String issueTimelineTitle(String p0) {
+    return 'Timeline & Discussion ($p0)';
+  }
+
+  @override
+  String issuePrivateContactDisplay(String p0) {
+    return 'Private contact (maintainer only): $p0';
+  }
+
+  @override
+  String get issueImagesSectionTitle => 'Screenshots (optional, up to 3)';
+
+  @override
+  String get issueAddImage => 'Add image';
+
+  @override
+  String issueViewImages(String p0) {
+    return 'View images ($p0)';
+  }
+
+  @override
+  String get issueImagesFromIssue => 'Issue images';
+
+  @override
+  String get issueImagesFromComment => 'Comment images';
+
+  @override
+  String get issueImageTooLarge => 'Each image must be 4 MB or smaller';
+
+  @override
+  String get issueImageLimitReached => 'You can attach up to 3 images';
+
+  @override
+  String get issueUploadingImages => 'Uploading images…';
+
+  @override
+  String get issueImageLoadFailed => 'Failed to load image';
+
+  @override
+  String get featureSubMonitorPreview => 'Sub-Monitor Lookbook';
+
+  @override
+  String get featureSubMonitorPreviewSubtitle =>
+      'Preview plates, icons, frames, buddies & track UI';
 }

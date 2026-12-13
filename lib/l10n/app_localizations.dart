@@ -4088,7 +4088,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowNoQQIDFoundRefreshDataOr.
   ///
   /// In zh, this message translates to:
-  /// **'未找到 QQ 号，请先刷新数据或登录水鱼'**
+  /// **'未读取到绑定的 QQ 号，请先在水鱼网站绑定 QQ 后重新 OAuth 授权'**
   String get flowNoQQIDFoundRefreshDataOr;
 
   /// No description provided for @flowAuthorized.
@@ -4238,7 +4238,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowSigningOutClearsSavedLoginDetailsAnd.
   ///
   /// In zh, this message translates to:
-  /// **'登出后将清除缓存的登录信息和 ImportToken，确定要登出吗？'**
+  /// **'登出后将清除当前水鱼账号的 OAuth 授权会话、本地成绩缓存与旧凭据（不影响同源其他已添加账号），确定要登出吗？'**
   String get flowSigningOutClearsSavedLoginDetailsAnd;
 
   /// No description provided for @flowSignOut.
@@ -5036,7 +5036,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowRefreshToUpdateTheActiveAccountDiving.
   ///
   /// In zh, this message translates to:
-  /// **'刷新数据可更新当前账号；水鱼 / 落雪的登录状态相互独立，AWMC NET 按 QQ 查询无需登录。'**
+  /// **'支持同一数据源绑定并切换多个账号，各账号本地缓存与授权凭据相互独立；点击「添加账号」可新增同源账号，刷新数据仅更新当前选中账号。'**
   String get flowRefreshToUpdateTheActiveAccountDiving;
 
   /// No description provided for @flowCurrent.
@@ -5750,7 +5750,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowLXNSAuthorizationSavedItRenewsAutomaticallyNo.
   ///
   /// In zh, this message translates to:
-  /// **'已保存落雪授权，将自动续期，无需再次输入授权码。'**
+  /// **'已保存落雪 OAuth 授权，后续将自动续期。'**
   String get flowLXNSAuthorizationSavedItRenewsAutomaticallyNo;
 
   /// No description provided for @flowAuthorize2.
@@ -5846,7 +5846,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowSignInThroughMeSignInTo.
   ///
   /// In zh, this message translates to:
-  /// **'请先在「系统 → 登录水鱼」登录水鱼账号'**
+  /// **'请先在「我的 → 账号与授权 → 绑定与授权管理」完成水鱼 OAuth 授权'**
   String get flowSignInThroughMeSignInTo;
 
   /// No description provided for @flowYourDivingFishAccountHasNoQQ.
@@ -6489,7 +6489,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowNoDivingFishImportTokenSignIn.
   ///
   /// In zh, this message translates to:
-  /// **'还没有水鱼 Import-Token，请先到「登录水鱼」完成登录'**
+  /// **'单曲 OCR 上传需要水鱼 Import-Token，请先在水鱼网页「编辑个人资料」复制并在自动同步个人密钥处保存'**
   String get flowNoDivingFishImportTokenSignIn;
 
   /// No description provided for @flowAddedToDivingFishP0.
@@ -7845,7 +7845,7 @@ abstract class AppLocalizations {
   /// No description provided for @flow1SignInThroughMeSignIn.
   ///
   /// In zh, this message translates to:
-  /// **'① 在「我的 → 绑定与授权管理」登录水鱼，输入你的 Diving-Fish 水鱼账号密码以获取 ImportToken。\n② 打开「成绩导入凭据 → 水鱼 成绩导入Token」，点击复制。\n③ 回到这里粘贴并保存。'**
+  /// **'① 前往水鱼查分器（diving-fish.com/maimaidx/prober/）登录并打开「编辑个人资料」。\n② 生成或复制「成绩导入 Token」。\n③ 回到这里粘贴并保存（若已完成水鱼 OAuth 写入授权则无需手动填写）。'**
   String get flow1SignInThroughMeSignIn;
 
   /// No description provided for @flowQuickSyncing.
@@ -8133,7 +8133,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowScoreImportTokenRotateItUsingThe.
   ///
   /// In zh, this message translates to:
-  /// **'成绩导入 Token：必须轮换！点 Token 右边的刷新图标即可，否则无法在 App 内登录。'**
+  /// **'成绩导入 Token：普通查分已改用 OAuth 免密授权登录，无需填写或轮换；仅在手动 OCR 上传等旧场景需要时再生成。'**
   String get flowScoreImportTokenRotateItUsingThe;
 
   /// No description provided for @flowLinkedQQRequiredAvoidUsingTheSame.
@@ -8193,7 +8193,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowOAuthInMeRefreshDataChooseLXNS.
   ///
   /// In zh, this message translates to:
-  /// **'OAuth 授权：在 App 的“我的 → 绑定与授权管理”中选择落雪账号授权，并按引导完成。授权后，这里的 OAuth 应用列表会出现 ChiffonMai。'**
+  /// **'OAuth 授权：在 App 的「我的 → 账号与授权 → 绑定与授权管理」中选择落雪一键授权，并按引导完成。授权后，这里的 OAuth 应用列表会出现 ChiffonMai。'**
   String get flowOAuthInMeRefreshDataChooseLXNS;
 
   /// No description provided for @flowPersonalAPIKeyResetItThenPaste.
@@ -8277,7 +8277,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowTheAppNeedsYourLinkedQQBefore.
   ///
   /// In zh, this message translates to:
-  /// **'读取水鱼成绩前，App 要先从水鱼读出你账号上绑定的 QQ 号。\n请到「系统 → 登录水鱼」完成登录后再回来刷新。'**
+  /// **'读取水鱼成绩前，需先通过水鱼账号中心完成 OAuth 授权登录并读取你绑定的 QQ 号。'**
   String get flowTheAppNeedsYourLinkedQQBefore;
 
   /// No description provided for @flowTheAppIdentifiesYourDivingFishAccount.
@@ -8559,7 +8559,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowLXNSAuthorizationCodeMissing.
   ///
   /// In zh, this message translates to:
-  /// **'未填写落雪授权码'**
+  /// **'请先完成落雪 OAuth 授权'**
   String get flowLXNSAuthorizationCodeMissing;
 
   /// No description provided for @flowNoLookupIDObtainedForP0.
@@ -11446,7 +11446,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowLinkYourQQThroughSyncScoresTo.
   ///
   /// In zh, this message translates to:
-  /// **'AWMC NET 还没绑定 QQ，请先在「同步成绩到 AWMC NET」入口绑定'**
+  /// **'AWMC NET 尚未绑定，请先在「我的 → 账号与授权 → 绑定与授权管理」通过 AWMC 论坛完成授权绑定'**
   String get flowLinkYourQQThroughSyncScoresTo;
 
   /// No description provided for @flowNoRatingRecordsForQQP0On.
@@ -23169,19 +23169,19 @@ abstract class AppLocalizations {
   /// No description provided for @svcSavedOnThisDeviceOnlySyncsAfter.
   ///
   /// In zh, this message translates to:
-  /// **'仅本机保存 · 登录水鱼后自动同步'**
+  /// **'仅本机保存 · 完成水鱼授权后自动同步'**
   String get svcSavedOnThisDeviceOnlySyncsAfter;
 
   /// No description provided for @svcSavedOnThisDeviceOnlySignIn.
   ///
   /// In zh, this message translates to:
-  /// **'仅本机保存 · 请先登录并刷新落雪账号'**
+  /// **'仅本机保存 · 请先完成落雪授权并刷新账号'**
   String get svcSavedOnThisDeviceOnlySignIn;
 
   /// No description provided for @svcSavedOnThisDeviceOnlyEnterThe.
   ///
   /// In zh, this message translates to:
-  /// **'仅本机保存 · 请先填写 AWMC 账号的 QQ 号'**
+  /// **'仅本机保存 · 请先完成 AWMC 论坛授权并刷新账号'**
   String get svcSavedOnThisDeviceOnlyEnterThe;
 
   /// No description provided for @svcLoadingCommunityAppearance.
@@ -24418,7 +24418,7 @@ abstract class AppLocalizations {
   /// No description provided for @svcNoDivingFishImportTokenYetSign.
   ///
   /// In zh, this message translates to:
-  /// **'还没有水鱼 Import-Token，请先登录水鱼账号'**
+  /// **'尚未保存水鱼 Import-Token，请从水鱼网页「编辑个人资料」复制并在个人密钥处保存'**
   String get svcNoDivingFishImportTokenYetSign;
 
   /// No description provided for @svcCouldNotConnectToDivingFishP0.
@@ -24466,7 +24466,7 @@ abstract class AppLocalizations {
   /// No description provided for @svcYourLXNSAccountIsNotAuthorizedComplete.
   ///
   /// In zh, this message translates to:
-  /// **'落雪账号未认证：在「绑定与授权管理」完成 OAuth 授权，或在 OCR 页的落雪状态条里粘贴个人 API 密钥'**
+  /// **'落雪账号未认证：请在「我的 → 账号与授权 → 绑定与授权管理」完成落雪一键 OAuth 授权，或在自动同步处保存个人 API 密钥'**
   String get svcYourLXNSAccountIsNotAuthorizedComplete;
 
   /// No description provided for @svcCouldNotConnectToLXNSP0.
@@ -26681,7 +26681,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowNoDivingFishQqBoundHint.
   ///
   /// In zh, this message translates to:
-  /// **'未找到水鱼账号关联的 QQ 号，请先在「绑定与授权管理」登录水鱼账号并绑定 QQ。'**
+  /// **'未找到水鱼账号关联的 QQ 号，请先在「绑定与授权管理」完成水鱼 OAuth 授权并确认水鱼网站已绑定 QQ。'**
   String get flowNoDivingFishQqBoundHint;
 
   /// No description provided for @flowAWMCNETQQBoundP0.
@@ -27541,13 +27541,13 @@ abstract class AppLocalizations {
   /// No description provided for @firstBindFishDesc.
   ///
   /// In zh, this message translates to:
-  /// **'登录水鱼账号并完成浏览器授权，即可拉取与同步成绩。'**
+  /// **'通过水鱼账号中心一键 OAuth 授权登录，无需输入水鱼密码，即可拉取与同步成绩。'**
   String get firstBindFishDesc;
 
   /// No description provided for @firstBindLxnsDesc.
   ///
   /// In zh, this message translates to:
-  /// **'通过浏览器 OAuth 获取授权码，授权后自动续期。'**
+  /// **'通过落雪查分器一键 OAuth 授权，切回应用自动保存并续期（仍保留手动授权码备用）。'**
   String get firstBindLxnsDesc;
 
   /// No description provided for @firstBindActionLink.
@@ -27613,13 +27613,13 @@ abstract class AppLocalizations {
   /// No description provided for @firstBindLaterHint.
   ///
   /// In zh, this message translates to:
-  /// **'之后可随时在「我的 → 绑定与授权管理」管理更多账号或机台身份。'**
+  /// **'之后可随时在「我的 → 账号与授权 → 绑定与授权管理」或「切换账号」管理多账号与机台身份。'**
   String get firstBindLaterHint;
 
   /// No description provided for @firstBindFishAuthPrompt.
   ///
   /// In zh, this message translates to:
-  /// **'水鱼账号已登录，请点击上方「去授权」完成浏览器授权后再拉取数据。'**
+  /// **'请点击上方水鱼入口完成水鱼 OAuth 授权后再拉取数据。'**
   String get firstBindFishAuthPrompt;
 
   /// No description provided for @firstBindPullAndEnter.
@@ -28305,6 +28305,636 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已达成目标'**
   String get nextPlayTargetReached;
+
+  /// No description provided for @featureReportFeedbackAndWishesSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'上报问题、功能许愿与查看实时处理进度'**
+  String get featureReportFeedbackAndWishesSubtitle;
+
+  /// No description provided for @issueBoardSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'公开反馈追踪 · 实时同步处理进度'**
+  String get issueBoardSubtitle;
+
+  /// No description provided for @issueNewButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交反馈 / 许愿'**
+  String get issueNewButton;
+
+  /// No description provided for @issueSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索标题、正文或 #编号'**
+  String get issueSearchHint;
+
+  /// No description provided for @issueStatsOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'待处理'**
+  String get issueStatsOpen;
+
+  /// No description provided for @issueStatsWorking.
+  ///
+  /// In zh, this message translates to:
+  /// **'处理中'**
+  String get issueStatsWorking;
+
+  /// No description provided for @issueStatsResolved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已解决'**
+  String get issueStatsResolved;
+
+  /// No description provided for @issueStatsTotal.
+  ///
+  /// In zh, this message translates to:
+  /// **'总计'**
+  String get issueStatsTotal;
+
+  /// No description provided for @issueStatusOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'待处理'**
+  String get issueStatusOpen;
+
+  /// No description provided for @issueStatusTriaging.
+  ///
+  /// In zh, this message translates to:
+  /// **'已确认'**
+  String get issueStatusTriaging;
+
+  /// No description provided for @issueStatusInProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'处理中'**
+  String get issueStatusInProgress;
+
+  /// No description provided for @issueStatusResolved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已解决'**
+  String get issueStatusResolved;
+
+  /// No description provided for @issueStatusClosed.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关闭'**
+  String get issueStatusClosed;
+
+  /// No description provided for @issueTypeBug.
+  ///
+  /// In zh, this message translates to:
+  /// **'问题上报'**
+  String get issueTypeBug;
+
+  /// No description provided for @issueTypeFeature.
+  ///
+  /// In zh, this message translates to:
+  /// **'功能许愿'**
+  String get issueTypeFeature;
+
+  /// No description provided for @issueTypeOther.
+  ///
+  /// In zh, this message translates to:
+  /// **'其他建议'**
+  String get issueTypeOther;
+
+  /// No description provided for @issueFilterAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get issueFilterAll;
+
+  /// No description provided for @issueFilterActive.
+  ///
+  /// In zh, this message translates to:
+  /// **'进行中'**
+  String get issueFilterActive;
+
+  /// No description provided for @issueFilterMine.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的提交'**
+  String get issueFilterMine;
+
+  /// No description provided for @issueSortUpdated.
+  ///
+  /// In zh, this message translates to:
+  /// **'最新更新'**
+  String get issueSortUpdated;
+
+  /// No description provided for @issueSortVotes.
+  ///
+  /// In zh, this message translates to:
+  /// **'最多同求'**
+  String get issueSortVotes;
+
+  /// No description provided for @issueSortNewest.
+  ///
+  /// In zh, this message translates to:
+  /// **'最新提交'**
+  String get issueSortNewest;
+
+  /// No description provided for @issueLabelSync.
+  ///
+  /// In zh, this message translates to:
+  /// **'成绩同步'**
+  String get issueLabelSync;
+
+  /// No description provided for @issueLabelUi.
+  ///
+  /// In zh, this message translates to:
+  /// **'界面交互'**
+  String get issueLabelUi;
+
+  /// No description provided for @issueLabelScore.
+  ///
+  /// In zh, this message translates to:
+  /// **'查分统计'**
+  String get issueLabelScore;
+
+  /// No description provided for @issueLabelChart.
+  ///
+  /// In zh, this message translates to:
+  /// **'谱面播放'**
+  String get issueLabelChart;
+
+  /// No description provided for @issueLabelLibrary.
+  ///
+  /// In zh, this message translates to:
+  /// **'曲库资料'**
+  String get issueLabelLibrary;
+
+  /// No description provided for @issueLabelCommunity.
+  ///
+  /// In zh, this message translates to:
+  /// **'社区互动'**
+  String get issueLabelCommunity;
+
+  /// No description provided for @issueLabelUpdate.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新安装'**
+  String get issueLabelUpdate;
+
+  /// No description provided for @issueLabelPerformance.
+  ///
+  /// In zh, this message translates to:
+  /// **'性能流畅'**
+  String get issueLabelPerformance;
+
+  /// No description provided for @issueEmptyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无匹配的反馈或许愿'**
+  String get issueEmptyTitle;
+
+  /// No description provided for @issueEmptySubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'点右下角即可快速上报问题或许个愿'**
+  String get issueEmptySubtitle;
+
+  /// No description provided for @issuePinned.
+  ///
+  /// In zh, this message translates to:
+  /// **'置顶'**
+  String get issuePinned;
+
+  /// No description provided for @issueHiddenTag.
+  ///
+  /// In zh, this message translates to:
+  /// **'已隐藏'**
+  String get issueHiddenTag;
+
+  /// No description provided for @issueTargetVersionBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'计划 {p0}'**
+  String issueTargetVersionBadge(String p0);
+
+  /// No description provided for @issueLoadMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多'**
+  String get issueLoadMore;
+
+  /// No description provided for @issueCreateTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交反馈 / 功能许愿'**
+  String get issueCreateTitle;
+
+  /// No description provided for @issueTitleLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'标题（必填）'**
+  String get issueTitleLabel;
+
+  /// No description provided for @issueTitleHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'简明概括问题或许愿（3–120 字）'**
+  String get issueTitleHint;
+
+  /// No description provided for @issueBodyLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'详细描述（必填）'**
+  String get issueBodyLabel;
+
+  /// No description provided for @issueBodyHintBug.
+  ///
+  /// In zh, this message translates to:
+  /// **'描述复现步骤、实际表现与期望结果'**
+  String get issueBodyHintBug;
+
+  /// No description provided for @issueBodyHintFeature.
+  ///
+  /// In zh, this message translates to:
+  /// **'描述使用场景与期望效果（高同求优先排期）'**
+  String get issueBodyHintFeature;
+
+  /// No description provided for @issueBodyHintOther.
+  ///
+  /// In zh, this message translates to:
+  /// **'写下使用体验、文案修正或其他建议'**
+  String get issueBodyHintOther;
+
+  /// No description provided for @issueLabelsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'相关模块（可选，最多 3 个）'**
+  String get issueLabelsTitle;
+
+  /// No description provided for @issueIdentityTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交信息'**
+  String get issueIdentityTitle;
+
+  /// No description provided for @issueIdentityLoggedIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'将以「{p0}」身份提交'**
+  String issueIdentityLoggedIn(String p0);
+
+  /// No description provided for @issueIdentityAnonymousHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'可选昵称（留空为匿名玩家）'**
+  String get issueIdentityAnonymousHint;
+
+  /// No description provided for @issueContactLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'私密联系方式（可选，仅开发者可见）'**
+  String get issueContactLabel;
+
+  /// No description provided for @issueContactHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'QQ / 邮箱，仅开发者可见'**
+  String get issueContactHint;
+
+  /// No description provided for @issueEnvToggleTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'附带应用版本与系统信息'**
+  String get issueEnvToggleTitle;
+
+  /// No description provided for @issueSubmitButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交到公开看板'**
+  String get issueSubmitButton;
+
+  /// No description provided for @issueSubmitSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'已提交，编号 #{p0}'**
+  String issueSubmitSuccess(String p0);
+
+  /// No description provided for @issueTitleTooShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'标题至少需要 3 个字符'**
+  String get issueTitleTooShort;
+
+  /// No description provided for @issueBodyTooShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'详细描述至少需要 5 个字符'**
+  String get issueBodyTooShort;
+
+  /// No description provided for @issueUpvoteAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'同求 / 我也遇到'**
+  String get issueUpvoteAction;
+
+  /// No description provided for @issueUpvotedAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'已同求'**
+  String get issueUpvotedAction;
+
+  /// No description provided for @issueOfficialBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'开发者'**
+  String get issueOfficialBadge;
+
+  /// No description provided for @issueAuthorBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交者'**
+  String get issueAuthorBadge;
+
+  /// No description provided for @issueAuthorClose.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭此反馈'**
+  String get issueAuthorClose;
+
+  /// No description provided for @issueAuthorReopen.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新打开'**
+  String get issueAuthorReopen;
+
+  /// No description provided for @issueAuthorCloseConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认关闭此反馈？'**
+  String get issueAuthorCloseConfirmTitle;
+
+  /// No description provided for @issueAuthorCloseConfirmBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭后仍可随时在此页面重新打开。'**
+  String get issueAuthorCloseConfirmBody;
+
+  /// No description provided for @issueEventStatusChanged.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0} 将状态更新为「{p1}」'**
+  String issueEventStatusChanged(String p0, String p1);
+
+  /// No description provided for @issueEventVersionSet.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0} 设置计划版本为 {p1}'**
+  String issueEventVersionSet(String p0, String p1);
+
+  /// No description provided for @issueEventVersionCleared.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0} 移除了计划版本'**
+  String issueEventVersionCleared(String p0);
+
+  /// No description provided for @issueEventPinned.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0} 置顶了此反馈'**
+  String issueEventPinned(String p0);
+
+  /// No description provided for @issueEventUnpinned.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0} 取消了置顶'**
+  String issueEventUnpinned(String p0);
+
+  /// No description provided for @issueEventClosedByAuthor.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0} 关闭了此反馈'**
+  String issueEventClosedByAuthor(String p0);
+
+  /// No description provided for @issueEventReopened.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0} 重新打开了此反馈'**
+  String issueEventReopened(String p0);
+
+  /// No description provided for @issueCommentHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'写下回复或补充细节…'**
+  String get issueCommentHint;
+
+  /// No description provided for @issueCommentEmptyTip.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有人讨论，来发表第一条回复吧'**
+  String get issueCommentEmptyTip;
+
+  /// No description provided for @issueFallbackSurvey.
+  ///
+  /// In zh, this message translates to:
+  /// **'备用问卷反馈'**
+  String get issueFallbackSurvey;
+
+  /// No description provided for @issueAdminMode.
+  ///
+  /// In zh, this message translates to:
+  /// **'开发者管理模式'**
+  String get issueAdminMode;
+
+  /// No description provided for @issueAdminModeActiveBanner.
+  ///
+  /// In zh, this message translates to:
+  /// **'开发者管理模式已开启，可直接处理进度与官方回复'**
+  String get issueAdminModeActiveBanner;
+
+  /// No description provided for @issueAdminModeExit.
+  ///
+  /// In zh, this message translates to:
+  /// **'退出管理'**
+  String get issueAdminModeExit;
+
+  /// No description provided for @issueAdminKeyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'解锁开发者管理模式'**
+  String get issueAdminKeyTitle;
+
+  /// No description provided for @issueAdminKeyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入服务端 ADMIN_API_KEY'**
+  String get issueAdminKeyHint;
+
+  /// No description provided for @issueAdminKeyUnlocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'已解锁开发者管理模式'**
+  String get issueAdminKeyUnlocked;
+
+  /// No description provided for @issueAdminKeyCleared.
+  ///
+  /// In zh, this message translates to:
+  /// **'已退出开发者管理模式'**
+  String get issueAdminKeyCleared;
+
+  /// No description provided for @issueAdminActionButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'开发者处理'**
+  String get issueAdminActionButton;
+
+  /// No description provided for @issueAdminPanelTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'处理反馈 #{p0}'**
+  String issueAdminPanelTitle(String p0);
+
+  /// No description provided for @issueAdminTargetVersionLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'目标修复 / 上线版本（可选）'**
+  String get issueAdminTargetVersionLabel;
+
+  /// No description provided for @issueAdminTargetVersionHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'例如 v3.1.2，留空表示不指定'**
+  String get issueAdminTargetVersionHint;
+
+  /// No description provided for @issueAdminNoteLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'进度说明（可选，记入时间线）'**
+  String get issueAdminNoteLabel;
+
+  /// No description provided for @issueAdminNoteHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'例如：已定位原因，预计下个版本修复'**
+  String get issueAdminNoteHint;
+
+  /// No description provided for @issueAdminPinLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'置顶展示'**
+  String get issueAdminPinLabel;
+
+  /// No description provided for @issueAdminHideLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏此反馈（仅管理员可见）'**
+  String get issueAdminHideLabel;
+
+  /// No description provided for @issueAdminSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存处理状态'**
+  String get issueAdminSave;
+
+  /// No description provided for @issueAdminDelete.
+  ///
+  /// In zh, this message translates to:
+  /// **'彻底删除'**
+  String get issueAdminDelete;
+
+  /// No description provided for @issueAdminDeleteConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认彻底删除 #{p0}？'**
+  String issueAdminDeleteConfirmTitle(String p0);
+
+  /// No description provided for @issueAdminDeleteConfirmBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除后将移除正文、所有评论、时间线与投票记录，且不可恢复。'**
+  String get issueAdminDeleteConfirmBody;
+
+  /// No description provided for @issueAdminOfficialReplyToggle.
+  ///
+  /// In zh, this message translates to:
+  /// **'以开发者身份官方回复'**
+  String get issueAdminOfficialReplyToggle;
+
+  /// No description provided for @issueTimelineTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'处理进度与讨论 ({p0})'**
+  String issueTimelineTitle(String p0);
+
+  /// No description provided for @issuePrivateContactDisplay.
+  ///
+  /// In zh, this message translates to:
+  /// **'私密联系方式（仅开发者可见）：{p0}'**
+  String issuePrivateContactDisplay(String p0);
+
+  /// No description provided for @issueImagesSectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'附带截图（可选，最多 3 张）'**
+  String get issueImagesSectionTitle;
+
+  /// No description provided for @issueAddImage.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加图片'**
+  String get issueAddImage;
+
+  /// No description provided for @issueViewImages.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看附图 ({p0})'**
+  String issueViewImages(String p0);
+
+  /// No description provided for @issueImagesFromIssue.
+  ///
+  /// In zh, this message translates to:
+  /// **'问题附图'**
+  String get issueImagesFromIssue;
+
+  /// No description provided for @issueImagesFromComment.
+  ///
+  /// In zh, this message translates to:
+  /// **'评论附图'**
+  String get issueImagesFromComment;
+
+  /// No description provided for @issueImageTooLarge.
+  ///
+  /// In zh, this message translates to:
+  /// **'单张图片不能超过 4 MB'**
+  String get issueImageTooLarge;
+
+  /// No description provided for @issueImageLimitReached.
+  ///
+  /// In zh, this message translates to:
+  /// **'最多可添加 3 张图片'**
+  String get issueImageLimitReached;
+
+  /// No description provided for @issueUploadingImages.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在上传图片…'**
+  String get issueUploadingImages;
+
+  /// No description provided for @issueImageLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'图片加载失败'**
+  String get issueImageLoadFailed;
+
+  /// No description provided for @featureSubMonitorPreview.
+  ///
+  /// In zh, this message translates to:
+  /// **'副屏搭配预览'**
+  String get featureSubMonitorPreview;
+
+  /// No description provided for @featureSubMonitorPreviewSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义姓名框、头像、背景、旅行伙伴与乐曲搭配'**
+  String get featureSubMonitorPreviewSubtitle;
 }
 
 class _AppLocalizationsDelegate
