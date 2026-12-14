@@ -134,6 +134,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
   int _lastPvObservedOffsetMs = 0;
   int _lastPvObservedMusicOffsetMs = 0;
   bool _lastPvObservedPlaying = false;
+  bool _reportedChartPlaying = false;
   double _lastPvObservedPlaybackRate = 1.0;
   double _lastAppliedPvSpeed = 1.0;
   Timer? _pvPeriodicSyncTimer;
@@ -313,6 +314,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
     }
     final info = await RefreshRateUtil.requestMax(
       targetRate: _preferredRefreshRateHz?.toDouble(),
+      chartPlayer: true,
     );
     if (!mounted || _isLeaving || requestId != _refreshRateRequestId) return;
     final rates = RefreshRateUtil.parseSupportedRates(info);
@@ -356,9 +358,14 @@ class _ChartPlayPageState extends State<ChartPlayPage>
     } else if (state == AppLifecycleState.inactive) {
       // 失焦时提前落盘设置，避免分屏/切走或进程被系统终止时丢失修改。
       _flushSettingsNow();
-    } else if (state == AppLifecycleState.paused ||
+    } else if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       unawaited(RefreshRateUtil.setKeepScreenOn(false));
+      final controller = _controller;
+      if (controller != null && controller.isPlaying) {
+        unawaited(controller.pause());
+      }
       _cancelPvPausedSeekThrottle();
       final pv = _pvController;
       if (_pvReady && pv != null && (pv.value.isPlaying || _pvWantPlaying)) {
@@ -386,6 +393,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
 
     // 沿用上次的设置（控制器 setter 自带「值没变就 return」，不会有多余重建）
     ChartPlaySettingsStore().applyTo(controller);
+    _reportChartPlaying(controller.isPlaying);
 
     _lastPvObservedOffsetMs = controller.pvOffsetMs;
     _lastPvObservedMusicOffsetMs = controller.musicOffsetMs;
@@ -641,9 +649,16 @@ class _ChartPlayPageState extends State<ChartPlayPage>
     }
   }
 
+  void _reportChartPlaying(bool playing) {
+    if (_reportedChartPlaying == playing) return;
+    _reportedChartPlaying = playing;
+    unawaited(RefreshRateUtil.setChartPlaying(playing));
+  }
+
   void _onControllerChangedForPv() {
     final ctrl = _controller;
     if (ctrl == null) return;
+    _reportChartPlaying(ctrl.isPlaying && !_isLeaving);
     final becamePlaying = !_lastPvObservedPlaying && ctrl.isPlaying;
     if (becamePlaying) {
       _pausePortablePlayerIfNeeded();
@@ -1780,6 +1795,7 @@ E
     unawaited(RefreshRateUtil.setGameplayEdgeProtection(false));
     unawaited(NavigationPreferences.instance.setGameplayStatusBarHidden(false));
     // 离开播放页就把刷新率和防息屏交还系统，避免整个 App 一直高刷耗电或常亮
+    _reportChartPlaying(false);
     RefreshRateUtil.restore();
     unawaited(RefreshRateUtil.setKeepScreenOn(false));
     // 解除 initState 里的竖屏锁，让其它页面（视频播放等）能正常横屏

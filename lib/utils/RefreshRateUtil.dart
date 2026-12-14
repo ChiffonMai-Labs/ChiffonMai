@@ -28,12 +28,18 @@ class RefreshRateUtil {
   /// 为空时自动请求最高刷新率。
   /// 返回平台的诊断信息（支持的刷新率列表、实际应用的刷新率等）；
   /// 非 Android 平台或调用失败时返回 null。重复调用是安全的。
-  static Future<Map<String, dynamic>?> requestMax({double? targetRate}) async {
+  static Future<Map<String, dynamic>?> requestMax({
+    double? targetRate,
+    bool chartPlayer = false,
+  }) async {
     if (!Platform.isAndroid) return null;
     try {
       final info = await _channel.invokeMapMethod<String, dynamic>(
         'setHighRefreshRate',
-        targetRate != null && targetRate > 0 ? {'targetRate': targetRate} : null,
+        {
+          if (targetRate != null && targetRate > 0) 'targetRate': targetRate,
+          'chartPlayer': chartPlayer,
+        },
       );
       _active = info?['ok'] == true;
       debugPrint('[RefreshRate] 请求刷新率(target=$targetRate)结果: $info');
@@ -73,6 +79,18 @@ class RefreshRateUtil {
       }
     }
     return null;
+  }
+
+  /// 仅播放期间启用需要持续绘制的机型兼容逻辑。
+  static Future<void> setChartPlaying(bool playing) async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _channel.invokeMethod<void>('setChartPlaying', playing);
+    } on MissingPluginException {
+      // 热重载时旧版原生端可能还没有该方法。
+    } on PlatformException catch (e) {
+      debugPrint('[RefreshRate] 同步播放状态失败: $e');
+    }
   }
 
   /// 把刷新率交还给系统（退出播放页时调用）。重复调用是安全的。
