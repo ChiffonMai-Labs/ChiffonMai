@@ -55,11 +55,14 @@ class _AppShellState extends State<AppShell> {
       GlobalKey<SystemHubPageState>();
   final GlobalKey<PlayZoneHubPageState> _playZoneKey =
       GlobalKey<PlayZoneHubPageState>();
+  final GlobalKey<MainNavigationViewportState> _viewportKey =
+      GlobalKey<MainNavigationViewportState>();
   bool _firstFrameNotified = false;
   bool _lastAppleBar = false;
   double _horizontalDragDistance = 0;
   Timer? _navSelectionDebounce;
   int? _pendingIndex;
+  int? _pendingPlayZoneSection;
   DateTime? _lastBackAt;
   late final Listenable _navBarListenable = Listenable.merge([
     NavigationPreferences.instance.barStyleListenable,
@@ -126,10 +129,27 @@ class _AppShellState extends State<AppShell> {
         key: _homePageKey,
         activeTask: _activeFeatureTask,
         onEntertainmentTap: () {
-          _selectIndex(_playZoneIndex);
-          _playZoneKey.currentState?.showSection(1);
+          if (_playZoneKey.currentState != null) {
+            _pendingPlayZoneSection = null;
+            _selectIndex(_playZoneIndex);
+            _playZoneKey.currentState?.showSection(1);
+          } else {
+            _pendingPlayZoneSection = 1;
+            _selectIndex(_playZoneIndex);
+          }
         },
         onSystemFeatureTap: (item) async {
+          if (_systemPageKey.currentState == null) {
+            final mountedCompleter = Completer<void>();
+            _viewportKey.currentState?.ensureMounted(4);
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mountedCompleter.isCompleted) {
+                mountedCompleter.complete();
+              }
+            });
+            await mountedCompleter.future;
+          }
+          if (!mounted) return;
           await _systemPageKey.currentState?.openFeature(item);
         },
       ),
@@ -200,6 +220,14 @@ class _AppShellState extends State<AppShell> {
       _pendingIndex = null;
       if (target == _index) return;
       setState(() => _index = target);
+      final pendingSection = _pendingPlayZoneSection;
+      if (target == _playZoneIndex && pendingSection != null) {
+        _pendingPlayZoneSection = null;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          _playZoneKey.currentState?.showSection(pendingSection);
+        });
+      }
     });
   }
 
@@ -309,6 +337,7 @@ class _AppShellState extends State<AppShell> {
                             constraints: const BoxConstraints(
                                 maxWidth: AppDesignTokens.maxContentWidth),
                             child: MainNavigationViewport(
+                              key: _viewportKey,
                               pages: _pages,
                               index: _index,
                               transitionEnabled: NavigationPreferences

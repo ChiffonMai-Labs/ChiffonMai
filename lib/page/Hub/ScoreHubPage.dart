@@ -13,6 +13,7 @@ import '../History/RatingHistoryPage.dart';
 import '../Score/FriendComparePage.dart';
 import '../Score/ScoreInsightsPage.dart';
 import '../Score/PaiziProgressPage.dart';
+import '../Collection/CollectionProgressPage.dart';
 import '../RankTable/RankTablePage.dart';
 import '../KaleidXScope/KaleidXScopeSelectPage.dart';
 import '../Calculator/SingleRatingCalculatorPage.dart';
@@ -56,14 +57,20 @@ class _ScoreHubPageState extends State<ScoreHubPage> {
   List<int> _dailyImprovements = const [];
   bool _visible = false;
   int _overviewRequest = 0;
+  ({int revision, RefreshDataSource source})? _lastOverviewSnapshot;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // 底部导航切换时 TickerMode 会变：每次切回这个标签就重读一次，
-    // 刚同步完 / 换了账号都能看到最新数据。
+    // 底部导航切换时 TickerMode 会变：每次切回这个标签仅在数据或数据源变化时重读。
     final visible = TickerMode.valuesOf(context).enabled;
-    if (visible && !_visible) unawaited(_loadOverview());
+    final currentSnapshot = (
+      revision: UserBest50Manager.dataRevision.value,
+      source: CurrentDataSourceNotifier.instance.value,
+    );
+    if (visible && !_visible && _lastOverviewSnapshot != currentSnapshot) {
+      unawaited(_loadOverview());
+    }
     _visible = visible;
   }
 
@@ -89,15 +96,21 @@ class _ScoreHubPageState extends State<ScoreHubPage> {
 
   Future<void> _loadOverview() async {
     final request = ++_overviewRequest;
+    final snapshot = (
+      revision: UserBest50Manager.dataRevision.value,
+      source: CurrentDataSourceNotifier.instance.value,
+    );
     try {
-      final data = await UserBest50Manager().getBest50ForDisplay();
+      final best50Future = UserBest50Manager().getBest50ForDisplay();
       final key = await ChartHistoryStore.storageKey();
-      final series =
-          await ChartHistoryStore.instance.ratingSeries(sourceKey: key);
-      final improvements =
-          await ChartHistoryStore.instance.scoreImprovements(sourceKey: key);
+      final (data, series, improvements) = await (
+        best50Future,
+        ChartHistoryStore.instance.ratingSeries(sourceKey: key),
+        ChartHistoryStore.instance.scoreImprovements(sourceKey: key),
+      ).wait;
       // 连续刷新时只认最新一次，旧结果不能覆盖新数据
       if (!mounted || request != _overviewRequest) return;
+      _lastOverviewSnapshot = snapshot;
       List<int> ids(dynamic list) => [
             for (final s in (list as List? ?? const []))
               (s['song_id'] as num?)?.toInt() ?? 0,
@@ -206,19 +219,24 @@ class _ScoreHubPageState extends State<ScoreHubPage> {
             ),
             const SizedBox(width: gap),
             Expanded(
-              child: _goalTile(context, '段位表',
-                  Icons.arrow_circle_up_rounded, const RankListPage()),
+              child: _goalTile(context, '收藏品进度',
+                  Icons.fact_check_outlined, const CollectionProgressPage()),
             ),
             const SizedBox(width: gap),
             Expanded(
-              child: _goalTile(context, 'KALEIDXSCOPE',
-                  Icons.color_lens_outlined, const KaleidXScopeSelectPage()),
+              child: _goalTile(context, '段位表',
+                  Icons.arrow_circle_up_rounded, const RankListPage()),
             ),
           ],
         ),
         const SizedBox(height: gap),
         Row(
           children: [
+            Expanded(
+              child: _goalTile(context, 'KALEIDXSCOPE',
+                  Icons.color_lens_outlined, const KaleidXScopeSelectPage()),
+            ),
+            const SizedBox(width: gap),
             Expanded(
               child: _goalTile(context, '好友对比',
                   Icons.people_outline_rounded, const FriendComparePage()),

@@ -35,6 +35,8 @@ import 'service/Account/AccountSwitchService.dart';
 import 'service/System/AppFontService.dart';
 import 'service/System/AppRemoteConfigService.dart';
 import 'service/System/LogExportService.dart';
+import 'service/System/OnboardingStateStore.dart';
+import 'utils/CoverUtil.dart';
 import 'utils/SideColumnInsets.dart';
 import 'utils/WindowDiagnostics.dart';
 import 'widgets/AppToast.dart';
@@ -47,6 +49,8 @@ import 'service/AppUpdate/BackgroundAppUpdateService.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  PaintingBinding.instance.imageCache.maximumSize = 400;
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 128 << 20;
   LogExportService.instance.install();
   unawaited(LogExportService.instance.preloadAppInfo());
   GoogleFonts.config.allowRuntimeFetching = true;
@@ -54,28 +58,40 @@ Future<void> main() async {
   // 首次引导只准备主题和引导状态，其他服务由入口页在引导结束后启动。
 }
 
+Future<void> _initAccountChain() async {
+  await SecureCredentialStore.migrateLegacy();
+  await AccountSwitchService.ensureMigrated();
+  await CurrentDataSourceNotifier.load();
+  await Future.wait([
+    FavoriteFeaturesNotifier.load(),
+    LoginStateNotifier.load(),
+    UserProfileNotifier.load(),
+  ]);
+}
+
+Future<void> _initIndependentPreferences() async {
+  await Future.wait([
+    Best50DisplayPreference.load(),
+    ExportSettings.load(),
+    NavigationPreferences.instance.load(),
+    SongDetailPreferences.instance.load(),
+    RatingSegmentPreferences.instance.load(),
+    AppModePreferences.instance.load(),
+    RankingAnonymousFilter.load(),
+    AppRemoteConfigService.instance.loadCached(),
+  ]);
+}
+
 Future<void> _initStartupServices() async {
   try {
-    await SecureCredentialStore.migrateLegacy();
-    await AccountSwitchService.ensureMigrated();
-    await CurrentDataSourceNotifier.load();
     await Future.wait([
-      Best50DisplayPreference.load(),
-      FavoriteFeaturesNotifier.load(),
-      LoginStateNotifier.load(),
-      UserProfileNotifier.load(),
-      ExportSettings.load(),
-      NavigationPreferences.instance.load(),
-      SongDetailPreferences.instance.load(),
-      RatingSegmentPreferences.instance.load(),
-      AppModePreferences.instance.load(),
-      RankingAnonymousFilter.load(),
-      AppRemoteConfigService.instance.loadCached(),
+      _initAccountChain(),
+      _initIndependentPreferences(),
+      _initBackgroundAudio(),
     ]);
   } catch (e) {
     debugPrint('[Startup] 后台初始化失败（不影响首页交互）: $e');
   }
-  await _initBackgroundAudio();
 }
 
 /// 初始化随身听的后台播放（通知栏 / 锁屏 / 耳机按键控制）。
@@ -120,6 +136,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   bool _backgroundServicesStarted = false;
   bool _themeLoaded = false;
   bool _fontsPrepared = false;
+  bool? _initialNeedsOnboarding;
   Size? _lastWindowPhysicalSize;
   double? _lastWindowPixelRatio;
   String? _lastWindowPadding;
@@ -173,6 +190,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       unawaited(CrashReportService.checkPreviousCrash());
       BackgroundAppUpdateService.instance.initialize();
       VideoExportBackgroundService.instance.ensureInitialized();
+      unawaited(CoverUtil.prewarmBundledCovers());
     });
   }
 
@@ -337,13 +355,22 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   }
 
   Future<void> _initTheme() async {
-    await Future.wait([
+    final results = await Future.wait<dynamic>([
       ThemeManager().loadThemePreference(),
       AppLanguagePreferences.instance.load(),
       AppScalePreferences.instance.load(),
+      OnboardingStateStore.instance.shouldShow(),
     ]);
+    final needsOnboarding = results[3] as bool;
     if (mounted) {
-      setState(() => _themeLoaded = true);
+      setState(() {
+        _themeLoaded = true;
+        _initialNeedsOnboarding = needsOnboarding;
+      });
+      if (!needsOnboarding) {
+        // 非首次引导时立即与字体加载并行准备主界面服务，压缩冷启动瀑布流。
+        unawaited(_prepareMain());
+      }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_prepareStartupFonts());
       });
@@ -425,6 +452,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
               ? const SplashPage(showBrand: false)
               : AppEntryPage(
                   prepareMain: _prepareMain,
+                  initialNeedsOnboarding: _initialNeedsOnboarding,
                   onFirstFrameRendered: _startMainBackgroundServices,
                   canPresentStartup: () =>
                       _initialImportChecked && !_handlingIncoming),

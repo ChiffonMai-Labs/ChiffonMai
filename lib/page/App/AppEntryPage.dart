@@ -19,6 +19,7 @@ import 'SplashPage.dart';
 class AppEntryPage extends StatefulWidget {
   final VoidCallback? onFirstFrameRendered;
   final bool Function()? canPresentStartup;
+  final bool? initialNeedsOnboarding;
 
   /// 引导完成后再准备主界面状态，首次引导不与账号、播放器初始化竞争。
   final Future<void> Function()? prepareMain;
@@ -27,6 +28,7 @@ class AppEntryPage extends StatefulWidget {
       {super.key,
       this.onFirstFrameRendered,
       this.canPresentStartup,
+      this.initialNeedsOnboarding,
       this.prepareMain});
 
   @override
@@ -46,7 +48,8 @@ class _AppEntryPageState extends State<AppEntryPage> {
   }
 
   Future<void> _resolveInitialPage() async {
-    final needsOnboarding = await OnboardingStateStore.instance.shouldShow();
+    final needsOnboarding = widget.initialNeedsOnboarding ??
+        await OnboardingStateStore.instance.shouldShow();
     if (!mounted) return;
     if (needsOnboarding) {
       setState(() => _needsOnboarding = true);

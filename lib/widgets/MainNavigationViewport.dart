@@ -17,10 +17,10 @@ class MainNavigationViewport extends StatefulWidget {
   });
 
   @override
-  State<MainNavigationViewport> createState() => _MainNavigationViewportState();
+  State<MainNavigationViewport> createState() => MainNavigationViewportState();
 }
 
-class _MainNavigationViewportState extends State<MainNavigationViewport>
+class MainNavigationViewportState extends State<MainNavigationViewport>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
@@ -40,6 +40,18 @@ class _MainNavigationViewportState extends State<MainNavigationViewport>
       const AlwaysStoppedAnimation<Offset>(Offset.zero);
   late int _fromIndex = widget.index;
   Size? _windowSize;
+  late List<bool> _mountedPages = List<bool>.generate(
+    widget.pages.length,
+    (i) => i == widget.index,
+  );
+
+  /// 主动确保指定下标页面已挂载（供首页跨 Tab 跳转或派发调用前预挂载）。
+  void ensureMounted(int index) {
+    if (index < 0 || index >= _mountedPages.length || _mountedPages[index]) {
+      return;
+    }
+    setState(() => _mountedPages[index] = true);
+  }
 
   @override
   void initState() {
@@ -86,6 +98,14 @@ class _MainNavigationViewportState extends State<MainNavigationViewport>
   @override
   void didUpdateWidget(covariant MainNavigationViewport oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.pages.length != _mountedPages.length) {
+      _mountedPages = List<bool>.generate(
+        widget.pages.length,
+        (i) => (i < _mountedPages.length && _mountedPages[i]) || i == widget.index,
+      );
+    } else if (widget.index >= 0 && widget.index < _mountedPages.length) {
+      _mountedPages[widget.index] = true;
+    }
     if (widget.index != oldWidget.index) {
       _fromIndex = oldWidget.index;
       _updateSlideAnimations(forward: widget.index > _fromIndex);
@@ -143,7 +163,9 @@ class _MainNavigationViewportState extends State<MainNavigationViewport>
                   child: TickerMode(
                     enabled: i == current,
                     child: DeferredAppModeScope(
-                      child: widget.pages[i],
+                      child: _mountedPages[i]
+                          ? widget.pages[i]
+                          : const SizedBox.shrink(),
                     ),
                   ),
                 ),
