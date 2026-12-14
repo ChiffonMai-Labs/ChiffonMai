@@ -63,6 +63,8 @@ class ChartPlayPvPreference {
   }
 }
 
+enum HighRefreshCompatibility { auto, force, off }
+
 /// 谱面播放页侧边栏设置的一份快照。
 ///
 /// 字段与 `SimaiPlayerController` 暴露的 setter 一一对应；
@@ -98,6 +100,7 @@ class ChartPlaySettings {
   final bool showCornerInfo;
   final bool showDetailedPerformanceInfo;
   final int? preferredRefreshRateHz;
+  final HighRefreshCompatibility highRefreshCompatibility;
   final bool keepScreenOn;
   final bool metronomeEnabled;
   final double metronomeSpeed;
@@ -146,6 +149,7 @@ class ChartPlaySettings {
     this.showCornerInfo = true,
     this.showDetailedPerformanceInfo = false,
     this.preferredRefreshRateHz,
+    this.highRefreshCompatibility = HighRefreshCompatibility.auto,
     this.keepScreenOn = true,
     this.metronomeEnabled = true,
     this.metronomeSpeed = 1.0,
@@ -166,6 +170,7 @@ class ChartPlaySettings {
   factory ChartPlaySettings.capture(
     SimaiPlayerController c, {
     int? preferredRefreshRateHz,
+    HighRefreshCompatibility highRefreshCompatibility = HighRefreshCompatibility.auto,
     bool keepScreenOn = true,
     bool metronomeEnabled = true,
     double metronomeSpeed = 1.0,
@@ -203,6 +208,7 @@ class ChartPlaySettings {
       showCornerInfo: c.showCornerInfo,
       showDetailedPerformanceInfo: c.showDetailedPerformanceInfo,
       preferredRefreshRateHz: preferredRefreshRateHz,
+      highRefreshCompatibility: highRefreshCompatibility,
       keepScreenOn: keepScreenOn,
       metronomeEnabled: metronomeEnabled,
       metronomeSpeed: safeMetronomeSpeed,
@@ -294,6 +300,7 @@ class ChartPlaySettings {
         'showDetailedPerformanceInfo': showDetailedPerformanceInfo,
         if (preferredRefreshRateHz != null)
           'preferredRefreshRateHz': preferredRefreshRateHz,
+        'highRefreshCompatibility': highRefreshCompatibility.name,
         'keepScreenOn': keepScreenOn,
         'metronomeEnabled': metronomeEnabled,
         'metronomeSpeed': metronomeSpeed,
@@ -400,6 +407,11 @@ class ChartPlaySettings {
           fallback.showDetailedPerformanceInfo),
       preferredRefreshRateHz:
           _nullableRefreshRateHz(json['preferredRefreshRateHz']),
+      highRefreshCompatibility: _enumByName(
+        HighRefreshCompatibility.values,
+        json['highRefreshCompatibility'],
+        fallback.highRefreshCompatibility,
+      ),
       keepScreenOn: _bool(json['keepScreenOn'], fallback.keepScreenOn),
       metronomeEnabled:
           _bool(json['metronomeEnabled'], fallback.metronomeEnabled),
@@ -560,6 +572,7 @@ class ChartPlaySettingsStore {
     await save(ChartPlaySettings.capture(
       controller,
       preferredRefreshRateHz: _settings.preferredRefreshRateHz,
+      highRefreshCompatibility: _settings.highRefreshCompatibility,
       keepScreenOn: _settings.keepScreenOn,
       metronomeEnabled: _settings.metronomeEnabled,
       metronomeSpeed: _settings.metronomeSpeed,

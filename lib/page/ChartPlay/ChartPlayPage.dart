@@ -87,6 +87,9 @@ class _ChartPlayPageState extends State<ChartPlayPage>
       ValueNotifier<double>(1.0);
   bool _metronomeSoundEnabled = false;
   int? _preferredRefreshRateHz;
+  final _compatibility = ValueNotifier(HighRefreshCompatibility.auto);
+  bool _supportsCompatibility = false;
+  bool _refreshSettingsReady = false;
   bool _keepScreenOn = true;
   final ValueNotifier<bool> _keepScreenOnNotifier = ValueNotifier<bool>(true);
   final ValueNotifier<int?> _refreshRateNotifier = ValueNotifier<int?>(null);
@@ -223,13 +226,19 @@ class _ChartPlayPageState extends State<ChartPlayPage>
     _keepScreenOnNotifier.value = initialKeepScreenOn;
     unawaited(RefreshRateUtil.setKeepScreenOn(initialKeepScreenOn));
     // 提前把上次的侧边栏、视频导出与游玩设置读进内存，等控制器建好就能直接套用
-    unawaited(ChartPlaySettingsStore().load().then((settings) {
+    final support = RefreshRateUtil.supportsHighRefreshCompatibility();
+    unawaited(ChartPlaySettingsStore().load().then((settings) async {
       if (!mounted || _isLeaving) return;
       _preferredRefreshRateHz = settings.preferredRefreshRateHz;
+      _compatibility.value = settings.highRefreshCompatibility;
       _refreshRateNotifier.value = _preferredRefreshRateHz;
       _keepScreenOn = settings.keepScreenOn;
       _keepScreenOnNotifier.value = _keepScreenOn;
       unawaited(RefreshRateUtil.setKeepScreenOn(_keepScreenOn));
+      final supported = await support;
+      if (!mounted || _isLeaving) return;
+      _supportsCompatibility = supported;
+      _refreshSettingsReady = true;
       unawaited(_applyPlayerRefreshRate());
     }));
     ChartVideoExportSettingsStore().load();
@@ -304,6 +313,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
   }
 
   Future<void> _applyPlayerRefreshRate() async {
+    if (!_refreshSettingsReady || _isLeaving || !mounted) return;
     final requestId = ++_refreshRateRequestId;
     _refreshRateVerifyTimer?.cancel();
     if (Platform.isAndroid) {
@@ -315,6 +325,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
     final info = await RefreshRateUtil.requestMax(
       targetRate: _preferredRefreshRateHz?.toDouble(),
       chartPlayer: true,
+      compatibility: _supportsCompatibility ? _compatibility.value.name : 'off',
     );
     if (!mounted || _isLeaving || requestId != _refreshRateRequestId) return;
     final rates = RefreshRateUtil.parseSupportedRates(info);
@@ -906,6 +917,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
     ChartPlaySettingsStore().remember(ChartPlaySettings.capture(
       controller,
       preferredRefreshRateHz: _preferredRefreshRateHz,
+      highRefreshCompatibility: _compatibility.value,
       keepScreenOn: _keepScreenOn,
       metronomeEnabled: _metronomeEnabled,
       metronomeSpeed: _metronomeSpeed,
@@ -1261,6 +1273,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
     _metronomeSpeedNotifier.value = _metronomeSpeed;
     _metronomeSoundEnabled = settings.metronomeSoundEnabled;
     _preferredRefreshRateHz = settings.preferredRefreshRateHz;
+    _compatibility.value = settings.highRefreshCompatibility;
     _refreshRateNotifier.value = _preferredRefreshRateHz;
     _keepScreenOn = settings.keepScreenOn;
     _keepScreenOnNotifier.value = _keepScreenOn;
@@ -1830,6 +1843,7 @@ E
     _metronomeSpeedNotifier.dispose();
     _keepScreenOnNotifier.dispose();
     _refreshRateNotifier.dispose();
+    _compatibility.dispose();
     _supportedRefreshRatesNotifier.dispose();
     _refreshRateStatusNotifier.dispose();
     super.dispose();
@@ -1849,11 +1863,14 @@ E
       listenable: Listenable.merge([
         _supportedRefreshRatesNotifier,
         _refreshRateNotifier,
+        _compatibility,
         _refreshRateStatusNotifier,
       ]),
       builder: (context, _) {
         final rates = _supportedRefreshRatesNotifier.value;
-        if (rates.length < 2) return const SizedBox.shrink();
+        if (rates.isEmpty || (rates.length < 2 && !_supportsCompatibility)) {
+          return const SizedBox.shrink();
+        }
         final theme = Theme.of(context);
         final colorScheme = theme.colorScheme;
         final selected = _refreshRateNotifier.value;
@@ -1927,10 +1944,53 @@ E
                   ),
                 ),
               ],
+              if (_supportsCompatibility && rates.last >= 120)
+                _buildHighRefreshCompatibility(theme, targetHz),
             ],
           ),
         );
       },
+    );
+  }
+
+  Widget _buildHighRefreshCompatibility(ThemeData theme, int targetHz) {
+    final mode = _compatibility.value;
+    final hint = targetHz < 120
+        ? '仅在目标刷新率达到 120Hz 时生效，保留当前选择。'
+        : switch (mode) {
+            HighRefreshCompatibility.auto => '自动处理 OriginOS 7 限帧，已知受影响的机型会提前启用。',
+            HighRefreshCompatibility.force => '播放时持续请求高刷，可能增加耗电。省电或严重发热时暂停。',
+            HighRefreshCompatibility.off => '关闭额外的高刷兼容处理，保留上方的刷新率设置。',
+          };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('高刷新率兼容模式', style: theme.textTheme.bodyLarge),
+          const SizedBox(height: 10),
+          AnimatedChoiceBar<HighRefreshCompatibility>(
+            compact: true,
+            values: HighRefreshCompatibility.values,
+            value: mode,
+            label: (v) => switch (v) {
+              HighRefreshCompatibility.auto => '自动',
+              HighRefreshCompatibility.force => '强制开启',
+              HighRefreshCompatibility.off => '关闭',
+            },
+            onChanged: (next) {
+              if (!mounted || _isLeaving || next == _compatibility.value) return;
+              _compatibility.value = next;
+              _scheduleSettingsSave();
+              unawaited(_applyPlayerRefreshRate());
+            },
+          ),
+          const SizedBox(height: 8),
+          Text(hint, style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          )),
+        ],
+      ),
     );
   }
 

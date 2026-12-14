@@ -22,6 +22,18 @@ class RefreshRateUtil {
   /// 当前是否已经请求了高刷。
   static bool get isActive => _active;
 
+  /// 仅谱面页查询，原生端在工作线程读取系统版本，无法识别时沿用常规请求。
+  static Future<bool> supportsHighRefreshCompatibility() async {
+    if (!Platform.isAndroid) return false;
+    try {
+      return await _channel.invokeMethod<bool>('isOriginOs7') ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
   /// 请求按指定或屏幕支持的最高刷新率渲染。
   ///
   /// 传入 [targetRate]（如 `90` / `120` / `144`）时优先匹配最接近的同分辨率档位；
@@ -31,6 +43,7 @@ class RefreshRateUtil {
   static Future<Map<String, dynamic>?> requestMax({
     double? targetRate,
     bool chartPlayer = false,
+    String compatibility = 'off',
   }) async {
     if (!Platform.isAndroid) return null;
     try {
@@ -39,6 +52,7 @@ class RefreshRateUtil {
         {
           if (targetRate != null && targetRate > 0) 'targetRate': targetRate,
           'chartPlayer': chartPlayer,
+          if (chartPlayer) 'compatibility': compatibility,
         },
       );
       _active = info?['ok'] == true;
