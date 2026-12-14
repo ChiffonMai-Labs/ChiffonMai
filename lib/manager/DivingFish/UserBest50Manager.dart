@@ -4,7 +4,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:my_first_flutter_app/entity/DivingFish/UserBest50Entity.dart';
 import 'package:my_first_flutter_app/entity/DivingFish/RecordItem.dart';
 import 'package:my_first_flutter_app/entity/DivingFish/Song.dart';
+import '../../constant/CacheKeyConstant.dart';
 import '../../utils/Best50Order.dart';
+import '../../utils/LargeCacheStore.dart';
 import 'UserPlayDataManager.dart';
 import 'MaimaiMusicDataManager.dart';
 
@@ -17,6 +19,17 @@ class UserBest50Manager {
 
   /// 成绩或 Best50 缓存写入后递增，常驻的页面（成绩 Hub）靠它刷新。
   static final ValueNotifier<int> dataRevision = ValueNotifier<int>(0);
+
+  ({
+    int dataRevision,
+    int playStoreRevision,
+    int songsRevision,
+    Map<String, dynamic>? value,
+  })? _displayCache;
+
+  void invalidateCache() {
+    _displayCache = null;
+  }
 
   Future<UserBest50Entity> getUserBest50(
     String qq, {
@@ -49,6 +62,7 @@ class UserBest50Manager {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('best50_data_$qq', json.encode(data));
       await prefs.setString('last_used_qq', qq);
+      _displayCache = null;
       dataRevision.value++;
     } catch (e) {
       debugPrint('Error caching best50 data: $e');
@@ -103,14 +117,39 @@ class UserBest50Manager {
   /// 落雪不写 Best50 缓存（见 LuoXueUserPlayDataManager），只读缓存的地方
   /// 切到落雪后拿不到数据，这里和 Best50 详情页用同一套口径。
   Future<Map<String, dynamic>?> getBest50ForDisplay() async {
+    final rev = dataRevision.value;
+    final playRev = LargeCacheStore.revisionOf(CacheKeyConstant.userPlayData);
+    final songsRev = MaimaiMusicDataManager().cacheRevision;
+    final hit = _displayCache;
+    if (hit != null &&
+        hit.dataRevision == rev &&
+        hit.playStoreRevision == playRev &&
+        hit.songsRevision == songsRev) {
+      return hit.value;
+    }
     final cached = await getCachedBest50Data();
-    if (cached != null) return cached;
+    if (cached != null) {
+      _displayCache = (
+        dataRevision: rev,
+        playStoreRevision: playRev,
+        songsRevision: songsRev,
+        value: cached,
+      );
+      return cached;
+    }
     try {
       final playData = await UserPlayDataManager().getCachedUserPlayData();
       final records = playData?['records'];
       if (records is! List || records.isEmpty) return null;
       final songs = await MaimaiMusicDataManager().getCachedSongs();
-      return _buildBest50(playData!, songs ?? const []);
+      final computed = _buildBest50(playData!, songs ?? const []);
+      _displayCache = (
+        dataRevision: rev,
+        playStoreRevision: playRev,
+        songsRevision: songsRev,
+        value: computed,
+      );
+      return computed;
     } catch (e) {
       debugPrint('按成绩计算 Best50 失败: $e');
       return null;

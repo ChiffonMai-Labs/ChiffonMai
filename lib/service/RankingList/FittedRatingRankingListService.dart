@@ -8,6 +8,7 @@ import 'package:my_first_flutter_app/utils/ApiClient.dart';
 import 'SongRankingService.dart' show parseDataSource;
 import '../../utils/CommunityProfileUtil.dart';
 import '../../utils/JsonIsolate.dart';
+import '../../utils/LargeCacheStore.dart';
 
 /// 拟合总Rating排行榜的模式（对应服务端 fitted-ranking 的 mode 参数）
 enum FittedMode {
@@ -237,9 +238,8 @@ class FittedRatingRankingListService {
     bool allowExpired = false,
     bool excludeAnonymous = false,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw =
-        prefs.getString(_cacheKey(mode.name, excludeAnonymous: excludeAnonymous));
+    final raw = await LargeCacheStore.readString(
+        _cacheKey(mode.name, excludeAnonymous: excludeAnonymous));
     if (raw == null) return null;
     try {
       final decoded = await decodeJsonInBackground(raw);
@@ -269,14 +269,14 @@ class FittedRatingRankingListService {
     final prefs = await SharedPreferences.getInstance();
     if (generation != _cacheGeneration) return;
     try {
-      final jsonString = json.encode({
+      final jsonString = await encodeJsonInBackground({
         // v4: 服务端放开全量拟合榜后，避免继续复用旧版仅前 100 名的缓存。
         'version': 4,
         'items': items.map((item) => item.toJson()).toList(),
         'nextUpdateAt': nextUpdateAt ??
             DateTime.now().millisecondsSinceEpoch + _cacheExpirySeconds * 1000,
       });
-      await prefs.setString(
+      await LargeCacheStore.writeString(
         _cacheKey(mode.name, excludeAnonymous: excludeAnonymous),
         jsonString,
       );
@@ -295,9 +295,9 @@ class FittedRatingRankingListService {
     _cacheGeneration++;
     final prefs = await SharedPreferences.getInstance();
     for (final mode in FittedMode.values) {
-      await prefs.remove(_cacheKey(mode.name));
+      await LargeCacheStore.remove(_cacheKey(mode.name));
       await prefs.remove(_timestampKey(mode.name));
-      await prefs.remove(_cacheKey(mode.name, excludeAnonymous: true));
+      await LargeCacheStore.remove(_cacheKey(mode.name, excludeAnonymous: true));
       await prefs.remove(_timestampKey(mode.name, excludeAnonymous: true));
     }
   }

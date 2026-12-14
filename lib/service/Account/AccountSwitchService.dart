@@ -19,11 +19,14 @@ import '../Sync/AutoSyncService.dart';
 import '../Community/CommunityAvatarStore.dart';
 import '../AWMC/AwmcPlayCountStore.dart';
 import '../History/ChartHistoryStore.dart';
+import '../Collection/CollectionProgressService.dart';
 import '../Score/PaiziProgressService.dart';
 import '../Score/PersonalizedScoreService.dart';
 import '../Community/PlayerExperienceService.dart';
 import '../../utils/AppTaskActivity.dart';
 import '../../utils/AppError.dart';
+import '../../utils/JsonIsolate.dart';
+import '../../utils/LargeCacheStore.dart';
 
 enum SwitchOutcome { switched, noCache, sameSource, busy, failed }
 
@@ -76,6 +79,7 @@ class AccountSwitchService {
   static void _invalidateRecords() {
     PersonalizedScoreService().clearRecordsCache();
     PaiziProgressService().clearRecordsCache();
+    CollectionProgressService().clearRecordsCache();
   }
 
   static Future<void> _syncCredentialNotifiers(RefreshDataSource source) async {
@@ -138,13 +142,14 @@ class AccountSwitchService {
       }
       checkpoint['identity'] = prefs.getString(
           AccountStore.identityArchiveKey(target.key, accountId: targetAccountId));
-      checkpoint['play'] = prefs.getString(
+      checkpoint['play'] = await LargeCacheStore.readString(
           AccountStore.playArchiveKey(target.key, accountId: targetAccountId));
       checkpoint['metas'] = prefs.getString(CacheKeyConstant.accountStore);
       checkpoint['metasV2'] = prefs.getString(CacheKeyConstant.accountStoreV2);
     }
     if (!await prefs.setString(
-        CacheKeyConstant.accountRotationPending, json.encode(checkpoint))) {
+        CacheKeyConstant.accountRotationPending,
+        await encodeJsonInBackground(checkpoint))) {
       throw AppError(
         code: 'DATA-ACCOUNT-RECOVERY',
         userMessage: appL10n.svcCouldNotSaveAccountRecoveryInformation,
@@ -548,19 +553,24 @@ class AccountSwitchService {
     String key = raw;
     var restoreAccountId = '';
     if (raw.startsWith('{')) {
-      final data = json.decode(raw) as Map;
+      final data = await decodeJsonInBackground(raw) as Map;
       key = (data['restore'] ?? data['from'] ?? data['to']) as String;
       restoreAccountId = data['restoreAccountId']?.toString().trim() ?? '';
       final target = data['target'];
       final targetAccountId = data['targetAccountId']?.toString().trim() ?? '';
       if (target is String &&
           RefreshDataSource.values.any((s) => s.key == target)) {
+        final playKey =
+            AccountStore.playArchiveKey(target, accountId: targetAccountId);
+        if (data['play'] == null) {
+          await LargeCacheStore.remove(playKey);
+        } else {
+          await LargeCacheStore.writeString(playKey, data['play'] as String);
+        }
         // 提交分成多个 prefs 写入；即使中途被杀，也先恢复目标存档的完整旧版本。
         for (final entry in {
           AccountStore.identityArchiveKey(target, accountId: targetAccountId):
               data['identity'],
-          AccountStore.playArchiveKey(target, accountId: targetAccountId):
-              data['play'],
           CacheKeyConstant.accountStore: data['metas'],
           if (data.containsKey('metasV2'))
             CacheKeyConstant.accountStoreV2: data['metasV2'],
@@ -706,9 +716,10 @@ class AccountSwitchService {
         if (legacyIdentity != null && !prefs.containsKey(targetIdentityKey)) {
           await prefs.setString(targetIdentityKey, legacyIdentity);
         }
-        final legacyPlay = prefs.getString(legacyPlayKey);
-        if (legacyPlay != null && !prefs.containsKey(targetPlayKey)) {
-          await prefs.setString(targetPlayKey, legacyPlay);
+        final legacyPlay = await LargeCacheStore.readString(legacyPlayKey);
+        if (legacyPlay != null &&
+            !await LargeCacheStore.hasNonEmpty(targetPlayKey)) {
+          await LargeCacheStore.writeString(targetPlayKey, legacyPlay);
         }
         await AccountStore.upsertAccount(meta, makeActive: true);
       }

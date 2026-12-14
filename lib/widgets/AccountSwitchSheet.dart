@@ -14,6 +14,7 @@ import '../service/Account/AccountSwitchService.dart';
 import '../utils/AppError.dart';
 import '../utils/AppTheme.dart';
 import '../utils/CurrentDataSourceNotifier.dart';
+import '../utils/LargeCacheStore.dart';
 import '../utils/SecureCredentialStore.dart';
 import 'AccountAuthorizationDialog.dart';
 import 'DivingFishAuthorizationDialog.dart';
@@ -353,13 +354,13 @@ class _AccountSwitchSheetState extends State<_AccountSwitchSheet> {
             CacheKeyConstant.probeDivingFishImportToken);
         for (final key in [
           CacheKeyConstant.probeDivingFishBindQQ,
-          CacheKeyConstant.shuiyuRankingsCache,
           CacheKeyConstant.shuiyuRankingsCacheTimestamp,
-          CacheKeyConstant.totalRankingsCache,
           CacheKeyConstant.totalRankingsCacheTimestamp,
         ]) {
           await prefs.remove(key);
         }
+        await LargeCacheStore.remove(CacheKeyConstant.shuiyuRankingsCache);
+        await LargeCacheStore.remove(CacheKeyConstant.totalRankingsCache);
         break;
       case RefreshDataSource.luoxue:
         await SecureCredentialStore.delete(CacheKeyConstant.luoxueAccessToken);

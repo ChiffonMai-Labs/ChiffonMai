@@ -27,8 +27,10 @@ import '../manager/Song/SongAliasManager.dart';
 import '../service/History/ChartHistoryStore.dart';
 import '../service/Account/AccountSwitchService.dart';
 import '../utils/DivingFishMaskStatus.dart';
+import '../utils/LargeCacheStore.dart';
 import '../service/Community/CommunityNicknameSyncService.dart';
 import '../service/Score/PaiziProgressService.dart';
+import '../service/Collection/CollectionProgressService.dart';
 import '../service/Score/PersonalizedScoreService.dart';
 import '../service/Recommend/RecommendByTagsService.dart';
 import '../service/RankingList/SongRankingService.dart';
@@ -330,14 +332,10 @@ Future<void> _saveUserData({
 }) async {
   AccountSwitchService.requireRefresh(source);
   final prefs = await SharedPreferences.getInstance();
-  final rawPlay = prefs.getString(CacheKeyConstant.userPlayData);
-  final playData =
-      rawPlay == null ? null : json.decode(rawPlay) as Map<String, dynamic>;
-  if (playData != null) {
-    playData['rating'] = best35TotalRA + best15TotalRA;
-    playData['nickname'] = nickname;
-    await prefs.setString(CacheKeyConstant.userPlayData, json.encode(playData));
-  }
+  final recordCount = await UserPlayDataManager().updateCachedProfileFields(
+    rating: best35TotalRA + best15TotalRA,
+    nickname: nickname,
+  );
   await prefs.setString('cachedQQ', cachedQQ);
   await prefs.setString('userNickname', nickname);
   await prefs.setInt('best35TotalRA', best35TotalRA);
@@ -368,7 +366,7 @@ Future<void> _saveUserData({
     best15: best15TotalRA,
     sourceKey: source.key,
     accountId: cachedQQ,
-    recordCount: (playData?['records'] as List?)?.length ?? 0,
+    recordCount: recordCount,
   ));
 }
 
@@ -508,8 +506,7 @@ Future<void> _refreshBest50DataWithProgressImpl(
   try {
     onProgress(5, appL10n.flowClearingCaches);
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(CacheKeyConstant.recommendationResults);
+      await LargeCacheStore.remove(CacheKeyConstant.recommendationResults);
       debugPrint('推荐结果缓存已清除');
     } catch (e) {
       debugPrint('清除推荐结果缓存失败: $e');
@@ -600,6 +597,7 @@ Future<void> _refreshBest50DataWithProgressImpl(
 
     PersonalizedScoreService().clearRecordsCache();
     PaiziProgressService().clearRecordsCache();
+    CollectionProgressService().clearRecordsCache();
 
     onProgress(95, appL10n.flowSavingData);
 
@@ -693,6 +691,7 @@ Future<void> _refreshBest50DataWithProgressImpl(
 
     PersonalizedScoreService().clearRecordsCache();
     PaiziProgressService().clearRecordsCache();
+    CollectionProgressService().clearRecordsCache();
 
     if (rankingFailure != null) {
       debugPrint('排行榜上传未完成: $rankingFailure');
@@ -759,8 +758,7 @@ Future<void> _refreshAwmcNetDataWithProgressImpl(
 
   onProgress(5, appL10n.flowClearingCaches);
   try {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(CacheKeyConstant.recommendationResults);
+    await LargeCacheStore.remove(CacheKeyConstant.recommendationResults);
   } catch (e) {
     debugPrint('清除推荐结果缓存失败: $e');
   }
@@ -860,6 +858,7 @@ Future<void> _refreshAwmcNetDataWithProgressImpl(
 
   PersonalizedScoreService().clearRecordsCache();
   PaiziProgressService().clearRecordsCache();
+  CollectionProgressService().clearRecordsCache();
 
   onProgress(95, appL10n.flowSavingData);
 
@@ -992,8 +991,7 @@ Future<void> _handleLuoXueAuthWithProgressImpl(
   try {
     onProgress(5, appL10n.flowClearingCaches);
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(CacheKeyConstant.recommendationResults);
+      await LargeCacheStore.remove(CacheKeyConstant.recommendationResults);
       debugPrint('推荐结果缓存已清除');
     } catch (e) {
       debugPrint('清除推荐结果缓存失败: $e');
@@ -1235,6 +1233,7 @@ Future<void> _handleLuoXueAuthWithProgressImpl(
 
     PersonalizedScoreService().clearRecordsCache();
     PaiziProgressService().clearRecordsCache();
+    CollectionProgressService().clearRecordsCache();
 
     if (rankingFailure != null) {
       debugPrint('排行榜上传未完成: $rankingFailure');

@@ -7,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../constant/CacheKeyConstant.dart';
 import '../../utils/AppError.dart';
 import '../../utils/CurrentDataSourceNotifier.dart';
+import '../../utils/JsonIsolate.dart';
+import '../../utils/LargeCacheStore.dart';
 import '../AWMC/AwmcQuickIdentityStore.dart';
 
 /// 单个数据源（账号）的元信息，用于切换面板展示。
@@ -385,7 +387,8 @@ class AccountStore {
     final key = encodeAccountKey(source.key, normalizedId);
 
     await prefs.remove(identityArchiveKey(source.key, accountId: normalizedId));
-    await prefs.remove(playArchiveKey(source.key, accountId: normalizedId));
+    await LargeCacheStore.remove(
+        playArchiveKey(source.key, accountId: normalizedId));
 
     if (cacheOnly) {
       final existing = v2.accounts[key];
@@ -411,7 +414,7 @@ class AccountStore {
       v2.activeBySource.remove(source.key);
       await AwmcQuickIdentityStore.forgetSource(source.key);
       await prefs.remove(_legacyIdentityArchiveKey(source.key));
-      await prefs.remove(_legacyPlayArchiveKey(source.key));
+      await LargeCacheStore.remove(_legacyPlayArchiveKey(source.key));
     } else if (v2.activeBySource[source.key]?.trim() == normalizedId) {
       v2.activeBySource[source.key] = remaining.first.id.trim();
     }
@@ -434,7 +437,7 @@ class AccountStore {
     v2.activeBySource.remove(source);
     await _persistV2(prefs, v2.accounts, v2.activeBySource);
     await prefs.remove(_legacyIdentityArchiveKey(source));
-    await prefs.remove(_legacyPlayArchiveKey(source));
+    await LargeCacheStore.remove(_legacyPlayArchiveKey(source));
   }
 
   static Future<void> _requireWrite(Future<bool> result) async {
@@ -497,26 +500,26 @@ class AccountStore {
 
   // ───────────────────────── 存档读写 ─────────────────────────
 
-  static String? _resolvePlayArchiveRaw(
+  static Future<String?> _resolvePlayArchiveRaw(
     SharedPreferences prefs,
     String source,
     String accountId,
-  ) {
+  ) async {
     final normalizedId = accountId.trim();
     if (normalizedId.isNotEmpty) {
-      final keyedRaw =
-          prefs.getString(playArchiveKey(source, accountId: normalizedId));
+      final keyedRaw = await LargeCacheStore.readString(
+          playArchiveKey(source, accountId: normalizedId));
       if (keyedRaw != null && keyedRaw.isNotEmpty) return keyedRaw;
       // 仅在尚未完成 v2 迁移且 v1 记录归属该 ID 时兼容旧单槽键，防止把一号存档错判给二号。
       if (!prefs.containsKey(CacheKeyConstant.accountStoreV2)) {
         final v1 = _decodeV1Map(prefs);
         if (v1[source]?.id.trim() == normalizedId) {
-          return prefs.getString(_legacyPlayArchiveKey(source));
+          return LargeCacheStore.readString(_legacyPlayArchiveKey(source));
         }
       }
       return null;
     }
-    return prefs.getString(_legacyPlayArchiveKey(source));
+    return LargeCacheStore.readString(_legacyPlayArchiveKey(source));
   }
 
   static String? _resolveIdentityArchiveRaw(
@@ -551,10 +554,10 @@ class AccountStore {
             _pickActiveIdForSource(source, v2.accounts, v2.activeBySource);
       }
     }
-    final raw = _resolvePlayArchiveRaw(prefs, source, targetId);
+    final raw = await _resolvePlayArchiveRaw(prefs, source, targetId);
     if (raw == null || raw.isEmpty) return false;
     try {
-      final decoded = json.decode(raw);
+      final decoded = await decodeJsonInBackground(raw);
       if (decoded is Map) {
         return decoded[CacheKeyConstant.userPlayData] != null;
       }
@@ -586,7 +589,9 @@ class AccountStore {
 
       final playMap = <String, dynamic>{};
       for (final k in playKeys) {
-        final v = prefs.get(k);
+        final Object? v = LargeCacheStore.isManagedKey(k)
+            ? await LargeCacheStore.readString(k)
+            : prefs.get(k);
         if (v != null) playMap[k] = v;
       }
       final best50Key = await _best50KeyOfActiveSlot(prefs);
@@ -595,7 +600,8 @@ class AccountStore {
         if (v != null) playMap[best50Key] = v;
       }
       final playKey = playArchiveKey(source, accountId: targetId);
-      await _requireWrite(prefs.setString(playKey, json.encode(playMap)));
+      final encodedPlay = await encodeJsonInBackground(playMap);
+      await LargeCacheStore.writeString(playKey, encodedPlay);
 
       final identityMap = <String, dynamic>{};
       for (final k in identityKeys) {
@@ -628,24 +634,29 @@ class AccountStore {
       targetId = _pickActiveIdForSource(source, v2.accounts, v2.activeBySource);
     }
     final identityRaw = _resolveIdentityArchiveRaw(prefs, source, targetId);
-    final playRaw = _resolvePlayArchiveRaw(prefs, source, targetId);
-    for (final raw in [identityRaw, playRaw]) {
-      if (raw != null && raw.isNotEmpty && json.decode(raw) is! Map) {
+    final playRaw = await _resolvePlayArchiveRaw(prefs, source, targetId);
+    final decodedIdentity = (identityRaw != null && identityRaw.isNotEmpty)
+        ? await decodeJsonInBackground(identityRaw)
+        : null;
+    final decodedPlay = (playRaw != null && playRaw.isNotEmpty)
+        ? await decodeJsonInBackground(playRaw)
+        : null;
+    for (final decoded in [decodedIdentity, decodedPlay]) {
+      if (decoded != null && decoded is! Map) {
         throw FormatException(appL10n.svcTheAccountArchiveHasAnInvalidFormat);
       }
     }
     await clearActiveSlot();
-    await _applyArchiveRaw(prefs, identityRaw, source);
-    await _applyArchiveRaw(prefs, playRaw, source);
+    await _applyDecodedArchive(prefs, decodedIdentity, source);
+    await _applyDecodedArchive(prefs, decodedPlay, source);
   }
 
-  static Future<void> _applyArchiveRaw(
-      SharedPreferences prefs, String? raw, String source) async {
-    if (raw == null || raw.isEmpty) return;
+  static Future<void> _applyDecodedArchive(
+      SharedPreferences prefs, dynamic decoded, String source) async {
+    if (decoded is! Map) return;
     try {
-      final decoded = json.decode(raw);
-      if (decoded is! Map) return;
       final writes = <Future<bool>>[];
+      final largeWrites = <Future<void>>[];
       decoded.forEach((k, v) {
         final key = k.toString();
         if (!playKeys.contains(key) &&
@@ -658,7 +669,11 @@ class AccountStore {
           return;
         }
         if (v is String) {
-          writes.add(prefs.setString(key, v));
+          if (LargeCacheStore.isManagedKey(key)) {
+            largeWrites.add(LargeCacheStore.writeString(key, v));
+          } else {
+            writes.add(prefs.setString(key, v));
+          }
         } else if (v is int) {
           writes.add(prefs.setInt(key, v));
         } else if (v is bool) {
@@ -667,6 +682,9 @@ class AccountStore {
           writes.add(prefs.setDouble(key, v));
         }
       });
+      if (largeWrites.isNotEmpty) {
+        await Future.wait(largeWrites);
+      }
       for (final result in await Future.wait(writes)) {
         if (!result) {
           throw AppError(
@@ -692,7 +710,13 @@ class AccountStore {
       ...identityKeys,
       if (best50Key != null) best50Key,
     ];
-    await Future.wait([for (final k in keys) prefs.remove(k)]);
+    await Future.wait([
+      for (final k in keys)
+        if (LargeCacheStore.isManagedKey(k))
+          LargeCacheStore.remove(k)
+        else
+          prefs.remove(k),
+    ]);
   }
 
   /// 稳定的本地命名空间，平台 + ID。异步任务开始时捕获，结束时不重新取。
@@ -741,9 +765,9 @@ class AccountStore {
             prefs.getBool(CacheKeyConstant.showBriefProfile) ?? false,
       };
     }
-    final raw = _resolvePlayArchiveRaw(prefs, source.key, targetId);
+    final raw = await _resolvePlayArchiveRaw(prefs, source.key, targetId);
     if (raw == null) return {};
-    final data = json.decode(raw);
+    final data = await decodeJsonInBackground(raw);
     return data is Map ? Map<String, dynamic>.from(data) : {};
   }
 
@@ -757,14 +781,14 @@ class AccountStore {
     String? owner;
     if (active == source && resolveActiveIdFor(prefs, source) == accountId) {
       owner = resolveActiveIdFor(prefs, source);
-      raw = prefs.getString(CacheKeyConstant.userPlayData);
+      raw = await LargeCacheStore.readString(CacheKeyConstant.userPlayData);
     } else {
       final identityRaw =
           _resolveIdentityArchiveRaw(prefs, source.key, accountId);
-      final playRaw = _resolvePlayArchiveRaw(prefs, source.key, accountId);
+      final playRaw = await _resolvePlayArchiveRaw(prefs, source.key, accountId);
       if (identityRaw != null && playRaw != null) {
         final identity = jsonDecode(identityRaw) as Map;
-        final play = jsonDecode(playRaw) as Map;
+        final play = await decodeJsonInBackground(playRaw) as Map;
         final marker = identity[source.userIdCacheKey]?.toString();
         owner = (marker?.startsWith('${source.key}:') == true
                 ? RefreshDataSource.parseUserIdMarker(marker)
@@ -783,7 +807,7 @@ class AccountStore {
         retryable: false,
       ).asStateError();
     }
-    final data = jsonDecode(raw);
+    final data = await decodeJsonInBackground(raw);
     final records = data is Map ? data['records'] : null;
     if (records is! List) {
       throw AppError(
@@ -820,7 +844,7 @@ class AccountStore {
       best50TotalRA: best50,
       best35TotalRA: best35,
       best15TotalRA: best15,
-      hasData: prefs.getString(CacheKeyConstant.userPlayData) != null,
+      hasData: await LargeCacheStore.hasNonEmpty(CacheKeyConstant.userPlayData),
       updatedAt: DateTime.now().millisecondsSinceEpoch,
     );
   }

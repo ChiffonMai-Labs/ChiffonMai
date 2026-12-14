@@ -4,6 +4,7 @@ import '../api/ApiUrls.dart';
 import '../manager/Song/SongAliasManager.dart';
 import '../constant/CacheKeyConstant.dart';
 import '../constant/CacheTimestampConstant.dart';
+import 'LargeCacheStore.dart';
 
 /// 应用内一个可被强制刷新的缓存源。
 ///
@@ -201,7 +202,9 @@ Future<String> formatRemainingValidity(CacheSourceInfo source) async {
   final prefs = await SharedPreferences.getInstance();
   final ts = prefs.getInt(source.timestampKey);
   if (ts == null) {
-    final hasCache = prefs.getString(source.cacheKey) != null;
+    final hasCache = LargeCacheStore.isManagedKey(source.cacheKey)
+        ? await LargeCacheStore.hasNonEmpty(source.cacheKey)
+        : prefs.getString(source.cacheKey) != null;
     return hasCache ? appL10n.flowCacheNoTimestamp : appL10n.flowCacheAbsent;
   }
   final now = DateTime.now().millisecondsSinceEpoch;

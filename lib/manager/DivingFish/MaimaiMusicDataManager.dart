@@ -12,6 +12,7 @@ import '../../constant/CacheTimestampConstant.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../Song/MaidataManager.dart';
 import 'package:my_first_flutter_app/utils/ApiClient.dart';
+import '../../utils/LargeCacheStore.dart';
 
 class MaimaiMusicDataManager {
   static final MaimaiMusicDataManager _instance =
@@ -26,13 +27,32 @@ class MaimaiMusicDataManager {
       MultiplayerCloudBaseService();
   List<Song>? _cachedSongs;
   Map<String, Song>? _cachedSongIndex;
+  Map<(String, String), Song>? _titleTypeIndex;
+  int _cachedRevision = -1;
+  int _memoryRevision = 0;
   Future<List<Song>>? _songLoadFuture;
 
-  void _setCachedSongs(List<Song> songs) {
+  /// 内存曲库版本号，供下游派生索引感知曲库变更。
+  int get cacheRevision => _memoryRevision;
+
+  bool get _hasFreshMemorySongs =>
+      _cachedSongs != null &&
+      _cachedRevision ==
+          LargeCacheStore.revisionOf(CacheKeyConstant.cachedSongs);
+
+  void _setCachedSongs(List<Song> songs, {int? storeRevision}) {
     _cachedSongs = List<Song>.unmodifiable(songs);
     _cachedSongIndex = {
       for (final song in _cachedSongs!) song.id: song,
     };
+    final titleType = <(String, String), Song>{};
+    for (final song in _cachedSongs!) {
+      titleType.putIfAbsent((song.basicInfo.title, song.type), () => song);
+    }
+    _titleTypeIndex = titleType;
+    _cachedRevision = storeRevision ??
+        LargeCacheStore.revisionOf(CacheKeyConstant.cachedSongs);
+    _memoryRevision++;
   }
 
   /// 丢弃内存里的曲库副本，下次 [getCachedSongs] 重新从 prefs 读。
@@ -44,32 +64,31 @@ class MaimaiMusicDataManager {
   void invalidateCache() {
     _cachedSongs = null;
     _cachedSongIndex = null;
+    _titleTypeIndex = null;
+    _cachedRevision = -1;
+    _memoryRevision++;
   }
 
   Song? findSongByTitleAndType(String title, String type) {
-    for (final song in _cachedSongs ?? const <Song>[]) {
-      if (song.basicInfo.title == title && song.type == type) return song;
-    }
-    return null;
+    return _titleTypeIndex?[(title, type)];
   }
 
   List<Song> get cachedSongs => _cachedSongs ?? const <Song>[];
 
   Future<bool> hasValidMusicCache(
       {Duration maxAge = const Duration(days: 1)}) async {
-    if (_cachedSongs == null || _cachedSongs!.isEmpty) {
-      final prefs = await SharedPreferences.getInstance();
-      final songsJson = prefs.getString(CacheKeyConstant.cachedSongs);
-      final timestamp = prefs.getInt(CacheKeyConstant.cachedSongsTimestamp);
-      if (songsJson == null || songsJson.isEmpty || timestamp == null) {
-        return false;
-      }
-      if (DateTime.now().millisecondsSinceEpoch - timestamp >
-          maxAge.inMilliseconds) {
-        return false;
-      }
+    if (_hasFreshMemorySongs && _cachedSongs!.isNotEmpty) {
+      return true;
     }
-    return _cachedSongs?.isNotEmpty ?? true;
+    final prefs = await SharedPreferences.getInstance();
+    final hasSongs =
+        await LargeCacheStore.hasNonEmpty(CacheKeyConstant.cachedSongs);
+    final timestamp = prefs.getInt(CacheKeyConstant.cachedSongsTimestamp);
+    if (!hasSongs || timestamp == null) {
+      return false;
+    }
+    return DateTime.now().millisecondsSinceEpoch - timestamp <=
+        maxAge.inMilliseconds;
   }
 
   // 使用 compute 进行后台 JSON 解析
@@ -309,7 +328,8 @@ class MaimaiMusicDataManager {
       // ── 6. 编码并写入本地缓存 ──
       final songsJson = await _encodeSongsInBackground(songs);
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(CacheKeyConstant.cachedSongs, songsJson);
+      await LargeCacheStore.writeString(
+          CacheKeyConstant.cachedSongs, songsJson);
       await prefs.setInt(
         CacheKeyConstant.cachedSongsTimestamp,
         DateTime.now().millisecondsSinceEpoch,
@@ -343,15 +363,14 @@ class MaimaiMusicDataManager {
   }
 
   Future<bool> hasCachedData() async {
-    final prefs = await SharedPreferences.getInstance();
-    final songsJson = prefs.getString(CacheKeyConstant.cachedSongs);
-    return songsJson != null && songsJson.isNotEmpty;
+    if (_hasFreshMemorySongs && _cachedSongs!.isNotEmpty) return true;
+    return LargeCacheStore.hasNonEmpty(CacheKeyConstant.cachedSongs);
   }
 
   Future<List<Song>> _loadCachedSongsFromPreferences() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final songsJson = prefs.getString(CacheKeyConstant.cachedSongs);
+      final songsJson =
+          await LargeCacheStore.readString(CacheKeyConstant.cachedSongs);
       if (songsJson == null || songsJson.isEmpty) {
         return const <Song>[];
       }
@@ -366,10 +385,14 @@ class MaimaiMusicDataManager {
   }
 
   Future<List<Song>?> getCachedSongs() async {
-    if (_cachedSongs != null) return _cachedSongs!;
+    if (_hasFreshMemorySongs) {
+      return _cachedSongs!.isEmpty ? null : _cachedSongs!;
+    }
     final activeLoad = _songLoadFuture;
     if (activeLoad != null) return activeLoad;
 
+    final expectedRev =
+        LargeCacheStore.revisionOf(CacheKeyConstant.cachedSongs);
     final loadFuture = _loadCachedSongsFromPreferences();
     _songLoadFuture = loadFuture;
     try {
@@ -377,22 +400,31 @@ class MaimaiMusicDataManager {
       if (songs.isEmpty) {
         _cachedSongs = const <Song>[];
         _cachedSongIndex = const <String, Song>{};
+        _titleTypeIndex = const <(String, String), Song>{};
+        _cachedRevision =
+            LargeCacheStore.revisionOf(CacheKeyConstant.cachedSongs);
         return null;
       }
-      _setCachedSongs(songs);
-      return _cachedSongs!;
+      final latestRev =
+          LargeCacheStore.revisionOf(CacheKeyConstant.cachedSongs);
+      if (latestRev == expectedRev) {
+        _setCachedSongs(songs, storeRevision: latestRev);
+      }
+      return songs;
     } finally {
-      _songLoadFuture = null;
+      if (identical(_songLoadFuture, loadFuture)) {
+        _songLoadFuture = null;
+      }
     }
   }
 
   Future<Song?> getCachedSongById(String songId) async {
     try {
-      if (_cachedSongIndex != null) return _cachedSongIndex![songId];
-      final songs = await getCachedSongs();
-      if (songs != null) {
-        return songs.firstWhere((song) => song.id == songId);
+      if (_hasFreshMemorySongs && _cachedSongIndex != null) {
+        return _cachedSongIndex![songId];
       }
+      await getCachedSongs();
+      return _cachedSongIndex?[songId];
     } catch (e) {
       debugPrint('根据ID获取缓存歌曲数据时出错: $e');
     }
@@ -467,12 +499,11 @@ class MaimaiMusicDataManager {
         return 0;
       }
 
-      _setCachedSongs([...existingSongs, newSong]);
-
-      final songsJson = await _encodeSongsInBackground(existingSongs);
-
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(CacheKeyConstant.cachedSongs, songsJson);
+      final updatedSongs = [...existingSongs, newSong];
+      final songsJson = await _encodeSongsInBackground(updatedSongs);
+      await LargeCacheStore.writeString(
+          CacheKeyConstant.cachedSongs, songsJson);
+      _setCachedSongs(updatedSongs);
 
       debugPrint('成功追加歌曲 "${newSong.title}" 到缓存');
       return 1;

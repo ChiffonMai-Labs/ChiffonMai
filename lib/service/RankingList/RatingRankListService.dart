@@ -8,6 +8,7 @@ import 'package:my_first_flutter_app/utils/ApiClient.dart';
 import 'package:my_first_flutter_app/utils/CurrentDataSourceNotifier.dart';
 import '../../utils/CommunityProfileUtil.dart';
 import '../../utils/JsonIsolate.dart';
+import '../../utils/LargeCacheStore.dart';
 
 class RatingRankListService {
   static int _cacheGeneration = 0;
@@ -249,7 +250,7 @@ class RatingRankListService {
     if (timestamp != null) {
       final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
       if (now - timestamp < _cacheExpirySeconds) {
-        final cachedJson = prefs.getString(cacheKey);
+        final cachedJson = await LargeCacheStore.readString(cacheKey);
         if (cachedJson != null) {
           try {
             final List<dynamic> data = await decodeJsonInBackground(cachedJson);
@@ -270,9 +271,9 @@ class RatingRankListService {
     final prefs = await SharedPreferences.getInstance();
     if (generation != _cacheGeneration) return;
     try {
-      final jsonString =
-          json.encode(items.map((item) => item.toJson()).toList());
-      await prefs.setString(cacheKey, jsonString);
+      final jsonString = await encodeJsonInBackground(
+          items.map((item) => item.toJson()).toList());
+      await LargeCacheStore.writeString(cacheKey, jsonString);
       await prefs.setInt(
           timestampKey, DateTime.now().millisecondsSinceEpoch ~/ 1000);
     } catch (e) {
@@ -288,16 +289,16 @@ class RatingRankListService {
     // 清理前发出的响应不能重新写回旧头像与资料。
     _cacheGeneration++;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(CacheKeyConstant.totalRankingsCache);
+    await LargeCacheStore.remove(CacheKeyConstant.totalRankingsCache);
     await prefs.remove(CacheKeyConstant.totalRankingsCacheTimestamp);
-    await prefs.remove(_totalCacheKey(false));
+    await LargeCacheStore.remove(_totalCacheKey(false));
     await prefs.remove(_totalTimestampKey(false));
-    await prefs.remove(_totalCacheKey(true));
+    await LargeCacheStore.remove(_totalCacheKey(true));
     await prefs.remove(_totalTimestampKey(true));
     for (final source in RefreshDataSource.values) {
-      await prefs.remove(_cacheKeyOf(source));
+      await LargeCacheStore.remove(_cacheKeyOf(source));
       await prefs.remove(_cacheTimestampKeyOf(source));
-      await prefs.remove(_cacheKeyOf(source, excludeAnonymous: true));
+      await LargeCacheStore.remove(_cacheKeyOf(source, excludeAnonymous: true));
       await prefs.remove(_cacheTimestampKeyOf(source, excludeAnonymous: true));
     }
   }

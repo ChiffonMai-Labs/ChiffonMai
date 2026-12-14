@@ -15,6 +15,7 @@ import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
 import '../../service/Account/AccountSwitchService.dart';
 import '../../utils/CurrentDataSourceNotifier.dart';
 import 'package:my_first_flutter_app/utils/ApiClient.dart';
+import '../../utils/JsonIsolate.dart';
 
 /// 落雪用户游玩数据管理器
 /// 使用OAuth鉴权访问落雪API
@@ -81,7 +82,7 @@ class LuoXueUserPlayDataManager {
             : responseBody;
         debugPrint('✅ 玩家成绩API响应（前500字符）: $preview');
 
-        final data = json.decode(responseBody);
+        final data = await decodeJsonInBackground(responseBody);
         final scoresData = data['data'] ?? data;
 
         if (scoresData is List) {

@@ -10,6 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../api/ApiUrls.dart';
 import '../../constant/CacheKeyConstant.dart';
 import '../../constant/CacheTimestampConstant.dart';
+import '../../utils/JsonIsolate.dart';
+import '../../utils/LargeCacheStore.dart';
 
 /// 谱面 maidata 按需加载与持久化管理器（单例）。
 ///
@@ -200,7 +202,7 @@ class MaidataManager {
       final legacyUrlMap = File('${dir.path}/maidata_url_map.json');
       if (await legacyUrlMap.exists()) await legacyUrlMap.delete();
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(CacheKeyConstant.maidataFullCache);
+      await LargeCacheStore.remove(CacheKeyConstant.maidataFullCache);
       await prefs.remove(CacheKeyConstant.maidataFullCacheTimestamp);
     } catch (e) {
       debugPrint('[MaidataManager] 清理旧版全量缓存失败: $e');
@@ -619,15 +621,16 @@ class MaidataManager {
   Future<void> _loadIndexFromCache() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final cachedData = prefs.getString(CacheKeyConstant.maidataIndexCache);
+      final cachedData =
+          await LargeCacheStore.readString(CacheKeyConstant.maidataIndexCache);
       final timestamp =
           prefs.getInt(CacheKeyConstant.maidataIndexCacheTimestamp);
       if (cachedData != null && timestamp != null) {
         final now = DateTime.now().millisecondsSinceEpoch;
         if (now - timestamp <
             CacheTimestampConstant.maidataCatalogCacheMillis) {
-          _indexData =
-              Map<String, dynamic>.from(json.decode(cachedData) as Map);
+          final decoded = await decodeJsonInBackground(cachedData);
+          _indexData = Map<String, dynamic>.from(decoded as Map);
           return;
         }
       }
@@ -642,10 +645,11 @@ class MaidataManager {
           Uri.parse('${ApiUrls.MaidataServerPortUrl}/index.json'));
       if (response.statusCode == 200) {
         final content = _decodeContent(response.bodyBytes);
-        _indexData = Map<String, dynamic>.from(json.decode(content) as Map);
+        final decoded = await decodeJsonInBackground(content);
+        _indexData = Map<String, dynamic>.from(decoded as Map);
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(
-            CacheKeyConstant.maidataIndexCache, json.encode(_indexData));
+        await LargeCacheStore.writeString(
+            CacheKeyConstant.maidataIndexCache, content);
         await prefs.setInt(CacheKeyConstant.maidataIndexCacheTimestamp,
             DateTime.now().millisecondsSinceEpoch);
       }
@@ -726,9 +730,9 @@ class MaidataManager {
           await prefs.remove(key);
         }
       }
-      await prefs.remove(CacheKeyConstant.maidataFullCache);
+      await LargeCacheStore.remove(CacheKeyConstant.maidataFullCache);
       await prefs.remove(CacheKeyConstant.maidataFullCacheTimestamp);
-      await prefs.remove(CacheKeyConstant.maidataIndexCache);
+      await LargeCacheStore.remove(CacheKeyConstant.maidataIndexCache);
       await prefs.remove(CacheKeyConstant.maidataIndexCacheTimestamp);
       await prefs.remove(CacheKeyConstant.maidataCatalogTimestamp);
       await prefs.remove(CacheKeyConstant.maidataCatalogEtag);

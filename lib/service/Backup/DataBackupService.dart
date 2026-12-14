@@ -17,6 +17,7 @@ import '../../utils/UserProfileNotifier.dart';
 import '../../utils/SecureCredentialStore.dart';
 import '../../utils/ExportPathUtil.dart';
 import '../../utils/CommonCacheUtil.dart';
+import '../../utils/LargeCacheStore.dart';
 import '../../utils/NavigationPreferences.dart';
 import '../../utils/SearchInteractionPreferences.dart';
 import '../../utils/RatingSegmentPreferences.dart';
@@ -28,6 +29,7 @@ import '../../utils/ConfettiPreferences.dart';
 import '../Account/AccountSwitchService.dart';
 import '../AWMC/AwmcChartTagService.dart';
 import '../History/ChartHistoryStore.dart';
+import '../Collection/CollectionProgressService.dart';
 import '../RankTable/RankCompletionStore.dart';
 import '../Attendance/NextPlayQueueStore.dart';
 import '../Library/CustomTagStore.dart';
@@ -453,7 +455,8 @@ class DataBackupService {
                 retryable: true,
               ).asStateError();
             }
-            debugPrint('DataBackup: 已清空原有 $before 个键');
+            await LargeCacheStore.clearAllManaged();
+            debugPrint('DataBackup: 已清空原有 $before 个键及托管缓存');
           }
 
           var restoredCount = 0;
@@ -658,6 +661,7 @@ class DataBackupService {
     // 筛选条件等「按整份缓存」的服务，让它们下次访问重读。
     PaiziProgressService().clearRecordsCache();
     PersonalizedScoreService().clearRecordsCache();
+    CollectionProgressService().clearRecordsCache();
 
     // 同步线路：内存标志复位，下次进页面重读 prefs。
     await SyncRouteNotifier.instance.reloadRoutes();

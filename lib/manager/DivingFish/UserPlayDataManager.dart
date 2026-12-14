@@ -15,6 +15,7 @@ import 'MaimaiMusicDataManager.dart';
 import 'UserBest50Manager.dart';
 import 'DivingFishOAuthManager.dart';
 import '../../utils/JsonIsolate.dart';
+import '../../utils/LargeCacheStore.dart';
 
 class UserPlayDataManager {
   // 单例模式
@@ -27,6 +28,80 @@ class UserPlayDataManager {
 
   // API 地址
   static const String _apiUrl = ApiUrls.UserPlayDataApi;
+
+  Map<String, dynamic>? _cachedData;
+  int _cachedRevision = -1;
+  Future<Map<String, dynamic>?>? _loadFuture;
+  Map<String, Map<String, dynamic>>? _recordIndex;
+
+  /// 只读内存快照引用（仅在确定调用方不修改内容时用于身份比对）。
+  Map<String, dynamic>? get cachedData {
+    if (_cachedData == null ||
+        _cachedRevision !=
+            LargeCacheStore.revisionOf(CacheKeyConstant.userPlayData)) {
+      return null;
+    }
+    return _cachedData;
+  }
+
+  /// 丢弃内存里的游玩数据缓存与单曲索引。
+  void invalidateCache() {
+    _cachedData = null;
+    _cachedRevision = -1;
+    _recordIndex = null;
+  }
+
+  void _setCachedData(Map<String, dynamic>? data, int revision) {
+    _cachedData = data;
+    _cachedRevision = data == null ? -1 : revision;
+    _recordIndex = null;
+  }
+
+  Map<String, Map<String, dynamic>> _ensureRecordIndex() {
+    final existing = _recordIndex;
+    if (existing != null) return existing;
+    final index = <String, Map<String, dynamic>>{};
+    final records = _cachedData?['records'];
+    if (records is List) {
+      for (final item in records) {
+        if (item is Map<String, dynamic>) {
+          final key = '${item['song_id']}_${item['level_index']}';
+          index.putIfAbsent(key, () => item);
+        } else if (item is Map) {
+          final map = Map<String, dynamic>.from(item);
+          final key = '${map['song_id']}_${map['level_index']}';
+          index.putIfAbsent(key, () => map);
+        }
+      }
+    }
+    return _recordIndex = index;
+  }
+
+  /// O(1) 查询当前内存缓存中指定曲目与难度的首条游玩记录。
+  Map<String, dynamic>? findRecordSync(String songId, int levelIndex) {
+    if (cachedData == null) return null;
+    return _ensureRecordIndex()['${songId}_$levelIndex'];
+  }
+
+  /// 更新已缓存游玩数据中的昵称与总 Rating 字段，避免同步 decode + encode。
+  /// 返回更新后的记录总数，供调用方记录历史点。
+  Future<int> updateCachedProfileFields({
+    required int rating,
+    required String nickname,
+  }) async {
+    final existing = await getCachedUserPlayData();
+    if (existing == null) return 0;
+    final updated = Map<String, dynamic>.from(existing)
+      ..['rating'] = rating
+      ..['nickname'] = nickname;
+    final encoded = await encodeJsonInBackground(updated);
+    await LargeCacheStore.writeString(CacheKeyConstant.userPlayData, encoded);
+    _setCachedData(
+      updated,
+      LargeCacheStore.revisionOf(CacheKeyConstant.userPlayData),
+    );
+    return (updated['records'] as List?)?.length ?? 0;
+  }
 
   // 从 API 获取用户游玩数据（经后端 OAuth 代理，后端自动换票并代理水鱼 /player/records）
   Future<Map<String, dynamic>?> fetchUserPlayData(
@@ -138,12 +213,50 @@ class UserPlayDataManager {
 
   // 从缓存获取用户游玩数据
   Future<Map<String, dynamic>?> getCachedUserPlayData() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final jsonString = prefs.getString(CacheKeyConstant.userPlayData);
+    final currentRevision =
+        LargeCacheStore.revisionOf(CacheKeyConstant.userPlayData);
+    if (_cachedData != null && _cachedRevision == currentRevision) {
+      return _cachedData;
+    }
+    final inFlight = _loadFuture;
+    if (inFlight != null) return inFlight;
 
-      if (jsonString != null) {
-        return await decodeJsonInBackground(jsonString);
+    final future = _loadCachedUserPlayData(currentRevision);
+    _loadFuture = future;
+    try {
+      return await future;
+    } finally {
+      if (identical(_loadFuture, future)) {
+        _loadFuture = null;
+      }
+    }
+  }
+
+  Future<Map<String, dynamic>?> _loadCachedUserPlayData(
+      int expectedRevision) async {
+    try {
+      final jsonString =
+          await LargeCacheStore.readString(CacheKeyConstant.userPlayData);
+
+      if (jsonString != null && jsonString.isNotEmpty) {
+        final decoded = await decodeJsonInBackground(jsonString);
+        if (decoded is Map<String, dynamic>) {
+          final latestRevision =
+              LargeCacheStore.revisionOf(CacheKeyConstant.userPlayData);
+          if (latestRevision == expectedRevision) {
+            _setCachedData(decoded, latestRevision);
+          }
+          return decoded;
+        }
+        if (decoded is Map) {
+          final mapped = Map<String, dynamic>.from(decoded);
+          final latestRevision =
+              LargeCacheStore.revisionOf(CacheKeyConstant.userPlayData);
+          if (latestRevision == expectedRevision) {
+            _setCachedData(mapped, latestRevision);
+          }
+          return mapped;
+        }
       }
       return null;
     } catch (e) {
@@ -172,12 +285,17 @@ class UserPlayDataManager {
     } catch (error) {
       debugPrint('[History] 物量暂不可用，星数保留未知：$error');
     }
-    await prefs.setString(CacheKeyConstant.userPlayData, json.encode(data));
+    final encoded = await encodeJsonInBackground(data);
+    await LargeCacheStore.writeString(CacheKeyConstant.userPlayData, encoded);
+    _setCachedData(
+      data,
+      LargeCacheStore.revisionOf(CacheKeyConstant.userPlayData),
+    );
     final updateKey = source == RefreshDataSource.awmc
         ? 'awmc_net_user_play_data_last_update'
         : _lastUpdateKey;
     await prefs.setInt(updateKey, DateTime.now().millisecondsSinceEpoch);
-    await prefs.remove(CacheKeyConstant.recommendationResults);
+    await LargeCacheStore.remove(CacheKeyConstant.recommendationResults);
     await ChartHistoryStore.instance.recordChartSnapshot(data,
         sourceKey: source.key,
         accountId: accountId,

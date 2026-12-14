@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:my_first_flutter_app/entity/DivingFish/DiffSong.dart';
 import '../../constant/CacheKeyConstant.dart';
 import 'package:my_first_flutter_app/utils/ApiClient.dart';
+import '../../utils/LargeCacheStore.dart';
 
 class DiffMusicDataManager {
   // 单例模式
@@ -18,6 +19,29 @@ class DiffMusicDataManager {
 
   // 缓存时间戳键
   static const String _lastUpdateKey = CacheKeyConstant.diffMusicDataTimestamp;
+
+  DiffSong? _cachedDiff;
+  int _cachedRevision = -1;
+  Future<DiffSong?>? _loadFuture;
+
+  static DiffSong _decodeDiffSong(String jsonStr) {
+    final Map<String, dynamic> jsonData =
+        json.decode(jsonStr) as Map<String, dynamic>;
+    return DiffSong.fromJson(jsonData);
+  }
+
+  static ({String jsonStr, DiffSong diff}) _normalizeAndParseDiff(
+      String body) {
+    final data = json.decode(body) as Map<String, dynamic>;
+    final diff = DiffSong.fromJson(data);
+    return (jsonStr: json.encode(diff.toJson()), diff: diff);
+  }
+
+  /// 丢弃内存里的拟合难度数据缓存。
+  void invalidateCache() {
+    _cachedDiff = null;
+    _cachedRevision = -1;
+  }
 
   Future<bool> isCacheValid({
     Duration maxAge = const Duration(days: 1),
@@ -43,15 +67,16 @@ class DiffMusicDataManager {
 
       if (response.statusCode == 200) {
         // 大 JSON 的解析和规范化放到 isolate，避免刷新时阻塞 UI。
-        final diffJson = await compute((String body) {
-          final data = json.decode(body) as Map<String, dynamic>;
-          return json.encode(DiffSong.fromJson(data).toJson());
-        }, response.body);
+        final parsed = await compute(_normalizeAndParseDiff, response.body);
 
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(CacheKeyConstant.diffMusicData, diffJson);
+        await LargeCacheStore.writeString(
+            CacheKeyConstant.diffMusicData, parsed.jsonStr);
         await prefs.setInt(
             _lastUpdateKey, DateTime.now().millisecondsSinceEpoch);
+        _cachedDiff = parsed.diff;
+        _cachedRevision =
+            LargeCacheStore.revisionOf(CacheKeyConstant.diffMusicData);
 
         debugPrint('成功从 API 获取并更新音乐难度数据');
         return true;
@@ -67,45 +92,65 @@ class DiffMusicDataManager {
 
   // 检查是否有缓存数据
   Future<bool> hasCachedData() async {
-    // 检查本地缓存
-    final prefs = await SharedPreferences.getInstance();
-    final diffJson = prefs.getString(CacheKeyConstant.diffMusicData);
-    return diffJson != null && diffJson.isNotEmpty;
+    final rev = LargeCacheStore.revisionOf(CacheKeyConstant.diffMusicData);
+    if (_cachedDiff != null && _cachedRevision == rev) return true;
+    return LargeCacheStore.hasNonEmpty(CacheKeyConstant.diffMusicData);
   }
 
   // 获取缓存的难度数据
   Future<DiffSong?> getCachedDiffData() async {
-    // 从本地缓存读取
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final diffJson = prefs.getString(CacheKeyConstant.diffMusicData);
+    final rev = LargeCacheStore.revisionOf(CacheKeyConstant.diffMusicData);
+    if (_cachedDiff != null && _cachedRevision == rev) {
+      return _cachedDiff;
+    }
+    final inFlight = _loadFuture;
+    if (inFlight != null) return inFlight;
 
+    final future = _loadCachedDiffData();
+    _loadFuture = future;
+    try {
+      return await future;
+    } finally {
+      if (identical(_loadFuture, future)) {
+        _loadFuture = null;
+      }
+    }
+  }
+
+  Future<DiffSong?> _loadCachedDiffData() async {
+    final diff = await _readCachedDiffFromStore();
+    if (diff != null) return diff;
+
+    // 如果没有缓存，尝试从 API 获取
+    await fetchAndUpdateDiffData();
+    if (_cachedDiff != null &&
+        _cachedRevision ==
+            LargeCacheStore.revisionOf(CacheKeyConstant.diffMusicData)) {
+      return _cachedDiff;
+    }
+
+    return _readCachedDiffFromStore();
+  }
+
+  Future<DiffSong?> _readCachedDiffFromStore() async {
+    try {
+      final expectedRev =
+          LargeCacheStore.revisionOf(CacheKeyConstant.diffMusicData);
+      final diffJson =
+          await LargeCacheStore.readString(CacheKeyConstant.diffMusicData);
       if (diffJson != null && diffJson.isNotEmpty) {
-        final Map<String, dynamic> jsonData = json.decode(diffJson);
-        final DiffSong diffSong = DiffSong.fromJson(jsonData);
+        final diffSong = await compute(_decodeDiffSong, diffJson);
+        final latestRev =
+            LargeCacheStore.revisionOf(CacheKeyConstant.diffMusicData);
+        if (latestRev == expectedRev) {
+          _cachedDiff = diffSong;
+          _cachedRevision = latestRev;
+        }
         return diffSong;
       }
     } catch (e) {
       debugPrint('读取本地缓存时出错: $e');
     }
-
-    // 如果没有缓存，尝试从 API 获取
-    await fetchAndUpdateDiffData();
-
-    // 再次尝试读取
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final diffJson = prefs.getString(CacheKeyConstant.diffMusicData);
-
-      if (diffJson != null && diffJson.isNotEmpty) {
-        final Map<String, dynamic> jsonData = json.decode(diffJson);
-        final DiffSong diffSong = DiffSong.fromJson(jsonData);
-        return diffSong;
-      }
-    } catch (e) {
-      debugPrint('读取更新后的缓存时出错: $e');
-    }
-
     return null;
   }
 
@@ -127,9 +172,10 @@ class DiffMusicDataManager {
 
   // 清除缓存
   Future<void> clearCache() async {
+    invalidateCache();
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(CacheKeyConstant.diffMusicData);
+      await LargeCacheStore.remove(CacheKeyConstant.diffMusicData);
       await prefs.remove(_lastUpdateKey);
     } catch (e) {
       debugPrint('清除缓存时出错: $e');

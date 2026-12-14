@@ -8,6 +8,8 @@ import '../../api/ApiUrls.dart';
 import '../../entity/SongInfo/SongAliasModel.dart';
 import '../../utils/ApiClient.dart';
 import '../../utils/AwmcIdMap.dart';
+import '../../utils/JsonIsolate.dart';
+import '../../utils/LargeCacheStore.dart';
 import '../DivingFish/MaimaiMusicDataManager.dart';
 
 class SongAliasManager {
@@ -28,9 +30,13 @@ class SongAliasManager {
   Map<String, List<String>> _aliases = const {};
   Map<String, List<String>> _localAliases = const {};
   Map<String, List<String>>? _combinedAliases;
+  int _revision = 0;
   Future<void>? _localReady;
   Future<void> _localWrites = Future.value();
   Future<bool>? _refreshing;
+
+  /// 别名版本号，供搜索索引失效判断。
+  int get revision => _revision;
 
   Map<String, List<String>> get aliases {
     if (_localAliases.isEmpty) return _aliases;
@@ -77,6 +83,7 @@ class SongAliasManager {
       }
       _localAliases = updated;
       _combinedAliases = null;
+      _revision++;
     });
     _localWrites = next.then<void>((_) {}, onError: (Object _) {});
     return next;
@@ -86,7 +93,7 @@ class SongAliasManager {
     final prefs = await SharedPreferences.getInstance();
     await loadLocalAliases();
     if (_aliases.isEmpty) {
-      final cached = prefs.getString(_keyAliases);
+      final cached = await LargeCacheStore.readString(_keyAliases);
       if (cached != null) {
         final before = _aliases;
         try {
@@ -94,6 +101,7 @@ class SongAliasManager {
           if (identical(_aliases, before)) {
             _aliases = decoded;
             _combinedAliases = null;
+            _revision++;
           }
         } catch (e) {
           debugPrint('[别名] 旧缓存读取失败: ${e.runtimeType}');
@@ -136,14 +144,16 @@ class SongAliasManager {
       if (useAwmc &&
           fresh.isEmpty &&
           _aliases.isEmpty &&
-          !prefs.containsKey(_keyAliases)) {
+          !await LargeCacheStore.hasNonEmpty(_keyAliases)) {
         fresh = await _fetchYuzuchan();
         source = 'yuzuchan';
       }
       if (fresh.isEmpty) return false;
-      if (!await prefs.setString(_keyAliases, jsonEncode(fresh))) return false;
+      final encoded = await encodeJsonInBackground(fresh);
+      await LargeCacheStore.writeString(_keyAliases, encoded);
       _aliases = fresh;
       _combinedAliases = null;
+      _revision++;
       await prefs.setString(_keySource, source);
       await prefs.setInt(_keyLastUpdate, DateTime.now().millisecondsSinceEpoch);
       return true;
@@ -208,17 +218,21 @@ class SongAliasManager {
     return byTitle.map((title, aliases) => MapEntry(title, aliases.toList()));
   }
 
-  Future<Map<String, List<String>>> _fetchYuzuchan() async {
-    final response =
-        await ApiClient.get(Uri.parse(ApiUrls.SongAliasApi), timeout: _timeout);
-    if (response.statusCode != 200) return const {};
+  static Map<String, List<String>> _decodeYuzuchan(Uint8List bytes) {
     final payload =
-        SongAliasResponse.fromJson(jsonDecode(utf8.decode(response.bodyBytes)));
+        SongAliasResponse.fromJson(jsonDecode(utf8.decode(bytes)));
     if (payload.code != 0) return const {};
     return {
       for (final entry in payload.content)
         if (entry.alias.isNotEmpty) entry.name: entry.alias.toSet().toList(),
     };
+  }
+
+  Future<Map<String, List<String>>> _fetchYuzuchan() async {
+    final response =
+        await ApiClient.get(Uri.parse(ApiUrls.SongAliasApi), timeout: _timeout);
+    if (response.statusCode != 200) return const {};
+    return compute(_decodeYuzuchan, response.bodyBytes);
   }
 
   Future<bool> refresh({bool forceNetwork = false}) async {

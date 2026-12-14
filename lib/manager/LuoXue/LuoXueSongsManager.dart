@@ -1,12 +1,12 @@
 import 'dart:convert';
-import 'dart:convert' show utf8;
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../api/ApiUrls.dart';
 import '../../entity/LuoXue/LuoXueSongEntity.dart';
 import '../../entity/DivingFish/Song.dart';
 import '../../constant/CacheKeyConstant.dart';
 import 'package:my_first_flutter_app/utils/ApiClient.dart';
+import '../../utils/JsonIsolate.dart';
+import '../../utils/LargeCacheStore.dart';
 
 class LuoXueSongsManager {
   // 单例模式
@@ -42,6 +42,11 @@ class LuoXueSongsManager {
     }
   }
 
+  static LuoXueSongEntity _parseEntityFromJsonString(String raw) {
+    final jsonData = json.decode(raw);
+    return LuoXueSongEntity.fromJson(jsonData);
+  }
+
   Future<LuoXueSongEntity?> _loadLuoXueSongs() async {
     try {
       // 尝试从缓存加载
@@ -62,9 +67,9 @@ class LuoXueSongsManager {
           debugPrint('UTF-8 解析失败，尝试使用 Latin1 编码: $e');
           responseBody = response.body;
         }
-        final jsonData = json.decode(responseBody);
-        _luoXueSongEntity = LuoXueSongEntity.fromJson(jsonData);
-        
+        _luoXueSongEntity =
+            await compute(_parseEntityFromJsonString, responseBody);
+
         // 保存到缓存
         await _saveToCache(_luoXueSongEntity!);
         return _luoXueSongEntity;
@@ -84,56 +89,60 @@ class LuoXueSongsManager {
 
     if (_luoXueSongEntity == null) return mapping;
 
+    // 预建 (title, type) 索引，保留首次出现的歌曲，避免 O(N×M) 线性扫描。
+    final songByTitleAndType = <(String, String), Song>{};
+    for (final song in cachedSongs) {
+      songByTitleAndType.putIfAbsent((song.title, song.type), () => song);
+    }
+
     for (final luoXueSong in _luoXueSongEntity!.songs) {
       // 处理 standard 类型（对应 SD）
-      if (luoXueSong.difficulties.standard != null && luoXueSong.difficulties.standard!.isNotEmpty) {
-        final matchedSong = cachedSongs.firstWhere(
-          (song) => song.title == luoXueSong.title && song.type == 'SD',
-          orElse: () => Song(
-            id: '',
-            title: luoXueSong.title,
-            type: 'SD',
-            ds: [],
-            level: [],
-            cids: [],
-            charts: [],
-            basicInfo: BasicInfo(
+      if (luoXueSong.difficulties.standard != null &&
+          luoXueSong.difficulties.standard!.isNotEmpty) {
+        final matchedSong = songByTitleAndType[(luoXueSong.title, 'SD')] ??
+            Song(
+              id: '',
               title: luoXueSong.title,
-              artist: luoXueSong.artist,
-              genre: luoXueSong.genre,
-              bpm: luoXueSong.bpm,
-              releaseDate: '',
-              from: '',
-              isNew: false,
-            ),
-          ),
-        );
+              type: 'SD',
+              ds: [],
+              level: [],
+              cids: [],
+              charts: [],
+              basicInfo: BasicInfo(
+                title: luoXueSong.title,
+                artist: luoXueSong.artist,
+                genre: luoXueSong.genre,
+                bpm: luoXueSong.bpm,
+                releaseDate: '',
+                from: '',
+                isNew: false,
+              ),
+            );
         mapping[matchedSong] = luoXueSong;
       }
 
       // 处理 dx 类型（对应 DX）
-      if (luoXueSong.difficulties.dx != null && luoXueSong.difficulties.dx!.isNotEmpty) {
-        final matchedSong = cachedSongs.firstWhere(
-          (song) => song.title == luoXueSong.title && song.type == 'DX',
-          orElse: () => Song(
-            id: '',
-            title: luoXueSong.title,
-            type: 'DX',
-            ds: [],
-            level: [],
-            cids: [],
-            charts: [],
-            basicInfo: BasicInfo(
+      if (luoXueSong.difficulties.dx != null &&
+          luoXueSong.difficulties.dx!.isNotEmpty) {
+        final matchedSong = songByTitleAndType[(luoXueSong.title, 'DX')] ??
+            Song(
+              id: '',
               title: luoXueSong.title,
-              artist: luoXueSong.artist,
-              genre: luoXueSong.genre,
-              bpm: luoXueSong.bpm,
-              releaseDate: '',
-              from: '',
-              isNew: false,
-            ),
-          ),
-        );
+              type: 'DX',
+              ds: [],
+              level: [],
+              cids: [],
+              charts: [],
+              basicInfo: BasicInfo(
+                title: luoXueSong.title,
+                artist: luoXueSong.artist,
+                genre: luoXueSong.genre,
+                bpm: luoXueSong.bpm,
+                releaseDate: '',
+                from: '',
+                isNew: false,
+              ),
+            );
         mapping[matchedSong] = luoXueSong;
       }
     }
@@ -144,11 +153,10 @@ class LuoXueSongsManager {
   // 从缓存加载
   Future<LuoXueSongEntity?> _loadFromCache() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final cachedData = prefs.getString(CacheKeyConstant.luoxueSongsCache);
+      final cachedData =
+          await LargeCacheStore.readString(CacheKeyConstant.luoxueSongsCache);
       if (cachedData != null) {
-        final jsonData = json.decode(cachedData);
-        return LuoXueSongEntity.fromJson(jsonData);
+        return await compute(_parseEntityFromJsonString, cachedData);
       }
       return null;
     } catch (e) {
@@ -160,9 +168,10 @@ class LuoXueSongsManager {
   // 保存到缓存
   Future<void> _saveToCache(LuoXueSongEntity entity) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
       final jsonData = _entityToJson(entity);
-      await prefs.setString(CacheKeyConstant.luoxueSongsCache, json.encode(jsonData));
+      final encoded = await encodeJsonInBackground(jsonData);
+      await LargeCacheStore.writeString(
+          CacheKeyConstant.luoxueSongsCache, encoded);
     } catch (e) {
       debugPrint('Error saving to cache: $e');
     }
@@ -285,8 +294,7 @@ class LuoXueSongsManager {
   // 清除缓存
   Future<void> clearCache() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(CacheKeyConstant.luoxueSongsCache);
+      await LargeCacheStore.remove(CacheKeyConstant.luoxueSongsCache);
       _luoXueSongEntity = null;
     } catch (e) {
       debugPrint('Error clearing cache: $e');

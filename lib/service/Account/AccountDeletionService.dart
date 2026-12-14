@@ -10,6 +10,8 @@ import '../../api/ApiUrls.dart';
 import '../../constant/CacheKeyConstant.dart';
 import '../../utils/ApiClient.dart';
 import '../../utils/CurrentDataSourceNotifier.dart';
+import '../../utils/JsonIsolate.dart';
+import '../../utils/LargeCacheStore.dart';
 import '../../utils/SecureCredentialStore.dart';
 import 'AccountCredentialVault.dart';
 import 'AccountStore.dart';
@@ -383,18 +385,18 @@ class AccountDeletionService {
     String? raw;
     if (CurrentDataSourceNotifier.instance.value == source &&
         AccountStore.resolveActiveIdFor(prefs, source) == account.id) {
-      raw = prefs.getString(CacheKeyConstant.userPlayData);
+      raw = await LargeCacheStore.readString(CacheKeyConstant.userPlayData);
     } else {
-      raw = prefs.getString(
+      raw = await LargeCacheStore.readString(
             AccountStore.playArchiveKey(source.key, accountId: account.id),
           ) ??
           (!prefs.containsKey(CacheKeyConstant.accountStoreV2)
-              ? prefs.getString(
+              ? await LargeCacheStore.readString(
                   '${CacheKeyConstant.accountArchivePlayPrefix}${source.key}')
               : null);
       if (raw != null) {
         try {
-          final archive = json.decode(raw);
+          final archive = await decodeJsonInBackground(raw);
           if (archive is Map) {
             raw = archive[CacheKeyConstant.userPlayData]?.toString() ?? raw;
           }
@@ -405,8 +407,8 @@ class AccountDeletionService {
 
     dynamic data;
     try {
-      data = json.decode(raw);
-      if (data is String) data = json.decode(data);
+      data = await decodeJsonInBackground(raw);
+      if (data is String) data = await decodeJsonInBackground(data);
     } catch (_) {
       return const [];
     }
@@ -450,13 +452,13 @@ class AccountDeletionService {
                   CacheKeyConstant.probeDivingFishImportToken);
               for (final key in [
                 CacheKeyConstant.probeDivingFishBindQQ,
-                CacheKeyConstant.shuiyuRankingsCache,
                 CacheKeyConstant.shuiyuRankingsCacheTimestamp,
-                CacheKeyConstant.totalRankingsCache,
                 CacheKeyConstant.totalRankingsCacheTimestamp,
               ]) {
                 await prefs.remove(key);
               }
+              await LargeCacheStore.remove(CacheKeyConstant.shuiyuRankingsCache);
+              await LargeCacheStore.remove(CacheKeyConstant.totalRankingsCache);
               break;
             case RefreshDataSource.luoxue:
               await SecureCredentialStore.delete(

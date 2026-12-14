@@ -6,6 +6,7 @@ import '../manager/DivingFish/DivingFishOAuthManager.dart';
 import 'SecureCredentialStore.dart';
 import 'DivingFishMaskStatus.dart';
 import 'CurrentDataSourceNotifier.dart';
+import 'LargeCacheStore.dart';
 import '../service/Account/AccountSwitchService.dart';
 
 /// 未登录 / 未写入昵称时显示的占位文案：
@@ -149,13 +150,13 @@ class UserProfileNotifier {
             CacheKeyConstant.probeDivingFishImportToken);
         for (final key in [
           CacheKeyConstant.probeDivingFishBindQQ,
-          CacheKeyConstant.shuiyuRankingsCache,
           CacheKeyConstant.shuiyuRankingsCacheTimestamp,
-          CacheKeyConstant.totalRankingsCache,
           CacheKeyConstant.totalRankingsCacheTimestamp,
         ]) {
           await prefs.remove(key);
         }
+        await LargeCacheStore.remove(CacheKeyConstant.shuiyuRankingsCache);
+        await LargeCacheStore.remove(CacheKeyConstant.totalRankingsCache);
       });
 
   static void _publish(UserProfile next) {

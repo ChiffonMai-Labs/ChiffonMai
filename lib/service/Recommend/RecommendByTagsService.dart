@@ -3,7 +3,6 @@ import '../Account/AccountSwitchService.dart';
 
 // ignore_for_file: slash_for_doc_comments
 
-import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -14,8 +13,9 @@ import 'package:my_first_flutter_app/entity/DivingFish/UserPlayDataEntity.dart';
 import 'package:my_first_flutter_app/manager/DivingFish/MaimaiMusicDataManager.dart';
 import 'package:my_first_flutter_app/manager/DivingFish/UserPlayDataManager.dart';
 import 'package:my_first_flutter_app/service/AWMC/AwmcChartTagService.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../constant/CacheKeyConstant.dart';
+import '../../utils/JsonIsolate.dart';
+import '../../utils/LargeCacheStore.dart';
 import '../../utils/RatingFormula.dart';
 import 'RatingRecommendService.dart';
 
@@ -1208,16 +1208,16 @@ Future<Map<String, List<RecommendationResult>>> recommendSongs({
 
     // 保存推荐结果到缓存
     try {
-      final prefs = await SharedPreferences.getInstance();
       final resultMap = {
         'Best55': best55Recommendations.map((r) => r.toJson()).toList(),
         'Best15': best15Recommendations.map((r) => r.toJson()).toList(),
       };
-      final resultJson = json.encode(resultMap);
+      final resultJson = await encodeJsonInBackground(resultMap);
       if (AccountSwitchService.isBusy || revision != AccountSwitchService.revision) {
         return defaultResult;
       }
-      await prefs.setString(CacheKeyConstant.recommendationResults, resultJson);
+      await LargeCacheStore.writeString(
+          CacheKeyConstant.recommendationResults, resultJson);
       debugPrint('推荐结果已保存到缓存');
     } catch (e) {
       debugPrint('保存推荐结果到缓存失败: $e');

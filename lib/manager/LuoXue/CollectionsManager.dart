@@ -1,10 +1,12 @@
-import 'dart:convert' show json, utf8;
+import 'dart:convert' show utf8;
 import 'package:flutter/foundation.dart';
 import 'package:my_first_flutter_app/api/ApiUrls.dart';
 import 'package:my_first_flutter_app/entity/LuoXue/Collection.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../constant/CacheKeyConstant.dart';
 import 'package:my_first_flutter_app/utils/ApiClient.dart';
+import '../../utils/JsonIsolate.dart';
+import '../../utils/LargeCacheStore.dart';
 
 class CollectionsManager {
   // 单例模式
@@ -34,6 +36,15 @@ class CollectionsManager {
       Duration(days: CacheKeyConstant.collectionCatalogTtlDays);
 
   final _inFlight = <String, Future<CollectionData?>>{};
+  final _memoryCache = <String, ({int revision, CollectionData data})>{};
+
+  void invalidateCache([String? type]) {
+    if (type == null) {
+      _memoryCache.clear();
+    } else {
+      _memoryCache.remove(type);
+    }
+  }
 
   Future<CollectionData?> fetchTrophiesCollections(
           {bool forceNetwork = false}) =>
@@ -105,7 +116,8 @@ class CollectionsManager {
     if (response.statusCode != 200) {
       throw StateError('HTTP ${response.statusCode}');
     }
-    return json.decode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+    final text = utf8.decode(response.bodyBytes);
+    return await decodeJsonInBackground(text) as Map<String, dynamic>;
   }
 
   CollectionData _parseCatalog(String type, Map<String, dynamic> data) {
@@ -172,14 +184,23 @@ class CollectionsManager {
   }
 
   Future<CollectionData?> _readCache(String type, String cacheKey) async {
+    final expectedRev = LargeCacheStore.revisionOf(cacheKey);
+    final memHit = _memoryCache[type];
+    if (memHit != null && memHit.revision == expectedRev) {
+      return memHit.data;
+    }
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final value = prefs.getString(cacheKey);
+      final value = await LargeCacheStore.readString(cacheKey);
       if (value == null) return null;
-      final decoded = json.decode(value);
+      final decoded = await decodeJsonInBackground(value);
       // 兼容旧版保存的裸数组和按类型保存的对象。
-      return _parseCatalog(type,
+      final parsed = _parseCatalog(type,
           decoded is List ? {type: decoded} : decoded as Map<String, dynamic>);
+      final latestRev = LargeCacheStore.revisionOf(cacheKey);
+      if (latestRev == expectedRev) {
+        _memoryCache[type] = (revision: latestRev, data: parsed);
+      }
+      return parsed;
     } catch (error) {
       debugPrint('读取图鉴本地缓存失败 ($type): $error');
       return null;
@@ -191,20 +212,27 @@ class CollectionsManager {
       CollectionData collections, String cacheKey, String lastUpdateKey) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final jsonString = json.encode(collections.toJson());
-      await prefs.setString(cacheKey, jsonString);
+      final jsonString = await encodeJsonInBackground(collections.toJson());
+      await LargeCacheStore.writeString(cacheKey, jsonString);
       await prefs.setInt(lastUpdateKey, DateTime.now().millisecondsSinceEpoch);
+      final type = _cacheKeys.entries
+          .where((e) => e.value == cacheKey)
+          .map((e) => e.key)
+          .firstOrNull;
+      if (type != null) {
+        _memoryCache[type] = (
+          revision: LargeCacheStore.revisionOf(cacheKey),
+          data: collections,
+        );
+      }
     } catch (e) {
       debugPrint('保存收藏品数据到缓存时出错: $e');
     }
   }
 
   // 检查是否有缓存数据
-  Future<bool> hasCachedData(String cacheKey) async {
-    final prefs = await SharedPreferences.getInstance();
-    final jsonString = prefs.getString(cacheKey);
-    return jsonString != null && jsonString.isNotEmpty;
-  }
+  Future<bool> hasCachedData(String cacheKey) =>
+      LargeCacheStore.hasNonEmpty(cacheKey);
 
   // 获取最后更新时间
   Future<int?> getLastUpdateTime(String lastUpdateKey) async {
@@ -219,9 +247,10 @@ class CollectionsManager {
 
   // 清除缓存
   Future<void> clearCache(String cacheKey, String lastUpdateKey) async {
+    _memoryCache.removeWhere((type, _) => _cacheKeys[type] == cacheKey);
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(cacheKey);
+      await LargeCacheStore.remove(cacheKey);
       await prefs.remove(lastUpdateKey);
     } catch (e) {
       debugPrint('清除收藏品数据缓存时出错: $e');

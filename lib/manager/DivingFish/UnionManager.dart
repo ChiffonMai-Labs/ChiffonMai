@@ -5,6 +5,7 @@ import '../../api/ApiUrls.dart';
 import '../../constant/CacheKeyConstant.dart';
 import '../../entity/Union/UnionSong.dart';
 import 'package:my_first_flutter_app/utils/ApiClient.dart';
+import 'package:my_first_flutter_app/utils/LargeCacheStore.dart';
 
 class UnionManager {
   static final UnionManager _instance = UnionManager._internal();
@@ -25,17 +26,6 @@ class UnionManager {
   Future<SongInfo?> lookupById(String songId) async {
     final lookup = await getLookup();
     return lookup[songId];
-  }
-
-  Future<bool> isCacheValid({Duration maxAge = const Duration(days: 1)}) async {
-    if (_lookupById != null && _lookupById!.isNotEmpty) return true;
-    final prefs = await SharedPreferences.getInstance();
-    final timestamp = prefs.getInt(CacheKeyConstant.unionCacheTimestamp);
-    final cached = prefs.getString(CacheKeyConstant.unionCache);
-    if (timestamp == null || cached == null || cached.isEmpty) return false;
-    if (!_hasDxFrom(cached)) return false;
-    return DateTime.now().millisecondsSinceEpoch - timestamp <=
-        maxAge.inMilliseconds;
   }
 
   /// 旧版缓存存的是解析后的字段，没有 dxfrom，DX 谱的版本要重新拉取才有。
@@ -72,10 +62,20 @@ class UnionManager {
     }
   }
 
+  Future<bool> isCacheValid({Duration maxAge = const Duration(days: 1)}) async {
+    if (_lookupById != null && _lookupById!.isNotEmpty) return true;
+    final prefs = await SharedPreferences.getInstance();
+    final timestamp = prefs.getInt(CacheKeyConstant.unionCacheTimestamp);
+    final cached = await LargeCacheStore.readString(CacheKeyConstant.unionCache);
+    if (timestamp == null || cached == null || cached.isEmpty) return false;
+    if (!_hasDxFrom(cached)) return false;
+    return DateTime.now().millisecondsSinceEpoch - timestamp <=
+        maxAge.inMilliseconds;
+  }
+
   Future<void> _loadFromCache() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final cached = prefs.getString(CacheKeyConstant.unionCache);
+      final cached = await LargeCacheStore.readString(CacheKeyConstant.unionCache);
       if (cached != null && cached.isNotEmpty) {
         if (!_hasDxFrom(cached)) {
           await fetchAndCache(forceNetwork: true);
@@ -102,7 +102,7 @@ class UnionManager {
         return json.encode(data.map((s) => s.toJson()).toList());
       }, list);
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(CacheKeyConstant.unionCache, encoded);
+      await LargeCacheStore.writeString(CacheKeyConstant.unionCache, encoded);
       await prefs.setInt(
         CacheKeyConstant.unionCacheTimestamp,
         DateTime.now().millisecondsSinceEpoch,

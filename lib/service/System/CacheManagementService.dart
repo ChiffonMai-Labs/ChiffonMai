@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../manager/Song/MaidataManager.dart';
 import '../../constant/CacheKeyConstant.dart';
+import '../../utils/LargeCacheStore.dart';
 import '../Media/SongMediaCache.dart';
 
 enum AppCacheKind { audio, pv, maidata }
@@ -57,15 +58,16 @@ class CacheManagementService extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     var preferenceBytes = 0;
     for (final key in prefs.getKeys()) {
-      if (key.startsWith(CacheKeyConstant.maidataCachePrefix) ||
-          key == CacheKeyConstant.maidataIndexCache ||
-          key == CacheKeyConstant.maidataFullCache) {
+      if (key.startsWith(CacheKeyConstant.maidataCachePrefix)) {
         final value = prefs.getString(key);
         if (value != null) {
           preferenceBytes += utf8.encode(value).length;
         }
       }
     }
+    preferenceBytes += await LargeCacheStore.measureBytesWhere((key) =>
+        key == CacheKeyConstant.maidataIndexCache ||
+        key == CacheKeyConstant.maidataFullCache);
     return CacheUsage(
       audioBytes: audio.$1,
       audioFiles: audio.$2,

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import '../../api/ApiUrls.dart';
 import '../../constant/CacheKeyConstant.dart';
@@ -8,6 +7,7 @@ import 'package:my_first_flutter_app/utils/ApiClient.dart';
 import 'SongRankingService.dart' show parseDataSource;
 import '../../utils/CommunityProfileUtil.dart';
 import '../../utils/JsonIsolate.dart';
+import '../../utils/LargeCacheStore.dart';
 
 /// 平均值排行榜的衡量指标
 enum AvgMetric {
@@ -194,8 +194,8 @@ class AvgRankingListService {
     bool allowExpired = false,
     bool excludeAnonymous = false,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_cacheKey(excludeAnonymous));
+    final raw =
+        await LargeCacheStore.readString(_cacheKey(excludeAnonymous));
     if (raw == null) return null;
     try {
       final decoded = await decodeJsonInBackground(raw);
@@ -224,14 +224,15 @@ class AvgRankingListService {
     final prefs = await SharedPreferences.getInstance();
     if (generation != _cacheGeneration) return;
     try {
-      final jsonString = json.encode({
+      final jsonString = await encodeJsonInBackground({
         // 旧版本曾混用公开昵称和匿名头像，升级后重新读取统一的公开资料。
         'version': 3,
         'items': items.map((item) => item.toJson()).toList(),
         'nextUpdateAt': nextUpdateAt ??
             DateTime.now().millisecondsSinceEpoch + _cacheExpirySeconds * 1000,
       });
-      await prefs.setString(_cacheKey(excludeAnonymous), jsonString);
+      await LargeCacheStore.writeString(
+          _cacheKey(excludeAnonymous), jsonString);
       await prefs.setInt(
         _timestampKey(excludeAnonymous),
         DateTime.now().millisecondsSinceEpoch ~/ 1000,
@@ -246,9 +247,9 @@ class AvgRankingListService {
     // 清理前发出的响应不能重新写回旧头像与资料。
     _cacheGeneration++;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_cacheKey(false));
+    await LargeCacheStore.remove(_cacheKey(false));
     await prefs.remove(_timestampKey(false));
-    await prefs.remove(_cacheKey(true));
+    await LargeCacheStore.remove(_cacheKey(true));
     await prefs.remove(_timestampKey(true));
   }
 }
