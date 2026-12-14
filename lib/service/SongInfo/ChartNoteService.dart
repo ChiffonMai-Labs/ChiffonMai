@@ -12,7 +12,15 @@ class ChartNoteService {
   static const String _storageKey = 'chart_notes_data';
 
   List<ChartNote> _notes = [];
+  final Map<String, ChartNote> _noteByKey = {};
   bool _loaded = false;
+
+  void _rebuildIndex() {
+    _noteByKey.clear();
+    for (final n in _notes) {
+      _noteByKey[n.uniqueKey] = n;
+    }
+  }
 
   /// 丢弃内存里的笔记副本，下次读取时重新从 prefs 载入。
   ///
@@ -20,6 +28,7 @@ class ChartNoteService {
   /// 若恢复后内存里还留着旧列表，用户下一次存笔记就会把刚导入的数据整体覆盖掉。
   void invalidateCache() {
     _notes = [];
+    _noteByKey.clear();
     _loaded = false;
   }
 
@@ -37,10 +46,12 @@ class ChartNoteService {
       } else {
         _notes = [];
       }
+      _rebuildIndex();
       _loaded = true;
     } catch (e) {
       debugPrint('加载谱面笔记数据失败: $e');
       _notes = [];
+      _noteByKey.clear();
     }
     return List.unmodifiable(_notes);
   }
@@ -60,12 +71,7 @@ class ChartNoteService {
   /// [songId] 歌曲ID, [levelIndex] 难度索引
   Future<ChartNote?> getNoteByChart(String songId, int levelIndex) async {
     if (!_loaded) await loadNotes();
-    final key = '${songId}_$levelIndex';
-    try {
-      return _notes.firstWhere((n) => n.uniqueKey == key);
-    } catch (_) {
-      return null;
-    }
+    return _noteByKey['${songId}_$levelIndex'];
   }
 
   /// 保存或更新笔记（upsert 模式）
@@ -81,11 +87,13 @@ class ChartNoteService {
         level: note.level,
         ds: note.ds,
       );
+      _noteByKey[key] = _notes[existingIndex];
       await _saveNotes();
       return _notes[existingIndex];
     } else {
       // 新增笔记
       _notes.add(note);
+      _noteByKey[key] = note;
       await _saveNotes();
       return note;
     }
@@ -99,6 +107,7 @@ class ChartNoteService {
     final before = _notes.length;
     _notes.removeWhere((n) => n.uniqueKey == key);
     if (_notes.length < before) {
+      _noteByKey.remove(key);
       await _saveNotes();
       return true;
     }
@@ -129,6 +138,7 @@ class ChartNoteService {
   /// 清除所有笔记
   Future<void> clearAll() async {
     _notes = [];
+    _noteByKey.clear();
     _loaded = true;
     await _saveNotes();
   }

@@ -12,6 +12,7 @@
  * 谱师 / 流派 / 版本 / 别名，任一命中即算匹配；全部大小写不敏感。
  */
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:kana_kit/kana_kit.dart';
 import 'package:pinyin/pinyin.dart';
@@ -163,9 +164,79 @@ final _latinQueryPattern = RegExp(r'^[a-z0-9]*[a-z][a-z0-9]*$');
 final _whitespace = RegExp(r'\s+');
 final _digits = RegExp(r'^[0-9]+$');
 final _titleForms = <String, _TitleForms>{};
+const int _titleFormsMaxEntries = 40000;
+const int _titleFormsEvictCount = 10000;
 String? _cachedQuery;
 Set<String> _cachedQueryTextForms = const {};
 String? _cachedLatinPinyinNeedle;
+
+// 预分配 DP 缓冲区，避免编辑距离计算高频分配列表。
+Int32List _dpPrev = Int32List(128);
+Int32List _dpNext = Int32List(128);
+
+/// 预计算的单首歌曲搜索条目，避免每次键入重复执行 `.toLowerCase()` 与正则剥离。
+class PreparedSongSearchEntry {
+  final List<String> chartersLower;
+  final String genreLower;
+  final String versionCode;
+  final _TitleForms _titleForms;
+
+  PreparedSongSearchEntry(this.song)
+      : songIdTrimmed = song.id.trim(),
+        titleLower = song.basicInfo.title.toLowerCase(),
+        artistLower = song.basicInfo.artist.toLowerCase(),
+        bpmString = song.basicInfo.bpm.toString(),
+        chartersLower = [
+          for (final chart in song.charts) chart.charter.toLowerCase(),
+        ],
+        genreLower = song.basicInfo.genre.toLowerCase(),
+        versionCode = extractSongVersionCode(song.basicInfo.from),
+        _titleForms = _getOrBuildTitleForms(song.basicInfo.title);
+
+  final Song song;
+  final String songIdTrimmed;
+  final String titleLower;
+  final String artistLower;
+  final String bpmString;
+}
+
+/// 基于预计算条目执行与 [matchesDivingFishSongQuery] 等价的匹配判定。
+bool matchesPreparedSongQuery(
+  PreparedSongSearchEntry entry,
+  String normalizedQuery, {
+  List<String> aliases = const <String>[],
+  SongSearchScope scope = SongSearchScope.all,
+}) {
+  if (normalizedQuery.isEmpty) return false;
+  switch (scope) {
+    case SongSearchScope.titleOnly:
+      if (entry.titleLower.contains(normalizedQuery)) return true;
+      return _matchesFuzzyForms(normalizedQuery, entry._titleForms, const []);
+    case SongSearchScope.aliasOnly:
+      if (aliases.isEmpty) return false;
+      if (_containsNormalized(aliases, normalizedQuery)) return true;
+      return matchesFuzzySongTitle(normalizedQuery, aliases);
+    case SongSearchScope.titleAndAlias:
+      if (entry.titleLower.contains(normalizedQuery)) return true;
+      if (_containsNormalized(aliases, normalizedQuery)) return true;
+      return _matchesFuzzyForms(normalizedQuery, entry._titleForms, aliases);
+    case SongSearchScope.all:
+      if (entry.songIdTrimmed == normalizedQuery) return true;
+      if (entry.titleLower.contains(normalizedQuery)) return true;
+      if (entry.artistLower.contains(normalizedQuery)) return true;
+      if (entry.bpmString == normalizedQuery) return true;
+      for (final charter in entry.chartersLower) {
+        if (charter.contains(normalizedQuery)) return true;
+      }
+      if (entry.genreLower.contains(normalizedQuery)) return true;
+      if (entry.versionCode.isNotEmpty &&
+          entry.versionCode.contains(normalizedQuery)) {
+        return true;
+      }
+      if (_containsNormalized(aliases, normalizedQuery)) return true;
+      return _matchesFuzzyForms(normalizedQuery, entry._titleForms, aliases);
+  }
+}
 
 String _compactTitle(String value) =>
     value.toLowerCase().replaceAll(_punctuation, '');
@@ -242,8 +313,22 @@ void _ensureFuzzyQueryCache(String query) {
 }
 
 _TitleForms _getOrBuildTitleForms(String title) {
-  if (_titleForms.length >= 12000) _titleForms.clear();
-  return _titleForms.putIfAbsent(title, () => _buildTitleForms(title));
+  final existing = _titleForms[title];
+  if (existing != null) return existing;
+  if (_titleForms.length >= _titleFormsMaxEntries) {
+    // 仅淘汰最早插入的四分之一条目，防止整表清空导致重复重算拼音与假名。
+    var removed = 0;
+    final keysToRemove = <String>[];
+    for (final key in _titleForms.keys) {
+      keysToRemove.add(key);
+      removed++;
+      if (removed >= _titleFormsEvictCount) break;
+    }
+    for (final key in keysToRemove) {
+      _titleForms.remove(key);
+    }
+  }
+  return _titleForms[title] = _buildTitleForms(title);
 }
 
 bool _matchesSyllableSequence(String needle, List<String> tokens) {
@@ -275,6 +360,18 @@ String? describeFuzzySongTitleMatch(String query, String title) {
   if (!hasTextNeedles && latinPinyinNeedle == null) return null;
 
   final forms = _getOrBuildTitleForms(title);
+  return _describeFuzzyForms(query, forms);
+}
+
+String? _describeFuzzyForms(String query, _TitleForms forms) {
+  _ensureFuzzyQueryCache(query);
+
+  final hasTextNeedles = _cachedQueryTextForms.any(
+    (needle) => needle.length >= 2 && !_digits.hasMatch(needle),
+  );
+  final latinPinyinNeedle = _cachedLatinPinyinNeedle;
+  if (!hasTextNeedles && latinPinyinNeedle == null) return null;
+
   if (latinPinyinNeedle != null &&
       forms.pinyinTokens.isNotEmpty &&
       _matchesSyllableSequence(latinPinyinNeedle, forms.pinyinTokens)) {
@@ -297,6 +394,18 @@ String? describeFuzzySongTitleMatch(String query, String title) {
   return null;
 }
 
+bool _matchesFuzzyForms(
+  String query,
+  _TitleForms titleForms,
+  Iterable<String> aliases,
+) {
+  if (_describeFuzzyForms(query, titleForms) != null) return true;
+  for (final alias in aliases) {
+    if (describeFuzzySongTitleMatch(query, alias) != null) return true;
+  }
+  return false;
+}
+
 bool matchesFuzzySongTitle(String query, Iterable<String> titles) {
   for (final title in titles) {
     if (describeFuzzySongTitleMatch(query, title) != null) return true;
@@ -304,20 +413,60 @@ bool matchesFuzzySongTitle(String query, Iterable<String> titles) {
   return false;
 }
 
+/// 带状剪枝（Ukkonen）编辑距离判定，复用预分配缓冲消除高频内存分配。
 bool _withinEdits(String a, String b, int limit) {
-  if ((a.length - b.length).abs() > limit) return false;
-  var previous = List.generate(b.length + 1, (i) => i);
-  var next = List<int>.filled(b.length + 1, 0);
-  for (var i = 1; i <= a.length; i++) {
-    next[0] = i;
-    for (var j = 1; j <= b.length; j++) {
-      final replace = previous[j - 1] +
-          (a.codeUnitAt(i - 1) == b.codeUnitAt(j - 1) ? 0 : 1);
-      next[j] = math.min(replace, math.min(previous[j], next[j - 1]) + 1);
+  final aLen = a.length;
+  final bLen = b.length;
+  if ((aLen - bLen).abs() > limit) return false;
+  if (aLen == 0) return bLen <= limit;
+  if (bLen == 0) return aLen <= limit;
+
+  final needed = bLen + 1;
+  if (_dpPrev.length < needed) {
+    _dpPrev = Int32List(needed * 2);
+    _dpNext = Int32List(needed * 2);
+  }
+  var previous = _dpPrev;
+  var next = _dpNext;
+  final inf = limit + 1;
+  final initEnd = math.min(bLen, limit);
+  for (var j = 0; j <= initEnd; j++) {
+    previous[j] = j;
+  }
+  for (var j = initEnd + 1; j <= bLen; j++) {
+    previous[j] = inf;
+  }
+
+  for (var i = 1; i <= aLen; i++) {
+    final aUnit = a.codeUnitAt(i - 1);
+    final jStart = math.max(1, i - limit);
+    final jEnd = math.min(bLen, i + limit);
+
+    next[0] = i <= limit ? i : inf;
+    if (jStart > 1) {
+      next[jStart - 1] = inf;
     }
+
+    var rowMin = inf;
+    for (var j = jStart; j <= jEnd; j++) {
+      final cost = aUnit == b.codeUnitAt(j - 1) ? 0 : 1;
+      final sub = previous[j - 1] + cost;
+      final del = previous[j] + 1;
+      final ins = next[j - 1] + 1;
+      final val = math.min(sub, math.min(del, ins));
+      next[j] = val;
+      if (val < rowMin) rowMin = val;
+    }
+    if (jEnd < bLen) {
+      next[jEnd + 1] = inf;
+    }
+    if (rowMin > limit) return false;
+
     final swap = previous;
     previous = next;
     next = swap;
   }
-  return previous.last <= limit;
+  _dpPrev = previous;
+  _dpNext = next;
+  return previous[bLen] <= limit;
 }

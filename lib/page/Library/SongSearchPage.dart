@@ -172,6 +172,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
   // 标签数据
   Map<int, String> _tagIdToNameMap = {};
   Map<int, (String, int)> _tagIdToInfoMap = {};
+  Map<int, List<int>> _tagIdsByGroupId = {};
   List<TagGroupItem> _tagGroups = [];
   bool _isLoadingTags = false;
 
@@ -425,6 +426,11 @@ class _SongSearchPageState extends State<SongSearchPage> {
         _tagGroups = maiTagsEntity.tagGroups;
         _tagIdToNameMap = await AwmcChartTagService.getTagIdToNameMap();
         _tagIdToInfoMap = await AwmcChartTagService.getTagIdToInfoMap();
+        final byGroup = <int, List<int>>{};
+        for (final entry in _tagIdToInfoMap.entries) {
+          byGroup.putIfAbsent(entry.value.$2, () => []).add(entry.key);
+        }
+        _tagIdsByGroupId = byGroup;
       }
     } catch (e) {
       debugPrint('加载标签数据失败: $e');
@@ -1946,11 +1952,9 @@ class _SongSearchPageState extends State<SongSearchPage> {
                         itemCount: _tagGroups.length,
                         itemBuilder: (context, groupIndex) {
                           TagGroupItem group = _tagGroups[groupIndex];
-                          // 获取该分组下的所有标签
-                          List<int> tagsInGroup = _tagIdToInfoMap.entries
-                              .where((entry) => entry.value.$2 == group.id)
-                              .map((entry) => entry.key)
-                              .toList();
+                          // 查预建分组索引，避免每次构建遍历全量标签表
+                          final tagsInGroup =
+                              _tagIdsByGroupId[group.id] ?? const <int>[];
 
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,

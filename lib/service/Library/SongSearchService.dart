@@ -10,6 +10,32 @@ import 'package:my_first_flutter_app/utils/SongQueryMatcher.dart';
 
 // 搜索服务
 class SongSearchService {
+  static List<Song>? _indexedSongsRef;
+  static List<PreparedSongSearchEntry> _preparedEntries = const [];
+  static List<Song>? _filterCacheSongsRef;
+  static final Map<bool, List<String>> _charterListCache = {};
+  static final Map<bool, List<String>> _artistListCache = {};
+
+  static List<PreparedSongSearchEntry> _ensurePreparedEntries(
+      List<Song> allSongs) {
+    if (identical(_indexedSongsRef, allSongs)) {
+      return _preparedEntries;
+    }
+    final entries = [
+      for (final song in allSongs) PreparedSongSearchEntry(song),
+    ];
+    _indexedSongsRef = allSongs;
+    _preparedEntries = entries;
+    return entries;
+  }
+
+  static void _ensureFilterListsRef(List<Song> allSongs) {
+    if (!identical(_filterCacheSongsRef, allSongs)) {
+      _filterCacheSongsRef = allSongs;
+      _charterListCache.clear();
+      _artistListCache.clear();
+    }
+  }
   // 加载所有歌曲数据（带缓存）
   static Future<List<Song>?> loadAllSongs() async {
     try {
@@ -31,8 +57,10 @@ class SongSearchService {
   static List<Song> _parseBundledLibrary(String source) =>
       (jsonDecode(source) as List).map((row) => Song.fromJson(row)).toList();
 
-  static List<String> _aliasesForSong(Song song) {
-    final aliasMap = SongAliasManager.instance.aliases;
+  static List<String> _aliasesForSong(
+    Song song,
+    Map<String, List<String>> aliasMap,
+  ) {
     final byBasicTitle = aliasMap[song.basicInfo.title];
     final byTitle =
         song.title == song.basicInfo.title ? null : aliasMap[song.title];
@@ -65,16 +93,23 @@ class SongSearchService {
       await SongAliasManager.instance.init(refreshFromNetwork: false);
     }
 
-    return allSongs
-        .where((song) => matchesDivingFishSongQuery(
-              song,
-              normalizedQuery,
-              aliases: resolvedScope == SongSearchScope.titleOnly
-                  ? const []
-                  : _aliasesForSong(song),
-              scope: resolvedScope,
-            ))
-        .toList();
+    final entries = _ensurePreparedEntries(allSongs);
+    final aliasMap = resolvedScope == SongSearchScope.titleOnly
+        ? const <String, List<String>>{}
+        : SongAliasManager.instance.aliases;
+
+    return [
+      for (final entry in entries)
+        if (matchesPreparedSongQuery(
+          entry,
+          normalizedQuery,
+          aliases: resolvedScope == SongSearchScope.titleOnly
+              ? const []
+              : _aliasesForSong(entry.song, aliasMap),
+          scope: resolvedScope,
+        ))
+          entry.song,
+    ];
   }
 
   // 获取所有谱师列表（去重，按名称排序）
@@ -82,6 +117,9 @@ class SongSearchService {
     try {
       final allSongs = await loadAllSongs();
       if (allSongs == null) return [];
+      _ensureFilterListsRef(allSongs);
+      final cached = _charterListCache[extraOnly];
+      if (cached != null) return cached;
 
       final Set<String> charters = {};
       for (final song in allSongs) {
@@ -93,7 +131,7 @@ class SongSearchService {
           }
         }
       }
-      return charters.toList()..sort();
+      return _charterListCache[extraOnly] = charters.toList()..sort();
     } catch (e) {
       debugPrint('获取谱师列表时出错: $e');
       return [];
@@ -105,6 +143,9 @@ class SongSearchService {
     try {
       final allSongs = await loadAllSongs();
       if (allSongs == null) return [];
+      _ensureFilterListsRef(allSongs);
+      final cached = _artistListCache[extraOnly];
+      if (cached != null) return cached;
 
       final Set<String> artists = {};
       for (final song in allSongs) {
@@ -114,7 +155,7 @@ class SongSearchService {
           artists.add(artist);
         }
       }
-      return artists.toList()..sort();
+      return _artistListCache[extraOnly] = artists.toList()..sort();
     } catch (e) {
       debugPrint('获取曲师列表时出错: $e');
       return [];

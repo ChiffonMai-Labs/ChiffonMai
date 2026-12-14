@@ -23,6 +23,8 @@ import 'package:my_first_flutter_app/utils/CurrentDataSourceNotifier.dart';
 import 'package:my_first_flutter_app/utils/RatingFormula.dart';
 import 'package:my_first_flutter_app/utils/ScoreInputValidator.dart';
 import '../../utils/CommunityProfileUtil.dart';
+import '../../utils/JsonIsolate.dart';
+import '../../utils/LargeCacheStore.dart';
 import '../Media/SongMediaCache.dart';
 
 // 评论数据模型
@@ -99,6 +101,8 @@ class CommentIdentity {
 }
 
 class SongInfoService {
+  static final RegExp _leadingZerosRegex = RegExp(r'^0+');
+
   static Uri _referenceDurationUri(String songId) =>
       Uri.parse('${ApiUrls.SongDurationUrl}/${Uri.encodeComponent(songId)}');
 
@@ -213,64 +217,64 @@ class SongInfoService {
     };
 
     try {
-      // 加载歌曲基础数据
-      if (await MaimaiMusicDataManager().hasCachedData()) {
-        final songs = await MaimaiMusicDataManager().getCachedSongs();
-        if (songs != null) {
-          final songIndex = songs.indexWhere((s) => s.id == songId);
-          if (songIndex != -1) {
-            final song = songs[songIndex];
-            final awmc = await AwmcChartMetadata.forSong(song.id);
-            // 计算 shortId（去掉前导零的歌曲ID）
-            String shortId = song.id.replaceFirst(RegExp(r'^0+'), '');
+      // 并行加载歌曲基础数据、AWMC 元数据、玩家游玩数据与附加拟合数据
+      final musicManager = MaimaiMusicDataManager();
+      final userPlayDataManager = UserPlayDataManager();
+      final futures = await Future.wait<dynamic>([
+        musicManager.getCachedSongById(songId),
+        userPlayDataManager.getCachedUserPlayData(),
+        if (includeSupplementaryData) loadSupplementaryData(songId),
+      ]);
 
-            result['songData'] = {
-              'id': song.id,
-              'title': song.title,
-              'type': song.type,
-              // 优先使用曲库定数（国服以水鱼口径为准，与 Best50 计算保持一致），
-              // 仅在曲库定数缺失（<= 0）时再以 AWMC 静态元数据兜底。
-              'ds': [
-                for (final (index, constant) in song.ds.indexed)
-                  constant > 0 ? constant : (awmc[index]?.constant ?? constant),
-              ],
-              'level': song.level,
-              'cids': song.cids,
-              'shortId': shortId,
-              'is_extra': song.isExtra,
-              'charts': [
-                for (final (index, chart) in song.charts.indexed)
-                  {
-                    'notes': chart.notes,
-                    'charter': (chart.charter.trim().isNotEmpty &&
-                            chart.charter.trim() != '-')
-                        ? chart.charter
-                        : (awmc[index]?.designer.isNotEmpty == true
-                            ? awmc[index]!.designer
-                            : chart.charter),
-                  },
-              ],
-              'basic_info': {
-                'title': song.basicInfo.title,
-                'artist': song.basicInfo.artist,
-                'genre': song.basicInfo.genre,
-                'bpm': song.basicInfo.bpm,
-                'release_date': song.basicInfo.releaseDate,
-                'from': song.basicInfo.from,
-                'is_new': song.basicInfo.isNew,
-                'short_id': shortId
-              }
-            };
+      final song = futures[0] as Song?;
+      if (song != null) {
+        final awmc = await AwmcChartMetadata.forSong(song.id);
+        // 计算 shortId（去掉前导零的歌曲ID）
+        final shortId = song.id.replaceFirst(_leadingZerosRegex, '');
+
+        result['songData'] = {
+          'id': song.id,
+          'title': song.title,
+          'type': song.type,
+          // 优先使用曲库定数（国服以水鱼口径为准，与 Best50 计算保持一致），
+          // 仅在曲库定数缺失（<= 0）时再以 AWMC 静态元数据兜底。
+          'ds': [
+            for (final (index, constant) in song.ds.indexed)
+              constant > 0 ? constant : (awmc[index]?.constant ?? constant),
+          ],
+          'level': song.level,
+          'cids': song.cids,
+          'shortId': shortId,
+          'is_extra': song.isExtra,
+          'charts': [
+            for (final (index, chart) in song.charts.indexed)
+              {
+                'notes': chart.notes,
+                'charter': (chart.charter.trim().isNotEmpty &&
+                        chart.charter.trim() != '-')
+                    ? chart.charter
+                    : (awmc[index]?.designer.isNotEmpty == true
+                        ? awmc[index]!.designer
+                        : chart.charter),
+              },
+          ],
+          'basic_info': {
+            'title': song.basicInfo.title,
+            'artist': song.basicInfo.artist,
+            'genre': song.basicInfo.genre,
+            'bpm': song.basicInfo.bpm,
+            'release_date': song.basicInfo.releaseDate,
+            'from': song.basicInfo.from,
+            'is_new': song.basicInfo.isNew,
+            'short_id': shortId
           }
-        }
+        };
       }
 
-      // 加载用户数据
-      final userPlayDataManager = UserPlayDataManager();
-      result['userData'] = await userPlayDataManager.getCachedUserPlayData();
+      result['userData'] = futures[1];
 
       if (includeSupplementaryData) {
-        result.addAll(await loadSupplementaryData(songId));
+        result.addAll(futures[2] as Map<String, dynamic>);
       }
     } catch (e) {
       debugPrint('加载数据失败: $e');
@@ -301,17 +305,24 @@ class SongInfoService {
       Map<String, dynamic>? userData, String songId, int currentDiffIndex) {
     if (userData == null) return null;
 
+    final playManager = UserPlayDataManager();
+    if (identical(userData, playManager.cachedData)) {
+      return playManager.findRecordSync(songId, currentDiffIndex);
+    }
+
     final records = userData['records'];
-    if (records == null) return null;
+    if (records is! List) return null;
 
-    // 找到对应歌曲的记录
-    final songRecord = records
-        .where((record) =>
-            record['song_id'].toString() == songId &&
-            record['level_index'].toString() == currentDiffIndex.toString())
-        .toList();
-
-    return songRecord.isNotEmpty ? songRecord.first : null;
+    for (final record in records) {
+      if (record is Map &&
+          record['song_id'].toString() == songId &&
+          record['level_index'].toString() == currentDiffIndex.toString()) {
+        return record is Map<String, dynamic>
+            ? record
+            : Map<String, dynamic>.from(record);
+      }
+    }
+    return null;
   }
 
   // 获取标签分组
@@ -344,10 +355,13 @@ class SongInfoService {
           .map((item) => item['tag_id'] as int)
           .toList();
 
-      // 根据标签ID获取标签详情
+      // 预先映射 tagId -> 标签详情，避免逐个循环扫描 tagData
+      final tagById = <dynamic, dynamic>{};
+      for (final t in tagData) {
+        if (t is Map) tagById[t['id']] = t;
+      }
       for (int tagId in tagIds) {
-        final tag =
-            tagData.firstWhere((t) => t['id'] == tagId, orElse: () => null);
+        final tag = tagById[tagId];
 
         if (tag != null) {
           int groupId = tag['group_id'] ?? 0;
@@ -1199,10 +1213,10 @@ class SongInfoService {
     if (timestamp != null) {
       final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
       if (now - timestamp < CacheTimestampConstant.songCommentsCacheSeconds) {
-        final cachedJson = prefs.getString(cacheKey);
+        final cachedJson = await LargeCacheStore.readString(cacheKey);
         if (cachedJson != null) {
           try {
-            final List<dynamic> data = json.decode(cachedJson);
+            final List<dynamic> data = await decodeJsonInBackground(cachedJson);
             return data.map((item) => CommentItem.fromJson(item)).toList();
           } catch (e) {
             debugPrint('SongInfoService: 解析缓存评论数据失败: $e');
@@ -1224,7 +1238,7 @@ class SongInfoService {
     try {
       final jsonString =
           json.encode(items.map((item) => item.toJson()).toList());
-      await prefs.setString(cacheKey, jsonString);
+      await LargeCacheStore.writeString(cacheKey, jsonString);
       await prefs.setInt(
           timestampKey, DateTime.now().millisecondsSinceEpoch ~/ 1000);
     } catch (e) {
@@ -1240,17 +1254,17 @@ class SongInfoService {
     final cacheKey = '${CacheKeyConstant.songCommentsCachePrefix}$suffix';
     final timestampKey =
         '${CacheKeyConstant.songCommentsCacheTimestampPrefix}$suffix';
-    await prefs.remove(cacheKey);
+    await LargeCacheStore.remove(cacheKey);
     await prefs.remove(timestampKey);
   }
 
   // 清除所有歌曲评论缓存
   static Future<void> clearAllCommentsCache() async {
     final prefs = await SharedPreferences.getInstance();
+    await LargeCacheStore.removeByPrefix(CacheKeyConstant.songCommentsCachePrefix);
     final allKeys = prefs.getKeys();
     for (String key in allKeys) {
-      if (key.startsWith(CacheKeyConstant.songCommentsCachePrefix) ||
-          key.startsWith(CacheKeyConstant.songCommentsCacheTimestampPrefix)) {
+      if (key.startsWith(CacheKeyConstant.songCommentsCacheTimestampPrefix)) {
         await prefs.remove(key);
       }
     }
@@ -1273,7 +1287,12 @@ class SongInfoService {
       final songs = await MaimaiMusicDataManager().getCachedSongs();
       if (songs == null) return 0;
 
-      List<Map<String, dynamic>> allRatings = [];
+      final newSongIds = <String>{
+        for (final song in songs)
+          if (song.basicInfo.isNew) song.id,
+      };
+      final List<int> oldRatings = [];
+      final List<int> newRatings = [];
 
       for (var record in records) {
         String songIdStr = record['song_id'].toString();
@@ -1281,30 +1300,18 @@ class SongInfoService {
             ? record['ra']
             : int.tryParse(record['ra'].toString()) ?? 0;
 
-        bool isNew = false;
-        try {
-          final song = songs.firstWhere((s) => s.id == songIdStr);
-          isNew = song.basicInfo.isNew;
-        } catch (_) {}
-
-        allRatings.add({
-          'ra': ra,
-          'is_new': isNew,
-        });
+        if (newSongIds.contains(songIdStr)) {
+          newRatings.add(ra);
+        } else {
+          oldRatings.add(ra);
+        }
       }
 
-      List<Map<String, dynamic>> oldSongs =
-          allRatings.where((s) => s['is_new'] == false).toList();
-      List<Map<String, dynamic>> newSongs =
-          allRatings.where((s) => s['is_new'] == true).toList();
+      oldRatings.sort((a, b) => b.compareTo(a));
+      newRatings.sort((a, b) => b.compareTo(a));
 
-      oldSongs.sort((a, b) => (b['ra'] as int).compareTo(a['ra'] as int));
-      newSongs.sort((a, b) => (b['ra'] as int).compareTo(a['ra'] as int));
-
-      int best35 =
-          oldSongs.take(35).fold(0, (sum, item) => sum + (item['ra'] as int));
-      int best15 =
-          newSongs.take(15).fold(0, (sum, item) => sum + (item['ra'] as int));
+      int best35 = oldRatings.take(35).fold(0, (sum, ra) => sum + ra);
+      int best15 = newRatings.take(15).fold(0, (sum, ra) => sum + ra);
 
       return best35 + best15;
     } catch (e) {

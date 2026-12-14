@@ -17,70 +17,85 @@ class UserScoreSearchService {
     return await userPlayDataManager.getCachedUserPlayData();
   }
 
+  static double _parseNum(dynamic value) {
+    if (value is num) return value.toDouble();
+    return double.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
   // 获取排序后的歌曲列表
-  Future<List<dynamic>> getSortedSongs(Map<String, dynamic> userPlayData, String sortBy) async  {
+  Future<List<dynamic>> getSortedSongs(
+      Map<String, dynamic> userPlayData, String sortBy) async {
     if (userPlayData.containsKey('records') && userPlayData['records'] is List) {
-      List<dynamic> songs = List.from(userPlayData['records']);
-      
-      // 根据排序方式进行排序
+      final rawRecords = userPlayData['records'] as List;
+
+      // 根据排序方式进行排序（预提取排序键，避免比较器内反复解析字符串）
       switch (sortBy) {
         case 'Rating':
-          // 按 ra 降序排序
-          songs.sort((a, b) => (b['ra'] ?? 0).compareTo(a['ra'] ?? 0));
-          break;
+          final keyed = <(dynamic, int)>[
+            for (final r in rawRecords) (r, (r['ra'] as num?)?.toInt() ?? 0),
+          ]..sort((a, b) => b.$2.compareTo(a.$2));
+          return [for (final item in keyed) item.$1];
         case '达成率':
-          // 按 achievements 降序排序
-          songs.sort((a, b) {
-            double aAchievements = double.tryParse(a['achievements'].toString()) ?? 0;
-            double bAchievements = double.tryParse(b['achievements'].toString()) ?? 0;
-            return bAchievements.compareTo(aAchievements);
-          });
-          break;
+          final keyed = <(dynamic, double)>[
+            for (final r in rawRecords) (r, _parseNum(r['achievements'])),
+          ]..sort((a, b) => b.$2.compareTo(a.$2));
+          return [for (final item in keyed) item.$1];
         case '定数':
-          // 按 ds 降序排序
-          songs.sort((a, b) {
-            double aDs = double.tryParse(a['ds'].toString()) ?? 0;
-            double bDs = double.tryParse(b['ds'].toString()) ?? 0;
-            return bDs.compareTo(aDs);
-          });
-          break;
+          final keyed = <(dynamic, double)>[
+            for (final r in rawRecords) (r, _parseNum(r['ds'])),
+          ]..sort((a, b) => b.$2.compareTo(a.$2));
+          return [for (final item in keyed) item.$1];
         case 'DX分数达成率':
-          // 初始化歌曲缓存
           await _initSongCache();
-          
-          // 先批量计算所有歌曲的DX达成率（异步）
-          // 用Map存储 歌曲 -> 达成率，避免排序时重复计算
-          Map<dynamic, double> dxRateMap = {};
-          for (var song in songs) {
-            double rate = await _calculateDXScoreRate(song);
-            dxRateMap[song] = rate;
-          }
-          // 基于提前计算好的达成率同步排序
-          songs.sort((a, b) {
-            double aRate = dxRateMap[a] ?? 0;
-            double bRate = dxRateMap[b] ?? 0;
-            return bRate.compareTo(aRate); // 降序排序
-          });
-          break;
+          _ensureSongIndex();
+          final keyed = <(dynamic, double)>[
+            for (final r in rawRecords) (r, calculateDXScoreRateSync(r)),
+          ]..sort((a, b) => b.$2.compareTo(a.$2));
+          return [for (final item in keyed) item.$1];
         default:
-          // 默认按 ra 降序排序
-          songs.sort((a, b) => (b['ra'] ?? 0).compareTo(a['ra'] ?? 0));
+          final keyed = <(dynamic, int)>[
+            for (final r in rawRecords) (r, (r['ra'] as num?)?.toInt() ?? 0),
+          ]..sort((a, b) => b.$2.compareTo(a.$2));
+          return [for (final item in keyed) item.$1];
       }
-      
-      return songs;
     }
     return [];
   }
-  
-  // 缓存变量
+
+  // 缓存变量与 O(1) 歌曲/满分索引
   List<Song>? _cachedSongs;
+  Map<String, Song> _songById = const {};
+  Map<String, List<int>> _maxDxBySongId = const {};
+  int _indexedRevision = -1;
+
+  void _ensureSongIndex() {
+    final manager = MaimaiMusicDataManager();
+    final songs = _cachedSongs;
+    if (songs == null || songs.isEmpty) return;
+    if (_indexedRevision == manager.cacheRevision && _songById.isNotEmpty) {
+      return;
+    }
+    final byId = <String, Song>{};
+    final maxDx = <String, List<int>>{};
+    for (final song in songs) {
+      byId[song.id] = song;
+      maxDx[song.id] = [
+        for (final chart in song.charts)
+          chart.notes.fold<int>(0, (sum, n) => sum + n) * 3,
+      ];
+    }
+    _songById = byId;
+    _maxDxBySongId = maxDx;
+    _indexedRevision = manager.cacheRevision;
+  }
 
   // 初始化歌曲缓存（公共方法）
   Future<void> initSongCache() async {
-    if (_cachedSongs == null) {
-      final manager = MaimaiMusicDataManager();
+    final manager = MaimaiMusicDataManager();
+    if (_cachedSongs == null || _indexedRevision != manager.cacheRevision) {
       if (await manager.hasCachedData()) {
         _cachedSongs = await manager.getCachedSongs();
+        _ensureSongIndex();
         debugPrint('缓存初始化成功，共 ${_cachedSongs?.length ?? 0} 首歌曲');
       } else {
         debugPrint('无缓存数据，尝试从API获取...');
@@ -88,6 +103,7 @@ class UserScoreSearchService {
         bool success = await manager.fetchAndUpdateMusicData();
         if (success) {
           _cachedSongs = await manager.getCachedSongs();
+          _ensureSongIndex();
           debugPrint('从API获取数据成功，共 ${_cachedSongs?.length ?? 0} 首歌曲');
         } else {
           debugPrint('从API获取数据失败');
@@ -104,66 +120,8 @@ class UserScoreSearchService {
   // 计算DX分数达成率（私有方法）
   Future<double> _calculateDXScoreRate(dynamic record) async {
     if (record == null) return 0.0;
-    
-    // 获取DX分
-    int dxScore = int.tryParse(record['dxScore'].toString()) ?? 0;
-
-    // 获取歌曲ID和难度索引
-    String songId = record['song_id'].toString();
-    int levelIndex = int.tryParse(record['level_index'].toString()) ?? 0;
-    
-    // 计算最大DX分 (根据notes总和 * 3)
-    int maxScore = 0;
-
-    // 尝试从缓存获取notes信息
-    try {
-      // 初始化缓存
-      await _initSongCache();
-      
-      if (_cachedSongs != null && _cachedSongs!.isNotEmpty) {
-        // 查找对应乐曲
-        var song = _cachedSongs!.where((s) => s.id == songId).firstOrNull;
-        // 如果找到歌曲
-        if (song != null) {
-          // 检查ds数组长度
-          if (song.ds.length == 2) {
-            // 对于ds数组长度为2的特殊歌曲，计算两个难度谱面的最大分数之和
-            if (song.charts.length >= 2) {
-              // 计算第一个难度谱面的最大分数
-              var chart1 = song.charts[0];
-              int notesSum1 = chart1.notes.fold(0, (sum, note) => sum + note);
-              int maxScore1 = notesSum1 * 3;
-              
-              // 计算第二个难度谱面的最大分数
-              var chart2 = song.charts[1];
-              int notesSum2 = chart2.notes.fold(0, (sum, note) => sum + note);
-              int maxScore2 = notesSum2 * 3;
-              
-              // 总最大分数为两个难度谱面的最大分数之和
-              maxScore = maxScore1 + maxScore2;
-                                    }
-          } else if (levelIndex >= 0 && levelIndex < song.charts.length) {
-            // 对于普通歌曲，使用当前难度的最大分数
-            // 获取对应难度的charts
-            var chart = song.charts[levelIndex];
-            // 计算notes总和
-            int notesSum = chart.notes.fold(0, (sum, note) => sum + note);
-            maxScore = notesSum * 3;
-                    }
-        } else {
-          debugPrint('未找到歌曲: $songId');
-        }
-      } else {
-        debugPrint('缓存未初始化或为空');
-      }
-    } catch (e) {
-      debugPrint('从缓存获取notes信息时出错: $e');
-    }
-    // 计算DX分数达成率
-    double rate = maxScore > 0 ? dxScore / maxScore : 0.0;
-    // 仅在调试模式下打印
-    // debugPrint('计算DX分数达成率: songId=$songId, levelIndex=$levelIndex, dxScore=$dxScore, maxScore=$maxScore, rate=$rate');
-    return rate;
+    await _initSongCache();
+    return calculateDXScoreRateSync(record);
   }
   
   // 计算DX分数达成率（公共方法）
@@ -174,7 +132,9 @@ class UserScoreSearchService {
   // 计算DX分数达成率（同步公共方法）
   double calculateDXScoreRateSync(dynamic record) {
     final maxScore = calculateMaxScoreSync(record);
-    int dxScore = int.tryParse(record['dxScore'].toString()) ?? 0;
+    final rawDx = record['dxScore'];
+    final int dxScore =
+        rawDx is int ? rawDx : (int.tryParse(rawDx?.toString() ?? '') ?? 0);
     return maxScore > 0 ? dxScore / maxScore : 0.0;
   }
 
@@ -183,25 +143,22 @@ class UserScoreSearchService {
   int calculateMaxScoreSync(dynamic record) {
     if (record == null) return 0;
     final String songId = record['song_id'].toString();
-    final int levelIndex =
-        int.tryParse(record['level_index'].toString()) ?? 0;
+    final rawLevel = record['level_index'];
+    final int levelIndex = rawLevel is int
+        ? rawLevel
+        : (int.tryParse(rawLevel?.toString() ?? '') ?? 0);
 
     try {
-      if (_cachedSongs != null && _cachedSongs!.isNotEmpty) {
-        final song =
-            _cachedSongs!.where((s) => s.id == songId).firstOrNull;
-        if (song != null) {
-          if (song.ds.length == 2) {
-            if (song.charts.length >= 2) {
-              int maxScore1 = song.charts[0].notes.fold(0, (sum, n) => sum + n) * 3;
-              int maxScore2 = song.charts[1].notes.fold(0, (sum, n) => sum + n) * 3;
-              return maxScore1 + maxScore2;
-            }
-          } else if (levelIndex >= 0 && levelIndex < song.charts.length) {
-            int notesSum =
-                song.charts[levelIndex].notes.fold(0, (sum, n) => sum + n);
-            return notesSum * 3;
+      _ensureSongIndex();
+      final song = _songById[songId];
+      final maxScores = _maxDxBySongId[songId];
+      if (song != null && maxScores != null) {
+        if (song.ds.length == 2) {
+          if (maxScores.length >= 2) {
+            return maxScores[0] + maxScores[1];
           }
+        } else if (levelIndex >= 0 && levelIndex < maxScores.length) {
+          return maxScores[levelIndex];
         }
       }
     } catch (e) {
@@ -268,6 +225,7 @@ class UserScoreSearchService {
       List<dynamic> songs, Map<String, List<String>> filterConditions) async {
     // 初始化缓存
     await _initSongCache();
+    _ensureSongIndex();
     final versions = filterConditions[appL10n.flowVersionFilter] ?? const <String>[];
     final dsRanges = filterConditions['定数筛选'] ?? const <String>[];
     final difficulties = filterConditions['难度筛选'] ?? const <String>[];
@@ -286,7 +244,7 @@ class UserScoreSearchService {
       // 版本筛选：从缓存的音乐数据中获取版本信息
       if (versions.isNotEmpty) {
         final songId = song['song_id'].toString();
-        final found = _cachedSongs?.where((s) => s.id == songId).firstOrNull;
+        final found = _songById[songId];
         if (found == null ||
             found.isExtra ||
             !versions.contains(found.basicInfo.from)) {

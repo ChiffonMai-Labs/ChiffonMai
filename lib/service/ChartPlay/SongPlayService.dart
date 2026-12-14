@@ -29,9 +29,17 @@ class SongPlayService {
         cachedSongs = await maimaiMusicManager.getCachedSongs() ?? [];
       }
 
+      // 预建 (title, type) 索引，避免对全量落雪曲库执行 O(N×M) 线性扫描
+      final songByTitleAndType = <(String, String), Song>{};
+      for (final song in cachedSongs) {
+        songByTitleAndType.putIfAbsent(
+            (song.basicInfo.title, song.type), () => song);
+      }
+
       // 构建歌曲映射
       final Map<Song, dynamic> songMap = {};
-      
+      final random = Random();
+
       for (final luoXueSong in luoXueSongEntity.songs) {
         // 检查是否有standard或dx难度
         bool hasStandard = luoXueSong.difficulties.standard != null && luoXueSong.difficulties.standard!.isNotEmpty;
@@ -43,15 +51,12 @@ class SongPlayService {
 
         // 随机选择类型
         String selectedType = hasStandard && hasDx 
-            ? (Random().nextBool() ? 'SD' : 'DX') 
+            ? (random.nextBool() ? 'SD' : 'DX') 
             : (hasStandard ? 'SD' : 'DX');
 
         // 查找对应的缓存歌曲
-        Song? matchedSong;
-        try {
-          matchedSong = cachedSongs.firstWhere(
-            (song) => song.basicInfo.title == luoXueSong.title && song.type == selectedType,
-            orElse: () => Song(
+        final matchedSong = songByTitleAndType[(luoXueSong.title, selectedType)] ??
+            Song(
               id: '',
               title: luoXueSong.title,
               type: selectedType,
@@ -68,29 +73,7 @@ class SongPlayService {
                 from: luoXueSong.version.toString(),
                 isNew: false,
               ),
-            ),
-          );
-        } catch (e) {
-          // 如果查找失败，创建一个默认歌曲
-          matchedSong = Song(
-            id: '',
-            title: luoXueSong.title,
-            type: selectedType,
-            ds: [],
-            level: [],
-            cids: [],
-            charts: [],
-            basicInfo: BasicInfo(
-              title: luoXueSong.title,
-              artist: luoXueSong.artist,
-              genre: luoXueSong.genre,
-              bpm: luoXueSong.bpm,
-              releaseDate: '',
-              from: luoXueSong.version.toString(),
-              isNew: false,
-            ),
-          );
-        }
+            );
 
         // 将落雪歌曲信息与缓存歌曲关联
         songMap[matchedSong] = {
@@ -184,16 +167,13 @@ class SongPlayService {
         cachedSongs = await maimaiMusicManager.getCachedSongs() ?? [];
       }
 
-      // 查找对应的缓存歌曲
-      Song? matchedSong;
-      try {
-        // 尝试查找SD或DX类型的歌曲
-        matchedSong = cachedSongs.firstWhere(
-          (song) => song.basicInfo.title == luoXueSong.title,
-        );
-      } catch (e) {
-        // 查找失败
-      }
+      // 查找对应的缓存歌曲（先查 SD 再兜底 DX，保持与原 firstWhere 一致）
+      final matchedSong =
+          maimaiMusicManager.findSongByTitleAndType(luoXueSong.title, 'SD') ??
+              maimaiMusicManager.findSongByTitleAndType(luoXueSong.title, 'DX') ??
+              cachedSongs
+                  .where((song) => song.basicInfo.title == luoXueSong.title)
+                  .firstOrNull;
 
       return {
         'luoXueSong': luoXueSong,
