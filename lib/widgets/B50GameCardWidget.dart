@@ -527,8 +527,11 @@ class B50GameCardWidget extends StatelessWidget {
           Stack(
             alignment: Alignment.centerLeft,
             children: [
-              Opacity(
-                opacity: 0,
+              Visibility(
+                visible: false,
+                maintainSize: true,
+                maintainAnimation: true,
+                maintainState: true,
                 child: Text('#${'0' * maxIdLength}', style: idStyle),
               ),
               Text(songId != 0 ? '#$songId' : '', style: idStyle),
@@ -550,6 +553,7 @@ class B50GameCardWidget extends StatelessWidget {
                       height: 22 * scale,
                       child: Image.asset(
                         'assets/gamrank/$rate.png',
+                        cacheHeight: (22 * scale * 3).ceil().clamp(20, 140),
                         fit: BoxFit.contain,
                         gaplessPlayback: true,
                         errorBuilder: (context, error, stackTrace) =>
@@ -557,16 +561,18 @@ class B50GameCardWidget extends StatelessWidget {
                       ),
                     ),
                   for (final grade in [fc, fs])
-                    Opacity(
-                      opacity: grade.isEmpty ? palette.emptyGradeOpacity : 1,
-                      child: Image.asset(
-                        'assets/grade/${grade.isNotEmpty ? grade : 'empty'}.png',
-                        height: 32 * scale,
-                        fit: BoxFit.contain,
-                        gaplessPlayback: true,
-                        errorBuilder: (context, error, stackTrace) =>
-                            const SizedBox.shrink(),
-                      ),
+                    Image.asset(
+                      'assets/grade/${grade.isNotEmpty ? grade : 'empty'}.png',
+                      height: 32 * scale,
+                      cacheHeight: (32 * scale * 3).ceil().clamp(24, 192),
+                      opacity: grade.isEmpty
+                          ? AlwaysStoppedAnimation<double>(
+                              palette.emptyGradeOpacity)
+                          : null,
+                      fit: BoxFit.contain,
+                      gaplessPlayback: true,
+                      errorBuilder: (context, error, stackTrace) =>
+                          const SizedBox.shrink(),
                     ),
                   // 没有星级时是白色，放在浅色凹槽上看不见，统一用次要文字色
                   buildStarsWidget(

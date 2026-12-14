@@ -44,6 +44,15 @@ class CoverUtil {
   // 内部辅助
   // ===========================================================================
 
+  /// 剔除字符串开头连续的 '0'（零正则分配）。
+  static String _stripLeadingZeros(String value) {
+    var i = 0;
+    while (i < value.length && value.codeUnitAt(i) == 0x30) {
+      i++;
+    }
+    return i == 0 ? value : value.substring(i);
+  }
+
   /// 剔除开头的第一个 '1' 及其后面连续的 '0'，直到遇到第一个非 '0' 数字。
   /// 若剔除后为空串则返回 '0'。
   ///
@@ -56,7 +65,7 @@ class CoverUtil {
       result = result.substring(1);
     }
     // 剔除后面连续的 '0'
-    result = result.replaceAll(RegExp(r'^0+'), '');
+    result = _stripLeadingZeros(result);
     return result.isEmpty ? '0' : result;
   }
 
@@ -66,9 +75,7 @@ class CoverUtil {
   /// 用于 6 位数 ID 处理。例: 121634→1634, 110234→234, 100000→0
   static String _stripFirstTwoAndLeadingZeros(String id) {
     if (id.length < 2) return id;
-    String result = id.substring(2);
-    // 剔除后面连续的 '0'
-    result = result.replaceAll(RegExp(r'^0+'), '');
+    final result = _stripLeadingZeros(id.substring(2));
     return result.isEmpty ? '0' : result;
   }
 
@@ -259,6 +266,9 @@ class CoverUtil {
   static Set<String>? _bundledCovers;
   static Future<void>? _bundledCoversLoad;
 
+  /// 预热随包曲绘资源清单，避免首次列表滚动时经历多级异常兜底。
+  static Future<void> prewarmBundledCovers() => _ensureBundledCoversLoaded();
+
   static Future<void> _ensureBundledCoversLoaded() {
     if (_bundledCovers != null) return Future.value();
     return _bundledCoversLoad ??= () async {
@@ -341,14 +351,17 @@ class CoverUtil {
   }
 
   static Widget _buildNetworkFallback(String songId, int? cacheWidth) {
-    return Image.network(
-      getNetworkCoverUrl(songId),
+    final url = getNetworkCoverUrl(songId);
+    return CachedNetworkImage(
+      key: ValueKey(url),
+      imageUrl: url,
+      cacheManager: dxRatingCoverCacheManager,
+      memCacheWidth: cacheWidth,
       fit: BoxFit.cover,
-      cacheWidth: cacheWidth,
-      gaplessPlayback: true,
-      loadingBuilder: (context, child, progress) =>
-          progress == null ? child : const ImageLoadingIndicator(),
-      errorBuilder: (context, error, stackTrace) {
+      fadeInDuration: Duration.zero,
+      fadeOutDuration: Duration.zero,
+      placeholder: (context, _) => const ImageLoadingIndicator(),
+      errorWidget: (context, _, __) {
         // AWMC 曲绘和旧缓存的网络兜底。
         return DxRatingCoverImage(
           songId: songId,

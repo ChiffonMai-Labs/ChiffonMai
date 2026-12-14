@@ -62,6 +62,7 @@ import '../Best50/IdealBest50Page.dart';
 import '../History/RatingHistoryPage.dart';
 import '../History/ScoreImprovementHistoryPage.dart';
 import '../Attendance/GlobalArcadeMapPage.dart';
+import '../Collection/CollectionProgressPage.dart';
 import '../Collection/CollectionSearchPage.dart';
 import '../Collection/SubMonitorPreviewPage.dart';
 import '../Collection/TrackStartPreviewPage.dart';
@@ -272,10 +273,10 @@ class HomePage extends StatefulWidget {
 
 /// 首页状态类：处理页面状态、存储数据、实现布局构建
 class HomePageState extends State<HomePage> {
-  // 后台初始化状态
-  bool _isBackgroundInitializing = false;
-  bool _isInitializationCompleted = false;
-  String _initializationProgress = '';
+  // 后台初始化状态：独立 ValueNotifier，避免进度文字变化触发整页重建
+  final ValueNotifier<({bool initializing, bool completed, String progress})>
+      _initStatusNotifier =
+      ValueNotifier((initializing: false, completed: false, progress: ''));
   String _hubSearchQuery = '';
   final _featureSearchFieldKey = GlobalKey();
   bool _featureSearchOpen = false;
@@ -368,9 +369,14 @@ class HomePageState extends State<HomePage> {
 
   // 更新初始化进度
   void _updateProgress(String message) {
-    if (mounted) {
-      setState(() => _initializationProgress = message);
-    }
+    if (!mounted) return;
+    final current = _initStatusNotifier.value;
+    if (current.progress == message) return;
+    _initStatusNotifier.value = (
+      initializing: current.initializing,
+      completed: current.completed,
+      progress: message,
+    );
   }
 
   // 后台初始化数据 - 使用 HomeService
@@ -410,10 +416,11 @@ class HomePageState extends State<HomePage> {
     }
 
     if (mounted) {
-      setState(() {
-        _isBackgroundInitializing = true;
-        _initializationProgress = context.l10n.homeInitWorking;
-      });
+      _initStatusNotifier.value = (
+        initializing: true,
+        completed: false,
+        progress: context.l10n.homeInitWorking,
+      );
     }
 
     final result = await HomeService().initializeDataInBackground(
@@ -421,17 +428,13 @@ class HomePageState extends State<HomePage> {
     );
 
     if (mounted) {
-      setState(() {
-        _isBackgroundInitializing = false;
-        if (result.success) {
-          _isInitializationCompleted = true;
-          _initializationProgress =
-              context.l10n.homeInitFinished(result.durationStr);
-        } else {
-          _initializationProgress =
-              context.l10n.homeInitFailed("${result.errorMessage}");
-        }
-      });
+      _initStatusNotifier.value = (
+        initializing: false,
+        completed: result.success,
+        progress: result.success
+            ? context.l10n.homeInitFinished(result.durationStr)
+            : context.l10n.homeInitFailed("${result.errorMessage}"),
+      );
 
       // 冷却时间戳只在「曲库真的拿到了」时才写。
       //
@@ -459,10 +462,11 @@ class HomePageState extends State<HomePage> {
       // 4秒后隐藏完成提示
       Future.delayed(const Duration(seconds: 4), () {
         if (mounted) {
-          setState(() {
-            _isInitializationCompleted = false;
-            _initializationProgress = '';
-          });
+          _initStatusNotifier.value = (
+            initializing: false,
+            completed: false,
+            progress: '',
+          );
         }
       });
     }
@@ -488,6 +492,7 @@ class HomePageState extends State<HomePage> {
     widget.activeTask.removeListener(_onSyncRouteChanged);
     NavigationPreferences.instance.busyHintListenable
         .removeListener(_onSyncRouteChanged);
+    _initStatusNotifier.dispose();
     _loginStateNotifier.dispose();
     super.dispose();
   }
@@ -677,10 +682,19 @@ class HomePageState extends State<HomePage> {
               const SizedBox(height: 20),
               // 顶层监听保证收藏区跨页面实时刷新。
               _buildFavoriteFeaturesSection(context, favoriteTitles),
-              if (_isBackgroundInitializing || _isInitializationCompleted) ...[
-                const SizedBox(height: 16),
-                _buildInitializationStatus(context),
-              ],
+              ValueListenableBuilder<
+                  ({bool initializing, bool completed, String progress})>(
+                valueListenable: _initStatusNotifier,
+                builder: (context, status, _) {
+                  if (!status.initializing && !status.completed) {
+                    return const SizedBox.shrink();
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: _buildInitializationStatus(context, status),
+                  );
+                },
+              ),
             ],
             _HomeSearchKeyboardSpacer(
                 coveredBottom: MainNavigationInsets.bottomOf(context)),
@@ -1348,9 +1362,12 @@ class HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildInitializationStatus(BuildContext context) {
+  Widget _buildInitializationStatus(
+    BuildContext context,
+    ({bool initializing, bool completed, String progress}) status,
+  ) {
     final scheme = Theme.of(context).colorScheme;
-    final completed = _isInitializationCompleted;
+    final completed = status.completed;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
@@ -1365,7 +1382,7 @@ class HomePageState extends State<HomePage> {
           Icon(Icons.check_circle_outline, color: scheme.onSecondaryContainer),
         const SizedBox(width: 10),
         Expanded(
-            child: Text(_initializationProgress,
+            child: Text(status.progress,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -2509,6 +2526,7 @@ class HomePageState extends State<HomePage> {
       '机台足迹与道具' || 'AWMC 机台查询' => const AwmcCabinetPage(),
       '离线挑战' => const LocalSongQuizPage(),
       '成绩分析' => const ScoreInsightsPage(),
+      '收藏品进度' => const CollectionProgressPage(),
       _ => null,
     };
     if (extraPage != null) {

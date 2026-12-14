@@ -95,9 +95,12 @@ class _SongSearchEntryState extends State<SongSearchEntry> {
           final usesOverlay = SearchInteractionPreferences.instance.usesOverlay;
           final hint = _hintForScope(context, _resolvedScope);
           if (Theme.of(context).platform == TargetPlatform.iOS) {
-            return Opacity(
+            return Visibility(
               key: _fieldKey,
-              opacity: _overlayOpen ? 0 : 1,
+              visible: !_overlayOpen,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
               child: AppleSearchField(
                 controller: widget.controller,
                 focusNode: widget.focusNode,
@@ -118,8 +121,11 @@ class _SongSearchEntryState extends State<SongSearchEntry> {
           final border = OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
               borderSide: BorderSide.none);
-          return Opacity(
-            opacity: _overlayOpen ? 0 : 1,
+          return Visibility(
+            visible: !_overlayOpen,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
             child: Row(key: _fieldKey, children: [
               Expanded(
                   child: TextField(
