@@ -124,7 +124,7 @@ class CollectionProgressDetail {
 class _EvalContext {
   final Map<String, Song> songsByTitleAndType;
   final Map<int, Song> songsById;
-  final Map<int, Map<int, RecordItem>> recordsBySongId;
+  final Map<int, Map<int, List<RecordItem>>> recordsBySongId;
   final AwmcOwnedCollectionSnapshot? ownedSnapshot;
   final int dataRevision;
   final int ownedRevision;
@@ -288,21 +288,16 @@ class CollectionProgressService {
       }
     }
 
-    final recordsBySongId = <int, Map<int, RecordItem>>{};
+    final recordsBySongId = <int, Map<int, List<RecordItem>>>{};
     final rawRecords = playData?['records'];
     if (rawRecords is List) {
       for (final raw in rawRecords) {
         if (raw is! Map) continue;
         final item = RecordItem.fromJson(Map<String, dynamic>.from(raw));
-        final byDiff =
-            recordsBySongId.putIfAbsent(item.songId, () => <int, RecordItem>{});
-        final existing = byDiff[item.levelIndex];
-        if (existing == null ||
-            item.achievements > existing.achievements ||
-            _fcRank(item.fc) > _fcRank(existing.fc) ||
-            _fsRank(item.fs) > _fsRank(existing.fs)) {
-          byDiff[item.levelIndex] = item;
-        }
+        recordsBySongId
+            .putIfAbsent(item.songId, () => {})
+            .putIfAbsent(item.levelIndex, () => [])
+            .add(item);
       }
     }
 
@@ -480,25 +475,12 @@ class CollectionProgressService {
           final targetKey = '$baseKey|any';
           if (!seenTargets.add(targetKey)) continue;
 
-          RecordItem? bestMatchedRecord;
-          RecordItem? bestAnyRecord;
-          if (songRecords != null) {
-            for (final rec in songRecords.values) {
-              if (bestAnyRecord == null ||
-                  rec.achievements > bestAnyRecord.achievements) {
-                bestAnyRecord = rec;
-              }
-              if (_satisfiesRule(rec, rule)) {
-                if (bestMatchedRecord == null ||
-                    rec.achievements > bestMatchedRecord.achievements) {
-                  bestMatchedRecord = rec;
-                }
-              }
-            }
-          }
-
-          final isCompleted = bestMatchedRecord != null;
-          final pickedRecord = bestMatchedRecord ?? bestAnyRecord;
+          final pickedRecord = _pickRecord(
+            songRecords?.values.expand((items) => items),
+            rule,
+          );
+          final isCompleted =
+              pickedRecord != null && _satisfiesRule(pickedRecord, rule);
           totalCount++;
           if (isCompleted) completedCount++;
           if (pickedRecord != null) {
@@ -521,7 +503,7 @@ class CollectionProgressService {
           }
         } else {
           for (final diff in diffs) {
-            final record = songRecords?[diff];
+            final record = _pickRecord(songRecords?[diff], rule);
             // 曲库明确没有该难度（如多数曲目没有 Re:MASTER）且玩家也无记录时跳过。
             if (matchedSong != null &&
                 matchedSong.ds.isNotEmpty &&
@@ -681,6 +663,33 @@ class CollectionProgressService {
       hasSpecialCondition: hasSpecialCondition,
       hasSonicSpeed: hasSonicSpeed,
     );
+  }
+
+  /// 各项条件必须由同一次游玩满足。优先展示达标成绩，否则展示最高分。
+  RecordItem? _pickRecord(Iterable<RecordItem>? records, _NormalizedRule rule) {
+    if (records == null) return null;
+    RecordItem? best;
+    bool matched = false;
+    for (final item in records) {
+      final meetsRule = _satisfiesRule(item, rule);
+      if (best == null ||
+          (meetsRule && !matched) ||
+          (meetsRule == matched && _compareRecords(item, best) > 0)) {
+        best = item;
+        matched = meetsRule;
+      }
+    }
+    return best;
+  }
+
+  int _compareRecords(RecordItem a, RecordItem b) {
+    final score = a.achievements.compareTo(b.achievements);
+    if (score != 0) return score;
+    final fc = _fcRank(a.fc).compareTo(_fcRank(b.fc));
+    if (fc != 0) return fc;
+    final fs = _fsRank(a.fs).compareTo(_fsRank(b.fs));
+    if (fs != 0) return fs;
+    return a.levelIndex.compareTo(b.levelIndex);
   }
 
   bool _satisfiesRule(RecordItem record, _NormalizedRule rule) {
