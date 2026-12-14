@@ -8,6 +8,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../constant/CacheKeyConstant.dart';
+import '../../manager/DivingFish/UserPlayDataManager.dart';
 import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
 import '../../utils/FavoriteFeaturesNotifier.dart';
 import '../../utils/LoginStateNotifier.dart';
@@ -163,6 +164,7 @@ class DataBackupService {
 
   /// 是否是「可重新拉取的缓存」——这类键不写进备份
   static bool isCacheKey(String key) {
+    if (key == LargeCacheStore.pendingDeletesKey) return true;
     if (_cacheExactKeys.contains(key)) return true;
     for (final p in _cacheKeyPrefixes) {
       if (key.startsWith(p)) return true;
@@ -656,6 +658,7 @@ class DataBackupService {
     await CommunityAvatarStore.instance.activate();
 
     // 曲库：内存里可能还留着恢复前的旧列表，必须先丢。
+    UserPlayDataManager().invalidateCache();
     MaimaiMusicDataManager().invalidateCache();
 
     // 筛选条件等「按整份缓存」的服务，让它们下次访问重读。

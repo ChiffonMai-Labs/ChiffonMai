@@ -30,6 +30,8 @@ class UserPlayDataManager {
   static const String _apiUrl = ApiUrls.UserPlayDataApi;
 
   Map<String, dynamic>? _cachedData;
+  int _generation = 0;
+  int? _loadRevision;
   int _cachedRevision = -1;
   Future<Map<String, dynamic>?>? _loadFuture;
   Map<String, Map<String, dynamic>>? _recordIndex;
@@ -46,6 +48,9 @@ class UserPlayDataManager {
 
   /// 丢弃内存里的游玩数据缓存与单曲索引。
   void invalidateCache() {
+    _generation++;
+    _loadFuture = null;
+    _loadRevision = null;
     _cachedData = null;
     _cachedRevision = -1;
     _recordIndex = null;
@@ -219,9 +224,10 @@ class UserPlayDataManager {
       return _cachedData;
     }
     final inFlight = _loadFuture;
-    if (inFlight != null) return inFlight;
+    if (inFlight != null && _loadRevision == currentRevision) return inFlight;
 
-    final future = _loadCachedUserPlayData(currentRevision);
+    _loadRevision = currentRevision;
+    final future = _loadCachedUserPlayData(currentRevision, _generation);
     _loadFuture = future;
     try {
       return await future;
@@ -233,29 +239,22 @@ class UserPlayDataManager {
   }
 
   Future<Map<String, dynamic>?> _loadCachedUserPlayData(
-      int expectedRevision) async {
+      int expectedRevision, int generation) async {
     try {
       final jsonString =
           await LargeCacheStore.readString(CacheKeyConstant.userPlayData);
 
       if (jsonString != null && jsonString.isNotEmpty) {
         final decoded = await decodeJsonInBackground(jsonString);
-        if (decoded is Map<String, dynamic>) {
-          final latestRevision =
-              LargeCacheStore.revisionOf(CacheKeyConstant.userPlayData);
-          if (latestRevision == expectedRevision) {
-            _setCachedData(decoded, latestRevision);
-          }
-          return decoded;
-        }
-        if (decoded is Map) {
-          final mapped = Map<String, dynamic>.from(decoded);
-          final latestRevision =
-              LargeCacheStore.revisionOf(CacheKeyConstant.userPlayData);
-          if (latestRevision == expectedRevision) {
-            _setCachedData(mapped, latestRevision);
-          }
-          return mapped;
+        if (decoded is Map &&
+            generation == _generation &&
+            expectedRevision ==
+                LargeCacheStore.revisionOf(CacheKeyConstant.userPlayData)) {
+          final data = decoded is Map<String, dynamic>
+              ? decoded
+              : Map<String, dynamic>.from(decoded);
+          _setCachedData(data, expectedRevision);
+          return data;
         }
       }
       return null;

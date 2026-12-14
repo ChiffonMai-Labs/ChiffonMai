@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show MissingPluginException;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -80,14 +79,13 @@ class LargeCacheStore {
   static int _globalRevision = 0;
   static final Map<String, int> _revisions = <String, int>{};
   static final Map<String, Future<void>> _writeQueues = <String, Future<void>>{};
-  static final Map<String, String> _fallbackMemory = <String, String>{};
-  static bool _useFallbackMemory = false;
+  static int _clock = 0;
 
   /// 返回指定键的逻辑版本号，供各 Manager 的进程内内存缓存自动失效。
-  static int revisionOf(String key) => _globalRevision + (_revisions[key] ?? 0);
+  static int revisionOf(String key) => _revisions[key] ?? _globalRevision;
 
   static void _bumpRevision(String key) {
-    _revisions[key] = (_revisions[key] ?? 0) + 1;
+    _revisions[key] = ++_clock;
   }
 
   static String _safeFileName(String key) {
@@ -108,17 +106,53 @@ class LargeCacheStore {
     return '$buf.cache';
   }
 
+  static const pendingDeletesKey = 'large_cache_pending_deletes';
+
+  // 目录短暂不可用时仍需记住注销、切换账号或覆盖恢复产生的删除操作。
+  // 使用编码后的文件名前缀，星号不会出现在编码后的文件名中。
+  static Future<void> _deferDelete(String pattern) =>
+      _enqueue(pendingDeletesKey, () async {
+        final prefs = await SharedPreferences.getInstance();
+        final patterns = {...?prefs.getStringList(pendingDeletesKey), pattern};
+        if (!await prefs.setStringList(pendingDeletesKey, patterns.toList())) {
+          throw StateError('无法记录待删除的缓存');
+        }
+      });
+
   static Future<Directory?> _resolveDir() async {
-    if (_useFallbackMemory) return null;
+    final dir = await _locateDir();
+    if (dir == null) return null;
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.containsKey(pendingDeletesKey)) {
+      await _enqueue(pendingDeletesKey, () async {
+        final patterns = prefs.getStringList(pendingDeletesKey);
+        if (patterns == null) return;
+        if (await dir.exists()) {
+          await for (final entity in dir.list(followLinks: false)) {
+            if (entity is! File) continue;
+            final name = entity.uri.pathSegments.last;
+            if (patterns.any((p) => p.endsWith('*')
+                ? name.startsWith(p.substring(0, p.length - 1))
+                : name == p)) {
+              await entity.delete();
+            }
+          }
+        }
+        if (!await prefs.remove(pendingDeletesKey)) {
+          throw StateError('无法清理缓存删除记录');
+        }
+      });
+    }
+    return dir;
+  }
+
+  static Future<Directory?> _locateDir() async {
     try {
       if (debugDirectoryOverride != null) {
         return Directory(debugDirectoryOverride!);
       }
       final supportDir = await getApplicationSupportDirectory();
       return Directory('${supportDir.path}/$_dirName');
-    } on MissingPluginException {
-      _useFallbackMemory = true;
-      return null;
     } catch (_) {
       return null;
     }
@@ -140,7 +174,7 @@ class LargeCacheStore {
         completer.completeError(e, st);
       }
     });
-    _writeQueues[key] = next.catchError((Object _) {});
+    _writeQueues[key] = next;
     next.whenComplete(() {
       if (identical(_writeQueues[key], next)) {
         _writeQueues.remove(key);
@@ -149,24 +183,29 @@ class LargeCacheStore {
     return completer.future;
   }
 
-  /// 读取大缓存字符串；若独立文件尚不存在，则从旧 `SharedPreferences` 平滑迁移。
+  /// 目录不可用时写入的偏好值优先于旧文件。迁移前核对版本，避免覆盖新账号。
   static Future<String?> readString(String key) async {
-    final pending = _writeQueues[key];
-    if (pending != null) {
-      await pending.catchError((Object _) {});
-    }
+    await _writeQueues[key];
+    final revision = revisionOf(key);
     final file = await _fileFor(key);
-    if (file == null) {
-      final mem = _fallbackMemory[key];
-      if (mem != null) return mem;
+    final prefs = await SharedPreferences.getInstance();
+    final legacy = prefs.getString(key);
+    if (file == null) return legacy;
+    if (legacy != null) {
       try {
-        final prefs = await SharedPreferences.getInstance();
-        return prefs.getString(key);
-      } catch (_) {
-        return null;
+        await _enqueue(key, () async {
+          if (revisionOf(key) != revision || prefs.getString(key) != legacy) {
+            return;
+          }
+          await _atomicWriteFile(file, legacy);
+          await prefs.remove(key);
+        });
+      } catch (e) {
+        debugPrint('[LargeCacheStore] 迁移缓存失败($key): $e');
       }
+      if (revisionOf(key) != revision) return readString(key);
+      return legacy;
     }
-
     try {
       if (await file.exists()) {
         final content = await file.readAsString();
@@ -175,21 +214,6 @@ class LargeCacheStore {
     } catch (e) {
       debugPrint('[LargeCacheStore] 读取文件失败($key): $e');
     }
-
-    // 一次性平滑兼容迁移：旧版本数据仍在 SharedPreferences 中。
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final legacy = prefs.getString(key);
-      if (legacy != null && legacy.isNotEmpty) {
-        await _enqueue(key, () async {
-          await _atomicWriteFile(file, legacy);
-          try {
-            await prefs.remove(key);
-          } catch (_) {}
-        });
-        return legacy;
-      }
-    } catch (_) {}
     return null;
   }
 
@@ -197,17 +221,17 @@ class LargeCacheStore {
   static Future<void> writeString(String key, String value) async {
     await _enqueue(key, () async {
       final file = await _fileFor(key);
+      final prefs = await SharedPreferences.getInstance();
       if (file == null) {
-        _fallbackMemory[key] = value;
+        if (!await prefs.setString(key, value)) {
+          throw StateError('缓存写入失败($key)');
+        }
       } else {
         await _atomicWriteFile(file, value);
-      }
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        if (prefs.containsKey(key)) {
-          await prefs.remove(key);
+        if (prefs.containsKey(key) && !await prefs.remove(key)) {
+          throw StateError('旧缓存清理失败($key)');
         }
-      } catch (_) {}
+      }
       _bumpRevision(key);
     });
   }
@@ -232,26 +256,12 @@ class LargeCacheStore {
       await pending.catchError((Object _) {});
     }
     final file = await _fileFor(key);
-    if (file == null) {
-      final mem = _fallbackMemory[key];
-      if (mem != null && mem.isNotEmpty) return true;
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        final legacy = prefs.getString(key);
-        return legacy != null && legacy.isNotEmpty;
-      } catch (_) {
-        return false;
-      }
-    }
+    final prefs = await SharedPreferences.getInstance();
+    final legacy = prefs.getString(key);
+    if (legacy != null) return legacy.isNotEmpty;
+    if (file == null) return false;
     try {
-      if (await file.exists() && await file.length() > 0) {
-        return true;
-      }
-    } catch (_) {}
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final legacy = prefs.getString(key);
-      return legacy != null && legacy.isNotEmpty;
+      return await file.exists() && await file.length() > 0;
     } catch (_) {
       return false;
     }
@@ -262,20 +272,14 @@ class LargeCacheStore {
     await _enqueue(key, () async {
       final file = await _fileFor(key);
       if (file == null) {
-        _fallbackMemory.remove(key);
-      } else {
-        try {
-          if (await file.exists()) await file.delete();
-        } catch (e) {
-          debugPrint('[LargeCacheStore] 删除缓存失败($key): $e');
-        }
+        await _deferDelete(_safeFileName(key));
+      } else if (await file.exists()) {
+        await file.delete();
       }
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        if (prefs.containsKey(key)) {
-          await prefs.remove(key);
-        }
-      } catch (_) {}
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.containsKey(key) && !await prefs.remove(key)) {
+        throw StateError('缓存删除失败($key)');
+      }
       _bumpRevision(key);
     });
   }
@@ -290,62 +294,41 @@ class LargeCacheStore {
     final rawPrefix = safePrefix.substring(0, safePrefix.length - 6);
     final dir = await _resolveDir();
     if (dir == null) {
-      _fallbackMemory.removeWhere((k, _) => k.startsWith(prefix));
-    } else {
-      try {
-        if (await dir.exists()) {
-          await for (final entity in dir.list(followLinks: false)) {
-            if (entity is! File) continue;
-            final name = entity.uri.pathSegments.last;
-            if (name.startsWith(rawPrefix)) {
-              try {
-                await entity.delete();
-              } catch (_) {}
-            }
-          }
+      await _deferDelete('$rawPrefix*');
+    } else if (await dir.exists()) {
+      await for (final entity in dir.list(followLinks: false)) {
+        if (entity is File && entity.uri.pathSegments.last.startsWith(rawPrefix)) {
+          await entity.delete();
         }
-      } catch (e) {
-        debugPrint('[LargeCacheStore] 按前缀删除缓存失败($prefix): $e');
       }
     }
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      for (final key in prefs.getKeys().toList()) {
-        if (key.startsWith(prefix)) {
-          await prefs.remove(key);
-        }
-      }
-    } catch (_) {}
-    _globalRevision++;
+    await _clearPreferences((key) => key.startsWith(prefix));
   }
 
   /// 清空全部托管大缓存（供数据备份恢复覆盖时调用）。
   static Future<void> clearAllManaged() async {
-    if (_writeQueues.isNotEmpty) {
-      await Future.wait(_writeQueues.values.toList());
-    }
+    await Future.wait(_writeQueues.values.toList());
     final dir = await _resolveDir();
     if (dir == null) {
-      _fallbackMemory.clear();
-    } else {
-      try {
-        if (await dir.exists()) {
-          await dir.delete(recursive: true);
-        }
-      } catch (e) {
-        debugPrint('[LargeCacheStore] 清空全部托管缓存失败: $e');
-      }
+      await _deferDelete('*');
+    } else if (await dir.exists()) {
+      await dir.delete(recursive: true);
     }
+    await _clearPreferences(isManagedKey);
+  }
+
+  static Future<void> _clearPreferences(bool Function(String) matches) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       for (final key in prefs.getKeys().toList()) {
-        if (isManagedKey(key)) {
-          await prefs.remove(key);
+        if (key != pendingDeletesKey && matches(key) && !await prefs.remove(key)) {
+          throw StateError('缓存删除失败($key)');
         }
       }
-    } catch (_) {}
-    _revisions.clear();
-    _globalRevision++;
+    } finally {
+      _revisions.clear();
+      _globalRevision = ++_clock;
+    }
   }
 
   /// 计算匹配给定条件的托管缓存总字节数（供缓存统计使用）。
@@ -353,14 +336,7 @@ class LargeCacheStore {
     var total = 0;
     final dir = await _resolveDir();
     final countedKeys = <String>{};
-    if (dir == null) {
-      for (final entry in _fallbackMemory.entries) {
-        if (predicate(entry.key)) {
-          countedKeys.add(entry.key);
-          total += utf8.encode(entry.value).length;
-        }
-      }
-    } else {
+    if (dir != null) {
       try {
         if (await dir.exists()) {
           await for (final entity in dir.list(followLinks: false)) {
