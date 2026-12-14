@@ -166,7 +166,12 @@ class ChartConstantHistoryManager {
   static final ChartConstantHistoryManager _instance =
       ChartConstantHistoryManager._internal();
   factory ChartConstantHistoryManager() => _instance;
-  ChartConstantHistoryManager._internal();
+  ChartConstantHistoryManager._internal() : _now = DateTime.now;
+
+  @visibleForTesting
+  ChartConstantHistoryManager.forTesting(this._now);
+
+  final DateTime Function() _now;
 
   static const int cacheVersion = 1;
   static const Duration probeTtl = Duration(hours: 6);
@@ -197,6 +202,7 @@ class ChartConstantHistoryManager {
   );
   bool _regionLoaded = false;
 
+  final ValueNotifier<int> catalogRevision = ValueNotifier<int>(0);
   ChartConstantHistoryCatalog? _unifiedCatalog;
   String? _unifiedEtag;
   DateTime? _unifiedCheckedAt;
@@ -207,7 +213,15 @@ class ChartConstantHistoryManager {
   Future<ChartConstantHistoryCatalog?>? _cnFallbackInflight;
 
   ChartConstantHistoryCatalog? get cachedUnified => _unifiedCatalog;
-  ChartConstantHistoryCatalog? get cachedCnFallback => _cnFallbackCatalog;
+  DateTime? _cnFallbackSavedAt;
+
+  ChartConstantHistoryCatalog? get cachedCnFallback {
+    final savedAt = _cnFallbackSavedAt;
+    if (savedAt == null || _now().difference(savedAt) >= cnFallbackTtl) {
+      return null;
+    }
+    return _cnFallbackCatalog;
+  }
 
   /// 将歌曲 ID 归一化为基础 ID（ST/DX 映射用，宴会场 6 位数返回 null）。
   static int? normalizeBaseId(String songId) {
@@ -288,7 +302,7 @@ class ChartConstantHistoryManager {
   Future<void> _doProbeUnifiedUpdate({required bool force}) async {
     if (!force &&
         _unifiedCheckedAt != null &&
-        DateTime.now().difference(_unifiedCheckedAt!) < probeTtl) {
+        _now().difference(_unifiedCheckedAt!) < probeTtl) {
       return;
     }
     try {
@@ -301,7 +315,7 @@ class ChartConstantHistoryManager {
         timeout: const Duration(seconds: 12),
       );
       if (res.statusCode == 304) {
-        _unifiedCheckedAt = DateTime.now();
+        _unifiedCheckedAt = _now();
         return;
       }
       if (res.statusCode != 200) {
@@ -313,7 +327,8 @@ class ChartConstantHistoryManager {
       final etag = _normalizeEtag(res.headers['etag']);
       _unifiedCatalog = catalog;
       _unifiedEtag = etag;
-      _unifiedCheckedAt = DateTime.now();
+      _unifiedCheckedAt = _now();
+      catalogRevision.value++;
       await _writeUnifiedDisk(bodyStr, etag);
     } catch (e) {
       debugPrint('[ChartConstantHistory] 拉取服务端聚合历史失败: $e');
@@ -322,8 +337,9 @@ class ChartConstantHistoryManager {
 
   /// 按需加载国服定数历史兜底（当聚合接口暂不可用或缺少 CN 数据时从落雪分版本获取）。
   Future<ChartConstantHistoryCatalog?> loadCnFallback() {
-    if (_cnFallbackCatalog != null) {
-      return Future.value(_cnFallbackCatalog);
+    final cached = cachedCnFallback;
+    if (cached != null) {
+      return Future.value(cached);
     }
     return _cnFallbackInflight ??=
         _loadCnFallback().whenComplete(() => _cnFallbackInflight = null);
@@ -430,13 +446,14 @@ class ChartConstantHistoryManager {
       if (cnMatrixMap.isEmpty) return null;
       final catalog = ChartConstantHistoryCatalog(
         schemaVersion: cacheVersion,
-        updatedAt: DateTime.now().toIso8601String(),
+        updatedAt: _now().toIso8601String(),
         jpVersions: const [],
         cnVersions: activeVersions,
         jp: const {},
         jpByTitle: const {},
         cn: cnMatrixMap,
       );
+      _cnFallbackSavedAt = _now();
       _cnFallbackCatalog = catalog;
       unawaited(_writeCnFallbackDisk(catalog));
       return catalog;
@@ -516,7 +533,7 @@ class ChartConstantHistoryManager {
       await metaTmp.writeAsString(
         jsonEncode({
           'etag': etag,
-          'savedAtMs': DateTime.now().millisecondsSinceEpoch,
+          'savedAtMs': _now().millisecondsSinceEpoch,
         }),
         flush: true,
       );
@@ -532,9 +549,11 @@ class ChartConstantHistoryManager {
       final file = File('${dir.path}/$_cnFallbackFile');
       if (!await file.exists()) return null;
       final modified = await file.lastModified();
-      if (DateTime.now().difference(modified) >= cnFallbackTtl) return null;
+      if (_now().difference(modified) >= cnFallbackTtl) return null;
       final raw = await file.readAsString();
-      return await compute(_decodeCatalogInIsolate, raw);
+      final catalog = await compute(_decodeCatalogInIsolate, raw);
+      _cnFallbackSavedAt = modified;
+      return catalog;
     } catch (e) {
       debugPrint('[ChartConstantHistory] 读取本地国服兜底缓存失败: $e');
       return null;

@@ -709,11 +709,16 @@ extension _SongInfoLoaders on _SongInfoPageState {
 
   // 加载定数历史：优先加载服务端聚合的双口径缓存，保留 DXData 作为日服兜底
   Future<void> _loadConstantHistory() async {
-    final catalog = await ChartConstantHistoryManager().loadUnified();
+    await ChartConstantHistoryManager().loadUnified();
+    _onHistoryCatalogChanged();
+  }
+
+  void _onHistoryCatalogChanged() {
+    final catalog = ChartConstantHistoryManager().cachedUnified;
     if (!mounted) return;
     if (catalog != null) {
       _updateCoalesced(() {
-        _constantHistoryCatalog = catalog;
+        _constantHistoryCatalog = ChartConstantHistoryManager().cachedUnified;
       });
     }
     if (_constantHistoryRegion == ChartConstantHistoryRegion.cn &&
@@ -752,8 +757,7 @@ extension _SongInfoLoaders on _SongInfoPageState {
       _update(() => _constantHistoryRegion = region);
     }
     if (region == ChartConstantHistoryRegion.cn &&
-        _constantHistoryCatalog?.hasCnData != true &&
-        _cnFallbackHistory?.hasCnData != true) {
+        _constantHistoryCatalog?.hasCnData != true) {
       unawaited(_ensureCnFallbackHistory());
     }
   }
@@ -763,8 +767,7 @@ extension _SongInfoLoaders on _SongInfoPageState {
     _update(() => _constantHistoryRegion = region);
     unawaited(ChartConstantHistoryManager().setRegion(region));
     if (region == ChartConstantHistoryRegion.cn &&
-        _constantHistoryCatalog?.hasCnData != true &&
-        _cnFallbackHistory?.hasCnData != true) {
+        _constantHistoryCatalog?.hasCnData != true) {
       unawaited(_ensureCnFallbackHistory());
     }
   }

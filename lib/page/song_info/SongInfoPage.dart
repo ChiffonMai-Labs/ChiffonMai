@@ -406,6 +406,9 @@ class _SongInfoPageState extends State<_SongInfoView> {
     ChartConstantHistoryManager()
         .regionNotifier
         .addListener(_onConstantHistoryRegionChanged);
+    ChartConstantHistoryManager()
+        .catalogRevision
+        .addListener(_onHistoryCatalogChanged);
     unawaited(ChartConstantHistoryManager().loadRegionPreference());
     CurrentDataSourceNotifier.instance.addListener(_refreshAwmcUtageScore);
     AccountStore.revision.addListener(_refreshAwmcUtageScore);
@@ -427,6 +430,9 @@ class _SongInfoPageState extends State<_SongInfoView> {
     ChartConstantHistoryManager()
         .regionNotifier
         .removeListener(_onConstantHistoryRegionChanged);
+    ChartConstantHistoryManager()
+        .catalogRevision
+        .removeListener(_onHistoryCatalogChanged);
     CurrentDataSourceNotifier.instance.removeListener(_refreshAwmcUtageScore);
     AccountStore.revision.removeListener(_refreshAwmcUtageScore);
     AppRemoteConfigService.instance.dx2027ApRatingBonus
