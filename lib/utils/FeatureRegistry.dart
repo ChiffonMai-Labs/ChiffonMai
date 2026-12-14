@@ -99,7 +99,7 @@ class FeatureRegistry {
           title: '进度与挑战',
           subtitle: '牌子、段位与 KALEIDXSCOPE',
           icon: Icons.flag_outlined,
-          titles: ['牌子进度', '段位表', 'KALEIDXSCOPE']),
+          titles: ['牌子进度', '收藏品进度', '段位表', 'KALEIDXSCOPE']),
       FeatureSection(
           title: '数值计算',
           subtitle: 'Rating、达成率与判定反推',
@@ -358,6 +358,10 @@ class FeatureRegistry {
           subtitle: '发现有趣的玩家数据'),
       '牌子进度': const ButtonItem(
           icon: Icons.wysiwyg_rounded, title: '牌子进度', subtitle: '查看各版本与目标牌子'),
+      '收藏品进度': const ButtonItem(
+          icon: Icons.fact_check_outlined,
+          title: '收藏品进度',
+          subtitle: '查看带歌曲要求的收藏品达成进度'),
       '段位表': const ButtonItem(
           icon: Icons.arrow_circle_up, title: '段位表', subtitle: '挑战你的下一段位'),
       'KALEIDXSCOPE': const ButtonItem(

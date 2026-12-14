@@ -11,6 +11,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:media_scanner/media_scanner.dart';
 import '../../service/AWMC/AwmcCabinetData.dart';
 import '../../service/Collection/CollectionInfoService.dart';
+import '../../service/Collection/CollectionProgressService.dart';
+import 'CollectionProgressPage.dart';
 import '../Awmc/AwmcCabinetPage.dart';
 import '../../entity/LuoXue/Collection.dart';
 import '../../utils/LuoXueToDivingFishUtil.dart';
@@ -1037,6 +1039,9 @@ class _CollectionInfoPageState extends State<CollectionInfoPage> {
     final plateSelection = widget.collectionType == 'plates'
         ? PaiziProgressService().resolveProgressSelection(collection)
         : null;
+    final hasSongRequirements =
+        CollectionProgressService.supportedTypes.contains(widget.collectionType) &&
+            CollectionProgressService.hasSongRequirements(collection);
     final requiredList = collection.required;
     final mergedConditions = requiredList != null && requiredList.isNotEmpty
         ? _getMergedRequiredConditions(requiredList)
@@ -1174,6 +1179,26 @@ class _CollectionInfoPageState extends State<CollectionInfoPage> {
                     label: Text(context.l10n.flowViewPlateProgress),
                   ),
                 ],
+              ],
+              if (hasSongRequirements) ...[
+                SizedBox(height: isTrophy ? 14 : 8),
+                FilledButton.tonalIcon(
+                  onPressed: () {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => CollectionProgressDetailPage(
+                          collectionType: widget.collectionType,
+                          collection: collection,
+                          fromInfoPage: true,
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.fact_check_outlined, size: 18),
+                  label: Text(context.l10n.collectibleProgressViewProgress),
+                ),
               ],
             ],
           ),

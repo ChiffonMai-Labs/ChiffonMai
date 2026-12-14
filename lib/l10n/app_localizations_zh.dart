@@ -16505,6 +16505,91 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get featureSubMonitorPreviewSubtitle => '自定义姓名框、头像、背景、旅行伙伴与乐曲搭配';
+
+  @override
+  String get chartPlayKeepScreenOn => '保持屏幕常亮';
+
+  @override
+  String get chartPlayKeepScreenOnHint => '播放与练习谱面时防止自动息屏';
+
+  @override
+  String get featureCollectibleProgress => '收藏品进度';
+
+  @override
+  String get featureCollectibleProgressSubtitle => '查看带歌曲要求的收藏品达成进度';
+
+  @override
+  String get collectibleProgressInProgress => '进行中';
+
+  @override
+  String get collectibleProgressReadyToClaim => '已达标未持有';
+
+  @override
+  String get collectibleProgressCompleted => '已达标';
+
+  @override
+  String get collectibleProgressUnstarted => '未开始';
+
+  @override
+  String get collectibleProgressOwned => '已持有';
+
+  @override
+  String get collectibleProgressSortSmart => '进度优先';
+
+  @override
+  String get collectibleProgressSortPercentDesc => '完成度降序';
+
+  @override
+  String get collectibleProgressSearchHint => '搜索收藏品名称、曲名、说明或 #ID';
+
+  @override
+  String get collectibleProgressNoRecordsHint =>
+      '暂未读取到本地成绩缓存，请先在「我的」或首页拉取成绩以统计真实进度';
+
+  @override
+  String get collectibleProgressSpecialConditionNote =>
+      '该收藏品包含额外游玩条件，以下仅根据成绩记录统计参考进度';
+
+  @override
+  String get collectibleProgressAnyDifficulty => '任意难度';
+
+  @override
+  String get collectibleProgressPlayRequired => '游玩即可';
+
+  @override
+  String get collectibleProgressViewProgress => '查看达成进度';
+
+  @override
+  String get collectibleProgressViewDetail => '查看收藏品详情';
+
+  @override
+  String get collectibleProgressEmpty => '暂无符合条件的收藏品';
+
+  @override
+  String collectibleProgressTargetsCount(int completed, int total) {
+    return '$completed/$total 项';
+  }
+
+  @override
+  String collectibleProgressOverviewStats(
+      int total, int completed, int inProgress) {
+    return '共 $total 项 · 已达标 $completed · 进行中 $inProgress';
+  }
+
+  @override
+  String collectibleProgressOwnedCount(int owned) {
+    return '机台已持有 $owned';
+  }
+
+  @override
+  String songConstantHistoryEmptyRegion(String region) {
+    return '暂无$region定数历史';
+  }
+
+  @override
+  String songConstantHistoryLoadingRegion(String region) {
+    return '正在加载$region定数历史…';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -33013,4 +33098,89 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get featureSubMonitorPreviewSubtitle => '自訂姓名框、頭像、背景、旅行夥伴與樂曲搭配';
+
+  @override
+  String get chartPlayKeepScreenOn => '保持螢幕恆亮';
+
+  @override
+  String get chartPlayKeepScreenOnHint => '播放與練習譜面時防止自動休眠';
+
+  @override
+  String get featureCollectibleProgress => '收藏品進度';
+
+  @override
+  String get featureCollectibleProgressSubtitle => '查看含歌曲要求的收藏品達成進度';
+
+  @override
+  String get collectibleProgressInProgress => '進行中';
+
+  @override
+  String get collectibleProgressReadyToClaim => '已達標未持有';
+
+  @override
+  String get collectibleProgressCompleted => '已達標';
+
+  @override
+  String get collectibleProgressUnstarted => '未開始';
+
+  @override
+  String get collectibleProgressOwned => '已持有';
+
+  @override
+  String get collectibleProgressSortSmart => '進度優先';
+
+  @override
+  String get collectibleProgressSortPercentDesc => '完成度降冪';
+
+  @override
+  String get collectibleProgressSearchHint => '搜尋收藏品名稱、曲名、說明或 #ID';
+
+  @override
+  String get collectibleProgressNoRecordsHint =>
+      '暫未讀取到本地成績快取，請先在「我的」或首頁拉取成績以統計真實進度';
+
+  @override
+  String get collectibleProgressSpecialConditionNote =>
+      '此收藏品包含額外遊玩條件，以下僅根據成績記錄統計參考進度';
+
+  @override
+  String get collectibleProgressAnyDifficulty => '任意難度';
+
+  @override
+  String get collectibleProgressPlayRequired => '遊玩即可';
+
+  @override
+  String get collectibleProgressViewProgress => '查看達成進度';
+
+  @override
+  String get collectibleProgressViewDetail => '查看收藏品詳情';
+
+  @override
+  String get collectibleProgressEmpty => '暫無符合條件的收藏品';
+
+  @override
+  String collectibleProgressTargetsCount(int completed, int total) {
+    return '$completed/$total 項';
+  }
+
+  @override
+  String collectibleProgressOverviewStats(
+      int total, int completed, int inProgress) {
+    return '共 $total 項 · 已達標 $completed · 進行中 $inProgress';
+  }
+
+  @override
+  String collectibleProgressOwnedCount(int owned) {
+    return '機台已持有 $owned';
+  }
+
+  @override
+  String songConstantHistoryEmptyRegion(String region) {
+    return '暫無$region定數歷史';
+  }
+
+  @override
+  String songConstantHistoryLoadingRegion(String region) {
+    return '正在載入$region定數歷史…';
+  }
 }

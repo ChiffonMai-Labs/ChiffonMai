@@ -16838,4 +16838,89 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get featureSubMonitorPreviewSubtitle => 'プレート・アイコン・フレーム・ちほー・楽曲達成率を確認';
+
+  @override
+  String get chartPlayKeepScreenOn => '画面を常時点灯';
+
+  @override
+  String get chartPlayKeepScreenOnHint => '譜面再生・練習中の自動スリープを防ぎます';
+
+  @override
+  String get featureCollectibleProgress => 'コレクション進捗';
+
+  @override
+  String get featureCollectibleProgressSubtitle => '楽曲条件付きコレクションの達成進捗を確認';
+
+  @override
+  String get collectibleProgressInProgress => '進行中';
+
+  @override
+  String get collectibleProgressReadyToClaim => '達成済み・未所持';
+
+  @override
+  String get collectibleProgressCompleted => '達成済み';
+
+  @override
+  String get collectibleProgressUnstarted => '未着手';
+
+  @override
+  String get collectibleProgressOwned => '所持済み';
+
+  @override
+  String get collectibleProgressSortSmart => '進捗順';
+
+  @override
+  String get collectibleProgressSortPercentDesc => '達成率順';
+
+  @override
+  String get collectibleProgressSearchHint => 'コレクション名・曲名・説明・#ID で検索';
+
+  @override
+  String get collectibleProgressNoRecordsHint =>
+      'スコアキャッシュがまだありません。「マイページ」またはホームからスコアを取得すると進捗が反映されます。';
+
+  @override
+  String get collectibleProgressSpecialConditionNote =>
+      'このコレクションには追加のプレイ条件が含まれるため、以下の進捗はスコア記録に基づく参考値です。';
+
+  @override
+  String get collectibleProgressAnyDifficulty => '全難易度';
+
+  @override
+  String get collectibleProgressPlayRequired => 'プレイで達成';
+
+  @override
+  String get collectibleProgressViewProgress => '達成進捗を見る';
+
+  @override
+  String get collectibleProgressViewDetail => 'コレクション詳細を見る';
+
+  @override
+  String get collectibleProgressEmpty => '条件に一致するコレクションがありません';
+
+  @override
+  String collectibleProgressTargetsCount(int completed, int total) {
+    return '$completed/$total 件';
+  }
+
+  @override
+  String collectibleProgressOverviewStats(
+      int total, int completed, int inProgress) {
+    return '全 $total 件 · 達成 $completed · 進行中 $inProgress';
+  }
+
+  @override
+  String collectibleProgressOwnedCount(int owned) {
+    return '筐体所持 $owned';
+  }
+
+  @override
+  String songConstantHistoryEmptyRegion(String region) {
+    return '$regionの定数履歴はありません';
+  }
+
+  @override
+  String songConstantHistoryLoadingRegion(String region) {
+    return '$regionの定数履歴を読み込み中…';
+  }
 }

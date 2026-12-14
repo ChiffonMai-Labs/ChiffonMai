@@ -11503,5 +11503,73 @@
   "issueUploadingImages": "正在上传图片…",
   "issueImageLoadFailed": "图片加载失败",
   "featureSubMonitorPreview": "副屏搭配预览",
-  "featureSubMonitorPreviewSubtitle": "自定义姓名框、头像、背景、旅行伙伴与乐曲搭配"
+  "featureSubMonitorPreviewSubtitle": "自定义姓名框、头像、背景、旅行伙伴与乐曲搭配",
+  "chartPlayKeepScreenOn": "保持屏幕常亮",
+  "chartPlayKeepScreenOnHint": "播放与练习谱面时防止自动息屏",
+  "featureCollectibleProgress": "收藏品进度",
+  "featureCollectibleProgressSubtitle": "查看带歌曲要求的收藏品达成进度",
+  "collectibleProgressInProgress": "进行中",
+  "collectibleProgressReadyToClaim": "已达标未持有",
+  "collectibleProgressCompleted": "已达标",
+  "collectibleProgressUnstarted": "未开始",
+  "collectibleProgressOwned": "已持有",
+  "collectibleProgressSortSmart": "进度优先",
+  "collectibleProgressSortPercentDesc": "完成度降序",
+  "collectibleProgressSearchHint": "搜索收藏品名称、曲名、说明或 #ID",
+  "collectibleProgressNoRecordsHint": "暂未读取到本地成绩缓存，请先在「我的」或首页拉取成绩以统计真实进度",
+  "collectibleProgressSpecialConditionNote": "该收藏品包含额外游玩条件，以下仅根据成绩记录统计参考进度",
+  "collectibleProgressAnyDifficulty": "任意难度",
+  "collectibleProgressPlayRequired": "游玩即可",
+  "collectibleProgressViewProgress": "查看达成进度",
+  "collectibleProgressViewDetail": "查看收藏品详情",
+  "collectibleProgressEmpty": "暂无符合条件的收藏品",
+  "collectibleProgressTargetsCount": "{completed}/{total} 项",
+  "@collectibleProgressTargetsCount": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "collectibleProgressOverviewStats": "共 {total} 项 · 已达标 {completed} · 进行中 {inProgress}",
+  "@collectibleProgressOverviewStats": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "completed": {
+        "type": "int"
+      },
+      "inProgress": {
+        "type": "int"
+      }
+    }
+  },
+  "collectibleProgressOwnedCount": "机台已持有 {owned}",
+  "@collectibleProgressOwnedCount": {
+    "placeholders": {
+      "owned": {
+        "type": "int"
+      }
+    }
+  },
+  "songConstantHistoryEmptyRegion": "暂无{region}定数历史",
+  "@songConstantHistoryEmptyRegion": {
+    "placeholders": {
+      "region": {
+        "type": "String"
+      }
+    }
+  },
+  "songConstantHistoryLoadingRegion": "正在加载{region}定数历史…",
+  "@songConstantHistoryLoadingRegion": {
+    "placeholders": {
+      "region": {
+        "type": "String"
+      }
+    }
+  }
 }

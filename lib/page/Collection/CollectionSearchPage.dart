@@ -9,6 +9,7 @@ import '../../manager/LuoXue/CollectionsManager.dart';
 import '../../utils/CollectionsImageUtil.dart';
 import '../../utils/AppTheme.dart';
 import 'CollectionInfoPage.dart';
+import 'CollectionProgressPage.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 import '../../widgets/ProgressUi.dart';
@@ -822,6 +823,19 @@ class _CollectionSearchPageState extends State<CollectionSearchPage> {
     return BackgroundPageScaffold(
       title: context.l10n.featureCollectibleLookup,
       actions: [
+        IconButton(
+          icon: const Icon(Icons.fact_check_outlined),
+          onPressed: () {
+            FocusManager.instance.primaryFocus?.unfocus();
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const CollectionProgressPage(),
+              ),
+            );
+          },
+          tooltip: context.l10n.featureCollectibleProgress,
+        ),
         IconButton(
           icon: const Icon(Icons.refresh_rounded),
           onPressed: _clearCache,

@@ -28935,6 +28935,151 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'自定义姓名框、头像、背景、旅行伙伴与乐曲搭配'**
   String get featureSubMonitorPreviewSubtitle;
+
+  /// No description provided for @chartPlayKeepScreenOn.
+  ///
+  /// In zh, this message translates to:
+  /// **'保持屏幕常亮'**
+  String get chartPlayKeepScreenOn;
+
+  /// No description provided for @chartPlayKeepScreenOnHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放与练习谱面时防止自动息屏'**
+  String get chartPlayKeepScreenOnHint;
+
+  /// No description provided for @featureCollectibleProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏品进度'**
+  String get featureCollectibleProgress;
+
+  /// No description provided for @featureCollectibleProgressSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看带歌曲要求的收藏品达成进度'**
+  String get featureCollectibleProgressSubtitle;
+
+  /// No description provided for @collectibleProgressInProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'进行中'**
+  String get collectibleProgressInProgress;
+
+  /// No description provided for @collectibleProgressReadyToClaim.
+  ///
+  /// In zh, this message translates to:
+  /// **'已达标未持有'**
+  String get collectibleProgressReadyToClaim;
+
+  /// No description provided for @collectibleProgressCompleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已达标'**
+  String get collectibleProgressCompleted;
+
+  /// No description provided for @collectibleProgressUnstarted.
+  ///
+  /// In zh, this message translates to:
+  /// **'未开始'**
+  String get collectibleProgressUnstarted;
+
+  /// No description provided for @collectibleProgressOwned.
+  ///
+  /// In zh, this message translates to:
+  /// **'已持有'**
+  String get collectibleProgressOwned;
+
+  /// No description provided for @collectibleProgressSortSmart.
+  ///
+  /// In zh, this message translates to:
+  /// **'进度优先'**
+  String get collectibleProgressSortSmart;
+
+  /// No description provided for @collectibleProgressSortPercentDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'完成度降序'**
+  String get collectibleProgressSortPercentDesc;
+
+  /// No description provided for @collectibleProgressSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索收藏品名称、曲名、说明或 #ID'**
+  String get collectibleProgressSearchHint;
+
+  /// No description provided for @collectibleProgressNoRecordsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂未读取到本地成绩缓存，请先在「我的」或首页拉取成绩以统计真实进度'**
+  String get collectibleProgressNoRecordsHint;
+
+  /// No description provided for @collectibleProgressSpecialConditionNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'该收藏品包含额外游玩条件，以下仅根据成绩记录统计参考进度'**
+  String get collectibleProgressSpecialConditionNote;
+
+  /// No description provided for @collectibleProgressAnyDifficulty.
+  ///
+  /// In zh, this message translates to:
+  /// **'任意难度'**
+  String get collectibleProgressAnyDifficulty;
+
+  /// No description provided for @collectibleProgressPlayRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'游玩即可'**
+  String get collectibleProgressPlayRequired;
+
+  /// No description provided for @collectibleProgressViewProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看达成进度'**
+  String get collectibleProgressViewProgress;
+
+  /// No description provided for @collectibleProgressViewDetail.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看收藏品详情'**
+  String get collectibleProgressViewDetail;
+
+  /// No description provided for @collectibleProgressEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无符合条件的收藏品'**
+  String get collectibleProgressEmpty;
+
+  /// No description provided for @collectibleProgressTargetsCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{completed}/{total} 项'**
+  String collectibleProgressTargetsCount(int completed, int total);
+
+  /// No description provided for @collectibleProgressOverviewStats.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {total} 项 · 已达标 {completed} · 进行中 {inProgress}'**
+  String collectibleProgressOverviewStats(
+      int total, int completed, int inProgress);
+
+  /// No description provided for @collectibleProgressOwnedCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'机台已持有 {owned}'**
+  String collectibleProgressOwnedCount(int owned);
+
+  /// No description provided for @songConstantHistoryEmptyRegion.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无{region}定数历史'**
+  String songConstantHistoryEmptyRegion(String region);
+
+  /// No description provided for @songConstantHistoryLoadingRegion.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载{region}定数历史…'**
+  String songConstantHistoryLoadingRegion(String region);
 }
 
 class _AppLocalizationsDelegate

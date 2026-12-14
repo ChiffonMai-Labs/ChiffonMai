@@ -17486,4 +17486,92 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get featureSubMonitorPreviewSubtitle =>
       'Preview plates, icons, frames, buddies & track UI';
+
+  @override
+  String get chartPlayKeepScreenOn => 'Keep screen on';
+
+  @override
+  String get chartPlayKeepScreenOnHint =>
+      'Prevent auto-lock while playing or previewing charts';
+
+  @override
+  String get featureCollectibleProgress => 'Collectible Progress';
+
+  @override
+  String get featureCollectibleProgressSubtitle =>
+      'Track completion progress for song-based collectibles';
+
+  @override
+  String get collectibleProgressInProgress => 'In progress';
+
+  @override
+  String get collectibleProgressReadyToClaim => 'Ready to claim';
+
+  @override
+  String get collectibleProgressCompleted => 'Completed';
+
+  @override
+  String get collectibleProgressUnstarted => 'Not started';
+
+  @override
+  String get collectibleProgressOwned => 'Owned';
+
+  @override
+  String get collectibleProgressSortSmart => 'Progress first';
+
+  @override
+  String get collectibleProgressSortPercentDesc => 'Completion high-low';
+
+  @override
+  String get collectibleProgressSearchHint =>
+      'Search collectibles, songs, descriptions, or #ID';
+
+  @override
+  String get collectibleProgressNoRecordsHint =>
+      'No cached score records found yet. Fetch your scores from Me or Home to track real progress.';
+
+  @override
+  String get collectibleProgressSpecialConditionNote =>
+      'This collectible has extra play conditions; progress below is estimated from score records only.';
+
+  @override
+  String get collectibleProgressAnyDifficulty => 'Any difficulty';
+
+  @override
+  String get collectibleProgressPlayRequired => 'Play chart';
+
+  @override
+  String get collectibleProgressViewProgress => 'View progress';
+
+  @override
+  String get collectibleProgressViewDetail => 'View collectible details';
+
+  @override
+  String get collectibleProgressEmpty => 'No matching collectibles found';
+
+  @override
+  String collectibleProgressTargetsCount(int completed, int total) {
+    return '$completed/$total';
+  }
+
+  @override
+  String collectibleProgressOverviewStats(
+      int total, int completed, int inProgress) {
+    return '$total total · $completed completed · $inProgress in progress';
+  }
+
+  @override
+  String collectibleProgressOwnedCount(int owned) {
+    return '$owned owned on cabinet';
+  }
+
+  @override
+  String songConstantHistoryEmptyRegion(String region) {
+    return 'No $region constant history available';
+  }
+
+  @override
+  String songConstantHistoryLoadingRegion(String region) {
+    return 'Loading $region constant history…';
+  }
 }
