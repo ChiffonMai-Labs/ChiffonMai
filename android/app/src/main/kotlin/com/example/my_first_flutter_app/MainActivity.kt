@@ -68,6 +68,10 @@ class MainActivity : AudioServiceActivity() {
     override fun onDestroy() {
         detachSurfaceRateCallbacks()
         clearGameplayEdgeProtectionImmediately()
+        if (keepScreenOn) {
+            keepScreenOn = false
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
         super.onDestroy()
     }
 
@@ -154,6 +158,9 @@ class MainActivity : AudioServiceActivity() {
     /** 横屏游玩边沿手势保护状态：在左右边缘中段屏蔽侧滑返回手势，避免滑星贴边触发取消。 */
     private var gameplayEdgeProtectionEnabled = false
     private var edgeProtectionListenerAttached = false
+
+    /** 谱面播放器屏幕常亮开关状态，恢复窗口时补设防息屏标志。 */
+    private var keepScreenOn = false
 
     private val edgeProtectionLayoutListener = View.OnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
         if (!gameplayEdgeProtectionEnabled) return@OnLayoutChangeListener
@@ -463,6 +470,11 @@ class MainActivity : AudioServiceActivity() {
                     setGameplayEdgeProtection(enabled)
                     result.success(null)
                 }
+                "setKeepScreenOn" -> {
+                    val enabled = call.argument<Boolean>("enabled") ?: false
+                    setKeepScreenOn(enabled)
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
         }
@@ -520,11 +532,26 @@ class MainActivity : AudioServiceActivity() {
         super.onPostResume()
         window.decorView.post {
             applyStatusBarVisibility()
+            if (keepScreenOn) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
             if (highRefreshActive && appliedRefreshRate > 0f) {
                 applyRefreshRateToViewsAndSurfaces(appliedRefreshRate, appliedRequestAtLeast)
             }
             if (gameplayEdgeProtectionEnabled) {
                 updateGameplayEdgeExclusionRects(window.decorView)
+            }
+        }
+    }
+
+    /** 开启或关闭谱面播放器的窗口防息屏标志。 */
+    private fun setKeepScreenOn(enabled: Boolean) {
+        keepScreenOn = enabled
+        runOnUiThread {
+            if (enabled) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
         }
     }

@@ -87,6 +87,8 @@ class _ChartPlayPageState extends State<ChartPlayPage>
       ValueNotifier<double>(1.0);
   bool _metronomeSoundEnabled = false;
   int? _preferredRefreshRateHz;
+  bool _keepScreenOn = true;
+  final ValueNotifier<bool> _keepScreenOnNotifier = ValueNotifier<bool>(true);
   final ValueNotifier<int?> _refreshRateNotifier = ValueNotifier<int?>(null);
   final ValueNotifier<List<int>> _supportedRefreshRatesNotifier =
       ValueNotifier<List<int>>(const <int>[]);
@@ -215,11 +217,18 @@ class _ChartPlayPageState extends State<ChartPlayPage>
         .addListener(_handleOpenExportRequest);
     // 谱面播放对帧率敏感：提前投票高刷并按预设切换屏幕刷新率，同时锁竖屏。
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    final initialKeepScreenOn = ChartPlaySettingsStore().settings.keepScreenOn;
+    _keepScreenOn = initialKeepScreenOn;
+    _keepScreenOnNotifier.value = initialKeepScreenOn;
+    unawaited(RefreshRateUtil.setKeepScreenOn(initialKeepScreenOn));
     // 提前把上次的侧边栏、视频导出与游玩设置读进内存，等控制器建好就能直接套用
     unawaited(ChartPlaySettingsStore().load().then((settings) {
       if (!mounted || _isLeaving) return;
       _preferredRefreshRateHz = settings.preferredRefreshRateHz;
       _refreshRateNotifier.value = _preferredRefreshRateHz;
+      _keepScreenOn = settings.keepScreenOn;
+      _keepScreenOnNotifier.value = _keepScreenOn;
+      unawaited(RefreshRateUtil.setKeepScreenOn(_keepScreenOn));
       unawaited(_applyPlayerRefreshRate());
     }));
     ChartVideoExportSettingsStore().load();
@@ -336,6 +345,9 @@ class _ChartPlayPageState extends State<ChartPlayPage>
       // 从后台回来时渲染 Surface 可能已经重建，补投票一次；
       // 仅本页处于路由栈顶时才对齐 PV，防止游玩期间切后台再切回时底层隐藏页强制同步 PV。
       unawaited(_applyPlayerRefreshRate());
+      if (!_isLeaving) {
+        unawaited(RefreshRateUtil.setKeepScreenOn(_keepScreenOn));
+      }
       if (mounted && ModalRoute.of(context)?.isCurrent == true) {
         _pvWantPlaying = false;
         _pvForceSeek = true;
@@ -346,6 +358,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
       _flushSettingsNow();
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
+      unawaited(RefreshRateUtil.setKeepScreenOn(false));
       _cancelPvPausedSeekThrottle();
       final pv = _pvController;
       if (_pvReady && pv != null && (pv.value.isPlaying || _pvWantPlaying)) {
@@ -877,6 +890,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
     ChartPlaySettingsStore().remember(ChartPlaySettings.capture(
       controller,
       preferredRefreshRateHz: _preferredRefreshRateHz,
+      keepScreenOn: _keepScreenOn,
       metronomeEnabled: _metronomeEnabled,
       metronomeSpeed: _metronomeSpeed,
       metronomeSoundEnabled: _metronomeSoundEnabled,
@@ -1232,6 +1246,9 @@ class _ChartPlayPageState extends State<ChartPlayPage>
     _metronomeSoundEnabled = settings.metronomeSoundEnabled;
     _preferredRefreshRateHz = settings.preferredRefreshRateHz;
     _refreshRateNotifier.value = _preferredRefreshRateHz;
+    _keepScreenOn = settings.keepScreenOn;
+    _keepScreenOnNotifier.value = _keepScreenOn;
+    unawaited(RefreshRateUtil.setKeepScreenOn(_keepScreenOn));
     debugPrint('[ChartPlay] settings-ready');
     final Future<void>? pvLoadFuture =
         _canLoadRemotePv ? _loadPvBackground() : null;
@@ -1761,8 +1778,9 @@ E
     // 兜底恢复游玩期间开启的边沿手势保护与临时状态栏隐藏，避免异常离页残留。
     unawaited(RefreshRateUtil.setGameplayEdgeProtection(false));
     unawaited(NavigationPreferences.instance.setGameplayStatusBarHidden(false));
-    // 离开播放页就把刷新率交还系统，避免整个 App 一直顶着高刷耗电
+    // 离开播放页就把刷新率和防息屏交还系统，避免整个 App 一直高刷耗电或常亮
     RefreshRateUtil.restore();
+    unawaited(RefreshRateUtil.setKeepScreenOn(false));
     // 解除 initState 里的竖屏锁，让其它页面（视频播放等）能正常横屏
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
@@ -1793,6 +1811,7 @@ E
     _controller?.dispose();
     _refreshRateVerifyTimer?.cancel();
     _metronomeSpeedNotifier.dispose();
+    _keepScreenOnNotifier.dispose();
     _refreshRateNotifier.dispose();
     _supportedRefreshRatesNotifier.dispose();
     _refreshRateStatusNotifier.dispose();
@@ -2041,9 +2060,66 @@ E
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _buildKeepScreenOnSetting(),
         _buildRefreshRateSetting(),
         _buildMetronomeSpeedSetting(),
       ],
+    );
+  }
+
+  /// 切换播放页防息屏，立即同步系统窗口状态并防抖落盘。
+  void _onKeepScreenOnChanged(bool enabled) {
+    if (!mounted || _isLeaving || _keepScreenOn == enabled) return;
+    _keepScreenOn = enabled;
+    _keepScreenOnNotifier.value = enabled;
+    unawaited(RefreshRateUtil.setKeepScreenOn(enabled));
+    _scheduleSettingsSave();
+  }
+
+  /// 构建侧边栏「显示设置」中的防息屏开关。
+  Widget _buildKeepScreenOnSetting() {
+    return ValueListenableBuilder<bool>(
+      valueListenable: _keepScreenOnNotifier,
+      builder: (context, enabled, _) {
+        final theme = Theme.of(context);
+        final colorScheme = theme.colorScheme;
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+          child: Row(
+            children: [
+              Icon(
+                Icons.screen_lock_portrait_outlined,
+                size: 20,
+                color: colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.l10n.chartPlayKeepScreenOn,
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      context.l10n.chartPlayKeepScreenOnHint,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              AppSwitch(
+                value: enabled,
+                onChanged: _onKeepScreenOnChanged,
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 

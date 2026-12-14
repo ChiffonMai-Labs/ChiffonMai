@@ -117,4 +117,19 @@ class RefreshRateUtil {
       debugPrint('[RefreshRate] 设置边沿手势保护($enabled)失败: $e');
     }
   }
+
+  /// 开启或关闭屏幕常亮（防止谱面播放/练习期间自动息屏）。
+  static Future<void> setKeepScreenOn(bool enabled) async {
+    if (!Platform.isAndroid && !Platform.isIOS) return;
+    try {
+      await _channel.invokeMethod<void>(
+        'setKeepScreenOn',
+        {'enabled': enabled},
+      );
+    } on MissingPluginException {
+      debugPrint('[RefreshRate] 防息屏通道不存在，忽略');
+    } catch (e) {
+      debugPrint('[RefreshRate] 设置屏幕常亮($enabled)失败: $e');
+    }
+  }
 }

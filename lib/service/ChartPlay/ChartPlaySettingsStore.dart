@@ -97,6 +97,7 @@ class ChartPlaySettings {
   final bool showCornerInfo;
   final bool showDetailedPerformanceInfo;
   final int? preferredRefreshRateHz;
+  final bool keepScreenOn;
   final bool metronomeEnabled;
   final double metronomeSpeed;
 
@@ -143,6 +144,7 @@ class ChartPlaySettings {
     this.showCornerInfo = true,
     this.showDetailedPerformanceInfo = false,
     this.preferredRefreshRateHz,
+    this.keepScreenOn = true,
     this.metronomeEnabled = true,
     this.metronomeSpeed = 1.0,
     this.hitSoundEnabled = true,
@@ -162,6 +164,7 @@ class ChartPlaySettings {
   factory ChartPlaySettings.capture(
     SimaiPlayerController c, {
     int? preferredRefreshRateHz,
+    bool keepScreenOn = true,
     bool metronomeEnabled = true,
     double metronomeSpeed = 1.0,
     bool metronomeSoundEnabled = false,
@@ -197,6 +200,7 @@ class ChartPlaySettings {
       showCornerInfo: c.showCornerInfo,
       showDetailedPerformanceInfo: c.showDetailedPerformanceInfo,
       preferredRefreshRateHz: preferredRefreshRateHz,
+      keepScreenOn: keepScreenOn,
       metronomeEnabled: metronomeEnabled,
       metronomeSpeed: safeMetronomeSpeed,
       hitSoundEnabled: c.hitSoundEnabled,
@@ -285,6 +289,7 @@ class ChartPlaySettings {
         'showDetailedPerformanceInfo': showDetailedPerformanceInfo,
         if (preferredRefreshRateHz != null)
           'preferredRefreshRateHz': preferredRefreshRateHz,
+        'keepScreenOn': keepScreenOn,
         'metronomeEnabled': metronomeEnabled,
         'metronomeSpeed': metronomeSpeed,
         'hitSoundEnabled': hitSoundEnabled,
@@ -384,6 +389,7 @@ class ChartPlaySettings {
           fallback.showDetailedPerformanceInfo),
       preferredRefreshRateHz:
           _nullableRefreshRateHz(json['preferredRefreshRateHz']),
+      keepScreenOn: _bool(json['keepScreenOn'], fallback.keepScreenOn),
       metronomeEnabled:
           _bool(json['metronomeEnabled'], fallback.metronomeEnabled),
       metronomeSpeed: _clampDouble(
@@ -543,6 +549,7 @@ class ChartPlaySettingsStore {
     await save(ChartPlaySettings.capture(
       controller,
       preferredRefreshRateHz: _settings.preferredRefreshRateHz,
+      keepScreenOn: _settings.keepScreenOn,
       metronomeEnabled: _settings.metronomeEnabled,
       metronomeSpeed: _settings.metronomeSpeed,
       metronomeSoundEnabled: _settings.metronomeSoundEnabled,

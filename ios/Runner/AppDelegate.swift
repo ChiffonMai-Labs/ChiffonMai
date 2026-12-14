@@ -161,6 +161,23 @@ private let chiffonCrashSignalHandler: @convention(c) (Int32) -> Void = { sig in
       result(initial)
     }
 
+    let displayChannel = FlutterMethodChannel(
+      name: "com.example.app/display",
+      binaryMessenger: messenger
+    )
+    displayChannel.setMethodCallHandler { call, result in
+      guard call.method == "setKeepScreenOn" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      let args = call.arguments as? [String: Any]
+      let enabled = args?["enabled"] as? Bool ?? false
+      DispatchQueue.main.async {
+        UIApplication.shared.isIdleTimerDisabled = enabled
+        result(nil)
+      }
+    }
+
     let exportNotificationChannel = FlutterMethodChannel(
       name: "com.example.app/export_notification",
       binaryMessenger: messenger
