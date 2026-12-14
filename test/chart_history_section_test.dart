@@ -24,7 +24,11 @@ ChartHistoryEvent ev(DateTime t, double ach, int dx) => ChartHistoryEvent(
     );
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  final binding = TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() {
+    binding.platformDispatcher.localesTestValue = [const Locale('zh')];
+    addTearDown(binding.platformDispatcher.clearLocalesTestValue);
+  });
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
