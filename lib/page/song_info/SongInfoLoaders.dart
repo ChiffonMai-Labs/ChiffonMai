@@ -290,6 +290,7 @@ extension _SongInfoLoaders on _SongInfoPageState {
   Future<void> _loadSecondaryData() async {
     _refreshAwmcUtageScore();
     unawaited(_loadChartMetadata());
+    unawaited(_loadConstantHistory());
     unawaited(_loadDxData());
     unawaited(_loadAwmcPlayCounts());
     unawaited(_loadMaidataNoteCounts());
@@ -706,6 +707,68 @@ extension _SongInfoLoaders on _SongInfoPageState {
     return best;
   }
 
+  // 加载定数历史：优先加载服务端聚合的双口径缓存，保留 DXData 作为日服兜底
+  Future<void> _loadConstantHistory() async {
+    final catalog = await ChartConstantHistoryManager().loadUnified();
+    if (!mounted) return;
+    if (catalog != null) {
+      _updateCoalesced(() {
+        _constantHistoryCatalog = catalog;
+      });
+    }
+    if (_constantHistoryRegion == ChartConstantHistoryRegion.cn &&
+        catalog?.hasCnData != true) {
+      unawaited(_ensureCnFallbackHistory());
+    }
+  }
+
+  Future<void> _ensureCnFallbackHistory() async {
+    final existing = ChartConstantHistoryManager().cachedCnFallback;
+    if (existing != null) {
+      if (mounted && !identical(_cnFallbackHistory, existing)) {
+        _update(() {
+          _cnFallbackHistory = existing;
+          _cnFallbackLoading = false;
+        });
+      }
+      return;
+    }
+    if (_cnFallbackLoading) return;
+    if (mounted) {
+      _update(() => _cnFallbackLoading = true);
+    }
+    final fallback = await ChartConstantHistoryManager().loadCnFallback();
+    if (!mounted) return;
+    _update(() {
+      _cnFallbackHistory = fallback;
+      _cnFallbackLoading = false;
+    });
+  }
+
+  void _onConstantHistoryRegionChanged() {
+    if (!mounted) return;
+    final region = ChartConstantHistoryManager().regionNotifier.value;
+    if (region != _constantHistoryRegion) {
+      _update(() => _constantHistoryRegion = region);
+    }
+    if (region == ChartConstantHistoryRegion.cn &&
+        _constantHistoryCatalog?.hasCnData != true &&
+        _cnFallbackHistory?.hasCnData != true) {
+      unawaited(_ensureCnFallbackHistory());
+    }
+  }
+
+  void _switchConstantHistoryRegion(ChartConstantHistoryRegion region) {
+    if (region == _constantHistoryRegion) return;
+    _update(() => _constantHistoryRegion = region);
+    unawaited(ChartConstantHistoryManager().setRegion(region));
+    if (region == ChartConstantHistoryRegion.cn &&
+        _constantHistoryCatalog?.hasCnData != true &&
+        _cnFallbackHistory?.hasCnData != true) {
+      unawaited(_ensureCnFallbackHistory());
+    }
+  }
+
   // 加载定数历史静态数据
   Future<void> _loadDxData() async {
     final data = await DXDataManager().load();
@@ -716,7 +779,7 @@ extension _SongInfoLoaders on _SongInfoPageState {
     }
   }
 
-  // 找到当前歌曲（标题 + 类型 + 当前难度）对应的 DXData 曲目与谱面
+  // 找到当前歌曲（ID / 标题 + 类型 + 当前难度）对应的 DXData 曲目与谱面
   ({DXDataSong song, DXDataSheet sheet})? _findMatchedDxEntry() {
     final dxData = _dxData;
     final songData = _songData;
@@ -732,29 +795,25 @@ extension _SongInfoLoaders on _SongInfoPageState {
     final titleMatches = <({DXDataSong song, DXDataSheet sheet})>[];
     ({DXDataSong song, DXDataSheet sheet})? legacyIdMatch;
 
-    // 优先使用谱面 internalId。仅按曲名匹配会在同名曲、不同版本或宴会场
-    // 谱面上拿到另一张谱面的定数，这是历史定数错乱的主要来源。
+    // 优先使用谱面 internalId 精确匹配；不再先用曲名一刀切过滤，避免两边标点/格式差异导致整曲失配。
     for (final song in dxData.songs) {
-      if (song.title != songTitle) continue;
       for (final sheet in song.sheets) {
         if (sheet.type != sheetType) continue;
         if (sheet.difficulty != difficultyName) continue;
-        // 先用官网目录的完整 internalId 精确匹配。只有旧目录仍使用
-        // 10000 偏移编号时，才走归一化兜底；否则两个不同谱面可能被归一化
-        // 成同一个编号，取到错误的定数或地区信息。
         if (localExactId != null && sheet.internalId == localExactId) {
           return (song: song, sheet: sheet);
         }
         if (legacyIdMatch == null &&
+            sheet.internalId > 0 &&
             _normalizeDxInternalId('${sheet.internalId}') == localSongId) {
           legacyIdMatch = (song: song, sheet: sheet);
         }
-        titleMatches.add((song: song, sheet: sheet));
+        if (song.title == songTitle) {
+          titleMatches.add((song: song, sheet: sheet));
+        }
       }
     }
 
-    // 旧目录或个别特殊谱面可能仍使用偏移后的 internalId；再退回标题唯一
-    // 匹配，避免把一个不确定的定数显示成确定答案。
     return legacyIdMatch ??
         (titleMatches.length == 1 ? titleMatches.single : null);
   }
@@ -762,45 +821,136 @@ extension _SongInfoLoaders on _SongInfoPageState {
   // 找到当前歌曲（标题 + 类型 + 当前难度）对应的 sheet
   DXDataSheet? _findMatchedSheet() => _findMatchedDxEntry()?.sheet;
 
-  // 构建当前歌曲（标题 + 类型 + 当前难度）的定数历史
-  List<({String version, double? value})> _buildDxHistory() {
+  List<ChartConstantHistoryEntry> _buildDxFallbackHistory() {
     final dxData = _dxData;
-    if (dxData == null) return [];
+    if (dxData == null) return const [];
     final matchedSheet = _findMatchedSheet();
-    if (matchedSheet == null) return [];
+    if (matchedSheet == null) return const [];
 
-    // 版本 → 定数。DXRating 的 `internalLevelValue` 是谱面原始基准值，
-    // `multiverInternalLevelValue` 才是各版本校正后的历史值；同一版本同时
-    // 存在时必须保留后者，否则会把官网的历史定数（例如 [X] 的 FESTiVAL
-    // 14.0）覆盖成谱面原始值 13.8。
-    final Map<String, double> versionValue = {
+    final versions = dxData.versions
+        .where((v) => v.releaseDate.compareTo('2019-07-11') >= 0)
+        .toList()
+      ..sort((a, b) => a.releaseDate.compareTo(b.releaseDate));
+    if (versions.isEmpty) return const [];
+
+    final versionValue = <String, double>{
       ...matchedSheet.multiverInternalLevelValue,
     };
-    versionValue.putIfAbsent(
-      matchedSheet.version,
-      () => matchedSheet.internalLevelValue,
-    );
+    // DXData 的 internalLevelValue 实测为最新日服版本定数，只补齐到最新列，不写错到首发版本。
+    if (matchedSheet.internalLevelValue.isFinite &&
+        matchedSheet.internalLevelValue > 0) {
+      versionValue.putIfAbsent(
+        versions.last.version,
+        () => matchedSheet.internalLevelValue,
+      );
+    }
 
-    if (!versionValue.values.any((value) => value.isFinite && value > 0))
-      return [];
-    final versions = dxData.versions.toList()
-      ..sort((a, b) => a.releaseDate.compareTo(b.releaseDate));
-    // 统一从 DX 初代开始列出完整版本；缺失定数留空，不前填或后填。
-    final names = versions
-        .where((v) => v.releaseDate.compareTo('2019-07-11') >= 0)
-        .map((v) => v.version)
-        .toSet();
-    final entries = [
+    final names = versions.map((v) => v.version).toSet();
+    final entries = <ChartConstantHistoryEntry>[
       for (final version in names)
         (
           version: version,
+          label: _formatDxHistoryVersion(version),
           value: switch (versionValue[version]) {
             final double value when value.isFinite && value > 0 => value,
             _ => null,
-          }
-        )
+          },
+        ),
     ];
-    return entries.any((entry) => entry.value != null) ? entries : [];
+    return entries.any((entry) => entry.value != null) ? entries : const [];
+  }
+
+  List<ChartConstantHistoryEntry> _buildJpConstantHistory() {
+    final songData = _songData;
+    if (songData == null) return const [];
+    if (ChartDifficulty.isUtageSong(widget.songId,
+        type: songData['type']?.toString())) {
+      return const [];
+    }
+    if (_currentDiffIndex < 0 || _currentDiffIndex > 4) return const [];
+    final songType = songData['type']?.toString() ?? '';
+    final sheetType = songType == 'DX' ? 'dx' : 'std';
+    final baseId = ChartConstantHistoryManager.normalizeBaseId(widget.songId);
+    final title = songData['basic_info']?['title']?.toString() ?? '';
+
+    final unified = _constantHistoryCatalog?.lookupJp(
+          baseId: baseId,
+          sheetType: sheetType,
+          diffIndex: _currentDiffIndex,
+          title: title,
+        ) ??
+        const <ChartConstantHistoryEntry>[];
+    final dxFallback = _buildDxFallbackHistory();
+
+    if (unified.isEmpty) return dxFallback;
+    if (dxFallback.isEmpty) return unified;
+
+    // 合并 DXData 可能新出现的尾部版本或个别补位值，同时保留服务端聚合列表的完整结构。
+    final fallbackByVersion = <String, double>{
+      for (final item in dxFallback)
+        if (item.value != null)
+          _normalizeDxHistoryVersionKey(item.version): item.value!,
+    };
+    final merged = <ChartConstantHistoryEntry>[
+      for (final item in unified)
+        (
+          version: item.version,
+          label: item.label,
+          value: item.value ??
+              fallbackByVersion[_normalizeDxHistoryVersionKey(item.version)],
+        ),
+    ];
+    final seen = {
+      for (final item in merged) _normalizeDxHistoryVersionKey(item.version),
+    };
+    for (final item in dxFallback) {
+      final norm = _normalizeDxHistoryVersionKey(item.version);
+      if (!seen.contains(norm) && item.value != null) {
+        merged.add(item);
+      }
+    }
+    return merged.any((entry) => entry.value != null) ? merged : const [];
+  }
+
+  List<ChartConstantHistoryEntry> _buildCnConstantHistory() {
+    final songData = _songData;
+    if (songData == null) return const [];
+    if (ChartDifficulty.isUtageSong(widget.songId,
+        type: songData['type']?.toString())) {
+      return const [];
+    }
+    if (_currentDiffIndex < 0 || _currentDiffIndex > 4) return const [];
+    final baseId = ChartConstantHistoryManager.normalizeBaseId(widget.songId);
+    if (baseId == null) return const [];
+    final sheetType =
+        (songData['type']?.toString() ?? '') == 'DX' ? 'dx' : 'std';
+    final source = _constantHistoryCatalog?.hasCnData == true
+        ? _constantHistoryCatalog
+        : _cnFallbackHistory;
+    if (source == null) return const [];
+    return source.lookupCn(
+      baseId: baseId,
+      sheetType: sheetType,
+      diffIndex: _currentDiffIndex,
+    );
+  }
+
+  List<ChartConstantHistoryEntry> _buildActiveConstantHistory() =>
+      _constantHistoryRegion == ChartConstantHistoryRegion.cn
+          ? _buildCnConstantHistory()
+          : _buildJpConstantHistory();
+
+  bool get _hasAnyConstantHistory =>
+      _buildJpConstantHistory().isNotEmpty ||
+      _buildCnConstantHistory().isNotEmpty ||
+      (_constantHistoryRegion == ChartConstantHistoryRegion.cn &&
+          _cnFallbackLoading);
+
+  String _normalizeDxHistoryVersionKey(String version) {
+    final trimmed = version.trim();
+    if (trimmed == 'maimai でらっくす') return 'maimaiでらっくす';
+    if (trimmed == 'maimai でらっくす PLUS') return 'maimaiでらっくす PLUS';
+    return trimmed.replaceFirst(RegExp(r'^maimai\s*(?:でらっくす|DX)\s+'), '');
   }
 
   /// 定数历史的 DX 初代短名使用社区常用的 DX / DX+，避免显示日文原名。

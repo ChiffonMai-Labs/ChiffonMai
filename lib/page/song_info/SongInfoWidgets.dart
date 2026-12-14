@@ -1063,9 +1063,14 @@ extension _SongInfoWidgets on _SongInfoPageState {
 /// 头图裁掉的那一块才是抽屉，顶边的圆角也是裁出来的。
 class _SongDrawerHero extends StatelessWidget {
   final ScrollController controller;
+  final double topInset;
   final Widget child;
 
-  const _SongDrawerHero({required this.controller, required this.child});
+  const _SongDrawerHero({
+    required this.controller,
+    required this.topInset,
+    required this.child,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1078,7 +1083,7 @@ class _SongDrawerHero extends StatelessWidget {
         child: child,
       ),
       child: ClipPath(
-        clipper: _SongDrawerHeroClipper(controller),
+        clipper: _SongDrawerHeroClipper(controller, topInset: topInset),
         child: cachedChild,
       ),
     );
@@ -1087,19 +1092,34 @@ class _SongDrawerHero extends StatelessWidget {
 
 class _SongDrawerHeroClipper extends CustomClipper<Path> {
   final ScrollController controller;
+  final double topInset;
   static final Path _emptyPath = Path();
 
-  _SongDrawerHeroClipper(this.controller) : super(reclip: controller);
+  _SongDrawerHeroClipper(this.controller, {required this.topInset})
+      : super(reclip: controller);
 
   @override
   Path getClip(Size size) {
     final offset =
         controller.hasClients ? controller.offset.clamp(0.0, 1e6) : 0.0;
     final top = size.height - _songDrawerOverlap - offset;
-    final r = math.min(AppDesignTokens.radiusLarge + 4, size.width / 2);
+    final maxR = math.min(AppDesignTokens.radiusLarge + 4, size.width / 2);
+    // 与 _updateSongTitleVisibility 的 0.5px 吸附阈值对齐：接近并顶住 AppBar 时抹平圆角。
+    const double snapTolerance = 0.5;
+    final double r;
+    if (topInset > 0 && maxR > 0) {
+      final distance = (top - topInset - snapTolerance).clamp(0.0, maxR);
+      r = maxR * (distance / maxR);
+    } else {
+      r = maxR;
+    }
     // 抽屉顶边已经滑过头图顶端，头图完全不用露出来。
     if (top + r <= 0) return _emptyPath;
     if (top >= size.height) return Path()..addRect(Offset.zero & size);
+    if (r <= 0.01) {
+      if (top <= 0) return _emptyPath;
+      return Path()..addRect(Rect.fromLTWH(0, 0, size.width, top));
+    }
     if (top >= 0) {
       // 单路径直接描出「头图可见区域」，省去每帧 Path.combine 布尔差集运算。
       final arcBottom = top + r;
@@ -1147,5 +1167,5 @@ class _SongDrawerHeroClipper extends CustomClipper<Path> {
 
   @override
   bool shouldReclip(_SongDrawerHeroClipper oldClipper) =>
-      oldClipper.controller != controller;
+      oldClipper.controller != controller || oldClipper.topInset != topInset;
 }

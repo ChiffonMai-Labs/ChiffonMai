@@ -44,6 +44,10 @@ class ApiUrls {
   static const String CollectionAssetsUrl =
       '$BackendBaseUrl/api/collection-assets';
 
+  /// 服务端聚合的双口径定数历史（日服 + 国服，紧凑 JSON，带 ETag）
+  static const String ChartConstantHistoryUrl =
+      '$BackendBaseUrl/api/chart-constant-history';
+
   /// 自家后端反代缓存的 arcade-songs 曲绘（支持增量新曲与日服新版本曲目）。
   static const String ArcadeCoversUrl = '$BackendBaseUrl/api/arcade-covers';
   static String arcadeCoverUrl(String songId, {bool thumb = false}) =>

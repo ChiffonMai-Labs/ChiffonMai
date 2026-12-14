@@ -37,14 +37,124 @@ extension _SongInfoTables on _SongInfoPageState {
     );
   }
 
-  // 定数历史表格（横向滑动，2行：版本列表 + 对应定数）
+  // 定数历史表格（横向滑动，2行：版本列表 + 对应定数；支持日服默认 / 国服切换）
   Widget _buildDxHistoryTable() {
-    final entries = _buildDxHistory();
-    if (entries.isEmpty) return const SizedBox.shrink();
+    if (!_hasAnyConstantHistory) return const SizedBox.shrink();
+    final colorScheme = Theme.of(context).colorScheme;
+    final region = _constantHistoryRegion;
+    final entries = _buildActiveConstantHistory();
+
+    Widget regionChip(ChartConstantHistoryRegion value, String label) {
+      final selected = region == value;
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _switchConstantHistoryRegion(value),
+        child: AnimatedContainer(
+          duration: AppDesignTokens.motion(
+              context, const Duration(milliseconds: 160)),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: selected ? AppSurfaces.card(context) : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppDesignTokens.radiusPill),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.06),
+                      blurRadius: 4,
+                      offset: const Offset(0, 1),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected
+                  ? colorScheme.primary
+                  : colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      );
+    }
+
+    final headerRow = Row(
+      children: [
+        Expanded(
+          child: Text(
+            context.l10n.flowConstantHistory,
+            style: AppTheme.number(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.all(2),
+          decoration: BoxDecoration(
+            color: AppSurfaces.track(context),
+            borderRadius: BorderRadius.circular(AppDesignTokens.radiusPill),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              regionChip(ChartConstantHistoryRegion.jp, context.l10n.flowJapan),
+              regionChip(
+                  ChartConstantHistoryRegion.cn, context.l10n.flowChina),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    if (entries.isEmpty) {
+      final regionName = region == ChartConstantHistoryRegion.cn
+          ? context.l10n.flowChina
+          : context.l10n.flowJapan;
+      final isLoadingCn =
+          region == ChartConstantHistoryRegion.cn && _cnFallbackLoading;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          headerRow,
+          const SizedBox(height: 12),
+          if (isLoadingCn) ...[
+            SmoothLinearProgressIndicator(
+              minHeight: 4,
+              color: colorScheme.primary,
+              backgroundColor: AppSurfaces.inset(context),
+              borderRadius: BorderRadius.circular(2),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              context.l10n.songConstantHistoryLoadingRegion(regionName),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ] else
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                context.l10n.songConstantHistoryEmptyRegion(regionName),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+        ],
+      );
+    }
+
     final firstValueIndex =
         math.max(0, entries.indexWhere((entry) => entry.value != null));
-
-    final colorScheme = Theme.of(context).colorScheme;
 
     // 计算每个版本（除第一个外）相对前一个版本的定数变化方向：1=升 -1=降 0=不变 null=首个
     final directions = <int?>[];
@@ -95,23 +205,13 @@ extension _SongInfoTables on _SongInfoPageState {
     }
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          width: double.infinity,
-          child: Text(
-            context.l10n.flowConstantHistory,
-            textAlign: TextAlign.center,
-            style: AppTheme.number(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
+        headerRow,
         const SizedBox(height: 8),
         _DxHistoryScrollView(
           key: ValueKey((
+            region.name,
             _currentDiffIndex,
             entries.map((entry) => entry.version).join('|'),
             firstValueIndex,
@@ -124,7 +224,7 @@ extension _SongInfoTables on _SongInfoPageState {
               Row(
                 children: [
                   for (int i = 0; i < entries.length; i++)
-                    headerCell(_formatDxHistoryVersion(entries[i].version)),
+                    headerCell(entries[i].label),
                 ],
               ),
               Row(

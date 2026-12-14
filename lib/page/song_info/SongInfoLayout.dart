@@ -1578,7 +1578,7 @@ extension _SongInfoLayout on _SongInfoPageState {
     final scheme = Theme.of(context).colorScheme;
     final noteCounts = _getNoteCounts(currentChart);
     final totalNotes = noteCounts.fold<int>(0, (sum, n) => sum + n);
-    final hasDxHistory = _buildDxHistory().isNotEmpty;
+    final hasDxHistory = _hasAnyConstantHistory;
     const noteOrder = <(String, int)>[
       ('TAP', 0),
       ('HOLD', 1),

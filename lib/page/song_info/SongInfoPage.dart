@@ -24,6 +24,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:media_scanner/media_scanner.dart';
 import 'package:my_first_flutter_app/manager/Song/SongAliasManager.dart';
+import 'package:my_first_flutter_app/manager/Song/ChartConstantHistoryManager.dart';
 import 'package:my_first_flutter_app/manager/DivingFish/MaimaiMusicDataManager.dart';
 import 'package:my_first_flutter_app/entity/DivingFish/DiffSong.dart';
 import 'package:my_first_flutter_app/entity/LuoXue/Collection.dart';
@@ -249,8 +250,13 @@ class _SongInfoPageState extends State<_SongInfoView> {
   int _ratingSource = 0; // 0 = ChiffonMai, 1 = AWMC
   int _commentSource = 0; // 0 = ChiffonMai, 1 = AWMC
 
-  // 定数历史（dxrating 静态数据）
+  // 定数历史（服务端聚合双口径 + dxrating 静态数据兜底 + 落雪国服兜底）
   DXDataEntity? _dxData;
+  ChartConstantHistoryCatalog? _constantHistoryCatalog;
+  ChartConstantHistoryCatalog? _cnFallbackHistory;
+  bool _cnFallbackLoading = false;
+  ChartConstantHistoryRegion _constantHistoryRegion =
+      ChartConstantHistoryManager().regionNotifier.value;
 
   // Maidata解析的物量统计（优先使用）
   Map<int, List<int>> _maidataNoteCounts =
@@ -397,6 +403,10 @@ class _SongInfoPageState extends State<_SongInfoView> {
     _songScrollController.addListener(_updateSongTitleVisibility);
     _commentInputController.addListener(_onCommentInputChanged);
     _favoriteFolders.revision.addListener(_checkBookmarkStatus);
+    ChartConstantHistoryManager()
+        .regionNotifier
+        .addListener(_onConstantHistoryRegionChanged);
+    unawaited(ChartConstantHistoryManager().loadRegionPreference());
     CurrentDataSourceNotifier.instance.addListener(_refreshAwmcUtageScore);
     AccountStore.revision.addListener(_refreshAwmcUtageScore);
     AppRemoteConfigService.instance.dx2027ApRatingBonus
@@ -414,6 +424,9 @@ class _SongInfoPageState extends State<_SongInfoView> {
   void dispose() {
     _pendingCoalescedUpdates.clear();
     _favoriteFolders.revision.removeListener(_checkBookmarkStatus);
+    ChartConstantHistoryManager()
+        .regionNotifier
+        .removeListener(_onConstantHistoryRegionChanged);
     CurrentDataSourceNotifier.instance.removeListener(_refreshAwmcUtageScore);
     AccountStore.revision.removeListener(_refreshAwmcUtageScore);
     AppRemoteConfigService.instance.dx2027ApRatingBonus
@@ -490,32 +503,35 @@ class _SongInfoPageState extends State<_SongInfoView> {
                   child: NotificationListener<ScrollEndNotification>(
                     onNotification: _snapSongDrawer,
                     child: LayoutBuilder(
-                      builder: (context, viewport) => SingleChildScrollView(
-                        controller: _songScrollController,
-                        physics: const ClampingScrollPhysics(),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            // 头图固定在抽屉后面；拖头图也能拉动抽屉。
-                            _SongDrawerHero(
-                              controller: _songScrollController,
-                              child: KeyedSubtree(
-                                key: _songHeroKey,
-                                child: _buildSongHero(
-                                    basicInfo, levels, accentColor, userRecord),
-                              ),
-                            ),
-                            // 信息抽屉：向上压住头图 24dp。内容少时也撑够高度，
-                            // 保证抽屉能拉到顶。
-                            Transform.translate(
-                              offset: const Offset(0, -_songDrawerOverlap),
-                              child: ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  minHeight: viewport.maxHeight -
-                                      MediaQuery.paddingOf(context).top -
-                                      AppHeader.toolbarHeight,
+                      builder: (context, viewport) {
+                        final topBarHeight = MediaQuery.paddingOf(context).top +
+                            AppHeader.toolbarHeight;
+                        return SingleChildScrollView(
+                          controller: _songScrollController,
+                          physics: const ClampingScrollPhysics(),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              // 头图固定在抽屉后面；拖头图也能拉动抽屉。
+                              _SongDrawerHero(
+                                controller: _songScrollController,
+                                topInset: topBarHeight,
+                                child: KeyedSubtree(
+                                  key: _songHeroKey,
+                                  child: _buildSongHero(basicInfo, levels,
+                                      accentColor, userRecord),
                                 ),
-                                child: Column(
+                              ),
+                              // 信息抽屉：向上压住头图 24dp。内容少时也撑够高度，
+                              // 保证抽屉能拉到顶。
+                              Transform.translate(
+                                offset: const Offset(0, -_songDrawerOverlap),
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    minHeight:
+                                        viewport.maxHeight - topBarHeight,
+                                  ),
+                                  child: Column(
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
@@ -585,11 +601,12 @@ class _SongInfoPageState extends State<_SongInfoView> {
                             ),
                           ],
                         ),
-                      ),
-                    ),
+                      );
+                    },
                   ),
                 ),
-                // 抽屉拉到顶后出现的顶部栏（标题换成歌名）。
+              ),
+              // 抽屉拉到顶后出现的顶部栏（标题换成歌名）。
                 Positioned(
                   top: 0,
                   left: 0,
