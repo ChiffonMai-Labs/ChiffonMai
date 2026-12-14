@@ -1018,7 +1018,7 @@ class HubMorePill extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 30),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               child: Icon(
                 Icons.more_horiz_rounded,
                 size: 18,
@@ -1048,6 +1048,11 @@ class HubMoreIconButton extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return IconButton(
       tooltip: tooltip ?? context.l10n.hubMoreActionsTooltip,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+      style: IconButton.styleFrom(
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
       visualDensity: VisualDensity.compact,
       onPressed: onTap,
       icon: Icon(

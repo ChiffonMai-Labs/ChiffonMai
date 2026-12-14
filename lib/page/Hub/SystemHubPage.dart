@@ -1847,17 +1847,23 @@ class SystemHubPageState extends State<SystemHubPage>
                 child: Icon(icon, size: 18, color: tint.foreground),
               ),
           const SizedBox(height: 8),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              context.featureText(title),
-              maxLines: 1,
-              softWrap: false,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: titleColor,
+          SizedBox(
+            height: MediaQuery.textScalerOf(context).scale(19),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  context.featureText(title),
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: titleColor,
+                  ),
+                ),
               ),
             ),
           ),
@@ -1869,45 +1875,48 @@ class SystemHubPageState extends State<SystemHubPage>
   Widget _buildSystemQuickTiles(BuildContext context) {
     const gap = AppDesignTokens.cardGap;
     final update = UpdateNotifier.available.value;
-    return Row(
-      children: [
-        Expanded(
-          child: _buildQuickSystemTile(
-            context,
-            title: '系统设置',
-            icon: Icons.palette_outlined,
-            onTap: () {
-              FocusManager.instance.primaryFocus?.unfocus();
-              _open(context, const SettingsPage());
-            },
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _buildQuickSystemTile(
+              context,
+              title: '系统设置',
+              icon: Icons.palette_outlined,
+              onTap: () {
+                FocusManager.instance.primaryFocus?.unfocus();
+                _open(context, const SettingsPage());
+              },
+            ),
           ),
-        ),
-        const SizedBox(width: gap),
-        Expanded(
-          child: _buildQuickSystemTile(
-            context,
-            title: '公告中心',
-            icon: Icons.campaign_outlined,
-            onTap: () {
-              FocusManager.instance.primaryFocus?.unfocus();
-              _open(context, const AnnouncementsPage());
-            },
+          const SizedBox(width: gap),
+          Expanded(
+            child: _buildQuickSystemTile(
+              context,
+              title: '公告中心',
+              icon: Icons.campaign_outlined,
+              onTap: () {
+                FocusManager.instance.primaryFocus?.unfocus();
+                _open(context, const AnnouncementsPage());
+              },
+            ),
           ),
-        ),
-        const SizedBox(width: gap),
-        Expanded(
-          child: _buildQuickSystemTile(
-            context,
-            title: UpdateNotifier.titleFor(update),
-            icon: Icons.system_update_alt_outlined,
-            leadingOverride: update == null
-                ? null
-                : const UpdateAvailableIcon(size: 32, ringWidth: 1.8),
-            titleColor: update == null ? null : UpdateAvailableIcon.green,
-            onTap: _checkUpdate,
+          const SizedBox(width: gap),
+          Expanded(
+            child: _buildQuickSystemTile(
+              context,
+              title: UpdateNotifier.titleFor(update),
+              icon: Icons.system_update_alt_outlined,
+              leadingOverride: update == null
+                  ? null
+                  : const UpdateAvailableIcon(size: 32, ringWidth: 1.8),
+              titleColor: update == null ? null : UpdateAvailableIcon.green,
+              onTap: _checkUpdate,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

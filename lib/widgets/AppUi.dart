@@ -1822,12 +1822,14 @@ class LinkPill extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
   final bool emphasized;
+  final EdgeInsetsGeometry? padding;
 
   const LinkPill({
     super.key,
     required this.label,
     required this.onTap,
     this.emphasized = false,
+    this.padding,
   });
 
   @override
@@ -1851,7 +1853,8 @@ class LinkPill extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 30),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            padding:
+                padding ?? const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             child: Text(label,
                 style: TextStyle(
                   fontSize: 12,

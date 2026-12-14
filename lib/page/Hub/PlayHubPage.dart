@@ -334,354 +334,352 @@ class PlayHubPage extends StatefulWidget {
   State<PlayHubPage> createState() => _PlayHubPageState();
 }
 
+/// 休闲区「猜歌挑战」Hero 大卡片，供 [PlayHubPage] 与合并后的游玩页复用。
+Widget buildPlayGuessHeroCard(BuildContext context) {
+  final scheme = Theme.of(context).colorScheme;
+  return AppCard(
+    onTap: () => _openSoloGuessPage(context),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.featureText('单人猜歌'),
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    context.featureText('文字 · 曲绘 · 音频 · 谱面，共 13 种玩法'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer,
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusPill),
+              ),
+              child: Text(
+                '13 种玩法',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onPrimaryContainer,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        PressScale(
+          scale: 0.985,
+          child: Material(
+            color: AppSurfaces.inset(context),
+            borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => _openPlayPage(context, const MultiplayerLobbyPage()),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: scheme.primary,
+                        borderRadius: BorderRadius.circular(
+                            AppDesignTokens.radiusMedium),
+                      ),
+                      child: Icon(
+                        Icons.groups_rounded,
+                        size: 21,
+                        color: scheme.onPrimary,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  context.featureText('多人猜歌游戏'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppSurfaces.card(context),
+                                  borderRadius: BorderRadius.circular(
+                                      AppDesignTokens.radiusPill),
+                                ),
+                                child: Text(
+                                  '联机对战',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: scheme.primary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            context.featureText('和朋友一起猜舞萌曲库'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: scheme.primary,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            LinkPill(
+              label: context.l10n.hubPillNoClue,
+              onTap: () => _openPlayPage(context, const GuessChartByInfoPage()),
+            ),
+            LinkPill(
+              label: context.l10n.hubPillPartialCover,
+              onTap: () =>
+                  _openPlayPage(context, const GuessChartByCoverPage()),
+            ),
+            LinkPill(
+              label: context.l10n.flowSongExcerpt,
+              onTap: () =>
+                  _openPlayPage(context, const GuessChartBySongExcerptPage()),
+            ),
+            LinkPill(
+              label: context.l10n.flowChartExcerpt,
+              onTap: () =>
+                  _openPlayPage(context, const GuessChartByChartPeekPage()),
+            ),
+            LinkPill(
+              label: context.featureText('离线挑战'),
+              onTap: () => _openPlayPage(context, const LocalSongQuizPage()),
+            ),
+            LinkPill(
+              label: context.featureText('游戏设置'),
+              onTap: () =>
+                  _openPlayPage(context, const GuessGameSettingsPage()),
+            ),
+            HubMorePill(onTap: () => _showGuessChallengeSheet(context)),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+/// 休闲区「随身听 & 自定义谱面播放」双列卡，供 [PlayHubPage] 与合并后的游玩页复用。
+Widget buildPlayMediaRow(
+  BuildContext context,
+  PortablePlayerController player,
+) {
+  final scheme = Theme.of(context).colorScheme;
+  final portableTint =
+      AppColors.featureTint('随身听', Theme.of(context).brightness);
+  final customTint =
+      AppColors.featureTint('自定义谱面播放', Theme.of(context).brightness);
+  final currentTitle = player.currentSong?.title ?? '';
+  final isPlaying = player.isPlaying;
+  final portableSub = currentTitle.isNotEmpty
+      ? currentTitle
+      : context.featureText('后台播放舞萌曲库');
+
+  return IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: AppCard(
+            padding: const EdgeInsets.all(14),
+            onTap: () => _openPortablePlayer(context),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: portableTint.background,
+                        borderRadius: BorderRadius.circular(
+                            AppDesignTokens.radiusSmall),
+                      ),
+                      child: Icon(
+                        Icons.headphones_rounded,
+                        size: 19,
+                        color: portableTint.foreground,
+                      ),
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: AppSurfaces.inset(context),
+                        borderRadius:
+                            BorderRadius.circular(AppDesignTokens.radiusPill),
+                      ),
+                      child: Text(
+                        isPlaying ? '播放中' : '通知栏',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: isPlaying
+                              ? scheme.primary
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.featureText('随身听'),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      portableSub,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: AppDesignTokens.cardGap),
+        Expanded(
+          child: AppCard(
+            padding: const EdgeInsets.all(14),
+            onTap: () =>
+                _openPlayPage(context, const PersonalizedChartPlayConfigure()),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: customTint.background,
+                        borderRadius: BorderRadius.circular(
+                            AppDesignTokens.radiusSmall),
+                      ),
+                      child: Icon(
+                        Icons.play_circle_outline_rounded,
+                        size: 19,
+                        color: customTint.foreground,
+                      ),
+                    ),
+                    const Spacer(),
+                    HubMoreIconButton(
+                        onTap: () => _showMediaPlaySheet(context)),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.featureText('自定义谱面播放'),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      context.featureText('播放本地自定义谱面'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 class _PlayHubPageState extends State<PlayHubPage> {
   final PortablePlayerController _player = PortablePlayerController();
   late final Listenable _listenable = Listenable.merge([
     FavoriteFeaturesNotifier.instance,
     _player,
   ]);
-
-  Widget _buildGuessHeroCard(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return AppCard(
-      onTap: () => _openSoloGuessPage(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.featureText('单人猜歌'),
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      context.featureText('文字 · 曲绘 · 音频 · 谱面，共 13 种玩法'),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: scheme.primaryContainer,
-                  borderRadius:
-                      BorderRadius.circular(AppDesignTokens.radiusPill),
-                ),
-                child: Text(
-                  '13 种玩法',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.onPrimaryContainer,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          PressScale(
-            scale: 0.985,
-            child: Material(
-              color: AppSurfaces.inset(context),
-              borderRadius:
-                  BorderRadius.circular(AppDesignTokens.radiusMedium),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () =>
-                    _openPlayPage(context, const MultiplayerLobbyPage()),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: scheme.primary,
-                          borderRadius: BorderRadius.circular(
-                              AppDesignTokens.radiusMedium),
-                        ),
-                        child: Icon(
-                          Icons.groups_rounded,
-                          size: 21,
-                          color: scheme.onPrimary,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    context.featureText('多人猜歌游戏'),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 14.5,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 7, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: AppSurfaces.card(context),
-                                    borderRadius: BorderRadius.circular(
-                                        AppDesignTokens.radiusPill),
-                                  ),
-                                  child: Text(
-                                    '联机对战',
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: scheme.primary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              context.featureText('和朋友一起猜舞萌曲库'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 20,
-                        color: scheme.primary,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              LinkPill(
-                label: context.l10n.hubPillNoClue,
-                onTap: () =>
-                    _openPlayPage(context, const GuessChartByInfoPage()),
-              ),
-              LinkPill(
-                label: context.l10n.hubPillPartialCover,
-                onTap: () =>
-                    _openPlayPage(context, const GuessChartByCoverPage()),
-              ),
-              LinkPill(
-                label: context.l10n.flowSongExcerpt,
-                onTap: () =>
-                    _openPlayPage(context, const GuessChartBySongExcerptPage()),
-              ),
-              LinkPill(
-                label: context.l10n.flowChartExcerpt,
-                onTap: () =>
-                    _openPlayPage(context, const GuessChartByChartPeekPage()),
-              ),
-              LinkPill(
-                label: context.featureText('离线挑战'),
-                onTap: () =>
-                    _openPlayPage(context, const LocalSongQuizPage()),
-              ),
-              LinkPill(
-                label: context.featureText('游戏设置'),
-                onTap: () =>
-                    _openPlayPage(context, const GuessGameSettingsPage()),
-              ),
-              HubMorePill(onTap: () => _showGuessChallengeSheet(context)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMediaPlayRow(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final portableTint =
-        AppColors.featureTint('随身听', Theme.of(context).brightness);
-    final customTint =
-        AppColors.featureTint('自定义谱面播放', Theme.of(context).brightness);
-    final currentTitle = _player.currentSong?.title ?? '';
-    final isPlaying = _player.isPlaying;
-    final portableSub = currentTitle.isNotEmpty
-        ? currentTitle
-        : context.featureText('后台播放舞萌曲库');
-
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: AppCard(
-              padding: const EdgeInsets.all(14),
-              onTap: () => _openPortablePlayer(context),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: portableTint.background,
-                          borderRadius: BorderRadius.circular(
-                              AppDesignTokens.radiusSmall),
-                        ),
-                        child: Icon(
-                          Icons.headphones_rounded,
-                          size: 19,
-                          color: portableTint.foreground,
-                        ),
-                      ),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: AppSurfaces.inset(context),
-                          borderRadius:
-                              BorderRadius.circular(AppDesignTokens.radiusPill),
-                        ),
-                        child: Text(
-                          isPlaying ? '播放中' : '通知栏',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: isPlaying
-                                ? scheme.primary
-                                : scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        context.featureText('随身听'),
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        portableSub,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(width: AppDesignTokens.cardGap),
-          Expanded(
-            child: AppCard(
-              padding: const EdgeInsets.all(14),
-              onTap: () => _openPlayPage(
-                  context, const PersonalizedChartPlayConfigure()),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: customTint.background,
-                          borderRadius: BorderRadius.circular(
-                              AppDesignTokens.radiusSmall),
-                        ),
-                        child: Icon(
-                          Icons.play_circle_outline_rounded,
-                          size: 19,
-                          color: customTint.foreground,
-                        ),
-                      ),
-                      const Spacer(),
-                      HubMoreIconButton(
-                          onTap: () => _showMediaPlaySheet(context)),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        context.featureText('自定义谱面播放'),
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        context.featureText('播放本地自定义谱面'),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -696,9 +694,9 @@ class _PlayHubPageState extends State<PlayHubPage> {
         children: isSimple
             ? buildPlayHubSections(context)
             : [
-                _buildGuessHeroCard(context),
+                buildPlayGuessHeroCard(context),
                 const SizedBox(height: AppDesignTokens.cardGap),
-                _buildMediaPlayRow(context),
+                buildPlayMediaRow(context, _player),
               ],
       ),
     );

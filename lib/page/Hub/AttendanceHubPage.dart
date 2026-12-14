@@ -305,6 +305,408 @@ class AttendanceHubPage extends StatefulWidget {
   State<AttendanceHubPage> createState() => _AttendanceHubPageState();
 }
 
+/// 出勤区「每日推荐」Hero 大卡片，供 [AttendanceHubPage] 与合并后的游玩页复用。
+Widget buildAttendanceDailyRecommendCard(BuildContext context) {
+  final scheme = Theme.of(context).colorScheme;
+  final now = DateTime.now();
+  final todayLabel = '${now.month}/${now.day}';
+  return AppCard(
+    onTap: () => _openAttendancePage(context, const DailyRecommendPage()),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.featureText('每日推荐'),
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    context.featureText('今天打什么？交给推荐'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer,
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusPill),
+              ),
+              child: Text(
+                todayLabel,
+                style: AppTheme.number(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onPrimaryContainer,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        PressScale(
+          scale: 0.985,
+          child: Material(
+            color: AppSurfaces.inset(context),
+            borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () =>
+                  _openAttendancePage(context, const GainRecommendPage()),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: scheme.primary,
+                        borderRadius: BorderRadius.circular(
+                            AppDesignTokens.radiusMedium),
+                      ),
+                      child: Icon(
+                        Icons.rocket_launch_rounded,
+                        size: 20,
+                        color: scheme.onPrimary,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  context.featureText('吃分推荐'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppSurfaces.card(context),
+                                  borderRadius: BorderRadius.circular(
+                                      AppDesignTokens.radiusPill),
+                                ),
+                                child: Text(
+                                  'AWMC',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: scheme.primary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            context.featureText('按 B50 净收益挑谱'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: scheme.primary,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            LinkPill(
+              label: context.featureText('随机乐曲'),
+              onTap: () =>
+                  _openAttendancePage(context, const RandomChartPage()),
+            ),
+            LinkPill(
+              label: context.featureText('出勤转盘'),
+              onTap: () =>
+                  _openAttendancePage(context, const AttendanceWheelPage()),
+            ),
+            LinkPill(
+              label: context.featureText('基于标签'),
+              onTap: () =>
+                  _openAttendancePage(context, const RecommendByTags()),
+            ),
+            LinkPill(
+              label: context.featureText('目标 Rating'),
+              onTap: () =>
+                  _openAttendancePage(context, const RatingRecommendPage()),
+            ),
+            LinkPill(
+              label: context.featureText('定数区间'),
+              onTap: () =>
+                  _openAttendancePage(context, const DsRangeRecommendPage()),
+            ),
+            HubMorePill(onTap: () => _showRecommendSheet(context)),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _buildPlaylistMiniCard(
+  BuildContext context, {
+  required String title,
+  required IconData icon,
+  required List<String> coverIds,
+  required int totalCount,
+  required String emptyHint,
+  required String metaText,
+  required VoidCallback onTap,
+}) {
+  final scheme = Theme.of(context).colorScheme;
+  final tint = AppColors.featureTint(title, Theme.of(context).brightness);
+  return AppCard(
+    padding: const EdgeInsets.fromLTRB(14, 12, 10, 14),
+    onTap: onTap,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: tint.background,
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusSmall),
+              ),
+              child: Icon(icon, size: 16, color: tint.foreground),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                context.featureText(title),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            FavoriteStarButton(
+              size: 18,
+              isFavorited: _isAttendanceFavorited(title),
+              onTap: () => _toggleAttendanceFavorite(title),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 28,
+          child: coverIds.isNotEmpty
+              ? HubCoverStrip(
+                  songIds: coverIds,
+                  coverSize: 28,
+                  radius: 6,
+                  gap: 5,
+                  maxCovers: 3,
+                  totalCount: totalCount,
+                )
+              : Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    emptyHint,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          metaText,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// 出勤区「收藏夹 & 下次想玩」对称三段式双列卡片，供 [AttendanceHubPage] 与合并后的游玩页复用。
+Widget buildAttendancePersonalListsRow(
+  BuildContext context, {
+  required int folderCount,
+  required int favoriteChartCount,
+  required List<String> favoriteCoverIds,
+  required List<NextPlayEntry> queueEntries,
+}) {
+  final seenQueueIds = <String>{};
+  final queueCovers = <String>[];
+  for (final entry in queueEntries) {
+    final coverKey = (entry.coverId?.toString() ?? entry.songId).trim();
+    if (coverKey.isEmpty || !seenQueueIds.add(coverKey)) continue;
+    if (queueCovers.length < 3) queueCovers.add(coverKey);
+  }
+  final favMeta = favoriteChartCount > 0
+      ? '$folderCount 个分组 · $favoriteChartCount 张谱面'
+      : context.featureText('管理你收藏的谱面');
+  final queueMeta = queueEntries.isNotEmpty
+      ? '出勤队列 · 共 ${queueEntries.length} 首'
+      : context.featureText('排好下次出勤想玩的歌曲');
+
+  return IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: _buildPlaylistMiniCard(
+            context,
+            title: '收藏夹',
+            icon: Icons.favorite_outline_rounded,
+            coverIds: favoriteCoverIds,
+            totalCount: favoriteChartCount,
+            emptyHint: '暂无收藏谱面',
+            metaText: favMeta,
+            onTap: () =>
+                _openAttendancePage(context, const FavoriteFolderPage()),
+          ),
+        ),
+        const SizedBox(width: AppDesignTokens.cardGap),
+        Expanded(
+          child: _buildPlaylistMiniCard(
+            context,
+            title: '下次想玩',
+            icon: Icons.queue_music_rounded,
+            coverIds: queueCovers,
+            totalCount: queueEntries.length,
+            emptyHint: '待打队列为空',
+            metaText: queueMeta,
+            onTap: () =>
+                _openAttendancePage(context, const NextPlayQueuePage()),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// 出勤区「机厅地图」胶囊卡片，供 [AttendanceHubPage] 与合并后的游玩页复用。
+Widget buildAttendanceMapsCard(BuildContext context) {
+  final scheme = Theme.of(context).colorScheme;
+  return AppCard(
+    padding: const EdgeInsets.fromLTRB(16, 10, 10, 14),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.map_outlined, size: 18, color: scheme.primary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                context.featureText('机厅地图'),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            HubMoreIconButton(onTap: () => _showMapsSheet(context)),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            LinkPill(
+              label: context.featureText('全球音游街机地图'),
+              onTap: () =>
+                  _openAttendancePage(context, const GlobalArcadeMapPage()),
+            ),
+            LinkPill(
+              label: '${context.featureText('全国音游地图')} ↗',
+              onTap: () => _launchAttendanceExternal(
+                context,
+                'https://map.bemanicn.com/',
+                '全国音游地图',
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+/// 读取收藏夹摘要（分组数、总谱面数、前 3 个不重复曲绘 ID），供 [AttendanceHubPage] 与 [PlayZoneHubPage] 共用。
+Future<({int folderCount, int chartCount, List<String> coverIds})>
+    loadFavoriteFolderSummary(FavoriteFolderService service) async {
+  final folders = await service.loadFolders();
+  var totalCharts = 0;
+  final seenIds = <String>{};
+  final covers = <String>[];
+  for (final folder in folders) {
+    totalCharts += folder.charts.length;
+    for (final chart in folder.charts) {
+      if (chart.songId.isEmpty || !seenIds.add(chart.songId)) continue;
+      if (covers.length < 3) covers.add(chart.songId);
+    }
+  }
+  return (
+    folderCount: folders.length,
+    chartCount: totalCharts,
+    coverIds: covers,
+  );
+}
+
 class _AttendanceHubPageState extends State<AttendanceHubPage> {
   final FavoriteFolderService _favoriteService = FavoriteFolderService();
   final NextPlayQueueStore _queueStore = NextPlayQueueStore.instance;
@@ -341,404 +743,16 @@ class _AttendanceHubPageState extends State<AttendanceHubPage> {
   Future<void> _loadFavoriteSummary() async {
     final gen = ++_favoriteLoadGen;
     try {
-      final folders = await _favoriteService.loadFolders();
+      final summary = await loadFavoriteFolderSummary(_favoriteService);
       if (!mounted || gen != _favoriteLoadGen) return;
-      var totalCharts = 0;
-      final seenIds = <String>{};
-      final covers = <String>[];
-      for (final folder in folders) {
-        totalCharts += folder.charts.length;
-        for (final chart in folder.charts) {
-          if (chart.songId.isEmpty || !seenIds.add(chart.songId)) continue;
-          if (covers.length < 3) covers.add(chart.songId);
-        }
-      }
       setState(() {
-        _folderCount = folders.length;
-        _favoriteChartCount = totalCharts;
-        _favoriteCoverIds = covers;
+        _folderCount = summary.folderCount;
+        _favoriteChartCount = summary.chartCount;
+        _favoriteCoverIds = summary.coverIds;
       });
     } catch (e) {
       debugPrint('读取收藏夹摘要失败: $e');
     }
-  }
-
-  Widget _buildDailyRecommendCard(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final now = DateTime.now();
-    final todayLabel = '${now.month}/${now.day}';
-    return AppCard(
-      onTap: () =>
-          _openAttendancePage(context, const DailyRecommendPage()),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.featureText('每日推荐'),
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      context.featureText('今天打什么？交给推荐'),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: scheme.primaryContainer,
-                  borderRadius:
-                      BorderRadius.circular(AppDesignTokens.radiusPill),
-                ),
-                child: Text(
-                  todayLabel,
-                  style: AppTheme.number(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.onPrimaryContainer,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          PressScale(
-            scale: 0.985,
-            child: Material(
-              color: AppSurfaces.inset(context),
-              borderRadius:
-                  BorderRadius.circular(AppDesignTokens.radiusMedium),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () =>
-                    _openAttendancePage(context, const GainRecommendPage()),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: scheme.primary,
-                          borderRadius: BorderRadius.circular(
-                              AppDesignTokens.radiusMedium),
-                        ),
-                        child: Icon(
-                          Icons.rocket_launch_rounded,
-                          size: 20,
-                          color: scheme.onPrimary,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    context.featureText('吃分推荐'),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 14.5,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 7, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: AppSurfaces.card(context),
-                                    borderRadius: BorderRadius.circular(
-                                        AppDesignTokens.radiusPill),
-                                  ),
-                                  child: Text(
-                                    'AWMC',
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: scheme.primary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              context.featureText('按 B50 净收益挑谱'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 20,
-                        color: scheme.primary,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              LinkPill(
-                label: context.featureText('随机乐曲'),
-                onTap: () =>
-                    _openAttendancePage(context, const RandomChartPage()),
-              ),
-              LinkPill(
-                label: context.featureText('出勤转盘'),
-                onTap: () =>
-                    _openAttendancePage(context, const AttendanceWheelPage()),
-              ),
-              LinkPill(
-                label: context.featureText('基于标签'),
-                onTap: () =>
-                    _openAttendancePage(context, const RecommendByTags()),
-              ),
-              LinkPill(
-                label: context.featureText('目标 Rating'),
-                onTap: () =>
-                    _openAttendancePage(context, const RatingRecommendPage()),
-              ),
-              LinkPill(
-                label: context.featureText('定数区间'),
-                onTap: () =>
-                    _openAttendancePage(context, const DsRangeRecommendPage()),
-              ),
-              HubMorePill(onTap: () => _showRecommendSheet(context)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// 对称三段式个人曲单卡片（顶行图标+标题+星标，中段封面预览条，底行单一元信息）。
-  Widget _buildPlaylistMiniCard(
-    BuildContext context, {
-    required String title,
-    required IconData icon,
-    required List<String> coverIds,
-    required int totalCount,
-    required String emptyHint,
-    required String metaText,
-    required VoidCallback onTap,
-  }) {
-    final scheme = Theme.of(context).colorScheme;
-    final tint = AppColors.featureTint(title, Theme.of(context).brightness);
-    return AppCard(
-      padding: const EdgeInsets.fromLTRB(14, 12, 10, 14),
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 28,
-                height: 28,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: tint.background,
-                  borderRadius:
-                      BorderRadius.circular(AppDesignTokens.radiusSmall),
-                ),
-                child: Icon(icon, size: 16, color: tint.foreground),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  context.featureText(title),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              FavoriteStarButton(
-                size: 18,
-                isFavorited: _isAttendanceFavorited(title),
-                onTap: () => _toggleAttendanceFavorite(title),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 28,
-            child: coverIds.isNotEmpty
-                ? HubCoverStrip(
-                    songIds: coverIds,
-                    coverSize: 28,
-                    radius: 6,
-                    gap: 5,
-                    maxCovers: 3,
-                    totalCount: totalCount,
-                  )
-                : Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      emptyHint,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            metaText,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 12,
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPersonalListsRow(BuildContext context) {
-    final queueEntries = _queueStore.entries;
-    final seenQueueIds = <String>{};
-    final queueCovers = <String>[];
-    for (final entry in queueEntries) {
-      final coverKey = (entry.coverId?.toString() ?? entry.songId).trim();
-      if (coverKey.isEmpty || !seenQueueIds.add(coverKey)) continue;
-      if (queueCovers.length < 3) queueCovers.add(coverKey);
-    }
-    final favMeta = _favoriteChartCount > 0
-        ? '$_folderCount 个分组 · $_favoriteChartCount 张谱面'
-        : context.featureText('管理你收藏的谱面');
-    final queueMeta = queueEntries.isNotEmpty
-        ? '出勤队列 · 共 ${queueEntries.length} 首'
-        : context.featureText('排好下次出勤想玩的歌曲');
-
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: _buildPlaylistMiniCard(
-              context,
-              title: '收藏夹',
-              icon: Icons.favorite_outline_rounded,
-              coverIds: _favoriteCoverIds,
-              totalCount: _favoriteChartCount,
-              emptyHint: '暂无收藏谱面',
-              metaText: favMeta,
-              onTap: () =>
-                  _openAttendancePage(context, const FavoriteFolderPage()),
-            ),
-          ),
-          const SizedBox(width: AppDesignTokens.cardGap),
-          Expanded(
-            child: _buildPlaylistMiniCard(
-              context,
-              title: '下次想玩',
-              icon: Icons.queue_music_rounded,
-              coverIds: queueCovers,
-              totalCount: queueEntries.length,
-              emptyHint: '待打队列为空',
-              metaText: queueMeta,
-              onTap: () =>
-                  _openAttendancePage(context, const NextPlayQueuePage()),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMapsCard(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return AppCard(
-      padding: const EdgeInsets.fromLTRB(16, 10, 10, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.map_outlined, size: 18, color: scheme.primary),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  context.featureText('机厅地图'),
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              HubMoreIconButton(onTap: () => _showMapsSheet(context)),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              LinkPill(
-                label: context.featureText('全球音游街机地图'),
-                onTap: () =>
-                    _openAttendancePage(context, const GlobalArcadeMapPage()),
-              ),
-              LinkPill(
-                label: '${context.featureText('全国音游地图')} ↗',
-                onTap: () => _launchAttendanceExternal(
-                  context,
-                  'https://map.bemanicn.com/',
-                  '全国音游地图',
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
   }
 
   @override
@@ -754,11 +768,17 @@ class _AttendanceHubPageState extends State<AttendanceHubPage> {
         children: isSimple
             ? buildAttendanceHubSections(context)
             : [
-                _buildDailyRecommendCard(context),
+                buildAttendanceDailyRecommendCard(context),
                 const SizedBox(height: AppDesignTokens.cardGap),
-                _buildPersonalListsRow(context),
+                buildAttendancePersonalListsRow(
+                  context,
+                  folderCount: _folderCount,
+                  favoriteChartCount: _favoriteChartCount,
+                  favoriteCoverIds: _favoriteCoverIds,
+                  queueEntries: _queueStore.entries,
+                ),
                 const SizedBox(height: AppDesignTokens.cardGap),
-                _buildMapsCard(context),
+                buildAttendanceMapsCard(context),
                 const SizedBox(height: AppDesignTokens.cardGap),
                 const FriendLinkCarousel(),
               ],

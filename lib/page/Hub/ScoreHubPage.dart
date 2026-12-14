@@ -133,6 +133,8 @@ class _ScoreHubPageState extends State<ScoreHubPage> {
 
   Widget _buildOverview(BuildContext context) {
     const gap = AppDesignTokens.cardGap;
+    final showChartSlot =
+        _ratingSeries.length >= 2 || _dailyImprovements.isNotEmpty;
     // 宽屏时概览卡片排成两列。
     return HubAdaptiveColumns(
       rowGap: gap,
@@ -145,9 +147,19 @@ class _ScoreHubPageState extends State<ScoreHubPage> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: _buildRatingHistoryCard(context)),
+              Expanded(
+                child: _buildRatingHistoryCard(
+                  context,
+                  showChartSlot: showChartSlot,
+                ),
+              ),
               const SizedBox(width: gap),
-              Expanded(child: _buildImprovementCard(context)),
+              Expanded(
+                child: _buildImprovementCard(
+                  context,
+                  showChartSlot: showChartSlot,
+                ),
+              ),
             ],
           ),
         ),
@@ -211,42 +223,48 @@ class _ScoreHubPageState extends State<ScoreHubPage> {
           ),
         ),
         const SizedBox(height: gap),
-        Row(
-          children: [
-            Expanded(
-              child: _goalTile(context, '牌子进度',
-                  Icons.workspace_premium_outlined, const PaiziProgressPage()),
-            ),
-            const SizedBox(width: gap),
-            Expanded(
-              child: _goalTile(context, '收藏品进度',
-                  Icons.fact_check_outlined, const CollectionProgressPage()),
-            ),
-            const SizedBox(width: gap),
-            Expanded(
-              child: _goalTile(context, '段位表',
-                  Icons.arrow_circle_up_rounded, const RankListPage()),
-            ),
-          ],
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _goalTile(context, '牌子进度',
+                    Icons.workspace_premium_outlined, const PaiziProgressPage()),
+              ),
+              const SizedBox(width: gap),
+              Expanded(
+                child: _goalTile(context, '收藏品进度',
+                    Icons.fact_check_outlined, const CollectionProgressPage()),
+              ),
+              const SizedBox(width: gap),
+              Expanded(
+                child: _goalTile(context, '段位表',
+                    Icons.arrow_circle_up_rounded, const RankListPage()),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: gap),
-        Row(
-          children: [
-            Expanded(
-              child: _goalTile(context, 'KALEIDXSCOPE',
-                  Icons.color_lens_outlined, const KaleidXScopeSelectPage()),
-            ),
-            const SizedBox(width: gap),
-            Expanded(
-              child: _goalTile(context, '好友对比',
-                  Icons.people_outline_rounded, const FriendComparePage()),
-            ),
-            const SizedBox(width: gap),
-            Expanded(
-              child: _goalTile(context, context.l10n.featureCalculators2,
-                  Icons.calculate_outlined, null),
-            ),
-          ],
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _goalTile(context, 'KALEIDXSCOPE',
+                    Icons.color_lens_outlined, const KaleidXScopeSelectPage()),
+              ),
+              const SizedBox(width: gap),
+              Expanded(
+                child: _goalTile(context, '好友对比',
+                    Icons.people_outline_rounded, const FriendComparePage()),
+              ),
+              const SizedBox(width: gap),
+              Expanded(
+                child: _goalTile(context, context.l10n.featureCalculators2,
+                    Icons.calculate_outlined, null),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -393,14 +411,21 @@ class _ScoreHubPageState extends State<ScoreHubPage> {
             child: Icon(icon, size: 18, color: tint.foreground),
           ),
           const SizedBox(height: 8),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              context.featureText(title),
-              maxLines: 1,
-              softWrap: false,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          SizedBox(
+            height: MediaQuery.textScalerOf(context).scale(19),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  context.featureText(title),
+                  maxLines: 1,
+                  softWrap: false,
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+              ),
             ),
           ),
         ],
@@ -666,7 +691,54 @@ class _ScoreHubPageState extends State<ScoreHubPage> {
     );
   }
 
-  Widget _buildRatingHistoryCard(BuildContext context) {
+  Widget _buildChartEmptySlot(
+    BuildContext context, {
+    required Widget backdrop,
+    required IconData icon,
+    required String label,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      height: 56,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: AppSurfaces.inset(context),
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          backdrop,
+          Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 15, color: scheme.onSurfaceVariant),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRatingHistoryCard(
+    BuildContext context, {
+    required bool showChartSlot,
+  }) {
     final scheme = Theme.of(context).colorScheme;
     final series = _ratingSeries;
     return AppCard(
@@ -675,8 +747,12 @@ class _ScoreHubPageState extends State<ScoreHubPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(context.featureText('Rating 历史'),
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+          Text(
+            context.featureText('Rating 历史'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 8),
           if (series.length >= 2) ...[
             SizedBox(
@@ -687,59 +763,161 @@ class _ScoreHubPageState extends State<ScoreHubPage> {
               ),
             ),
             const SizedBox(height: 8),
+          ] else if (showChartSlot && series.length == 1) ...[
+            Container(
+              height: 56,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                color: AppSurfaces.inset(context),
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusSmall),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${series.first}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.number(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '再同步一次生成走势',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+          ] else if (showChartSlot) ...[
+            _buildChartEmptySlot(
+              context,
+              backdrop: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 10, 8, 6),
+                child: CustomPaint(
+                  painter: _SparklinePainter(
+                    series: const [120, 128, 125, 136, 134, 144, 149],
+                    color: scheme.onSurfaceVariant.withValues(alpha: 0.16),
+                  ),
+                ),
+              ),
+              icon: Icons.show_chart_rounded,
+              label: '暂无走势',
+            ),
+            const SizedBox(height: 8),
           ],
           Text(
-              series.isEmpty
-                  ? context.featureText('同步后开始记录')
-                  : context.l10n.hubRatingRecords(series.last, series.length),
-              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+            series.isEmpty
+                ? context.featureText('同步后开始记录')
+                : context.l10n.hubRatingRecords(series.last, series.length),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildImprovementCard(BuildContext context) {
+  Widget _buildImprovementCard(
+    BuildContext context, {
+    required bool showChartSlot,
+  }) {
     final scheme = Theme.of(context).colorScheme;
     final days = _dailyImprovements;
     final peak = days.isEmpty ? 1 : days.reduce((a, b) => a > b ? a : b);
+    const emptyBars = [0.28, 0.44, 0.34, 0.58, 0.42, 0.68, 0.50];
     return AppCard(
       padding: const EdgeInsets.all(14),
       onTap: () => _open(context, const ScoreImprovementHistoryPage()),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(context.featureText('成绩提升'),
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+          Text(
+            context.featureText('成绩提升'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 8),
           if (days.isNotEmpty) ...[
-          SizedBox(
-            height: 56,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (var i = 0; i < days.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 5),
-                  Expanded(
-                    child: FractionallySizedBox(
-                      heightFactor:
-                          peak == 0 ? 0.1 : (days[i] / peak).clamp(0.1, 1.0),
-                      alignment: Alignment.bottomCenter,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: scheme.primary.withValues(alpha: 0.55),
-                          borderRadius: BorderRadius.circular(4),
+            SizedBox(
+              height: 56,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (var i = 0; i < days.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 5),
+                    Expanded(
+                      child: FractionallySizedBox(
+                        heightFactor: peak == 0
+                            ? 0.1
+                            : (days[i] / peak).clamp(0.1, 1.0),
+                        alignment: Alignment.bottomCenter,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: scheme.primary.withValues(alpha: 0.55),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
+            const SizedBox(height: 8),
+          ] else if (showChartSlot) ...[
+            _buildChartEmptySlot(
+              context,
+              backdrop: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 10, 8, 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (var i = 0; i < emptyBars.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 5),
+                      Expanded(
+                        child: FractionallySizedBox(
+                          heightFactor: emptyBars[i],
+                          alignment: Alignment.bottomCenter,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: scheme.onSurfaceVariant
+                                  .withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              icon: Icons.bar_chart_rounded,
+              label: '暂无提升记录',
+            ),
             const SizedBox(height: 8),
           ],
-          Text(days.isEmpty ? context.featureText('同步后开始记录') : context.featureText('按日回顾'),
-              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+          Text(
+            days.isEmpty
+                ? context.featureText('同步后开始记录')
+                : context.featureText('按日回顾'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+          ),
         ],
       ),
     );

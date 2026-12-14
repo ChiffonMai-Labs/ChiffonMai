@@ -577,23 +577,36 @@ class _LibraryHubPageState extends State<LibraryHubPage> {
           ],
           const SizedBox(height: 12),
           Wrap(
-            spacing: 6,
+            spacing: 5,
             runSpacing: 6,
             children: [
               LinkPill(
                 label: context.featureText('国服更新对照'),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 onTap: () => _open(context, const UnionUpdateComparePage()),
               ),
               LinkPill(
                 label: context.featureText('版本对照'),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 onTap: () => _open(context, VersionView()),
               ),
-              LinkPill(
-                label: context.featureText('定数分布'),
-                onTap: () =>
-                    _open(context, const DifficultyDistributionPage()),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  LinkPill(
+                    label: context.featureText('定数分布'),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    onTap: () =>
+                        _open(context, const DifficultyDistributionPage()),
+                  ),
+                  const SizedBox(width: 5),
+                  HubMorePill(
+                      onTap: () => _showVersionAndCalendarSheet(context)),
+                ],
               ),
-              HubMorePill(onTap: () => _showVersionAndCalendarSheet(context)),
             ],
           ),
         ],
@@ -626,7 +639,6 @@ class _LibraryHubPageState extends State<LibraryHubPage> {
               onTap: _coverIndexBuilding ? null : _openCoverRecognition,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Row(
                     children: [
@@ -667,7 +679,7 @@ class _LibraryHubPageState extends State<LibraryHubPage> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -716,7 +728,6 @@ class _LibraryHubPageState extends State<LibraryHubPage> {
               onTap: () => _open(context, const ScoreOcrPage()),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Row(
                     children: [
@@ -740,7 +751,7 @@ class _LibraryHubPageState extends State<LibraryHubPage> {
                           onTap: () => _showRecognitionSheet(context)),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
