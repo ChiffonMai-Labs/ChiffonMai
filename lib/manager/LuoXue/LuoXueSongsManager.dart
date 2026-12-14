@@ -279,6 +279,10 @@ class LuoXueSongsManager {
     };
   }
 
+  /// 仅从内存或本地缓存读取落雪曲库（不触发网络请求），供曲库页摘要预览使用。
+  Future<LuoXueSongEntity?> getCachedLuoXueSongs() async =>
+      _luoXueSongEntity ?? await _loadFromCache();
+
   /// 仅从本地缓存读取 Buddy 宴谱的 6 位及以上 songId 集合（不触发网络请求）。
   Future<Set<String>> getCachedBuddyUtageSongIds() async {
     final entity = _luoXueSongEntity ?? await _loadFromCache();

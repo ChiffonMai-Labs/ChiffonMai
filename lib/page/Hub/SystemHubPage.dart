@@ -73,8 +73,11 @@ import '../../entity/Home/FeatureModels.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppModePreferences.dart';
 import '../../utils/AppTaskActivity.dart';
+import '../../utils/AppTheme.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/AppUi.dart';
+import '../../widgets/MarqueeText.dart';
+import '../../widgets/SmoothLinearProgressIndicator.dart';
 import '../../utils/MaimaiHubLoginNotifier.dart';
 
 class SystemHubPage extends StatefulWidget {
@@ -236,6 +239,7 @@ class SystemHubPageState extends State<SystemHubPage>
     HomeRefreshNotifier.isBusy,
     AccountAuthorizationStatus.changes,
     SyncRouteNotifier.instance,
+    CurrentDataSourceNotifier.instance,
   ]);
 
   @override
@@ -1573,88 +1577,648 @@ class SystemHubPageState extends State<SystemHubPage>
         ),
       ]);
 
+  void _showAccountSyncSheet(BuildContext context) {
+    showHubGroupSheet(
+      context,
+      title: '成绩刷新与账号同步',
+      subtitle: '拉取数据、多端/单平台同步与账号授权管理',
+      listenable: _subPageListenable,
+      itemsBuilder: (sheetContext) => [
+        _buildRefreshDataTile(),
+        ..._buildBatchSyncTiles(sheetContext),
+        ..._buildSinglePlatformSyncTiles(),
+        ..._buildAccountAuthTiles(sheetContext),
+      ],
+    );
+  }
+
+  void _showToolsSheet(BuildContext context) {
+    showHubGroupSheet(
+      context,
+      title: '工具与维护',
+      subtitle: '机台与 AWMC · 数据维护 · 社区动态',
+      listenable: _subPageListenable,
+      itemsBuilder: (sheetContext) => [
+        ..._buildCabinetTiles(sheetContext),
+        ..._buildLocalDataTiles(sheetContext),
+        ..._buildDiagnosticTiles(sheetContext),
+        ..._buildCommunityTiles(
+          sheetContext,
+          beforeOpen: () => Navigator.of(sheetContext).pop(),
+        ),
+      ],
+    );
+  }
+
+  void _showAboutSheet(BuildContext context) {
+    showHubGroupSheet(
+      context,
+      title: '设置、更新与关于',
+      subtitle: '系统偏好、版本检查、公告与项目反馈',
+      listenable: _subPageListenable,
+      itemsBuilder: (sheetContext) => [
+        _buildSettingsTile(sheetContext),
+        _buildAnnouncementsTile(sheetContext),
+        _buildCheckUpdateTile(),
+        ..._buildFeedbackSupportTiles(sheetContext),
+        ..._buildProjectLinkTiles(sheetContext),
+      ],
+    );
+  }
+
+  Widget _buildSyncHeroCard(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
+    final isWorking = _refreshing || anySyncBusy;
+    final statusText = _refreshing
+        ? (_refreshText.isEmpty ? '正在拉取成绩并更新数据…' : _refreshText)
+        : (anySyncBusy ? (_activeSyncLabel(context) ?? '') : '');
+    final double? progressValue =
+        _refreshing ? _refreshProgress : _activeSyncProgress;
+    final refreshDisabled = anyBusy && !_refreshing;
+    final sourceName =
+        context.featureText(CurrentDataSourceNotifier.instance.value.displayName);
+    final accountLabel = _userNickname.isNotEmpty
+        ? '$sourceName · $_userNickname'
+        : sourceName;
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            context.featureText('成绩刷新与多端同步'),
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 2),
+          if (statusText.isNotEmpty)
+            SizedBox(
+              height: 18,
+              child: MarqueeText(
+                text: statusText,
+                style: TextStyle(fontSize: 12, color: scheme.primary),
+              ),
+            )
+          else
+            Text(
+              context.featureText('拉取所选账号的成绩并重算 Best50，同时更新曲目、定数与标签'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            ),
+          const SizedBox(height: 12),
+          PressScale(
+            scale: 0.985,
+            child: Material(
+              color: refreshDisabled
+                  ? scheme.primary.withValues(alpha: 0.45)
+                  : scheme.primary,
+              borderRadius:
+                  BorderRadius.circular(AppDesignTokens.radiusMedium),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: refreshDisabled
+                    ? () => AppToast.show(_busyReason, tone: AppToastTone.warning)
+                    : _refreshData,
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.sync_rounded,
+                        size: 18,
+                        color: scheme.onPrimary,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          context.featureText('拉取成绩并更新数据'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onPrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: scheme.onPrimary,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (isWorking) ...[
+            const SizedBox(height: 10),
+            SmoothLinearProgressIndicator(value: progressValue),
+          ],
+          const SizedBox(height: 10),
+          Material(
+            color: AppSurfaces.inset(context),
+            borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: anyBusy
+                  ? () => AppToast.show(_busyReason, tone: AppToastTone.warning)
+                  : () => openFeature(const ButtonItem(
+                      title: '切换账号',
+                      subtitle: '切换数据源与玩家信息，使用本地缓存',
+                      icon: Icons.switch_account_outlined)),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                child: Row(
+                  children: [
+                    Text(
+                      '数据源：',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        accountLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      context.l10n.flowSwitchAccount,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: anyBusy
+                            ? scheme.onSurfaceVariant.withValues(alpha: 0.45)
+                            : scheme.primary,
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 16,
+                      color: anyBusy
+                          ? scheme.onSurfaceVariant.withValues(alpha: 0.45)
+                          : scheme.primary,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              LinkPill(
+                label: l10n.hubPillMultiPlatform,
+                onTap: anyBusy ? null : syncToMultiplePlatforms,
+              ),
+              LinkPill(
+                label: l10n.accountBindingDivingFish,
+                onTap: anyBusy ? null : syncToDivingFishByCurrentRoute,
+              ),
+              LinkPill(
+                label: l10n.accountBindingLxns,
+                onTap: anyBusy ? null : syncToLuoXueByCurrentRoute,
+              ),
+              LinkPill(
+                label: l10n.accountBindingAwmc,
+                onTap: anyBusy ? null : syncToAwmcNetWithButton,
+              ),
+              LinkPill(
+                label: l10n.featureAutoSync,
+                onTap: anyBusy
+                    ? null
+                    : () {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        _open(context, const AutoSyncPage());
+                      },
+              ),
+              LinkPill(
+                label: context.featureText('绑定与授权管理'),
+                onTap: anyBusy && !_loggingOut ? null : _manageAccountBindings,
+              ),
+              HubMorePill(onTap: () => _showAccountSyncSheet(context)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuickSystemTile(
+    BuildContext context, {
+    required String title,
+    required IconData icon,
+    required VoidCallback onTap,
+    Widget? leadingOverride,
+    Color? titleColor,
+  }) {
+    final tint = AppColors.featureTint(title, Theme.of(context).brightness);
+    return AppCard(
+      padding: const EdgeInsets.all(12),
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          leadingOverride ??
+              Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: tint.background,
+                  borderRadius:
+                      BorderRadius.circular(AppDesignTokens.radiusSmall),
+                ),
+                child: Icon(icon, size: 18, color: tint.foreground),
+              ),
+          const SizedBox(height: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              context.featureText(title),
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: titleColor,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSystemQuickTiles(BuildContext context) {
+    const gap = AppDesignTokens.cardGap;
+    final update = UpdateNotifier.available.value;
+    return Row(
+      children: [
+        Expanded(
+          child: _buildQuickSystemTile(
+            context,
+            title: '系统设置',
+            icon: Icons.palette_outlined,
+            onTap: () {
+              FocusManager.instance.primaryFocus?.unfocus();
+              _open(context, const SettingsPage());
+            },
+          ),
+        ),
+        const SizedBox(width: gap),
+        Expanded(
+          child: _buildQuickSystemTile(
+            context,
+            title: '公告中心',
+            icon: Icons.campaign_outlined,
+            onTap: () {
+              FocusManager.instance.primaryFocus?.unfocus();
+              _open(context, const AnnouncementsPage());
+            },
+          ),
+        ),
+        const SizedBox(width: gap),
+        Expanded(
+          child: _buildQuickSystemTile(
+            context,
+            title: UpdateNotifier.titleFor(update),
+            icon: Icons.system_update_alt_outlined,
+            leadingOverride: update == null
+                ? null
+                : const UpdateAvailableIcon(size: 32, ringWidth: 1.8),
+            titleColor: update == null ? null : UpdateAvailableIcon.green,
+            onTap: _checkUpdate,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildToolsPillCard(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(16, 10, 10, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  context.featureText('工具与维护'),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              HubMoreIconButton(onTap: () => _showToolsSheet(context)),
+            ],
+          ),
+          if (_cabinetToolBusy) ...[
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppSurfaces.inset(context),
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusMedium),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: 18,
+                    child: MarqueeText(
+                      text: _cabinetToolText ?? '正在执行机台同步…',
+                      style: TextStyle(fontSize: 12, color: scheme.primary),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const SmoothLinearProgressIndicator(),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+          ] else
+            const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              LinkPill(
+                label: context.featureText('刷新机台游玩次数'),
+                onTap: anyBusy && !_refreshingPlayCounts
+                    ? null
+                    : _refreshPlayCounts,
+              ),
+              LinkPill(
+                label: context.featureText(FeatureRegistry.cabinetAppearanceTitle),
+                onTap: anyBusy && _cabinetAppearanceProgress == null
+                    ? null
+                    : _syncCabinetAppearance,
+              ),
+              LinkPill(
+                label: context.featureText('机台足迹与道具'),
+                onTap: () {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  _open(context, const AwmcCabinetPage());
+                },
+              ),
+              LinkPill(
+                label: context.featureText('数据备份'),
+                onTap: anyBusy
+                    ? null
+                    : () {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        _open(context, const DataBackupPage());
+                      },
+              ),
+              LinkPill(
+                label: context.featureText('缓存管理'),
+                onTap: anyBusy ? null : _showCacheManagementDialog,
+              ),
+              LinkPill(
+                label: context.featureText('服务器状态'),
+                onTap: anyBusy
+                    ? null
+                    : () {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        _open(context, const MaimaiServerStatusPage());
+                      },
+              ),
+              LinkPill(
+                label: context.featureText('加载语录管理'),
+                onTap: anyBusy
+                    ? null
+                    : () {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        _open(context, const LoadingTipsPage());
+                      },
+              ),
+              LinkPill(
+                label: context.featureText('打印日志'),
+                onTap: anyBusy ? null : _exportLogs,
+              ),
+              LinkPill(
+                label: context.featureText('最近评论'),
+                onTap: () {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  _open(context, const RecentCommentsPage());
+                },
+              ),
+              LinkPill(
+                label: context.featureText('最近评分'),
+                onTap: () {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  _open(context, const RecentRatingsPage());
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAboutPillCard(BuildContext context) {
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(16, 10, 10, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  context.featureText('关于与反馈'),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              HubMoreIconButton(onTap: () => _showAboutSheet(context)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              LinkPill(
+                label: context.featureText('问题反馈'),
+                emphasized: true,
+                onTap: () {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  _open(context, const IssuesBoardPage());
+                },
+              ),
+              LinkPill(
+                label: context.featureText('关于 APP'),
+                onTap: () {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  _open(context, const AboutAppPage());
+                },
+              ),
+              LinkPill(
+                label: context.featureText('访问官方网站'),
+                onTap: () => _launchExternal(
+                  context,
+                  AppLinks.officialSite,
+                  '官网链接',
+                  failMessage: context.l10n.flowCouldNotOpenABrowserWebsiteLink(
+                      (AppLinks.officialSite).toString()),
+                ),
+              ),
+              LinkPill(
+                label: context.featureText('查看友情链接'),
+                onTap: () {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  _open(context, const FriendLinksPage());
+                },
+              ),
+              LinkPill(
+                label: context.featureText('加入 QQ 群'),
+                onTap: () => _launchExternal(
+                  context,
+                  AppLinks.qqGroupJoinUrl,
+                  '群号',
+                  copyText: AppLinks.qqGroupNumber,
+                  failMessage: context.l10n.flowCouldNotOpenQQGroupIDP0(
+                      (AppLinks.qqGroupNumber).toString()),
+                ),
+              ),
+              LinkPill(
+                label: context.featureText('问卷调查'),
+                onTap: () =>
+                    _launchExternal(context, AppLinks.surveyUrl, '问卷链接'),
+              ),
+              LinkPill(
+                label: context.featureText('支持开发者'),
+                onTap: () {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  _open(context, const SupportDeveloperPage());
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _buildSimpleSections(BuildContext context) => [
+        HubSection(
+          title: '账号与同步',
+          subtitle: '拉取成绩、同步查分器与管理账号',
+          icon: Icons.cloud_sync_outlined,
+          children: [
+            _buildRefreshDataTile(),
+            _buildSyncEntryTile(context),
+            _buildSwitchAccountTile(showFooter: false),
+            HubActionTile(
+              title: '账号与授权',
+              subtitle: '绑定与授权 · 注册引导 · 删除账号',
+              icon: Icons.manage_accounts_outlined,
+              onTap: () => _openAccountAuthSubPage(context),
+              loading: _loggingOut,
+              loadingText: _logoutText,
+              disabled: anyBusy && !_loggingOut,
+              disabledReason: _busyReason,
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        HubSection(
+          title: '设置与工具',
+          subtitle: '偏好设置、机台工具、数据维护与社区动态',
+          icon: Icons.tune_rounded,
+          children: [
+            _buildSettingsTile(context),
+            HubActionTile(
+              title: '机台与 AWMC',
+              subtitle: '游玩次数 · 机台装扮 · 机台足迹与道具',
+              icon: Icons.point_of_sale_outlined,
+              onTap: () => _openCabinetSubPage(context),
+              loading: _cabinetToolBusy,
+              loadingText: _cabinetToolText,
+              disabled: anyBusy && !_cabinetToolBusy,
+              disabledReason: _busyReason,
+            ),
+            HubActionTile(
+              title: '数据与维护',
+              subtitle: '数据备份 · 缓存管理 · 加载语录 · 状态与日志',
+              icon: Icons.storage_outlined,
+              onTap: () => _openMaintenanceSubPage(context),
+              disabled: anyBusy,
+              disabledReason: _busyReason,
+            ),
+            HubActionTile(
+              title: '社区动态',
+              subtitle: '最近评论 · 最近评分',
+              icon: Icons.forum_outlined,
+              onTap: () => _showCommunitySheet(context),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        HubSection(
+          title: '关于与更新',
+          subtitle: '版本更新、公告与项目反馈',
+          icon: Icons.info_outline_rounded,
+          children: [
+            _buildCheckUpdateTile(),
+            _buildAnnouncementsTile(context),
+            _buildFeedbackTile(context),
+            HubActionTile(
+              title: '关于与反馈',
+              subtitle: '关于 APP · 官网 · 友链 · QQ 群 · 反馈 · 支持',
+              icon: Icons.support_agent_rounded,
+              onTap: () => _openAboutFeedbackSubPage(context),
+            ),
+          ],
+        ),
+      ];
+
   @override
   Widget build(BuildContext context) {
     final isSimple = AppModeScope.isSimpleOf(context);
     return ListenableBuilder(
-      listenable: _hubListenable,
+      listenable: isSimple ? _hubListenable : _subPageListenable,
       builder: (context, _) => HubPageScaffold(
         title: '我的',
         subtitle: '账号、同步、备份与应用偏好',
         icon: Icons.person_rounded,
         hero: isSimple ? _buildSimpleHero(context) : _buildStandardHero(context),
-        children: [
-          HubSection(
-            title: '账号与同步',
-            subtitle: '拉取成绩、同步查分器与管理账号',
-            icon: Icons.cloud_sync_outlined,
-            children: [
-              _buildRefreshDataTile(),
-              _buildSyncEntryTile(context),
-              _buildSwitchAccountTile(showFooter: !isSimple),
-              HubActionTile(
-                title: '账号与授权',
-                subtitle: '绑定与授权 · 注册引导 · 删除账号',
-                icon: Icons.manage_accounts_outlined,
-                onTap: () => _openAccountAuthSubPage(context),
-                loading: _loggingOut,
-                loadingText: _logoutText,
-                disabled: anyBusy && !_loggingOut,
-                disabledReason: _busyReason,
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          HubSection(
-            title: '设置与工具',
-            subtitle: '偏好设置、机台工具、数据维护与社区动态',
-            icon: Icons.tune_rounded,
-            children: [
-              _buildSettingsTile(context),
-              HubActionTile(
-                title: '机台与 AWMC',
-                subtitle: '游玩次数 · 机台装扮 · 机台足迹与道具',
-                icon: Icons.point_of_sale_outlined,
-                onTap: () => _openCabinetSubPage(context),
-                loading: _cabinetToolBusy,
-                loadingText: _cabinetToolText,
-                disabled: anyBusy && !_cabinetToolBusy,
-                disabledReason: _busyReason,
-              ),
-              HubActionTile(
-                title: '数据与维护',
-                subtitle: '数据备份 · 缓存管理 · 加载语录 · 状态与日志',
-                icon: Icons.storage_outlined,
-                onTap: () => _openMaintenanceSubPage(context),
-                disabled: anyBusy,
-                disabledReason: _busyReason,
-              ),
-              HubActionTile(
-                title: '社区动态',
-                subtitle: '最近评论 · 最近评分',
-                icon: Icons.forum_outlined,
-                onTap: () => _showCommunitySheet(context),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          HubSection(
-            title: '关于与更新',
-            subtitle: '版本更新、公告与项目反馈',
-            icon: Icons.info_outline_rounded,
-            children: [
-              _buildCheckUpdateTile(),
-              _buildAnnouncementsTile(context),
-              _buildFeedbackTile(context),
-              HubActionTile(
-                title: '关于与反馈',
-                subtitle: '关于 APP · 官网 · 友链 · QQ 群 · 反馈 · 支持',
-                icon: Icons.support_agent_rounded,
-                onTap: () => _openAboutFeedbackSubPage(context),
-              ),
-            ],
-          ),
-        ],
+        children: isSimple
+            ? _buildSimpleSections(context)
+            : [
+                _buildSyncHeroCard(context),
+                const SizedBox(height: AppDesignTokens.cardGap),
+                _buildSystemQuickTiles(context),
+                const SizedBox(height: AppDesignTokens.cardGap),
+                _buildToolsPillCard(context),
+                const SizedBox(height: AppDesignTokens.cardGap),
+                _buildAboutPillCard(context),
+              ],
       ),
     );
   }

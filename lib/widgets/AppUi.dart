@@ -1821,15 +1821,29 @@ class FilterPill extends StatelessWidget {
 class LinkPill extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
+  final bool emphasized;
 
-  const LinkPill({super.key, required this.label, required this.onTap});
+  const LinkPill({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.emphasized = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final enabled = onTap != null;
+    final fillColor = emphasized && enabled
+        ? scheme.primary
+        : AppSurfaces.inset(context);
+    final labelColor = emphasized && enabled
+        ? scheme.onPrimary
+        : enabled
+            ? null
+            : scheme.onSurface.withValues(alpha: 0.45);
     return Material(
-      color: AppSurfaces.inset(context),
+      color: fillColor,
       shape: const StadiumBorder(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -1842,9 +1856,7 @@ class LinkPill extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: enabled
-                      ? null
-                      : scheme.onSurface.withValues(alpha: 0.45),
+                  color: labelColor,
                 )),
           ),
         ),

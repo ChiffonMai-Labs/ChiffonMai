@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart' as ios;
 import '../../l10n/FeatureLocalizations.dart';
+import '../../l10n/LocalizationsExtension.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -14,6 +15,7 @@ import '../../widgets/SmoothLinearProgressIndicator.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppModePreferences.dart';
 import '../../utils/AppTheme.dart';
+import '../../utils/CoverUtil.dart';
 import '../../utils/FavoriteFeaturesNotifier.dart';
 import '../../utils/NavigationPreferences.dart';
 import '../../widgets/MarqueeText.dart';
@@ -985,6 +987,158 @@ class HubSubPage extends StatelessWidget {
           children: builder(context),
         ),
       ),
+    );
+  }
+}
+
+/// 胶囊末尾「···」更多操作按钮，样式与成绩页 Best50 卡片一致。
+class HubMorePill extends StatelessWidget {
+  final VoidCallback onTap;
+  final String? tooltip;
+
+  const HubMorePill({
+    super.key,
+    required this.onTap,
+    this.tooltip,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: tooltip ?? context.l10n.hubMoreActionsTooltip,
+      child: Material(
+        color: AppSurfaces.inset(context),
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          splashFactory: NoSplash.splashFactory,
+          highlightColor: Colors.transparent,
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 30),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              child: Icon(
+                Icons.more_horiz_rounded,
+                size: 18,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 卡片右上角紧凑「···」图标按钮。
+class HubMoreIconButton extends StatelessWidget {
+  final VoidCallback onTap;
+  final String? tooltip;
+
+  const HubMoreIconButton({
+    super.key,
+    required this.onTap,
+    this.tooltip,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return IconButton(
+      tooltip: tooltip ?? context.l10n.hubMoreActionsTooltip,
+      visualDensity: VisualDensity.compact,
+      onPressed: onTap,
+      icon: Icon(
+        Icons.more_horiz_rounded,
+        size: 20,
+        color: scheme.onSurfaceVariant,
+      ),
+    );
+  }
+}
+
+/// 卡片内横向曲绘缩略条：自动根据可用宽度计算展示张数，超出部分显示 `+N`。
+class HubCoverStrip extends StatelessWidget {
+  final List<String> songIds;
+  final double coverSize;
+  final double radius;
+  final double gap;
+  final int? maxCovers;
+  final int? totalCount;
+
+  const HubCoverStrip({
+    super.key,
+    required this.songIds,
+    this.coverSize = 28,
+    this.radius = 6,
+    this.gap = 5,
+    this.maxCovers,
+    this.totalCount,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (songIds.isEmpty) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    final effectiveTotal = math.max(totalCount ?? songIds.length, songIds.length);
+    final moreStyle = TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      color: scheme.onSurfaceVariant,
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const moreGap = 6.0;
+        const moreReserve = 34.0;
+        final available = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : coverSize * songIds.length + gap * (songIds.length - 1);
+        final maxFull = ((available + gap) / (coverSize + gap))
+            .floor()
+            .clamp(1, songIds.length);
+        var fit = maxCovers == null
+            ? maxFull
+            : math.min(maxFull, maxCovers!).clamp(1, songIds.length);
+        if (effectiveTotal > fit) {
+          final withMore =
+              ((available - moreReserve - moreGap + gap) / (coverSize + gap))
+                  .floor()
+                  .clamp(1, songIds.length);
+          fit = maxCovers == null
+              ? withMore
+              : math.min(withMore, maxCovers!).clamp(1, songIds.length);
+        }
+        final shown = songIds.take(fit).toList();
+        final overflow = effectiveTotal - shown.length;
+        return Row(
+          children: [
+            for (final (index, id) in shown.indexed)
+              Padding(
+                key: ValueKey('hub-strip-$index-$id'),
+                padding: EdgeInsets.only(left: index > 0 ? gap : 0),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(radius),
+                  child: CoverUtil.buildCoverWidgetWithContext(
+                      context, id, coverSize),
+                ),
+              ),
+            if (overflow > 0) ...[
+              const SizedBox(width: moreGap),
+              Text(
+                '+$overflow',
+                style: AppTheme.number(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: moreStyle.color,
+                ),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }
