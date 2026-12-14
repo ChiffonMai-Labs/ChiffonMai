@@ -20,10 +20,12 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.PowerManager
 import android.os.storage.StorageManager
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.util.Log
 import android.view.Display
 import android.view.Surface
 import android.view.SurfaceControl
@@ -64,6 +66,7 @@ class MainActivity : AudioServiceActivity() {
     }
 
     override fun onStop() {
+        window.decorView.removeCallbacks(checkRatePower)
         cancelRateRecovery()
         stopPlaybackAnimation()
         super.onStop()
@@ -71,6 +74,7 @@ class MainActivity : AudioServiceActivity() {
     }
 
     override fun onDestroy() {
+        window.decorView.removeCallbacks(checkRatePower)
         cancelRateRecovery()
         stopPlaybackAnimation()
         detachSurfaceRateCallbacks()
@@ -162,7 +166,32 @@ class MainActivity : AudioServiceActivity() {
     private var playbackView: FlutterView? = null
     private var playbackAnimation: AlphaAnimation? = null
     private val renewPlaybackAnimation = Runnable { updatePlaybackAnimation() }
-    private val needsIqooRateWorkaround = Build.MODEL == "V2307A" && Build.VERSION.SDK_INT == 37
+    private val power by lazy { getSystemService(Context.POWER_SERVICE) as PowerManager }
+    private val knownRateCap = Build.MODEL == "V2307A" && Build.VERSION.SDK_INT == 37
+    private var compatibility = "off"
+    private var detectedRateCap = false
+    private var watchRatePower = false
+    private var requestedRate: Float? = null
+    private val cadenceProbe = PlaybackCadenceProbe {
+        if ((currentDisplay()?.refreshRate?.roundToInt() ?: 0) >= 119) {
+            detectedRateCap = true
+            Log.i("ChartRefresh", "检测到应用持续收到 60Hz 帧信号")
+        }
+        updatePlaybackAnimation()
+    }
+
+    // 仅在支持的系统和高刷请求期间检查。省电或严重发热时撤回窗口与 Surface 投票。
+    private val checkRatePower = object : Runnable {
+        override fun run() {
+            if (!watchRatePower || !hasWindowFocus() || isFinishing || isDestroyed) return
+            val shouldRequestRate = !OriginOsRefresh.limited(power)
+            if (shouldRequestRate != highRefreshActive) {
+                setHighRefreshRate(requestedRate, true, compatibility)
+            } else {
+                window.decorView.postDelayed(this, 2000L)
+            }
+        }
+    }
     private var rateRecoveryAttempted = false
     private var rateDialog: Dialog? = null
     private var rateChecksRemaining = 0
@@ -180,9 +209,10 @@ class MainActivity : AudioServiceActivity() {
     // 仅在系统仍未采用 120Hz 时短暂切换应用内窗口焦点，让系统重新评估前台窗口。
     // 恢复焦点会再次触发 Flutter 的 resumed，故每次进入播放页只尝试一次。
     private val recoverRate = Runnable {
-        if (!highRefreshActive || rateRecoveryAttempted || !hasWindowFocus() ||
+        if (!highRefreshActive || compatibility == "off" || rateRecoveryAttempted || !hasWindowFocus() ||
             isFinishing || isDestroyed || isInMultiWindowMode ||
-            appliedRefreshRate.roundToInt() != 120 || currentDisplay()?.refreshRate?.roundToInt() != 90
+            appliedRefreshRate.roundToInt() < 120 || currentDisplay()?.refreshRate?.roundToInt() != 90 ||
+            OriginOsRefresh.limited(power)
         ) return@Runnable
         rateRecoveryAttempted = true
         val dialog = Dialog(this)
@@ -213,15 +243,20 @@ class MainActivity : AudioServiceActivity() {
 
     // iQOO 12 的 OriginOS 7 即使两层 Surface 都请求了 120Hz，也会在触摸结束后
     // 将 VSYNC-app 降到 60。原生动画能维持高刷，但同一个动画约 3 秒后失效。
-    // 仅在实测机型播放时续接等透明度动画，避免暂停时持续触发原生绘制。
+    // 已验证机型提前启用，其他机型在自动模式下先确认是否持续限帧。
     private fun updatePlaybackAnimation() {
-        if (!needsIqooRateWorkaround) return
-        if (!chartPlaying || !highRefreshActive || kotlin.math.abs(appliedRefreshRate - 120f) > 0.5f ||
-            !hasWindowFocus() || isFinishing || isDestroyed
+        if (compatibility == "off" || !chartPlaying || !highRefreshActive ||
+            appliedRefreshRate.roundToInt() < 120 || !hasWindowFocus() ||
+            isFinishing || isDestroyed || isInMultiWindowMode || OriginOsRefresh.limited(power)
         ) {
             stopPlaybackAnimation()
             return
         }
+        if (compatibility == "auto" && !knownRateCap && !detectedRateCap) {
+            cadenceProbe.start()
+            return
+        }
+        cadenceProbe.stop()
         val view = playbackView ?: collectDisplayViews().first.filterIsInstance<FlutterView>()
             .firstOrNull() ?: return
         if (!view.isAttachedToWindow || (view.animation != null && view.animation !== playbackAnimation)) {
@@ -229,6 +264,7 @@ class MainActivity : AudioServiceActivity() {
             return
         }
         view.removeCallbacks(renewPlaybackAnimation)
+        if (playbackView == null) Log.i("ChartRefresh", "启用播放高刷兼容 $compatibility")
         playbackView = view
         val animation = AlphaAnimation(1f, 1f).apply { duration = 2650L }
         playbackAnimation = animation
@@ -237,7 +273,9 @@ class MainActivity : AudioServiceActivity() {
     }
 
     private fun stopPlaybackAnimation() {
+        cadenceProbe.stop()
         val view = playbackView ?: return
+        Log.i("ChartRefresh", "停止播放高刷兼容")
         view.removeCallbacks(renewPlaybackAnimation)
         if (view.animation === playbackAnimation) view.clearAnimation()
         playbackView = null
@@ -548,13 +586,16 @@ class MainActivity : AudioServiceActivity() {
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DISPLAY_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
+                "isOriginOs7" -> OriginOsRefresh.check { result.success(it) }
                 "setHighRefreshRate" -> {
                     val targetRate = call.argument<Number>("targetRate")?.toFloat()
                     val chartPlayer = call.argument<Boolean>("chartPlayer") == true
-                    result.success(setHighRefreshRate(targetRate, chartPlayer))
+                    val mode = call.argument<String>("compatibility") ?: "off"
+                    result.success(setHighRefreshRate(targetRate, chartPlayer, mode))
                 }
                 "setChartPlaying" -> {
                     chartPlaying = call.arguments == true
+                    // 暂停只停动画和采样。同一谱面继续播放时复用已确认的限帧结果。
                     updatePlaybackAnimation()
                     result.success(null)
                 }
@@ -612,6 +653,8 @@ class MainActivity : AudioServiceActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        window.decorView.removeCallbacks(checkRatePower)
+        if (hasFocus && watchRatePower) checkRatePower.run()
         updatePlaybackAnimation()
         // Flutter 在窗口恢复时也会重设系统栏，等其完成后再恢复可见性偏好、高刷投票与边沿保护。
         if (hasFocus) {
@@ -702,7 +745,7 @@ class MainActivity : AudioServiceActivity() {
     // ---------------------------------------------------------------------
 
     /** 让窗口按指定刷新率（为空时取屏幕支持的最高刷新率）合成，返回实际生效的信息。 */
-    private fun setHighRefreshRate(targetRate: Float?, chartPlayer: Boolean): Map<String, Any?> {
+    private fun setHighRefreshRate(targetRate: Float?, chartPlayer: Boolean, mode: String): Map<String, Any?> {
         val info = mutableMapOf<String, Any?>()
         try {
             val display = currentDisplay()
@@ -743,6 +786,30 @@ class MainActivity : AudioServiceActivity() {
             val maxPoolRate = pool.maxOfOrNull { it.refreshRate } ?: display.refreshRate
             val requestAtLeast = effectiveRate >= maxPoolRate - 0.5f
 
+            window.decorView.removeCallbacks(checkRatePower)
+            watchRatePower = chartPlayer && OriginOsRefresh.supported &&
+                effectiveRate.roundToInt() >= 120 && (targetRate == null || targetRate >= 120f)
+            requestedRate = targetRate
+            val nextMode = if (watchRatePower && (mode == "force" || mode == "auto")) mode else "off"
+            if (nextMode != compatibility || effectiveRate != appliedRefreshRate) {
+                detectedRateCap = false
+                stopPlaybackAnimation()
+                cancelRateRecovery()
+            }
+            compatibility = nextMode
+            info["compatibility"] = compatibility
+            if (watchRatePower) {
+                window.decorView.postDelayed(checkRatePower, 2000L)
+                if (OriginOsRefresh.limited(power)) {
+                    cancelRateRecovery()
+                    stopPlaybackAnimation()
+                    clearRateVotes()
+                    info["powerLimited"] = true
+                    info["ok"] = true
+                    return info
+                }
+            }
+
             // preferredDisplayModeId 是 API 23+ 的窗口属性，会一直生效到窗口销毁，
             // 比给 Surface 投票更稳，是这里的主力手段。
             if (chosenMode != null && chosenMode.modeId != 0) {
@@ -776,9 +843,9 @@ class MainActivity : AudioServiceActivity() {
             // API 30+ 向 View、Surface 与 SurfaceControl 同步投票，避免子视图或 ARR 策略覆盖窗口设置
             applyRefreshRateToViewsAndSurfaces(effectiveRate, requestAtLeast)
             updatePlaybackAnimation()
-            if (needsIqooRateWorkaround && !rateRecoveryAttempted) {
+            if (compatibility != "off" && !rateRecoveryAttempted) {
                 window.decorView.removeCallbacks(recoverRate)
-                if (chartPlayer && effectiveRate.roundToInt() == 120 && display.refreshRate.roundToInt() == 90) {
+                if (display.refreshRate.roundToInt() == 90) {
                     window.decorView.postDelayed(recoverRate, 200L)
                 }
             }
@@ -792,14 +859,20 @@ class MainActivity : AudioServiceActivity() {
 
     /** 退出播放页：把刷新率交还给系统，并兜底清空游玩边沿手势保护。 */
     private fun restoreRefreshRate() {
+        watchRatePower = false
+        window.decorView.removeCallbacks(checkRatePower)
+        compatibility = "off"
+        detectedRateCap = false
         cancelRateRecovery()
         rateRecoveryAttempted = false
         chartPlaying = false
         stopPlaybackAnimation()
+        if (gameplayEdgeProtectionEnabled) setGameplayEdgeProtection(false)
+        clearRateVotes()
+    }
+
+    private fun clearRateVotes() {
         try {
-            if (gameplayEdgeProtectionEnabled) {
-                setGameplayEdgeProtection(false)
-            }
             if (!highRefreshActive) return
             val lp = window.attributes
             lp.preferredDisplayModeId = savedDisplayModeId ?: 0
