@@ -459,7 +459,7 @@ class _CustomNoteSkinSheetState extends State<_CustomNoteSkinSheet> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '仅替换已选择的槽位；未设置的音符仍沿用当前内置皮肤（立体经典 / 简洁 / 条形 / 扁平），播放与视频导出实时同步。',
+                  '仅替换已选择的槽位；未设置的音符仍沿用当前内置皮肤（TAP：简洁 / 经典 / 迪拉熊 / 条状 / Tap君，HOLD 与 SLIDE 头部：简洁 / 经典），播放与视频导出实时同步。',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                     height: 1.4,

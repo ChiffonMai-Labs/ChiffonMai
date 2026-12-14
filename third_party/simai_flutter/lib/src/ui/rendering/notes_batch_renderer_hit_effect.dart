@@ -1,4 +1,4 @@
-part of 'notes_batch_renderer.dart';
+﻿part of 'notes_batch_renderer.dart';
 
 const double _hitEffectPulseDuration = 0.36;
 const double _holdHitEffectPulseInterval = 0.14;

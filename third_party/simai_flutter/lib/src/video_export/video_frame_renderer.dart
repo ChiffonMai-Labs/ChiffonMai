@@ -115,13 +115,12 @@ class SimaiVideoFrameRenderer {
       ..showApproachLine = source.showApproachLine
       ..showHitEffects = source.showHitEffects
       ..hitEffectStyle = source.hitEffectStyle
-      ..showJudgementDisplay = source.showJudgementDisplay
-      ..judgementDisplayMode = source.judgementDisplayMode
       ..showAchievementRate = source.showAchievementRate
       ..centerDisplayMode = source.centerDisplayMode
       ..topRightDisplayMode = source.topRightDisplayMode
       ..noteStyle = source.noteStyle
       ..holdStyle = source.holdStyle
+      ..slideStyle = source.slideStyle
       ..customNoteSkin = source.customNoteSkin
       ..showCornerInfo = source.showCornerInfo
       ..showDetailedPerformanceInfo = source.showDetailedPerformanceInfo;
@@ -137,24 +136,32 @@ class SimaiVideoFrameRenderer {
       ..showApproachLine = source.showApproachLine
       ..showHitEffects = source.showHitEffects
       ..hitEffectStyle = source.hitEffectStyle
-      ..showJudgementDisplay = source.showJudgementDisplay
-      ..judgementDisplayMode = source.judgementDisplayMode
       ..showAchievementRate = source.showAchievementRate
       ..centerDisplayMode = source.centerDisplayMode
       ..topRightDisplayMode = source.topRightDisplayMode
       ..showCornerInfo = source.showCornerInfo
       ..showFps = source.showDetailedPerformanceInfo
       ..showDetailedPerformanceInfo = source.showDetailedPerformanceInfo;
-    _game.setBackgroundMode(source.backgroundMode);
     _game.setBackgroundOpacity(source.backgroundOpacity);
     _game.setSlideDisplayTiming(source.slideDisplayTiming);
     _game.setAutoPlayMode(source.autoPlayMode);
     _game.setAutoPlaySeed(source.autoPlaySeed);
     updateFrameRate(frameRate);
 
+    await _game.setBackgroundModeAsync(source.backgroundMode);
+    if (_disposed) return;
     await _game.setNoteStyleAsync(source.noteStyle);
     if (_disposed) return;
-    _game.setHoldStyle(source.holdStyle);
+    await _game.setHoldStyleAsync(source.holdStyle);
+    if (_disposed) return;
+    await _game.setSlideStyleAsync(source.slideStyle);
+    if (_disposed) return;
+    await _game.setHitEffectStyleAsync(source.hitEffectStyle);
+    if (_disposed) return;
+    await _game.setShowJudgementDisplayAsync(source.showJudgementDisplay);
+    if (_disposed) return;
+    await _game.setJudgementDisplayModeAsync(source.judgementDisplayMode);
+    if (_disposed) return;
     await _game.setCustomNoteSkinAsync(source.customNoteSkin);
     if (_disposed) return;
     await _game.setMirrorModeAsync(source.mirrorMode);
@@ -229,6 +236,7 @@ class SimaiVideoFrameRenderer {
       topRightDisplayMode: controller.topRightDisplayMode,
       noteStyle: controller.noteStyle,
       holdStyle: controller.holdStyle,
+      slideStyle: controller.slideStyle,
       customNoteSkin: controller.customNoteSkin,
       showCornerInfo: controller.showCornerInfo,
       showFps: controller.showDetailedPerformanceInfo,

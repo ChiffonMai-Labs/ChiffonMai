@@ -33,6 +33,10 @@ final Path _holdInnerPath = Path();
 final Path _holdCombinedPath = Path()..fillType = PathFillType.evenOdd;
 final Path _holdSegmentPath = Path();
 
+final Paint _holdTexturePaint = Paint()
+  ..filterQuality = FilterQuality.medium
+  ..isAntiAlias = true;
+
 const List<double> _holdActiveBrightnessCurve = <double>[
   0.714, 0.51, 0.286, 0.095, 0.0, 0.01, 0.095, 0.293,
   0.552, 0.762, 0.917, 0.976, 1.0, 0.995, 0.969, 0.917,
@@ -165,6 +169,12 @@ void _drawHold(
   final double pressedElapsedMs = isPressed
       ? (game.chartTime - noteTime) * 1000.0
       : -1.0;
+  final bool isMissed =
+      session != null &&
+      !isPressed &&
+      game.chartTime > noteTime &&
+      (session.isHeadResolved(collectionIndex, noteIndex) ||
+          game.chartTime > noteTime + SimaiTapJudgementRules.maximumWindowSeconds);
 
   // Hold 运行在 Pass 1 底层矢量阶段，无需触发 SpriteBatch flush。
   _drawHoldHexagon(
@@ -182,7 +192,9 @@ void _drawHold(
     isBreak: isBreak,
     isEach: isEach,
     isPressed: isPressed,
+    isMissed: isMissed,
     pressedElapsedMs: pressedElapsedMs,
+    noteAssets: game.noteAssets,
   );
 }
 
@@ -201,7 +213,9 @@ void _drawHoldHexagon(
   required bool isBreak,
   required bool isEach,
   required bool isPressed,
+  required bool isMissed,
   required double pressedElapsedMs,
+  NoteAssetManager? noteAssets,
 }) {
   final double outerRadius = NoteGeometry.tapStarHoldRadius * scale * noteScale;
 
@@ -215,6 +229,33 @@ void _drawHoldHexagon(
 
   final SimaiNoteStyle effectiveStyle =
       SimaiNoteStyle.normalizeForHold(holdStyle);
+  if (effectiveStyle == SimaiNoteStyle.arcade ||
+      effectiveStyle == SimaiNoteStyle.simple) {
+    final bodyImage = noteAssets?.holdBodyImage(
+      isBreak: isBreak,
+      isEach: isEach,
+      isPressed: isPressed,
+      isMissed: isMissed,
+    );
+    if (bodyImage != null) {
+      _drawTexturedHoldBody(
+        canvas,
+        noteAssets: noteAssets!,
+        bodyImage: bodyImage,
+        head: head,
+        tail: tail,
+        angle: angle,
+        outerRadius: outerRadius,
+        alpha: alpha,
+        highlight: highlight,
+        isBreak: isBreak,
+        isEach: isEach,
+        isPressed: isPressed,
+        isMissed: isMissed,
+      );
+      return;
+    }
+  }
   if (effectiveStyle == SimaiNoteStyle.arcade) {
     _drawArcadeHoldBody(
       canvas,
@@ -592,5 +633,145 @@ void _drawAstroSimpleHoldBody(
       canvas.drawCircle(head, glowOuter, _holdFillPaint);
       _holdFillPaint.shader = null;
     }
+  }
+}
+
+void _drawVerticalThreeSlice(
+  Canvas canvas,
+  ui.Image image,
+  double localLength,
+  double topCapPx,
+  double bottomCapPx,
+  Paint paint,
+) {
+  final double imgW = image.width.toDouble();
+  final double imgH = image.height.toDouble();
+  if (localLength >= topCapPx + bottomCapPx) {
+    final center = Rect.fromLTRB(1.0, topCapPx, imgW - 1.0, imgH - bottomCapPx);
+    final dst = Rect.fromCenter(
+      center: Offset.zero,
+      width: imgW,
+      height: localLength,
+    );
+    canvas.drawImageNine(image, center, dst, paint);
+    return;
+  }
+  final double halfLen = max(0.5, localLength * 0.5);
+  final double capScale =
+      (halfLen / max(topCapPx, bottomCapPx)).clamp(0.0, 1.0);
+  final double usedTopSrc = topCapPx * capScale;
+  final double usedBotSrc = bottomCapPx * capScale;
+  canvas.drawImageRect(
+    image,
+    Rect.fromLTRB(0.0, 0.0, imgW, usedTopSrc),
+    Rect.fromLTRB(-imgW * 0.5, -halfLen, imgW * 0.5, 0.0),
+    paint,
+  );
+  canvas.drawImageRect(
+    image,
+    Rect.fromLTRB(0.0, imgH - usedBotSrc, imgW, imgH),
+    Rect.fromLTRB(-imgW * 0.5, 0.0, imgW * 0.5, halfLen),
+    paint,
+  );
+}
+
+void _drawTexturedHoldBody(
+  Canvas canvas, {
+  required NoteAssetManager noteAssets,
+  required ui.Image bodyImage,
+  required Offset head,
+  required Offset tail,
+  required double angle,
+  required double outerRadius,
+  required int alpha,
+  required bool highlight,
+  required bool isBreak,
+  required bool isEach,
+  required bool isPressed,
+  required bool isMissed,
+}) {
+  if (outerRadius <= 0 || alpha <= 0) return;
+  final double span = (head - tail).distance;
+  final Offset mid = Offset(
+    (head.dx + tail.dx) * 0.5,
+    (head.dy + tail.dy) * 0.5,
+  );
+  final double targetWidth = outerRadius * 1.975;
+  final double targetLength = span + outerRadius * 2.34;
+  final double uniformScale = targetWidth / bodyImage.width;
+  if (uniformScale <= 0 || !uniformScale.isFinite) return;
+  final double localLength = targetLength / uniformScale;
+  final double capPx = noteAssets.holdCapHeightPx;
+
+  canvas.save();
+  canvas.translate(mid.dx, mid.dy);
+  canvas.rotate(angle + pi / 2);
+  canvas.scale(uniformScale, uniformScale);
+
+  if (highlight) {
+    final exImage = noteAssets.holdExImage(isBreak: isBreak);
+    if (exImage != null) {
+      final Color exTint = isBreak
+          ? const Color(0xFFFFC878)
+          : (isEach ? const Color(0xFFFFF28A) : const Color(0xFFFFB4D8));
+      _holdTexturePaint
+        ..color = const Color(0xFFFFFFFF)
+        ..colorFilter = ColorFilter.mode(
+          exTint.withAlpha(alpha),
+          BlendMode.modulate,
+        );
+      _drawVerticalThreeSlice(
+        canvas,
+        exImage,
+        localLength,
+        capPx,
+        capPx,
+        _holdTexturePaint,
+      );
+      _holdTexturePaint.colorFilter = null;
+    }
+  }
+
+  _holdTexturePaint
+    ..colorFilter = null
+    ..color = Colors.white.withAlpha(alpha);
+  _drawVerticalThreeSlice(
+    canvas,
+    bodyImage,
+    localLength,
+    capPx,
+    capPx,
+    _holdTexturePaint,
+  );
+  canvas.restore();
+
+  final endImage = noteAssets.holdEndImage(isBreak: isBreak, isEach: isEach);
+  if (endImage != null) {
+    final int endAlpha = isMissed ? (alpha * 0.55).round() : alpha;
+    final double endSize = outerRadius * 0.95;
+    final srcRect = Rect.fromLTWH(
+      0.0,
+      0.0,
+      endImage.width.toDouble(),
+      endImage.height.toDouble(),
+    );
+    _holdTexturePaint
+      ..colorFilter = null
+      ..color = Colors.white.withAlpha(endAlpha);
+    if (!isMissed) {
+      final double headSize = isPressed ? endSize * 1.55 : endSize;
+      canvas.drawImageRect(
+        endImage,
+        srcRect,
+        Rect.fromCenter(center: head, width: headSize, height: headSize),
+        _holdTexturePaint,
+      );
+    }
+    canvas.drawImageRect(
+      endImage,
+      srcRect,
+      Rect.fromCenter(center: tail, width: endSize, height: endSize),
+      _holdTexturePaint,
+    );
   }
 }

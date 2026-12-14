@@ -31,6 +31,8 @@ void _drawStarWithCache(
   required double rotation,
   required double noteScale,
   bool highlight = false,
+  bool isDouble = false,
+  bool drawBundledEx = false,
 }) {
   String key;
   if (color == SimaiColors.slideNormal) {
@@ -50,6 +52,21 @@ void _drawStarWithCache(
     key = 'star_normal';
   }
 
+  if (isDouble && !game.noteAssets.isCustomTexture(key)) {
+    final String doubleKey = switch (key) {
+      'star_normal' => 'star_double_normal',
+      'star_each' => 'star_double_each',
+      'star_break' => 'star_double_break',
+      'star_tap_normal' => 'star_double_tap_normal',
+      'star_tap_each' => 'star_double_tap_each',
+      'star_tap_break' => 'star_double_tap_break',
+      _ => key,
+    };
+    if (game.noteAssets.hasAsset(doubleKey)) {
+      key = doubleKey;
+    }
+  }
+
   if (game.noteAssets.hasAsset(key)) {
     if (highlight) {
       game.noteAssets.flush(canvas);
@@ -61,11 +78,42 @@ void _drawStarWithCache(
         alpha: alpha,
         rotation: rotation,
         noteScale: noteScale,
-        noteStyle: game.noteStyle,
+        noteStyle: game.slideStyle,
       );
     }
 
     final double size = NoteAssetManager.cellExtent * noteScale * scale;
+    if (drawBundledEx) {
+      final bool isBreakColor =
+          color == SimaiColors.slideBreak || color == SimaiColors.tapBreak;
+      final bool isDoubleKey = key.startsWith('star_double_');
+      final String exKey = isBreakColor
+          ? (isDoubleKey ? 'star_double_break_ex' : 'star_break_ex')
+          : (isDoubleKey ? 'star_double_ex' : 'star_ex');
+      if (game.noteAssets.hasAsset(exKey)) {
+        final Color exTint;
+        if (isBreakColor) {
+          exTint = const Color(0xFFFFC878);
+        } else if (color == SimaiColors.slideEach ||
+            color == SimaiColors.tapEach) {
+          exTint = const Color(0xFFFFF28A);
+        } else if (color == SimaiColors.tapNormal) {
+          exTint = const Color(0xFFFFB4D8);
+        } else {
+          exTint = const Color(0xFF9EFAFF);
+        }
+        game.noteAssets.drawSprite(
+          canvas,
+          key: exKey,
+          position: position,
+          size: size,
+          rotation: rotation,
+          alpha: alpha,
+          color: exTint,
+        );
+      }
+    }
+
     if (game.noteAssets.drawSprite(
       canvas,
       key: key,
@@ -99,9 +147,9 @@ void _drawStarHighlight(
   required int alpha,
   required double rotation,
   required double noteScale,
-  SimaiNoteStyle noteStyle = SimaiNoteStyle.classic,
+  SimaiNoteStyle noteStyle = SimaiNoteStyle.simple,
 }) {
-  if (noteStyle == SimaiNoteStyle.simple) {
+  if (noteStyle != SimaiNoteStyle.arcade) {
     AstroSimpleStarPainter.paintExHighlight(
       canvas,
       position: position,

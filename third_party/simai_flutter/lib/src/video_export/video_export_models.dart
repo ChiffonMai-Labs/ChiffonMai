@@ -413,6 +413,7 @@ class SimaiVideoExportSettings {
   final SimaiCenterDisplayMode topRightDisplayMode;
   final SimaiNoteStyle noteStyle;
   final SimaiNoteStyle holdStyle;
+  final SimaiNoteStyle slideStyle;
   final SimaiCustomNoteSkin customNoteSkin;
   final String? customHitSoundPath;
   final SimaiCustomJudgementSounds customJudgementSounds;
@@ -453,8 +454,9 @@ class SimaiVideoExportSettings {
     this.judgementDisplayMode = SimaiJudgementDisplayMode.twoB,
     this.centerDisplayMode = SimaiCenterDisplayMode.achievementAdd,
     this.topRightDisplayMode = SimaiCenterDisplayMode.combo,
-    this.noteStyle = SimaiNoteStyle.arcade,
-    this.holdStyle = SimaiNoteStyle.arcade,
+    this.noteStyle = SimaiNoteStyle.simple,
+    this.holdStyle = SimaiNoteStyle.simple,
+    this.slideStyle = SimaiNoteStyle.simple,
     this.customNoteSkin = SimaiCustomNoteSkin.empty,
     this.customHitSoundPath,
     this.customJudgementSounds = SimaiCustomJudgementSounds.empty,
@@ -506,6 +508,7 @@ class SimaiVideoExportSettings {
       topRightDisplayMode: controller.topRightDisplayMode,
       noteStyle: controller.noteStyle,
       holdStyle: controller.holdStyle,
+      slideStyle: controller.slideStyle,
       customNoteSkin: controller.customNoteSkin,
       customHitSoundPath: controller.customHitSoundPath,
       customJudgementSounds: controller.customJudgementSounds,
@@ -546,6 +549,7 @@ class SimaiVideoExportSettings {
       ..topRightDisplayMode = topRightDisplayMode
       ..noteStyle = noteStyle
       ..holdStyle = holdStyle
+      ..slideStyle = slideStyle
       ..customNoteSkin = customNoteSkin
       ..customHitSoundPath = customHitSoundPath
       ..customJudgementSounds = customJudgementSounds

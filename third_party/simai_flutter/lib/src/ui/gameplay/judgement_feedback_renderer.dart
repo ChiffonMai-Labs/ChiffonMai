@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import '../../gameplay/gameplay_models.dart';
 import '../../structures/location.dart';
 import '../../structures/note_group.dart';
+import '../../structures/slide_path.dart';
+import '../../structures/slide_type.dart';
 import '../note_geometry.dart';
 import '../rendering/precalc_data.dart';
 import '../simai_game.dart';
@@ -27,6 +29,24 @@ class _BakedFeedbackBitmap {
   final Rect localBounds;
 
   void dispose() => image.dispose();
+}
+
+class _SlideSpritePlacement {
+  const _SlideSpritePlacement({
+    required this.shapePrefix,
+    required this.anchor,
+    required this.rotation,
+    required this.width,
+    this.localOffsetY = 0.0,
+    this.subOffsetY = -0.36,
+  });
+
+  final String shapePrefix;
+  final Offset anchor;
+  final double rotation;
+  final double width;
+  final double localOffsetY;
+  final double subOffsetY;
 }
 
 /// 复用于谱面游玩、谱面播放与无头视频导出的高性能判定反馈渲染器。
@@ -237,6 +257,7 @@ class SimaiJudgementFeedbackRenderer {
   /// 避免首次击中 BREAK 或常规音符时在游戏帧内同步光栅化导致掉帧。
   void prewarmArcBitmaps(SimaiGame game, SimaiJudgementDisplayMode mode) {
     if (game.chartRadius <= 0 || !game.chartRadius.isFinite) return;
+    if (game.judgementSprites.hasLoadedTapSprites) return;
     _syncCachesForMetrics(game);
     final quantizedRadius = (game.chartRadius * 2.0).round();
     if (_prewarmedQuantizedRadius == quantizedRadius &&
@@ -326,6 +347,11 @@ class SimaiJudgementFeedbackRenderer {
     ..filterQuality = FilterQuality.medium
     ..isAntiAlias = true;
 
+  final Paint _breakFlashPaint = Paint()
+    ..filterQuality = FilterQuality.medium
+    ..isAntiAlias = true
+    ..blendMode = BlendMode.plus;
+
   /// 绘制当前活跃的判定记录列表。
   void paintRecords(
     Canvas canvas, {
@@ -379,7 +405,8 @@ class SimaiJudgementFeedbackRenderer {
     required SimaiJudgementRecord record,
     required SimaiJudgementDisplayMode mode,
   }) {
-    final presentation = SimaiJudgementPresentation.forRecord(record, mode);
+    final spec = SimaiJudgementSpriteSpec.forNonSlide(record, mode);
+    if (spec.isEmpty) return;
     final note =
         game.chart.noteCollections[record.collectionIndex][record.noteIndex];
     final mirroredLocation = NoteUtils.mirrorLocation(
@@ -387,14 +414,43 @@ class SimaiJudgementFeedbackRenderer {
       game.mirrorMode,
     );
     final position = _feedbackPosition(game, mirroredLocation);
+    final age = max(0.0, game.chartTime - record.judgedTime);
+    final animation = simaiJudgementAnimationAt(age, isSlide: false);
+    if (!animation.visible) return;
+
+    final primaryPath = spec.primaryAsset;
+    if (primaryPath != null) {
+      final primaryImg = game.judgementSprites[primaryPath];
+      if (primaryImg == null) {
+        game.judgementSprites.requestSprite(primaryPath);
+      }
+      final subPath = spec.subBadgeAsset;
+      final subImg = subPath != null ? game.judgementSprites[subPath] : null;
+      if (subPath != null && subImg == null) {
+        game.judgementSprites.requestSprite(subPath);
+      }
+      if (primaryImg != null && (subPath == null || subImg != null)) {
+        _paintStandaloneSprite(
+          canvas,
+          game: game,
+          position: position,
+          primary: primaryImg,
+          sub: subImg,
+          age: age,
+          animation: animation,
+          isBreakEmphasis: spec.isBreakEmphasis,
+          isBreakCriticalFlash: spec.isBreakCriticalFlash,
+        );
+        return;
+      }
+    }
+
+    final presentation = SimaiJudgementPresentation.forRecord(record, mode);
     final timingFirst = mirroredLocation.group == NoteGroup.tap
         ? _tapTimingFirst(mirroredLocation.index)
         : position.dy <= game.chartCenter.dy;
     final lines = presentation.lines(timingFirst: timingFirst);
     if (lines.isEmpty) return;
-    final age = max(0.0, game.chartTime - record.judgedTime);
-    final animation = simaiJudgementAnimationAt(age);
-    if (!animation.visible) return;
 
     _paintArcComposite(
       canvas,
@@ -411,7 +467,6 @@ class SimaiJudgementFeedbackRenderer {
     required SimaiJudgementRecord record,
     required SimaiJudgementDisplayMode mode,
   }) {
-    final presentation = SimaiJudgementPresentation.forRecord(record, mode);
     final note =
         game.chart.noteCollections[record.collectionIndex][record.noteIndex];
     final slidePath = note.slidePaths[record.slidePathIndex!];
@@ -423,14 +478,69 @@ class SimaiJudgementFeedbackRenderer {
       game.mirrorMode,
     );
     final position = _feedbackPosition(game, mirroredLocation);
+    final age = max(0.0, game.chartTime - record.judgedTime);
+    final animation = simaiJudgementAnimationAt(age, isSlide: true);
+    if (!animation.visible) return;
+
+    final spriteGeometry = _resolveSlideSpritePlacement(
+      game,
+      record: record,
+      slidePath: slidePath,
+      fallbackPosition: position,
+    );
+    final spec = SimaiJudgementSpriteSpec.forSlide(
+      record,
+      mode,
+      shapePrefix: spriteGeometry.shapePrefix,
+    );
+    if (spec.isEmpty) return;
+
+    final primaryPath = spec.primaryAsset;
+    if (primaryPath != null) {
+      final primaryImg = game.judgementSprites[primaryPath];
+      if (primaryImg == null) {
+        game.judgementSprites.requestSprite(primaryPath);
+      }
+      final subPath = spec.subBadgeAsset;
+      final subImg = subPath != null ? game.judgementSprites[subPath] : null;
+      if (subPath != null && subImg == null) {
+        game.judgementSprites.requestSprite(subPath);
+      }
+      if (primaryImg != null && (subPath == null || subImg != null)) {
+        if (!spec.isSlideRibbon) {
+          _paintStandaloneSprite(
+            canvas,
+            game: game,
+            position: spriteGeometry.anchor,
+            primary: primaryImg,
+            sub: subImg,
+            age: age,
+            animation: animation,
+            isBreakEmphasis: spec.isBreakEmphasis,
+            isBreakCriticalFlash: false,
+            uprightTangent: false,
+          );
+          return;
+        }
+        _paintSlideRibbonSprite(
+          canvas,
+          game: game,
+          placement: spriteGeometry,
+          primary: primaryImg,
+          sub: subImg,
+          animation: animation,
+          isBreakEmphasis: spec.isBreakEmphasis,
+        );
+        return;
+      }
+    }
+
+    final presentation = SimaiJudgementPresentation.forRecord(record, mode);
     final timingFirst = mirroredLocation.group == NoteGroup.tap
         ? _tapTimingFirst(mirroredLocation.index)
         : position.dy <= game.chartCenter.dy;
     final lines = presentation.lines(timingFirst: timingFirst);
     if (lines.isEmpty) return;
-    final age = max(0.0, game.chartTime - record.judgedTime);
-    final animation = simaiJudgementAnimationAt(age);
-    if (!animation.visible) return;
 
     if (!_paintSlideFeedback(
       canvas,
@@ -449,6 +559,279 @@ class SimaiJudgementFeedbackRenderer {
         animation: animation,
       );
     }
+  }
+
+  /// 绘制独立官机判定贴图（支持单张主判定图、`x-B`/`x-E` 分行叠加及绝赞 Critical 闪烁光效）。
+  void _paintStandaloneSprite(
+    Canvas canvas, {
+    required SimaiGame game,
+    required Offset position,
+    required ui.Image primary,
+    required ui.Image? sub,
+    required double age,
+    required SimaiJudgementAnimationState animation,
+    required bool isBreakEmphasis,
+    required bool isBreakCriticalFlash,
+    bool uprightTangent = true,
+  }) {
+    final int alpha = (animation.opacity * 255).round().clamp(0, 255);
+    if (alpha <= 0) return;
+
+    final double flash = isBreakCriticalFlash
+        ? simaiBreakCriticalFlashIntensity(age)
+        : 0.0;
+    final delta = position - game.chartCenter;
+    final bool topHalf = delta.dy <= 0;
+    double rotation = 0.0;
+    if (uprightTangent && delta.distance > 1e-9) {
+      final centerAngle = atan2(delta.dy, delta.dx);
+      rotation = topHalf ? centerAngle + pi / 2 : centerAngle - pi / 2;
+    }
+
+    final double mainWidth =
+        game.chartRadius * 0.48 * (isBreakEmphasis ? 1.06 : 1.0);
+    final double mainHeight = mainWidth * (primary.height / primary.width);
+    final double effectiveScale = animation.scale * (1.0 + 0.03 * flash);
+    final srcRect = Rect.fromLTWH(
+      0,
+      0,
+      primary.width.toDouble(),
+      primary.height.toDouble(),
+    );
+
+    void drawPrimaryWithFlash(Offset center) {
+      final dstRect = Rect.fromCenter(
+        center: center,
+        width: mainWidth,
+        height: mainHeight,
+      );
+      canvas.drawImageRect(primary, srcRect, dstRect, _bitmapPaint);
+      if (flash > 0.05) {
+        final int flashAlpha = (alpha * 0.78 * flash).round().clamp(0, 255);
+        if (flashAlpha > 0) {
+          _breakFlashPaint.color = Color.fromARGB(flashAlpha, 255, 246, 200);
+          canvas.drawImageRect(primary, srcRect, dstRect, _breakFlashPaint);
+        }
+        if (flash > 0.65) {
+          final int glowAlpha = (alpha * 0.30 * flash).round().clamp(0, 255);
+          if (glowAlpha > 0) {
+            _breakFlashPaint.color = Color.fromARGB(glowAlpha, 255, 232, 165);
+            canvas.drawImageRect(
+              primary,
+              srcRect,
+              Rect.fromCenter(
+                center: center,
+                width: mainWidth * 1.035,
+                height: mainHeight * 1.035,
+              ),
+              _breakFlashPaint,
+            );
+          }
+        }
+      }
+    }
+
+    _bitmapPaint.color = Color.fromARGB(alpha, 255, 255, 255);
+    canvas.save();
+    canvas.translate(position.dx, position.dy);
+    if ((effectiveScale - 1.0).abs() > 1e-4) {
+      canvas.scale(effectiveScale, effectiveScale);
+    }
+    if (rotation.abs() > 1e-4) {
+      canvas.rotate(rotation);
+    }
+
+    if (sub == null) {
+      drawPrimaryWithFlash(Offset.zero);
+    } else {
+      final double subWidth = mainWidth * 0.66;
+      final double subHeight = subWidth * (sub.height / sub.width);
+      // 依据 224×84 PNG 非透明像素边界（y=18..76）调整纵距，保持紧致而不重叠。
+      final double mainOffsetY = topHalf
+          ? mainHeight * 0.16
+          : -mainHeight * 0.24;
+      final double subOffsetY = topHalf
+          ? -mainHeight * 0.43
+          : mainHeight * 0.40;
+      drawPrimaryWithFlash(Offset(0, mainOffsetY));
+      canvas.drawImageRect(
+        sub,
+        Rect.fromLTWH(0, 0, sub.width.toDouble(), sub.height.toDouble()),
+        Rect.fromCenter(
+          center: Offset(0, subOffsetY),
+          width: subWidth,
+          height: subHeight,
+        ),
+        _bitmapPaint,
+      );
+    }
+    canvas.restore();
+  }
+
+  _SlideSpritePlacement _resolveSlideSpritePlacement(
+    SimaiGame game, {
+    required SimaiJudgementRecord record,
+    required SlidePath slidePath,
+    required Offset fallbackPosition,
+  }) {
+    final slidePathIndex = record.slidePathIndex;
+    final key = '${record.collectionIndex}_${record.noteIndex}_$slidePathIndex';
+    final data = game.precalcData.slides[key];
+    if (data == null) {
+      final bool forward = fallbackPosition.dx >= game.chartCenter.dx;
+      return _SlideSpritePlacement(
+        shapePrefix: forward ? 'UI_GAM_Slide_R_' : 'UI_GAM_Slide_L_',
+        anchor: fallbackPosition,
+        rotation: 0.0,
+        width: game.chartRadius * 0.80,
+      );
+    }
+    final bool isWifi =
+        data.fanStarCenterX != null &&
+        data.fanStarCenterY != null &&
+        data.fanStarLeftX != null &&
+        data.fanStarLeftY != null &&
+        data.fanStarRightX != null &&
+        data.fanStarRightY != null;
+    if (isWifi) {
+      final wifi = _obtainWifiGeometry(game, key, data);
+      if (wifi != null) {
+        final double rotation = wifi.clockwise
+            ? wifi.centerAngle + pi / 2
+            : wifi.centerAngle - pi / 2;
+        return _SlideSpritePlacement(
+          shapePrefix: wifi.clockwise
+              ? 'UI_GAM_SlideFan_U_'
+              : 'UI_GAM_SlideFan_D_',
+          anchor: wifi.textAnchor,
+          rotation: rotation,
+          width: game.chartRadius * 1.18,
+          localOffsetY: wifi.clockwise ? 0.24 : -0.24,
+          subOffsetY: wifi.clockwise ? 0.62 : -0.62,
+        );
+      }
+    }
+    final geom = _obtainSlideGeometry(game, key, data);
+    if (geom != null) {
+      final segType = slidePath.segments.isNotEmpty
+          ? slidePath.segments.last.slideType
+          : null;
+      final bool isRingSlide =
+          segType == SlideType.ringCw || segType == SlideType.ringCcw;
+      if (isRingSlide && geom.points.length >= 2) {
+        final Offset center = game.chartCenter;
+        final Offset pStart = geom.points.first;
+        final Offset pEnd = geom.points.last;
+        final double startRingAngle = atan2(
+          pStart.dy - center.dy,
+          pStart.dx - center.dx,
+        );
+        final double endRingAngle = atan2(
+          pEnd.dy - center.dy,
+          pEnd.dx - center.dx,
+        );
+        double deltaAngle = endRingAngle - startRingAngle;
+        while (deltaAngle <= -pi) {
+          deltaAngle += 2 * pi;
+        }
+        while (deltaAngle > pi) {
+          deltaAngle -= 2 * pi;
+        }
+        final bool isCw = deltaAngle.abs() > 1e-4
+            ? deltaAngle >= 0
+            : segType == SlideType.ringCw;
+        final double apexAngle = isCw
+            ? endRingAngle - 0.42
+            : endRingAngle + 0.42;
+        final Offset anchor =
+            center +
+            Offset(cos(apexAngle), sin(apexAngle)) * (game.chartRadius * 0.878);
+        return _SlideSpritePlacement(
+          shapePrefix: isCw ? 'UI_GAM_SlideCircle_R_' : 'UI_GAM_SlideCircle_L_',
+          anchor: anchor,
+          rotation: apexAngle + pi / 2,
+          width: game.chartRadius * 0.87,
+          localOffsetY: 0.0,
+          subOffsetY: 0.54,
+        );
+      }
+      final double endAngle = geom.angleAt(geom.length * 0.85);
+      final bool forward = cos(endAngle) >= 0;
+      final double spriteWidth = game.chartRadius * 0.80;
+      final double tipHalf = spriteWidth * 0.48;
+      final Offset forwardUnit = Offset(cos(endAngle), sin(endAngle));
+      final Offset anchor = geom.points.isNotEmpty
+          ? geom.points.last -
+                forwardUnit * (tipHalf + game.chartRadius * 0.04)
+          : geom.pointAt(geom.length * 0.52);
+      return _SlideSpritePlacement(
+        shapePrefix: forward ? 'UI_GAM_Slide_R_' : 'UI_GAM_Slide_L_',
+        anchor: anchor,
+        rotation: forward ? endAngle : endAngle + pi,
+        width: spriteWidth,
+        localOffsetY: 0.10,
+        subOffsetY: -0.36,
+      );
+    }
+    final bool forward = fallbackPosition.dx >= game.chartCenter.dx;
+    return _SlideSpritePlacement(
+      shapePrefix: forward ? 'UI_GAM_Slide_R_' : 'UI_GAM_Slide_L_',
+      anchor: fallbackPosition,
+      rotation: 0.0,
+      width: game.chartRadius * 0.80,
+    );
+  }
+
+  void _paintSlideRibbonSprite(
+    Canvas canvas, {
+    required SimaiGame game,
+    required _SlideSpritePlacement placement,
+    required ui.Image primary,
+    required ui.Image? sub,
+    required SimaiJudgementAnimationState animation,
+    required bool isBreakEmphasis,
+  }) {
+    final int alpha = (animation.opacity * 255).round().clamp(0, 255);
+    if (alpha <= 0) return;
+    final double width = placement.width * (isBreakEmphasis ? 1.05 : 1.0);
+    final double height = width * (primary.height / primary.width);
+
+    _bitmapPaint.color = Color.fromARGB(alpha, 255, 255, 255);
+    canvas.save();
+    canvas.translate(placement.anchor.dx, placement.anchor.dy);
+    if ((animation.scale - 1.0).abs() > 1e-4) {
+      canvas.scale(animation.scale, animation.scale);
+    }
+    if (placement.rotation.abs() > 1e-4) {
+      canvas.rotate(placement.rotation);
+    }
+    final double centerY = height * placement.localOffsetY;
+    canvas.drawImageRect(
+      primary,
+      Rect.fromLTWH(0, 0, primary.width.toDouble(), primary.height.toDouble()),
+      Rect.fromCenter(
+        center: Offset(0, centerY),
+        width: width,
+        height: height,
+      ),
+      _bitmapPaint,
+    );
+    if (sub != null) {
+      final double subWidth = game.chartRadius * 0.28;
+      final double subHeight = subWidth * (sub.height / sub.width);
+      final double subOffsetY = height * placement.subOffsetY;
+      canvas.drawImageRect(
+        sub,
+        Rect.fromLTWH(0, 0, sub.width.toDouble(), sub.height.toDouble()),
+        Rect.fromCenter(
+          center: Offset(0, subOffsetY),
+          width: subWidth,
+          height: subHeight,
+        ),
+        _bitmapPaint,
+      );
+    }
+    canvas.restore();
   }
 
   /// 释放所有预烘焙 GPU 纹理与缓存（关闭开关或组件卸载时调用）。

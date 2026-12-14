@@ -2074,22 +2074,40 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
           ),
         ),
         const SizedBox(height: 16),
-        _buildSegmentedSetting<SimaiNoteStyle>(
-          theme,
-          label: 'TAP / SLIDE 头部样式',
-          icon: Icons.style_outlined,
-          value: controller.noteStyle,
-          segments: SimaiNoteStyle.values
-              .map(
-                (style) => ButtonSegment<SimaiNoteStyle>(
-                  value: style,
-                  label: Text(style.shortLabel),
-                ),
-              )
-              .toList(growable: false),
-          onChanged: (value) => _updateVisualSetting(
-            (controller) => controller.noteStyle = value,
-          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.style_outlined,
+                    size: 20,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 12),
+                  Text('TAP 样式', style: theme.textTheme.bodyLarge),
+                ],
+              ),
+            ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final style in SimaiNoteStyle.tapValues)
+                  ChoiceChip(
+                    label: Text(style.shortLabel),
+                    selected: controller.noteStyle == style,
+                    showCheckmark: false,
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (_) => _updateVisualSetting(
+                      (controller) => controller.noteStyle = style,
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ),
         const SizedBox(height: 16),
         _buildSegmentedSetting<SimaiNoteStyle>(
@@ -2109,6 +2127,24 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
             (controller) => controller.holdStyle = value,
           ),
         ),
+        const SizedBox(height: 16),
+        _buildSegmentedSetting<SimaiNoteStyle>(
+          theme,
+          label: 'SLIDE 头部 TAP 样式',
+          icon: Icons.star_outline,
+          value: SimaiNoteStyle.normalizeForSlide(controller.slideStyle),
+          segments: SimaiNoteStyle.slideValues
+              .map(
+                (style) => ButtonSegment<SimaiNoteStyle>(
+                  value: style,
+                  label: Text(style.shortLabel),
+                ),
+              )
+              .toList(growable: false),
+          onChanged: (value) => _updateVisualSetting(
+            (controller) => controller.slideStyle = value,
+          ),
+        ),
         if (widget.customNoteSkinSettingBuilder != null) ...[
           const SizedBox(height: 12),
           widget.customNoteSkinSettingBuilder!(
@@ -2118,26 +2154,24 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
           ),
         ],
         const SizedBox(height: 16),
-        _buildSegmentedSetting<SimaiBackgroundMode>(
+        _buildDropdownSetting<SimaiBackgroundMode>(
           theme,
           label: '判定线',
           icon: Icons.blur_on,
           value: controller.backgroundMode,
-          segments: const [
-            ButtonSegment(value: SimaiBackgroundMode.none, label: Text('无')),
-            ButtonSegment(value: SimaiBackgroundMode.dots, label: Text('点')),
-            ButtonSegment(
-              value: SimaiBackgroundMode.judgeLine,
-              label: Text('线'),
-            ),
-            ButtonSegment(
-              value: SimaiBackgroundMode.judgeZone,
-              label: Text('区'),
-            ),
+          items: [
+            for (final mode in SimaiBackgroundMode.values)
+              DropdownMenuItem<SimaiBackgroundMode>(
+                value: mode,
+                child: Text(mode.label),
+              ),
           ],
-          onChanged: (value) => _updateVisualSetting(
-            (controller) => controller.backgroundMode = value,
-          ),
+          onChanged: (value) {
+            if (value == null) return;
+            _updateVisualSetting(
+              (controller) => controller.backgroundMode = value,
+            );
+          },
         ),
         _buildSliderSetting(
           theme,

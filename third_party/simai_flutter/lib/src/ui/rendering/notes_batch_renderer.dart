@@ -385,7 +385,8 @@ class NotesBatchRenderer {
               approachTime: entry.approachTime,
               duration: note.length ?? 0.0,
               isEach: entry.isEach,
-              noteStyle: SimaiNoteStyle.arcade,
+              noteStyle: game.noteStyle,
+              noteAssets: game.noteAssets,
             );
             break;
           case _DeferredNoteKind.slide:

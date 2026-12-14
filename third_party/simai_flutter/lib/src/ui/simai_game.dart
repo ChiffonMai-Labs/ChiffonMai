@@ -25,6 +25,7 @@ import 'rendering/chart_runtime_index.dart';
 import '../audio/judgement_sound_bank.dart';
 import '../audio/soloud_audio_player.dart';
 import 'gameplay/gameplay_hud_component.dart';
+import 'gameplay/judgement_sprite_store.dart';
 import 'note_geometry.dart';
 
 typedef SimaiTextStyleResolver = TextStyle Function(TextStyle style);
@@ -87,6 +88,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
   SimaiCenterDisplayMode topRightDisplayMode;
   SimaiNoteStyle noteStyle;
   SimaiNoteStyle holdStyle;
+  SimaiNoteStyle slideStyle;
   SimaiCustomNoteSkin customNoteSkin;
   String? customHitSoundPath;
   SimaiCustomJudgementSounds customJudgementSounds;
@@ -205,6 +207,11 @@ class SimaiGame extends FlameGame with KeyboardEvents {
   static const int _maxSfxVoices = 24;
 
   late final NoteAssetManager noteAssets;
+  late final ({bool straight, bool circle, bool fan}) _chartSlideShapes =
+      _scanChartSlideShapes(chart);
+  late final SimaiJudgementSpriteStore judgementSprites =
+      SimaiJudgementSpriteStore(onSpritesUpdated: _onJudgementSpritesUpdated);
+  Future<void>? _judgementSpriteLoadTask;
   double noteScale = 1.0;
   double chartRadius = 0.0;
   Offset chartCenter = Offset.zero;
@@ -250,8 +257,9 @@ class SimaiGame extends FlameGame with KeyboardEvents {
     this.showAchievementRate = true,
     this.centerDisplayMode = SimaiCenterDisplayMode.achievementAdd,
     this.topRightDisplayMode = SimaiCenterDisplayMode.combo,
-    this.noteStyle = SimaiNoteStyle.arcade,
+    this.noteStyle = SimaiNoteStyle.simple,
     SimaiNoteStyle? holdStyle,
+    SimaiNoteStyle? slideStyle,
     this.customNoteSkin = SimaiCustomNoteSkin.empty,
     this.customHitSoundPath,
     this.customJudgementSounds = SimaiCustomJudgementSounds.empty,
@@ -273,7 +281,12 @@ class SimaiGame extends FlameGame with KeyboardEvents {
   }) : slideDisplayTiming = NoteMotion.normalizeSlideDisplayTiming(
          slideDisplayTiming,
        ),
-       holdStyle = SimaiNoteStyle.normalizeForHold(holdStyle ?? noteStyle),
+       holdStyle = SimaiNoteStyle.normalizeForHold(
+         holdStyle ?? SimaiNoteStyle.simple,
+       ),
+       slideStyle = SimaiNoteStyle.normalizeForSlide(
+         slideStyle ?? SimaiNoteStyle.simple,
+       ),
        assert(
          audioAsset == null || audioFilePath == null,
          'audioAsset and audioFilePath cannot both be set.',
@@ -456,6 +469,8 @@ class SimaiGame extends FlameGame with KeyboardEvents {
     final int rebuildGeneration = ++_assetRebuildGeneration;
     final targetScale = noteScale;
     final targetStyle = noteStyle;
+    final targetHoldStyle = holdStyle;
+    final targetSlideStyle = slideStyle;
     final targetCustomSkin = customNoteSkin;
     final previousTask = _assetRebuildTask;
     // 同步登记完整 Future，避免调用方在 microtask 尚未运行前 await 到旧任务或 null。
@@ -469,6 +484,8 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       await noteAssets.rebuild(
         targetScale,
         noteStyle: targetStyle,
+        holdStyle: targetHoldStyle,
+        slideStyle: targetSlideStyle,
         customSkin: targetCustomSkin,
         onBeforeAtlasSwap: () {
           if (_notesReady) {
@@ -507,7 +524,146 @@ class SimaiGame extends FlameGame with KeyboardEvents {
     final normalized = SimaiNoteStyle.normalizeForHold(style);
     if (holdStyle == normalized) return;
     holdStyle = normalized;
+    unawaited(_scheduleNoteAssetsRebuild());
+  }
+
+  /// 切换长条样式并等待资源加载与图集重建完成（供无头预览与视频导出同步使用）。
+  Future<void> setHoldStyleAsync(SimaiNoteStyle style) async {
+    final normalized = SimaiNoteStyle.normalizeForHold(style);
+    if (holdStyle == normalized) {
+      await _assetRebuildTask;
+      return;
+    }
+    holdStyle = normalized;
+    await _scheduleNoteAssetsRebuild();
+  }
+
+  void setSlideStyle(SimaiNoteStyle style) {
+    final normalized = SimaiNoteStyle.normalizeForSlide(style);
+    if (slideStyle == normalized) return;
+    slideStyle = normalized;
+    unawaited(_scheduleNoteAssetsRebuild());
+  }
+
+  /// 切换 SLIDE 头部样式并等待资源加载与图集重建完成（供无头预览与视频导出同步使用）。
+  Future<void> setSlideStyleAsync(SimaiNoteStyle style) async {
+    final normalized = SimaiNoteStyle.normalizeForSlide(style);
+    if (slideStyle == normalized) {
+      await _assetRebuildTask;
+      return;
+    }
+    slideStyle = normalized;
+    await _scheduleNoteAssetsRebuild();
+  }
+
+  void setHitEffectStyle(SimaiHitEffectStyle style) {
+    if (hitEffectStyle == style) return;
+    hitEffectStyle = style;
     invalidateNotes();
+  }
+
+  /// 切换打击特效样式（供无头预览与视频导出同步使用）。
+  Future<void> setHitEffectStyleAsync(SimaiHitEffectStyle style) async {
+    if (hitEffectStyle == style) {
+      await _assetRebuildTask;
+      return;
+    }
+    hitEffectStyle = style;
+    invalidateNotes();
+  }
+
+  void _onJudgementSpritesUpdated() {
+    if (!_isRemoved && !isPlaying && !headlessExport) {
+      _requestPausedFrameIfAttached();
+    }
+  }
+
+  static ({bool straight, bool circle, bool fan}) _scanChartSlideShapes(
+    MaiChart chart,
+  ) {
+    bool straight = false;
+    bool circle = false;
+    bool fan = false;
+    for (final collection in chart.noteCollections) {
+      for (final note in collection) {
+        for (final slidePath in note.slidePaths) {
+          if (slidePath.segments.isEmpty) {
+            straight = true;
+            continue;
+          }
+          final lastType = slidePath.segments.last.slideType;
+          switch (lastType) {
+            case SlideType.fan:
+              fan = true;
+            case SlideType.ringCw:
+            case SlideType.ringCcw:
+              circle = true;
+            default:
+              straight = true;
+          }
+        }
+      }
+    }
+    return (straight: straight, circle: circle, fan: fan);
+  }
+
+  /// 按当前开关与判定表示模式加载官方判定贴图，关闭时释放 GPU 纹理。
+  Future<void> ensureJudgementSpritesLoaded() async {
+    if (_isRemoved) return;
+    final bool active = showJudgementDisplay || gameplaySession != null;
+    if (!active) {
+      judgementSprites.clear();
+      return;
+    }
+    final mode = gameplaySession?.settings.judgementDisplayMode ??
+        judgementDisplayMode;
+    final task = judgementSprites.ensureLoadedFor(
+      mode,
+      hasStraightSlide: _chartSlideShapes.straight,
+      hasCircleSlide: _chartSlideShapes.circle,
+      hasFanSlide: _chartSlideShapes.fan,
+    );
+    _judgementSpriteLoadTask = task;
+    await task;
+    if (identical(_judgementSpriteLoadTask, task)) {
+      _judgementSpriteLoadTask = null;
+    }
+    _onJudgementSpritesUpdated();
+  }
+
+  void setShowJudgementDisplay(bool value) {
+    if (showJudgementDisplay == value) return;
+    showJudgementDisplay = value;
+    unawaited(ensureJudgementSpritesLoaded());
+  }
+
+  Future<void> setShowJudgementDisplayAsync(bool value) async {
+    if (showJudgementDisplay == value) {
+      await _judgementSpriteLoadTask;
+      if (!value && gameplaySession == null) {
+        judgementSprites.clear();
+      }
+      return;
+    }
+    showJudgementDisplay = value;
+    await ensureJudgementSpritesLoaded();
+  }
+
+  void setJudgementDisplayMode(SimaiJudgementDisplayMode mode) {
+    if (judgementDisplayMode == mode) return;
+    judgementDisplayMode = mode;
+    unawaited(ensureJudgementSpritesLoaded());
+  }
+
+  Future<void> setJudgementDisplayModeAsync(
+    SimaiJudgementDisplayMode mode,
+  ) async {
+    if (judgementDisplayMode == mode) {
+      await _judgementSpriteLoadTask;
+      return;
+    }
+    judgementDisplayMode = mode;
+    await ensureJudgementSpritesLoaded();
   }
 
   void setCustomNoteSkin(SimaiCustomNoteSkin skin) {
@@ -607,6 +763,9 @@ class SimaiGame extends FlameGame with KeyboardEvents {
     _backgroundReady = true;
     _backgroundComponent.priority = -1;
     add(_backgroundComponent);
+    if (backgroundMode.isThemedOutline) {
+      unawaited(_backgroundComponent.ensureOutlineLoaded(backgroundMode));
+    }
 
     _notesComponent = NotesLayerComponent(game: this);
     _notesReady = true;
@@ -737,6 +896,10 @@ class SimaiGame extends FlameGame with KeyboardEvents {
     // Let that task register, then wait for it before exposing the first frame.
     await Future<void>.delayed(Duration.zero);
     await _assetRebuildTask;
+    await ensureJudgementSpritesLoaded();
+    if (_backgroundReady && backgroundMode.isThemedOutline) {
+      await _backgroundComponent.ensureOutlineLoaded(backgroundMode);
+    }
     isResourcesLoaded = true;
     invalidateNotes(resetWindow: true);
     if (!headlessExport) {
@@ -763,6 +926,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
     mount();
     await ready();
     await _assetRebuildTask;
+    await ensureJudgementSpritesLoaded();
     await _backgroundComponent.waitUntilResolved();
     updateExportTime(chartTime, resetWindow: true, dt: initialStepDelta);
   }
@@ -890,6 +1054,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
     _backgroundReady = false;
     _notesReady = false;
     noteAssets.dispose();
+    judgementSprites.dispose();
     images.clearCache();
     _precalcCache.clear();
     _cadenceIntervalsMs.clear();
@@ -1040,6 +1205,23 @@ class SimaiGame extends FlameGame with KeyboardEvents {
     if (backgroundMode == mode) return;
     backgroundMode = mode;
     if (_backgroundReady) {
+      if (mode.isThemedOutline) {
+        unawaited(_backgroundComponent.ensureOutlineLoaded(mode));
+      }
+      _backgroundComponent.requestBackgroundRedraw();
+    }
+    _requestPausedFrame();
+  }
+
+  /// 切换判定线样式并等待主题判定环贴图解码完成（供无头预览与视频导出同步使用）。
+  Future<void> setBackgroundModeAsync(SimaiBackgroundMode mode) async {
+    if (backgroundMode != mode) {
+      backgroundMode = mode;
+    }
+    if (_backgroundReady) {
+      if (mode.isThemedOutline) {
+        await _backgroundComponent.ensureOutlineLoaded(mode);
+      }
       _backgroundComponent.requestBackgroundRedraw();
     }
     _requestPausedFrame();
@@ -2367,6 +2549,7 @@ class JudgeBackgroundComponent extends PositionComponent {
   ui.Picture? _idlePartitionsPicture;
   ui.Image? _backgroundImage;
   ui.Image? _bakedBgImage;
+  ui.Image? _bakedOutlineImage;
   double _bakedBgOpacity = -1.0;
   SimaiBackgroundMode? _bakedBgMode;
   bool _bakedHasVideoBg = false;
@@ -2375,6 +2558,10 @@ class JudgeBackgroundComponent extends PositionComponent {
   ImageStream? _backgroundStream;
   ImageStreamListener? _backgroundStreamListener;
   Completer<void>? _backgroundResolutionCompleter;
+  final Map<SimaiBackgroundMode, ui.Image> _outlineCache =
+      <SimaiBackgroundMode, ui.Image>{};
+  Future<void>? _outlineLoadTask;
+  bool _removed = false;
   final ui.Image? _sensorImage;
   Vector2? _lastSize;
   List<_GameplayInputVisualRegion> _gameplayInputRegions = const [];
@@ -2456,11 +2643,16 @@ class JudgeBackgroundComponent extends PositionComponent {
 
   @override
   void onRemove() {
+    _removed = true;
     _stopListeningBackgroundStream();
     _backgroundPicture?.dispose();
     _backgroundPicture = null;
     _idlePartitionsPicture?.dispose();
     _idlePartitionsPicture = null;
+    for (final img in _outlineCache.values) {
+      img.dispose();
+    }
+    _outlineCache.clear();
     super.onRemove();
   }
 
@@ -2525,8 +2717,49 @@ class JudgeBackgroundComponent extends PositionComponent {
     stream.addListener(_backgroundStreamListener!);
   }
 
+  Future<void> ensureOutlineLoaded(SimaiBackgroundMode mode) async {
+    final fileName = mode.outlineAssetFile;
+    if (fileName == null || _removed) return;
+    if (_outlineCache.containsKey(mode)) return;
+    final task = () async {
+      ui.Codec? codec;
+      try {
+        final data = await rootBundle.load(
+          'packages/simai_flutter/assets/outlines/$fileName',
+        );
+        if (_removed) return;
+        codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+        final frame = await codec.getNextFrame();
+        final image = frame.image;
+        if (_removed) {
+          image.dispose();
+          return;
+        }
+        final existing = _outlineCache[mode];
+        if (existing != null) {
+          image.dispose();
+        } else {
+          _outlineCache[mode] = image;
+        }
+        if (game.backgroundMode == mode) {
+          _renderBackground();
+          game._requestPausedFrame();
+        }
+      } catch (e) {
+        if (kDebugMode) {
+          debugPrint('Outline image load failed ($fileName): $e');
+        }
+      } finally {
+        codec?.dispose();
+      }
+    }();
+    _outlineLoadTask = task;
+    await task;
+  }
+
   Future<void> waitUntilResolved() async {
     await _backgroundResolutionCompleter?.future;
+    await _outlineLoadTask;
   }
 
   /// 将静态曲绘（带圆裁剪与透明度）、传感器底图及判定环统一烘焙进 Picture，消除每帧 clipPath。
@@ -2579,7 +2812,33 @@ class JudgeBackgroundComponent extends PositionComponent {
       canvas.restore();
     }
 
-    if (mode != SimaiBackgroundMode.none) {
+    ui.Image? activeOutlineImage;
+    if (mode.isThemedOutline) {
+      activeOutlineImage = _outlineCache[mode];
+      if (activeOutlineImage != null) {
+        const double outlineScaleRatio = 540.0 / 474.0;
+        final outlineRect = Rect.fromCircle(
+          center: center,
+          radius: radius * outlineScaleRatio,
+        );
+        canvas.drawImageRect(
+          activeOutlineImage,
+          Rect.fromLTWH(
+            0.0,
+            0.0,
+            activeOutlineImage.width.toDouble(),
+            activeOutlineImage.height.toDouble(),
+          ),
+          outlineRect,
+          Paint()
+            ..filterQuality = FilterQuality.medium
+            ..isAntiAlias = true,
+        );
+      } else {
+        unawaited(ensureOutlineLoaded(mode));
+        _drawJudgeLine(canvas, center, radius, drawRing: true);
+      }
+    } else if (mode != SimaiBackgroundMode.none) {
       final bool drawRing = mode != SimaiBackgroundMode.dots;
       _drawJudgeLine(canvas, center, radius, drawRing: drawRing);
     }
@@ -2587,6 +2846,7 @@ class JudgeBackgroundComponent extends PositionComponent {
     _backgroundPicture?.dispose();
     _backgroundPicture = recorder.endRecording();
     _bakedBgImage = bgImage;
+    _bakedOutlineImage = activeOutlineImage;
     _bakedBgOpacity = opacity;
     _bakedBgMode = mode;
     _bakedHasVideoBg = game.hasVideoBackground;
@@ -2600,10 +2860,13 @@ class JudgeBackgroundComponent extends PositionComponent {
   void render(Canvas canvas) {
     final bgImage = game.hasVideoBackground ? null : _backgroundImage;
     final opacity = game.backgroundOpacity.clamp(0.0, 1.0).toDouble();
+    final mode = game.backgroundMode;
+    final outlineImage = mode.isThemedOutline ? _outlineCache[mode] : null;
     if (_backgroundPicture == null ||
         !identical(_bakedBgImage, bgImage) ||
+        !identical(_bakedOutlineImage, outlineImage) ||
         (_bakedBgOpacity - opacity).abs() > 1e-6 ||
-        _bakedBgMode != game.backgroundMode ||
+        _bakedBgMode != mode ||
         _bakedHasVideoBg != game.hasVideoBackground) {
       _renderBackground();
     }

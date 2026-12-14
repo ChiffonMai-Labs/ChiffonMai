@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flame/game.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_soloud/flutter_soloud.dart';
 
 import '../audio/judgement_sound_bank.dart';
@@ -417,10 +419,10 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
             ),
           ),
           ListTile(
-            title: const Text('TAP / SLIDE 头部样式'),
+            title: const Text('TAP 样式'),
             trailing: DropdownButton<SimaiNoteStyle>(
               value: _settings.noteStyle,
-              items: SimaiNoteStyle.values
+              items: SimaiNoteStyle.tapValues
                   .map(
                     (style) =>
                         DropdownMenuItem(value: style, child: Text(style.label)),
@@ -446,6 +448,23 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
               onChanged: (value) {
                 if (value != null) {
                   _update(_settings.copyWith(holdStyle: value));
+                }
+              },
+            ),
+          ),
+          ListTile(
+            title: const Text('SLIDE 头部 TAP 样式'),
+            trailing: DropdownButton<SimaiNoteStyle>(
+              value: SimaiNoteStyle.normalizeForSlide(_settings.slideStyle),
+              items: SimaiNoteStyle.slideValues
+                  .map(
+                    (style) =>
+                        DropdownMenuItem(value: style, child: Text(style.label)),
+                  )
+                  .toList(),
+              onChanged: (value) {
+                if (value != null) {
+                  _update(_settings.copyWith(slideStyle: value));
                 }
               },
             ),
@@ -593,13 +612,7 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
     );
   }
 
-  static String _backgroundModeLabel(SimaiBackgroundMode mode) =>
-      switch (mode) {
-        SimaiBackgroundMode.none => '无',
-        SimaiBackgroundMode.dots => '判定点',
-        SimaiBackgroundMode.judgeLine => '判定线',
-        SimaiBackgroundMode.judgeZone => '判定区',
-      };
+  static String _backgroundModeLabel(SimaiBackgroundMode mode) => mode.label;
 }
 
 class SimaiGameplayPage extends StatefulWidget {
@@ -671,6 +684,7 @@ class _SimaiGameplayPageState extends State<SimaiGameplayPage>
       mirrorMode: settings.mirrorMode,
       noteStyle: settings.noteStyle,
       holdStyle: settings.holdStyle,
+      slideStyle: settings.slideStyle,
       showApproachLine: settings.showApproachLine,
       showHitEffects: settings.showHitEffects,
       hitEffectStyle: settings.hitEffectStyle,
@@ -1294,7 +1308,7 @@ class _NoteSpeedPreview extends StatefulWidget {
   const _NoteSpeedPreview({
     required this.noteSpeed,
     this.chartScale = 0.86,
-    this.noteStyle = SimaiNoteStyle.arcade,
+    this.noteStyle = SimaiNoteStyle.simple,
   });
 
   final double noteSpeed;
@@ -1307,8 +1321,23 @@ class _NoteSpeedPreview extends StatefulWidget {
 
 class _NoteSpeedPreviewState extends State<_NoteSpeedPreview>
     with SingleTickerProviderStateMixin {
+  static const Map<SimaiNoteStyle, String> _tapAssetPaths = {
+    SimaiNoteStyle.simple:
+        'packages/simai_flutter/assets/notes/simple/Tap_00.png',
+    SimaiNoteStyle.arcade:
+        'packages/simai_flutter/assets/notes/classic/Tap_01.png',
+    SimaiNoteStyle.bear:
+        'packages/simai_flutter/assets/notes/bear/Tap_02.png',
+    SimaiNoteStyle.bar:
+        'packages/simai_flutter/assets/notes/bar/Tap_03.png',
+    SimaiNoteStyle.tapKun:
+        'packages/simai_flutter/assets/notes/tapkun/Tap_04.png',
+  };
+
   late final AnimationController _controller;
   bool _animationsDisabled = false;
+  bool _disposed = false;
+  final Map<SimaiNoteStyle, ui.Image> _tapImages = {};
 
   @override
   void initState() {
@@ -1317,6 +1346,47 @@ class _NoteSpeedPreviewState extends State<_NoteSpeedPreview>
       vsync: this,
       duration: const Duration(hours: 1),
     )..repeat();
+    unawaited(_loadTapSprites());
+  }
+
+  Future<void> _loadTapSprites() async {
+    final entries = _tapAssetPaths.entries.toList(growable: false);
+    final results = await Future.wait([
+      for (final entry in entries) _decodePreviewAsset(entry.value),
+    ]);
+    if (_disposed || !mounted) {
+      for (final img in results) {
+        img?.dispose();
+      }
+      return;
+    }
+    setState(() {
+      for (int i = 0; i < entries.length; i++) {
+        final img = results[i];
+        if (img != null) {
+          _tapImages[entries[i].key] = img;
+        }
+      }
+    });
+  }
+
+  Future<ui.Image?> _decodePreviewAsset(String assetPath) async {
+    ui.Codec? codec;
+    try {
+      final data = await rootBundle.load(assetPath);
+      if (_disposed) return null;
+      codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+      final frame = await codec.getNextFrame();
+      if (_disposed) {
+        frame.image.dispose();
+        return null;
+      }
+      return frame.image;
+    } catch (_) {
+      return null;
+    } finally {
+      codec?.dispose();
+    }
   }
 
   @override
@@ -1347,6 +1417,11 @@ class _NoteSpeedPreviewState extends State<_NoteSpeedPreview>
 
   @override
   void dispose() {
+    _disposed = true;
+    for (final img in _tapImages.values) {
+      img.dispose();
+    }
+    _tapImages.clear();
     _controller.dispose();
     super.dispose();
   }
@@ -1415,6 +1490,7 @@ class _NoteSpeedPreviewState extends State<_NoteSpeedPreview>
                           noteStyle: widget.noteStyle,
                           staticPreview: _animationsDisabled,
                           colorScheme: theme.colorScheme,
+                          tapSprite: _tapImages[widget.noteStyle],
                         ),
                       ),
                     ),
@@ -1437,6 +1513,7 @@ class _NoteSpeedPreviewPainter extends CustomPainter {
     required this.noteStyle,
     required this.staticPreview,
     required this.colorScheme,
+    this.tapSprite,
   });
 
   final double elapsedSeconds;
@@ -1445,6 +1522,7 @@ class _NoteSpeedPreviewPainter extends CustomPainter {
   final SimaiNoteStyle noteStyle;
   final bool staticPreview;
   final ColorScheme colorScheme;
+  final ui.Image? tapSprite;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1472,6 +1550,35 @@ class _NoteSpeedPreviewPainter extends CustomPainter {
     const innerRatio = 0.65;
     final innerRadius = outerRadius * innerRatio;
     final strokeWidth = max(1.0, 2.0 * noteScale);
+    final sprite = tapSprite;
+    if (sprite != null) {
+      final double extent = switch (noteStyle) {
+        SimaiNoteStyle.simple => 89.4,
+        SimaiNoteStyle.arcade => 86.3,
+        SimaiNoteStyle.bear => 89.4,
+        SimaiNoteStyle.bar => 106.0,
+        SimaiNoteStyle.tapKun => 104.0,
+      } * noteScale;
+      final srcSize = Size(sprite.width.toDouble(), sprite.height.toDouble());
+      final fitted = applyBoxFit(
+        BoxFit.contain,
+        srcSize,
+        Size.square(extent),
+      );
+      canvas.drawImageRect(
+        sprite,
+        Rect.fromLTWH(0.0, 0.0, srcSize.width, srcSize.height),
+        Rect.fromCenter(
+          center: position,
+          width: fitted.destination.width,
+          height: fitted.destination.height,
+        ),
+        Paint()
+          ..filterQuality = FilterQuality.medium
+          ..isAntiAlias = true,
+      );
+      return;
+    }
     if (noteStyle == SimaiNoteStyle.arcade) {
       final light = Color.lerp(
         SimaiVisualTokens.colorTapGradientStart,
@@ -1694,7 +1801,8 @@ class _NoteSpeedPreviewPainter extends CustomPainter {
       oldDelegate.noteScale != noteScale ||
       oldDelegate.noteStyle != noteStyle ||
       oldDelegate.staticPreview != staticPreview ||
-      oldDelegate.colorScheme != colorScheme;
+      oldDelegate.colorScheme != colorScheme ||
+      oldDelegate.tapSprite != tapSprite;
 }
 
 class _SliderSetting extends StatelessWidget {

@@ -33,6 +33,15 @@ flutter:
     - assets/answer.wav
     - assets/sensor.webp
     - assets/sfx/
+    - assets/notes/classic/
+    - assets/notes/simple/
+    - assets/notes/bear/
+    - assets/notes/bar/
+    - assets/notes/tapkun/
+    - assets/notes/shared/
+    - assets/outlines/
+    - assets/judgements/tap/
+    - assets/judgements/slide/
 
 platforms:
   android:

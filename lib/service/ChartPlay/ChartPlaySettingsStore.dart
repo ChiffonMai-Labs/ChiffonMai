@@ -89,6 +89,7 @@ class ChartPlaySettings {
   final SimaiJudgementDisplayMode judgementDisplayMode;
   final SimaiNoteStyle noteStyle;
   final SimaiNoteStyle holdStyle;
+  final SimaiNoteStyle slideStyle;
   final SimaiCustomNoteSkin customNoteSkin;
   final SimaiCenterDisplayMode centerDisplayMode;
   final SimaiCenterDisplayMode topRightDisplayMode;
@@ -134,8 +135,9 @@ class ChartPlaySettings {
     this.hitEffectStyle = SimaiHitEffectStyle.ring,
     this.showJudgementDisplay = false,
     this.judgementDisplayMode = SimaiJudgementDisplayMode.twoB,
-    this.noteStyle = SimaiNoteStyle.arcade,
-    this.holdStyle = SimaiNoteStyle.arcade,
+    this.noteStyle = SimaiNoteStyle.simple,
+    this.holdStyle = SimaiNoteStyle.simple,
+    this.slideStyle = SimaiNoteStyle.simple,
     this.customNoteSkin = SimaiCustomNoteSkin.empty,
     this.centerDisplayMode = SimaiCenterDisplayMode.achievementAdd,
     this.topRightDisplayMode = SimaiCenterDisplayMode.combo,
@@ -192,6 +194,7 @@ class ChartPlaySettings {
       judgementDisplayMode: c.judgementDisplayMode,
       noteStyle: c.noteStyle,
       holdStyle: SimaiNoteStyle.normalizeForHold(c.holdStyle),
+      slideStyle: SimaiNoteStyle.normalizeForSlide(c.slideStyle),
       customNoteSkin: c.customNoteSkin,
       centerDisplayMode: c.centerDisplayMode,
       topRightDisplayMode: c.topRightDisplayMode,
@@ -240,6 +243,7 @@ class ChartPlaySettings {
     c.judgementDisplayMode = judgementDisplayMode;
     c.noteStyle = noteStyle;
     c.holdStyle = SimaiNoteStyle.normalizeForHold(holdStyle);
+    c.slideStyle = SimaiNoteStyle.normalizeForSlide(slideStyle);
     c.customNoteSkin = customNoteSkin;
     c.centerDisplayMode = centerDisplayMode;
     c.topRightDisplayMode = topRightDisplayMode;
@@ -279,6 +283,7 @@ class ChartPlaySettings {
         'judgementDisplayMode': judgementDisplayMode.name,
         'noteStyle': noteStyle.name,
         'holdStyle': SimaiNoteStyle.normalizeForHold(holdStyle).name,
+        'slideStyle': SimaiNoteStyle.normalizeForSlide(slideStyle).name,
         if (customNoteSkin.isNotEmpty)
           'customNoteSkin': customNoteSkin.toJson(),
         'centerDisplayMode': centerDisplayMode.name,
@@ -325,8 +330,10 @@ class ChartPlaySettings {
     return ChartPlaySettings(
       mirrorMode: _enumByName(
           SimaiMirrorMode.values, json['mirrorMode'], fallback.mirrorMode),
-      backgroundMode: _enumByName(SimaiBackgroundMode.values,
-          json['backgroundMode'], fallback.backgroundMode),
+      backgroundMode: SimaiBackgroundMode.fromName(
+        json['backgroundMode']?.toString(),
+        fallback: fallback.backgroundMode,
+      ),
       backgroundOpacity: _clampDouble(
           json['backgroundOpacity'], 0.0, 1.0, fallback.backgroundOpacity),
       speed: parsedSpeed,
@@ -370,6 +377,10 @@ class ChartPlaySettings {
       holdStyle: SimaiNoteStyle.fromHoldName(
         json['holdStyle'],
         fallback: SimaiNoteStyle.normalizeForHold(parsedNoteStyle),
+      ),
+      slideStyle: SimaiNoteStyle.fromSlideName(
+        json['slideStyle']?.toString(),
+        fallback: SimaiNoteStyle.normalizeForSlide(parsedNoteStyle),
       ),
       customNoteSkin: SimaiCustomNoteSkin.fromJson(json['customNoteSkin']),
       centerDisplayMode: SimaiCenterDisplayMode.fromNameOrLegacy(
@@ -679,6 +690,7 @@ class ChartVideoExportSettingsStore {
         'judgementDisplayMode': s.judgementDisplayMode.name,
         'noteStyle': s.noteStyle.name,
         'holdStyle': SimaiNoteStyle.normalizeForHold(s.holdStyle).name,
+        'slideStyle': SimaiNoteStyle.normalizeForSlide(s.slideStyle).name,
         if (s.customNoteSkin.isNotEmpty)
           'customNoteSkin': s.customNoteSkin.toJson(),
         'centerDisplayMode': s.centerDisplayMode.name,
@@ -725,8 +737,10 @@ class ChartVideoExportSettingsStore {
           ChartPlaySettings._bool(json['includeMusic'], fallback.includeMusic),
       mirrorMode: ChartPlaySettings._enumByName(
           SimaiMirrorMode.values, json['mirrorMode'], fallback.mirrorMode),
-      backgroundMode: ChartPlaySettings._enumByName(SimaiBackgroundMode.values,
-          json['backgroundMode'], fallback.backgroundMode),
+      backgroundMode: SimaiBackgroundMode.fromName(
+        json['backgroundMode']?.toString(),
+        fallback: fallback.backgroundMode,
+      ),
       backgroundOpacity: ChartPlaySettings._clampDouble(
           json['backgroundOpacity'], 0.0, 1.0, fallback.backgroundOpacity),
       speed: parsedSpeed,
@@ -771,6 +785,10 @@ class ChartVideoExportSettingsStore {
       holdStyle: SimaiNoteStyle.fromHoldName(
         json['holdStyle'],
         fallback: SimaiNoteStyle.normalizeForHold(parsedNoteStyle),
+      ),
+      slideStyle: SimaiNoteStyle.fromSlideName(
+        json['slideStyle']?.toString(),
+        fallback: SimaiNoteStyle.normalizeForSlide(parsedNoteStyle),
       ),
       customNoteSkin: SimaiCustomNoteSkin.fromJson(json['customNoteSkin']),
       centerDisplayMode: SimaiCenterDisplayMode.fromNameOrLegacy(

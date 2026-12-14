@@ -129,10 +129,10 @@ enum SimaiJudgementDisplayMode {
         : 'Great、Good 可显示 Fast/Late';
     final variantRule = switch (variant) {
       'A' => '隐藏 Fast/Late',
-      'B' => 'Fast/Late 与判定同色分行显示',
-      'C' => 'Fast/Late 以蓝/红色分行显示',
-      'D' => '仅显示 Fast/Late 与 Miss',
-      'E' => '同 B，Break Perfect 也显示 Fast/Late',
+      'B' => '原色判定并分行显示 Fast/Late',
+      'C' => '判定文字按 Fast(蓝) / Late(红) 变色',
+      'D' => '隐藏常规判定，仅显示 Fast/Late 与 Miss',
+      'E' => '同 B，绝赞 Perfect 也显示 Fast/Late',
       _ => '',
     };
     return '$precision；$timingScope；$variantRule';
@@ -204,8 +204,9 @@ class SimaiGameplaySettings {
     this.judgementDisplayMode = SimaiJudgementDisplayMode.twoB,
     this.centerDisplayMode = SimaiGameplayCenterDisplayMode.achievementAdd,
     this.topRightDisplayMode = SimaiGameplayCenterDisplayMode.none,
-    this.noteStyle = SimaiNoteStyle.arcade,
-    this.holdStyle = SimaiNoteStyle.arcade,
+    this.noteStyle = SimaiNoteStyle.simple,
+    this.holdStyle = SimaiNoteStyle.simple,
+    this.slideStyle = SimaiNoteStyle.simple,
     this.showApproachLine = true,
     this.showHitEffects = true,
     this.hitEffectStyle = SimaiHitEffectStyle.ring,
@@ -251,6 +252,7 @@ class SimaiGameplaySettings {
   final SimaiGameplayCenterDisplayMode topRightDisplayMode;
   final SimaiNoteStyle noteStyle;
   final SimaiNoteStyle holdStyle;
+  final SimaiNoteStyle slideStyle;
   final bool showApproachLine;
   final bool showHitEffects;
   final SimaiHitEffectStyle hitEffectStyle;
@@ -292,6 +294,7 @@ class SimaiGameplaySettings {
           .clamp(0.0, 1.0)
           .toDouble(),
       holdStyle: SimaiNoteStyle.normalizeForHold(holdStyle),
+      slideStyle: SimaiNoteStyle.normalizeForSlide(slideStyle),
     );
   }
 
@@ -317,6 +320,7 @@ class SimaiGameplaySettings {
     SimaiGameplayCenterDisplayMode? topRightDisplayMode,
     SimaiNoteStyle? noteStyle,
     SimaiNoteStyle? holdStyle,
+    SimaiNoteStyle? slideStyle,
     bool? showApproachLine,
     bool? showHitEffects,
     SimaiHitEffectStyle? hitEffectStyle,
@@ -348,6 +352,9 @@ class SimaiGameplaySettings {
       topRightDisplayMode: topRightDisplayMode ?? this.topRightDisplayMode,
       noteStyle: noteStyle ?? this.noteStyle,
       holdStyle: SimaiNoteStyle.normalizeForHold(holdStyle ?? this.holdStyle),
+      slideStyle: SimaiNoteStyle.normalizeForSlide(
+        slideStyle ?? this.slideStyle,
+      ),
       showApproachLine: showApproachLine ?? this.showApproachLine,
       showHitEffects: showHitEffects ?? this.showHitEffects,
       hitEffectStyle: hitEffectStyle ?? this.hitEffectStyle,
@@ -382,6 +389,7 @@ class SimaiGameplaySettings {
       'topRightDisplayMode': safe.topRightDisplayMode.name,
       'noteStyle': safe.noteStyle.name,
       'holdStyle': safe.holdStyle.name,
+      'slideStyle': safe.slideStyle.name,
       'showApproachLine': safe.showApproachLine,
       'showHitEffects': safe.showHitEffects,
       'hitEffectStyle': safe.hitEffectStyle.name,
@@ -449,11 +457,16 @@ class SimaiGameplaySettings {
         SimaiMirrorMode.values,
         defaults.mirrorMode,
       ),
-      backgroundMode: _readEnum(
-        json['backgroundMode'],
-        SimaiBackgroundMode.values,
-        defaults.backgroundMode,
-      ),
+      backgroundMode: json['backgroundMode'] is String
+          ? SimaiBackgroundMode.fromName(
+              json['backgroundMode'] as String,
+              fallback: defaults.backgroundMode,
+            )
+          : _readEnum(
+              json['backgroundMode'],
+              SimaiBackgroundMode.values,
+              defaults.backgroundMode,
+            ),
       judgementDisplayMode: _readEnum(
         json['judgementDisplayMode'],
         SimaiJudgementDisplayMode.values,
@@ -471,6 +484,10 @@ class SimaiGameplaySettings {
       holdStyle: SimaiNoteStyle.fromHoldName(
         json['holdStyle'],
         fallback: SimaiNoteStyle.normalizeForHold(parsedNoteStyle),
+      ),
+      slideStyle: SimaiNoteStyle.fromSlideName(
+        json['slideStyle']?.toString(),
+        fallback: SimaiNoteStyle.normalizeForSlide(parsedNoteStyle),
       ),
       showApproachLine: _readBool(
         json['showApproachLine'],
@@ -551,6 +568,7 @@ class SimaiGameplaySettings {
           topRightDisplayMode == other.topRightDisplayMode &&
           noteStyle == other.noteStyle &&
           holdStyle == other.holdStyle &&
+          slideStyle == other.slideStyle &&
           showApproachLine == other.showApproachLine &&
           showHitEffects == other.showHitEffects &&
           hitEffectStyle == other.hitEffectStyle &&
@@ -580,6 +598,7 @@ class SimaiGameplaySettings {
     topRightDisplayMode,
     noteStyle,
     holdStyle,
+    slideStyle,
     showApproachLine,
     showHitEffects,
     hitEffectStyle,

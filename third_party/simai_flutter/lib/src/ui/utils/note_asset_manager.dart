@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flame/cache.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 
 import '../custom_note_skin.dart';
 import '../note_geometry.dart';
@@ -129,8 +130,8 @@ class NoteAssetManager {
 
   final Images images;
   static const double _assetPixelRatio = 2.0;
-  static const double _cellExtent = 110.0;
-  static const int _atlasColumns = 4;
+  static const double _cellExtent = 128.0;
+  static const int _atlasColumns = 6;
 
   /// 图集单格逻辑基准边长（noteScale = 1.0 时）。
   static const double cellExtent = _cellExtent;
@@ -156,7 +157,7 @@ class NoteAssetManager {
   /// Touch 中心圆点在图集内的烘焙半径。
   static const double touchCenterBakedRadius = 40.0;
 
-  /// 4×7（25 格）图集槽位定义。
+  /// 6×6 图集槽位定义（0..34）。
   static const Map<String, int> _atlasSlots = <String, int>{
     'tap_normal': 0,
     'tap_each': 1,
@@ -175,16 +176,127 @@ class NoteAssetManager {
     'touch_center': 14,
     'star_tap_break': 15,
     'slide_arrow_break': 16,
-    'bar_slide_head_normal': 17,
-    'bar_slide_head_each': 18,
-    'bar_slide_head_break': 19,
-    'bar_slide_head_pink': 20,
-    'hit_hex_ring': 21,
-    'hit_starburst': 22,
-    'hit_sparkle': 23,
-    'hit_core_flash': 24,
-    'slide_arrow_each': 25,
+    'hit_hex_ring': 17,
+    'hit_starburst': 18,
+    'hit_sparkle': 19,
+    'hit_core_flash': 20,
+    'slide_arrow_each': 21,
+    'star_double_normal': 22,
+    'star_double_each': 23,
+    'star_double_break': 24,
+    'star_double_tap_normal': 25,
+    'star_double_tap_each': 26,
+    'star_double_tap_break': 27,
+    'tap_ex': 28,
+    'tap_break_ex': 29,
+    'star_ex': 30,
+    'star_double_ex': 31,
+    'star_break_ex': 32,
+    'star_double_break_ex': 33,
+    'touch_center_each': 34,
   };
+
+  static const Set<String> _exOverlayKeys = <String>{
+    'tap_ex',
+    'tap_break_ex',
+    'star_ex',
+    'star_double_ex',
+    'star_break_ex',
+    'star_double_break_ex',
+  };
+
+  static const List<String> _sharedTouchHoldPetalPaths = <String>[
+    'notes/shared/UI_NOTES_Touch_Hold_04.png',
+    'notes/shared/UI_NOTES_Touch_Hold_03.png',
+    'notes/shared/UI_NOTES_Touch_Hold_02.png',
+    'notes/shared/UI_NOTES_Touch_Hold_01.png',
+  ];
+  static const String _sharedTouchHoldProgressPath =
+      'notes/shared/UI_NOTES_Touch_Hold_hold.png';
+  static const String _sharedTouchHoldPointPath =
+      'notes/shared/UI_NOTES_Touch_Hold_Point.png';
+  static const String _sharedTouchEachPointPath =
+      'notes/shared/UI_NOTES_Touch_Each_Point.png';
+
+  static ({String dir, String suffix}) _tapSkinSpec(SimaiNoteStyle style) {
+    return switch (style) {
+      SimaiNoteStyle.simple => (dir: 'simple', suffix: '00'),
+      SimaiNoteStyle.arcade => (dir: 'classic', suffix: '01'),
+      SimaiNoteStyle.bear => (dir: 'bear', suffix: '02'),
+      SimaiNoteStyle.bar => (dir: 'bar', suffix: '03'),
+      SimaiNoteStyle.tapKun => (dir: 'tapkun', suffix: '04'),
+    };
+  }
+
+  static ({String dir, String suffix}) _twoStyleSpec(SimaiNoteStyle style) {
+    return style == SimaiNoteStyle.arcade
+        ? (dir: 'classic', suffix: '01')
+        : (dir: 'simple', suffix: '00');
+  }
+
+  static Map<String, String> _bundledAtlasPaths({
+    required SimaiNoteStyle tapStyle,
+    required SimaiNoteStyle slideStyle,
+  }) {
+    final tapSpec = _tapSkinSpec(tapStyle);
+    final td = tapSpec.dir;
+    final ts = tapSpec.suffix;
+    final slideSpec = _twoStyleSpec(slideStyle);
+    final sd = slideSpec.dir;
+    final ss = slideSpec.suffix;
+    return <String, String>{
+      'tap_normal': 'notes/$td/Tap_$ts.png',
+      'tap_each': 'notes/$td/Tap_Each_$ts.png',
+      'tap_break': 'notes/$td/Break_$ts.png',
+      'tap_ex': 'notes/$td/Tap_Ex_$ts.png',
+      'tap_break_ex': 'notes/$td/Break_Ex_$ts.png',
+      'star_normal': 'notes/$sd/Star_$ss.png',
+      'star_each': 'notes/$sd/Star_Each_$ss.png',
+      'star_break': 'notes/$sd/BreakStar_$ss.png',
+      'star_tap_normal': 'notes/$sd/Star_Pink_$ss.png',
+      'star_tap_each': 'notes/$sd/Star_Each_$ss.png',
+      'star_tap_break': 'notes/$sd/BreakStar_$ss.png',
+      'star_double_normal': 'notes/$sd/Star_Double_$ss.png',
+      'star_double_each': 'notes/$sd/Star_Each_Double_$ss.png',
+      'star_double_break': 'notes/$sd/BreakStar_Double_$ss.png',
+      'star_double_tap_normal': 'notes/$sd/Star_Pink_Double_$ss.png',
+      'star_double_tap_each': 'notes/$sd/Star_Each_Double_$ss.png',
+      'star_double_tap_break': 'notes/$sd/BreakStar_Double_$ss.png',
+      'star_ex': 'notes/$sd/Star_Ex_$ss.png',
+      'star_double_ex': 'notes/$sd/Star_Ex_Double_$ss.png',
+      'star_break_ex': 'notes/$sd/BreakStar_Ex_$ss.png',
+      'star_double_break_ex': 'notes/$sd/BreakStar_Ex_Double_$ss.png',
+      'slide_arrow': 'notes/$sd/Slide_$ss.png',
+      'slide_arrow_each': 'notes/$sd/Slide_Each_$ss.png',
+      'slide_arrow_break': 'notes/$sd/BreakSlide_$ss.png',
+      'touch_normal': 'notes/shared/UI_NOTES_Touch_01.png',
+      'touch_each': 'notes/shared/UI_NOTES_Touch_Each_01.png',
+      'touch_multi': 'notes/shared/UI_NOTES_Touch_Each_01.png',
+      'touch_center': 'notes/shared/UI_NOTES_Touch_Point.png',
+      'touch_center_each': _sharedTouchEachPointPath,
+    };
+  }
+
+  static List<String> _bundledHoldPaths(SimaiNoteStyle holdStyle) {
+    final spec = _twoStyleSpec(holdStyle);
+    final d = spec.dir;
+    final s = spec.suffix;
+    return <String>[
+      'notes/$d/Hold_$s.png',
+      'notes/$d/Hold_On_$s.png',
+      'notes/$d/Hold_Each_$s.png',
+      'notes/$d/Hold_Each_On_$s.png',
+      'notes/$d/Hold_Ex_$s.png',
+      'notes/$d/Miss_$s.png',
+      'notes/$d/BreakHold_$s.png',
+      'notes/$d/BreakHold_On_$s.png',
+      'notes/$d/BreakHold_Ex_$s.png',
+      'notes/$d/BreakHold_Miss_$s.png',
+      'notes/shared/Hold_End.png',
+      'notes/shared/Hold_Each_End.png',
+      'notes/shared/BreakHold_End.png',
+    ];
+  }
 
   /// 根据目标光环半径换算 `'hit_glow'` 精灵绘制尺寸。
   static double hitGlowSpriteSize(double targetRadius) =>
@@ -223,12 +335,17 @@ class NoteAssetManager {
 
   final Map<String, Rect> _regions = <String, Rect>{};
   final List<_ReusableSpriteBatch> _batchSlots = <_ReusableSpriteBatch>[];
+  final Map<String, ui.Image> _bundledTextureCache = <String, ui.Image>{};
   ui.Image? _atlas;
   String? _atlasCacheKey;
   int? _lastPixelCell;
   SimaiNoteStyle? _lastNoteStyle;
+  SimaiNoteStyle? _lastHoldStyle;
+  SimaiNoteStyle? _lastSlideStyle;
   SimaiCustomNoteSkin _lastCustomSkin = SimaiCustomNoteSkin.empty;
   Set<String> _customActiveKeys = const <String>{};
+  Set<String> _precoloredKeys = const <String>{};
+  bool _usesBundledExSprites = false;
   int _atlasGeneration = 0;
   int _frameSpriteCount = 0;
   int _frameFlushCount = 0;
@@ -238,6 +355,74 @@ class NoteAssetManager {
   bool hasAsset(String key) => _atlas != null && _regions.containsKey(key);
 
   bool isCustomTexture(String key) => _customActiveKeys.contains(key);
+
+  bool isPrecoloredTexture(String key) => _precoloredKeys.contains(key);
+
+  bool get usesBundledExSprites => _usesBundledExSprites;
+
+  ui.Image? holdBodyImage({
+    required bool isBreak,
+    required bool isEach,
+    required bool isPressed,
+    required bool isMissed,
+  }) {
+    final holdStyle = _lastHoldStyle;
+    if (holdStyle == null) return null;
+    final spec = _twoStyleSpec(holdStyle);
+    final d = spec.dir;
+    final s = spec.suffix;
+    final String file;
+    if (isMissed) {
+      file = isBreak ? 'BreakHold_Miss_$s.png' : 'Miss_$s.png';
+    } else if (isBreak) {
+      file = isPressed ? 'BreakHold_On_$s.png' : 'BreakHold_$s.png';
+    } else if (isEach) {
+      file = isPressed ? 'Hold_Each_On_$s.png' : 'Hold_Each_$s.png';
+    } else {
+      file = isPressed ? 'Hold_On_$s.png' : 'Hold_$s.png';
+    }
+    return _bundledTextureCache['notes/$d/$file'];
+  }
+
+  ui.Image? holdExImage({required bool isBreak}) {
+    final holdStyle = _lastHoldStyle;
+    if (holdStyle == null) return null;
+    final spec = _twoStyleSpec(holdStyle);
+    final d = spec.dir;
+    final s = spec.suffix;
+    final file = isBreak ? 'BreakHold_Ex_$s.png' : 'Hold_Ex_$s.png';
+    return _bundledTextureCache['notes/$d/$file'];
+  }
+
+  ui.Image? holdEndImage({required bool isBreak, required bool isEach}) {
+    if (_lastHoldStyle == null) return null;
+    if (isBreak) return _bundledTextureCache['notes/shared/BreakHold_End.png'];
+    if (isEach) return _bundledTextureCache['notes/shared/Hold_Each_End.png'];
+    return _bundledTextureCache['notes/shared/Hold_End.png'];
+  }
+
+  double get holdCapHeightPx => 58.0;
+
+  ui.Image? touchHoldPetalImage(int quadrantIndex) {
+    if (_lastNoteStyle == null) return null;
+    if (quadrantIndex < 0 ||
+        quadrantIndex >= _sharedTouchHoldPetalPaths.length) {
+      return null;
+    }
+    return _bundledTextureCache[_sharedTouchHoldPetalPaths[quadrantIndex]];
+  }
+
+  ui.Image? get touchHoldProgressImage {
+    if (_lastNoteStyle == null) return null;
+    return _bundledTextureCache[_sharedTouchHoldProgressPath];
+  }
+
+  ui.Image? touchHoldPointImage({required bool isEach}) {
+    if (_lastNoteStyle == null) return null;
+    return _bundledTextureCache[
+      isEach ? _sharedTouchEachPointPath : _sharedTouchHoldPointPath
+    ];
+  }
 
   @visibleForTesting
   ui.Image? get debugAtlas => _atlas;
@@ -406,18 +591,60 @@ class NoteAssetManager {
     );
   }
 
+  Future<ui.Image?> _loadBundledAsset(String assetSubPath) async {
+    final cached = _bundledTextureCache[assetSubPath];
+    if (cached != null) return cached;
+    if (_disposed) return null;
+    ui.Codec? codec;
+    try {
+      final data = await rootBundle.load(
+        'packages/simai_flutter/assets/$assetSubPath',
+      );
+      if (_disposed) return null;
+      codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+      final frame = await codec.getNextFrame();
+      final image = frame.image;
+      if (_disposed) {
+        image.dispose();
+        return null;
+      }
+      final existing = _bundledTextureCache[assetSubPath];
+      if (existing != null) {
+        image.dispose();
+        return existing;
+      }
+      _bundledTextureCache[assetSubPath] = image;
+      return image;
+    } catch (e) {
+      debugPrint('[NoteAssetManager] 加载内置贴图 $assetSubPath 失败: $e');
+      return null;
+    } finally {
+      codec?.dispose();
+    }
+  }
+
   Future<void> rebuild(
     double noteScale, {
-    SimaiNoteStyle noteStyle = SimaiNoteStyle.arcade,
+    SimaiNoteStyle noteStyle = SimaiNoteStyle.simple,
+    SimaiNoteStyle? holdStyle,
+    SimaiNoteStyle? slideStyle,
     SimaiCustomNoteSkin customSkin = SimaiCustomNoteSkin.empty,
     VoidCallback? onBeforeAtlasSwap,
   }) async {
     if (_disposed) return;
     final safeScale = noteScale.isFinite && noteScale > 0 ? noteScale : 1.0;
+    final effectiveHoldStyle = SimaiNoteStyle.normalizeForHold(
+      holdStyle ?? SimaiNoteStyle.simple,
+    );
+    final effectiveSlideStyle = SimaiNoteStyle.normalizeForSlide(
+      slideStyle ?? SimaiNoteStyle.simple,
+    );
     final pixelCell = (_cellExtent * safeScale * _assetPixelRatio).ceil();
-    // 尺寸与样式缓存守卫：单格像素尺寸、音符样式和自定义纹理均未变化且图集有效时直接返回。
+    // 尺寸与样式缓存守卫：单格像素尺寸、TAP/HOLD/SLIDE 样式和自定义纹理均未变化且图集有效时直接返回。
     if (pixelCell == _lastPixelCell &&
         noteStyle == _lastNoteStyle &&
+        effectiveHoldStyle == _lastHoldStyle &&
+        effectiveSlideStyle == _lastSlideStyle &&
         customSkin == _lastCustomSkin &&
         _atlas != null &&
         !_disposed) {
@@ -443,6 +670,23 @@ class NoteAssetManager {
       }
     }
 
+    final bundledAtlasPathMap = _bundledAtlasPaths(
+      tapStyle: noteStyle,
+      slideStyle: effectiveSlideStyle,
+    );
+    final bundledHoldPaths = _bundledHoldPaths(effectiveHoldStyle);
+    final pathsToLoad = <String>{
+      ...bundledAtlasPathMap.values,
+      ...bundledHoldPaths,
+      ..._sharedTouchHoldPetalPaths,
+      _sharedTouchHoldProgressPath,
+      _sharedTouchHoldPointPath,
+      _sharedTouchEachPointPath,
+    };
+    if (pathsToLoad.isNotEmpty && !_disposed) {
+      await Future.wait(pathsToLoad.map(_loadBundledAsset));
+    }
+
     if (_disposed) {
       for (final img in decodedCustomImages.values) {
         img.dispose();
@@ -450,10 +694,22 @@ class NoteAssetManager {
       return;
     }
 
+    final Map<String, ui.Image> bundledAtlasImages = <String, ui.Image>{};
+    for (final entry in bundledAtlasPathMap.entries) {
+      final img = _bundledTextureCache[entry.value];
+      if (img != null) {
+        bundledAtlasImages[entry.key] = img;
+      }
+    }
+
     final rows = (_atlasSlots.length / _atlasColumns).ceil();
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder)..scale(_assetPixelRatio, _assetPixelRatio);
     final logicalCell = pixelCell / _assetPixelRatio;
+    final precoloredKeys = <String>{...decodedCustomImages.keys};
+    final populatedKeys = <String>{};
+    var bakedTapEx = false;
+    var bakedStarEx = false;
 
     try {
       for (final entry in _atlasSlots.entries) {
@@ -473,6 +729,9 @@ class NoteAssetManager {
         canvas.save();
         canvas.clipRect(cellRect);
         final customImage = decodedCustomImages[entry.key];
+        final bundledImage = customImage == null
+            ? bundledAtlasImages[entry.key]
+            : null;
         if (customImage != null) {
           _drawCustomAtlasImage(
             canvas,
@@ -482,8 +741,39 @@ class NoteAssetManager {
             safeScale,
             logicalCell,
           );
+          populatedKeys.add(entry.key);
+        } else if (bundledImage != null) {
+          _drawBundledAtlasImage(
+            canvas,
+            entry.key,
+            bundledImage,
+            center,
+            safeScale,
+            logicalCell,
+            tapStyle: noteStyle,
+            slideStyle: effectiveSlideStyle,
+          );
+          populatedKeys.add(entry.key);
+          if (_exOverlayKeys.contains(entry.key)) {
+            if (entry.key == 'tap_ex') bakedTapEx = true;
+            if (entry.key == 'star_ex') bakedStarEx = true;
+          } else {
+            precoloredKeys.add(entry.key);
+          }
         } else {
-          _drawAtlasEntry(canvas, entry.key, center, safeScale, noteStyle);
+          _drawAtlasEntry(
+            canvas,
+            entry.key,
+            center,
+            safeScale,
+            noteStyle,
+            slideStyle: effectiveSlideStyle,
+          );
+          if (!_exOverlayKeys.contains(entry.key) &&
+              !entry.key.startsWith('star_double_') &&
+              entry.key != 'touch_center_each') {
+            populatedKeys.add(entry.key);
+          }
         }
         canvas.restore();
       }
@@ -514,8 +804,12 @@ class NoteAssetManager {
       _atlas = image;
       _lastPixelCell = pixelCell;
       _lastNoteStyle = noteStyle;
+      _lastHoldStyle = effectiveHoldStyle;
+      _lastSlideStyle = effectiveSlideStyle;
       _lastCustomSkin = customSkin;
       _customActiveKeys = Set<String>.unmodifiable(decodedCustomImages.keys);
+      _precoloredKeys = Set<String>.unmodifiable(precoloredKeys);
+      _usesBundledExSprites = bakedTapEx && bakedStarEx;
       for (final slot in _batchSlots) {
         slot.clear();
       }
@@ -523,20 +817,22 @@ class NoteAssetManager {
       _regions
         ..clear()
         ..addEntries(
-          _atlasSlots.entries.map((entry) {
-            final slot = entry.value;
-            final row = slot ~/ _atlasColumns;
-            final column = slot % _atlasColumns;
-            return MapEntry(
-              entry.key,
-              Rect.fromLTWH(
-                column * pixelCell.toDouble(),
-                row * pixelCell.toDouble(),
-                pixelCell.toDouble(),
-                pixelCell.toDouble(),
-              ),
-            );
-          }),
+          _atlasSlots.entries
+              .where((entry) => populatedKeys.contains(entry.key))
+              .map((entry) {
+                final slot = entry.value;
+                final row = slot ~/ _atlasColumns;
+                final column = slot % _atlasColumns;
+                return MapEntry(
+                  entry.key,
+                  Rect.fromLTWH(
+                    column * pixelCell.toDouble(),
+                    row * pixelCell.toDouble(),
+                    pixelCell.toDouble(),
+                    pixelCell.toDouble(),
+                  ),
+                );
+              }),
         );
       if (oldKey != null) {
         images.clear(oldKey);
@@ -546,6 +842,130 @@ class NoteAssetManager {
         img.dispose();
       }
     }
+  }
+
+  void _drawBundledAtlasImage(
+    Canvas canvas,
+    String key,
+    ui.Image image,
+    Offset center,
+    double noteScale,
+    double logicalCell, {
+    required SimaiNoteStyle tapStyle,
+    required SimaiNoteStyle slideStyle,
+  }) {
+    final bool simpleSlide = slideStyle != SimaiNoteStyle.arcade;
+    final srcSize = Size(image.width.toDouble(), image.height.toDouble());
+    final srcRect = Offset.zero & srcSize;
+    final paint = Paint()
+      ..filterQuality = FilterQuality.high
+      ..isAntiAlias = true;
+
+    if (key == 'touch_normal' ||
+        key == 'touch_each' ||
+        key == 'touch_multi') {
+      const double scale = 0.72;
+      final double w = srcSize.width * scale * noteScale;
+      final double h = srcSize.height * scale * noteScale;
+      canvas.save();
+      canvas.translate(center.dx + 20.0 * noteScale, center.dy);
+      canvas.rotate(math.pi / 2);
+      canvas.drawImageRect(
+        image,
+        srcRect,
+        Rect.fromCenter(center: Offset.zero, width: w, height: h),
+        paint,
+      );
+      canvas.restore();
+      return;
+    }
+
+    if (key == 'touch_center' || key == 'touch_center_each') {
+      final double extent = (touchCenterBakedRadius * 2.0 * noteScale).clamp(
+        1.0,
+        logicalCell - 2.0,
+      );
+      canvas.drawImageRect(
+        image,
+        srcRect,
+        Rect.fromCenter(center: center, width: extent, height: extent),
+        paint,
+      );
+      return;
+    }
+
+    final double rotation;
+    final double targetExtent;
+    switch (key) {
+        case 'tap_normal':
+        case 'tap_each':
+        case 'tap_break':
+          rotation = 0.0;
+          targetExtent = switch (tapStyle) {
+            SimaiNoteStyle.simple => 89.4,
+            SimaiNoteStyle.arcade => 86.3,
+            SimaiNoteStyle.bear => 88.5,
+            SimaiNoteStyle.bar => 116.0,
+            SimaiNoteStyle.tapKun => 119.0,
+          } * noteScale;
+        case 'tap_ex':
+        case 'tap_break_ex':
+          rotation = 0.0;
+          targetExtent = switch (tapStyle) {
+            SimaiNoteStyle.simple => 92.3,
+            SimaiNoteStyle.arcade => 90.6,
+            SimaiNoteStyle.bear => 93.6,
+            SimaiNoteStyle.bar => 120.7,
+            SimaiNoteStyle.tapKun => 123.5,
+          } * noteScale;
+        case 'star_normal':
+        case 'star_each':
+        case 'star_break':
+        case 'star_tap_normal':
+        case 'star_tap_each':
+        case 'star_tap_break':
+        case 'star_double_normal':
+        case 'star_double_each':
+        case 'star_double_break':
+        case 'star_double_tap_normal':
+        case 'star_double_tap_each':
+        case 'star_double_tap_break':
+          rotation = math.pi / 2;
+          targetExtent = 88.0 * noteScale;
+        case 'star_ex':
+        case 'star_double_ex':
+        case 'star_break_ex':
+        case 'star_double_break_ex':
+          rotation = math.pi / 2;
+          targetExtent = (simpleSlide ? 90.0 : 93.6) * noteScale;
+        case 'slide_arrow':
+        case 'slide_arrow_each':
+        case 'slide_arrow_break':
+          rotation = math.pi;
+          targetExtent = 104.0 * noteScale;
+        default:
+          rotation = 0.0;
+          targetExtent = NoteGeometry.tapStarHoldRadius * 2.15 * noteScale;
+    }
+
+    final clampedExtent = targetExtent.clamp(1.0, logicalCell - 2.0);
+    final fitted = applyBoxFit(
+      BoxFit.contain,
+      srcSize,
+      Size.square(clampedExtent),
+    );
+    final dstRect = Rect.fromCenter(
+      center: Offset.zero,
+      width: fitted.destination.width,
+      height: fitted.destination.height,
+    );
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    if (rotation != 0.0) {
+      canvas.rotate(rotation);
+    }
+    canvas.drawImageRect(image, srcRect, dstRect, paint);
+    canvas.restore();
   }
 
   void _drawCustomAtlasImage(
@@ -597,8 +1017,16 @@ class NoteAssetManager {
     _disposed = true;
     _lastPixelCell = null;
     _lastNoteStyle = null;
+    _lastHoldStyle = null;
+    _lastSlideStyle = null;
     _lastCustomSkin = SimaiCustomNoteSkin.empty;
     _customActiveKeys = const <String>{};
+    _precoloredKeys = const <String>{};
+    _usesBundledExSprites = false;
+    for (final img in _bundledTextureCache.values) {
+      img.dispose();
+    }
+    _bundledTextureCache.clear();
     for (final slot in _batchSlots) {
       slot.clear();
     }
@@ -617,10 +1045,10 @@ class NoteAssetManager {
     String key,
     Offset center,
     double noteScale,
-    SimaiNoteStyle noteStyle,
-  ) {
+    SimaiNoteStyle noteStyle, {
+    SimaiNoteStyle slideStyle = SimaiNoteStyle.simple,
+  }) {
     final bool arcade = noteStyle == SimaiNoteStyle.arcade;
-    final bool simple = noteStyle == SimaiNoteStyle.simple;
     final bool bar = noteStyle == SimaiNoteStyle.bar;
     switch (key) {
       case 'tap_normal':
@@ -633,7 +1061,16 @@ class NoteAssetManager {
             SimaiVisualTokens.colorTapGradientEnd,
             noteScale,
           );
-        } else if (simple) {
+        } else if (bar) {
+          _drawBarTapBody(
+            canvas,
+            center,
+            SimaiModernNoteColors.pinkLight,
+            SimaiModernNoteColors.pinkMid,
+            SimaiModernNoteColors.pinkDeep,
+            noteScale,
+          );
+        } else {
           _drawSimpleTapBody(
             canvas,
             center,
@@ -646,17 +1083,6 @@ class NoteAssetManager {
             rimBottom: SimaiAstroSimpleColors.tapPinkRimBottom,
             noteScale: noteScale,
           );
-        } else if (bar) {
-          _drawBarTapBody(
-            canvas,
-            center,
-            SimaiModernNoteColors.pinkLight,
-            SimaiModernNoteColors.pinkMid,
-            SimaiModernNoteColors.pinkDeep,
-            noteScale,
-          );
-        } else {
-          _drawTapBody(canvas, center, SimaiColors.tapNormal, 1, 255, noteScale);
         }
         return;
       case 'tap_each':
@@ -669,7 +1095,16 @@ class NoteAssetManager {
             SimaiVisualTokens.colorSimultaneousGradientEnd,
             noteScale,
           );
-        } else if (simple) {
+        } else if (bar) {
+          _drawBarTapBody(
+            canvas,
+            center,
+            SimaiModernNoteColors.eachLight,
+            SimaiModernNoteColors.eachMid,
+            SimaiModernNoteColors.eachDeep,
+            noteScale,
+          );
+        } else {
           _drawSimpleTapBody(
             canvas,
             center,
@@ -682,17 +1117,6 @@ class NoteAssetManager {
             rimBottom: SimaiAstroSimpleColors.tapEachRimBottom,
             noteScale: noteScale,
           );
-        } else if (bar) {
-          _drawBarTapBody(
-            canvas,
-            center,
-            SimaiModernNoteColors.eachLight,
-            SimaiModernNoteColors.eachMid,
-            SimaiModernNoteColors.eachDeep,
-            noteScale,
-          );
-        } else {
-          _drawTapBody(canvas, center, SimaiColors.tapEach, 1, 255, noteScale);
         }
         return;
       case 'tap_break':
@@ -705,7 +1129,16 @@ class NoteAssetManager {
             SimaiVisualTokens.colorBreakGradientEnd,
             noteScale,
           );
-        } else if (simple) {
+        } else if (bar) {
+          _drawBarTapBody(
+            canvas,
+            center,
+            SimaiModernNoteColors.breakLight,
+            SimaiModernNoteColors.breakMid,
+            SimaiModernNoteColors.breakDeep,
+            noteScale,
+          );
+        } else {
           _drawSimpleTapBody(
             canvas,
             center,
@@ -718,36 +1151,25 @@ class NoteAssetManager {
             rimBottom: SimaiAstroSimpleColors.tapBreakRimBottom,
             noteScale: noteScale,
           );
-        } else if (bar) {
-          _drawBarTapBody(
-            canvas,
-            center,
-            SimaiModernNoteColors.breakLight,
-            SimaiModernNoteColors.breakMid,
-            SimaiModernNoteColors.breakDeep,
-            noteScale,
-          );
-        } else {
-          _drawTapBody(canvas, center, SimaiColors.tapBreak, 1, 255, noteScale);
         }
         return;
       case 'star_normal':
-        _drawStarEntry(canvas, center, SimaiColors.slideNormal, noteScale, noteStyle);
+        _drawStarEntry(canvas, center, SimaiColors.slideNormal, noteScale, slideStyle);
         return;
       case 'star_each':
-        _drawStarEntry(canvas, center, SimaiColors.slideEach, noteScale, noteStyle);
+        _drawStarEntry(canvas, center, SimaiColors.slideEach, noteScale, slideStyle);
         return;
       case 'star_break':
-        _drawStarEntry(canvas, center, SimaiColors.slideBreak, noteScale, noteStyle);
+        _drawStarEntry(canvas, center, SimaiColors.slideBreak, noteScale, slideStyle);
         return;
       case 'star_tap_normal':
-        _drawStarEntry(canvas, center, SimaiColors.tapNormal, noteScale, noteStyle);
+        _drawStarEntry(canvas, center, SimaiColors.tapNormal, noteScale, slideStyle);
         return;
       case 'star_tap_each':
-        _drawStarEntry(canvas, center, SimaiColors.tapEach, noteScale, noteStyle);
+        _drawStarEntry(canvas, center, SimaiColors.tapEach, noteScale, slideStyle);
         return;
       case 'star_tap_break':
-        _drawStarEntry(canvas, center, SimaiColors.tapBreak, noteScale, noteStyle);
+        _drawStarEntry(canvas, center, SimaiColors.tapBreak, noteScale, slideStyle);
         return;
       // TOUCH 与 SLIDE 滑条箭头统一使用经典（机台）样式，不受音符样式设置影响。
       case 'touch_normal':
@@ -831,54 +1253,6 @@ class NoteAssetManager {
       case 'touch_center':
         _drawTouchCenterBody(canvas, center, noteScale);
         return;
-      case 'bar_slide_head_normal':
-        if (bar) {
-          _drawBarSlideHeadBody(
-            canvas,
-            center,
-            SimaiModernNoteColors.cyanLight,
-            SimaiModernNoteColors.cyanMid,
-            SimaiModernNoteColors.cyanDeep,
-            noteScale,
-          );
-        }
-        return;
-      case 'bar_slide_head_each':
-        if (bar) {
-          _drawBarSlideHeadBody(
-            canvas,
-            center,
-            SimaiModernNoteColors.eachLight,
-            SimaiModernNoteColors.eachMid,
-            SimaiModernNoteColors.eachDeep,
-            noteScale,
-          );
-        }
-        return;
-      case 'bar_slide_head_break':
-        if (bar) {
-          _drawBarSlideHeadBody(
-            canvas,
-            center,
-            SimaiModernNoteColors.breakLight,
-            SimaiModernNoteColors.breakMid,
-            SimaiModernNoteColors.breakDeep,
-            noteScale,
-          );
-        }
-        return;
-      case 'bar_slide_head_pink':
-        if (bar) {
-          _drawBarSlideHeadBody(
-            canvas,
-            center,
-            SimaiModernNoteColors.pinkLight,
-            SimaiModernNoteColors.pinkMid,
-            SimaiModernNoteColors.pinkDeep,
-            noteScale,
-          );
-        }
-        return;
     }
   }
 
@@ -887,58 +1261,16 @@ class NoteAssetManager {
     Offset center,
     Color color,
     double noteScale,
-    SimaiNoteStyle noteStyle,
+    SimaiNoteStyle slideStyle,
   ) {
-    switch (noteStyle) {
-      case SimaiNoteStyle.arcade:
-        _drawArcadeStarBody(canvas, center, color, noteScale);
-      case SimaiNoteStyle.simple:
-        _drawAstroSimpleStarBody(canvas, center, color, noteScale);
-      case SimaiNoteStyle.bar:
-        _drawSimpleStarBody(canvas, center, color, noteScale);
-      case SimaiNoteStyle.classic:
-        _drawStarBody(canvas, center, color, 1, 255, 0, noteScale);
+    if (slideStyle == SimaiNoteStyle.arcade) {
+      _drawArcadeStarBody(canvas, center, color, noteScale);
+    } else {
+      _drawAstroSimpleStarBody(canvas, center, color, noteScale);
     }
   }
 
   // --- 图集离屏预烘焙绘制函数 ---
-
-  void _drawTapBody(
-    Canvas canvas,
-    Offset position,
-    Color color,
-    double scale,
-    int alpha,
-    double noteScale,
-  ) {
-    final double outerRadius = NoteGeometry.tapStarHoldRadius * scale * noteScale;
-    const double innerRatio = 0.65;
-    final double innerRadius = outerRadius * innerRatio;
-
-    final Paint paint = Paint()
-      ..color = color.withAlpha(alpha)
-      ..style = PaintingStyle.fill
-      ..isAntiAlias = true;
-
-    final Path path = Path()
-      ..fillType = PathFillType.evenOdd
-      ..addOval(Rect.fromCircle(center: position, radius: outerRadius))
-      ..addOval(Rect.fromCircle(center: position, radius: innerRadius));
-
-    canvas.drawPath(path, paint);
-
-    final Paint strokePaint = Paint()
-      ..color = Colors.white.withAlpha(alpha)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0 * scale * noteScale
-      ..isAntiAlias = true;
-
-    canvas.drawCircle(position, outerRadius, strokePaint);
-    canvas.drawCircle(position, innerRadius, strokePaint);
-
-    final double dotRadius = 4.0 * scale * noteScale;
-    canvas.drawCircle(position, dotRadius, paint);
-  }
 
   /// 官方机台风格 Tap（借鉴 LXNS `NoteRenderer`：四象限方向渐变、黑白双描边、按比例中心点）。
   void _drawArcadeTapBody(
@@ -1203,168 +1535,6 @@ class NoteAssetManager {
     );
   }
 
-  /// 舞萌 DX「条形（バー）」风格 SLIDE 头部按键：
-  /// 与条形 TAP 同规格切向圆角条身，中央嵌精致白色五角星标记，开启粉色星星头时也能清晰区分普通条形 TAP。
-  void _drawBarSlideHeadBody(
-    Canvas canvas,
-    Offset position,
-    Color lightColor,
-    Color midColor,
-    Color deepColor,
-    double noteScale,
-  ) {
-    final double outerRadius = NoteGeometry.tapStarHoldRadius * noteScale;
-    final double radialThickness = outerRadius * 0.66;
-    final double tangentLength = outerRadius * 1.96;
-    final double cornerR = radialThickness * 0.46;
-    final double strokeW = 2.0 * noteScale;
-
-    final RRect outerBar = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: position,
-        width: radialThickness,
-        height: tangentLength,
-      ),
-      Radius.circular(cornerR),
-    );
-
-    canvas.drawRRect(
-      outerBar,
-      Paint()
-        ..style = PaintingStyle.fill
-        ..color = const Color(0x70000000)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 2.5 * noteScale)
-        ..isAntiAlias = true,
-    );
-
-    canvas.drawRRect(
-      outerBar,
-      Paint()
-        ..style = PaintingStyle.fill
-        ..isAntiAlias = true
-        ..shader = ui.Gradient.linear(
-          position + Offset(-radialThickness * 0.5, 0),
-          position + Offset(radialThickness * 0.5, 0),
-          [deepColor, lightColor, midColor, deepColor],
-          const [0.0, 0.30, 0.70, 1.0],
-        ),
-    );
-
-    // 两侧细白短引导杠，保留条形判定面清晰度同时为中央星标留白。
-    final double segLen = tangentLength * 0.19;
-    final double segOffset = tangentLength * 0.27;
-    final double stripeW = radialThickness * 0.20;
-    final Paint stripePaint = Paint()
-      ..style = PaintingStyle.fill
-      ..color = Colors.white.withValues(alpha: 0.70)
-      ..isAntiAlias = true;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: position + Offset(0, -segOffset),
-          width: stripeW,
-          height: segLen,
-        ),
-        Radius.circular(stripeW * 0.5),
-      ),
-      stripePaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: position + Offset(0, segOffset),
-          width: stripeW,
-          height: segLen,
-        ),
-        Radius.circular(stripeW * 0.5),
-      ),
-      stripePaint,
-    );
-
-    // 中央精致白色五角星标记。
-    final Path starBadge = NoteUtils.createStarPath(radialThickness * 0.36);
-    canvas.save();
-    canvas.translate(position.dx, position.dy);
-    canvas.rotate(-math.pi / 2);
-    canvas.drawPath(
-      starBadge,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4 * noteScale
-        ..strokeJoin = StrokeJoin.round
-        ..color = const Color(0x66000000)
-        ..isAntiAlias = true,
-    );
-    canvas.drawPath(
-      starBadge,
-      Paint()
-        ..style = PaintingStyle.fill
-        ..color = Colors.white
-        ..isAntiAlias = true,
-    );
-    canvas.restore();
-
-    canvas.drawRRect(
-      outerBar.inflate(strokeW * 0.7),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeW * 0.75
-        ..color = const Color(0xCC000000)
-        ..isAntiAlias = true,
-    );
-    canvas.drawRRect(
-      outerBar,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeW
-        ..color = Colors.white
-        ..isAntiAlias = true,
-    );
-  }
-
-  void _drawStarBody(
-    Canvas canvas,
-    Offset position,
-    Color color,
-    double scale,
-    int alpha,
-    double rotation,
-    double noteScale,
-  ) {
-    final double radius = NoteGeometry.tapStarHoldRadius * scale * noteScale;
-    const double innerRatio = 0.6;
-    final Path outerPath = NoteUtils.createStarPath(radius);
-    final Path innerPath = NoteUtils.createStarPath(radius * innerRatio);
-
-    canvas.save();
-    canvas.translate(position.dx, position.dy);
-    canvas.rotate(rotation);
-
-    final Paint paint = Paint()
-      ..color = color.withAlpha(alpha)
-      ..style = PaintingStyle.fill
-      ..isAntiAlias = true;
-
-    final Path combinedPath = Path()
-      ..fillType = PathFillType.evenOdd
-      ..addPath(outerPath, Offset.zero)
-      ..addPath(innerPath, Offset.zero);
-
-    canvas.drawPath(combinedPath, paint);
-
-    final Paint strokePaint = Paint()
-      ..color = Colors.white.withAlpha(alpha)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0 * scale * noteScale
-      ..strokeJoin = StrokeJoin.round
-      ..isAntiAlias = true;
-
-    canvas.drawPath(outerPath, strokePaint);
-    canvas.drawPath(innerPath, strokePaint);
-
-    canvas.restore();
-  }
-
   /// 官方机台风格五角星（借鉴 LXNS `SlideRenderer.drawStar`：0.55 内孔比例、黑底描边、白线与中心点）。
   void _drawArcadeStarBody(
     Canvas canvas,
@@ -1427,128 +1597,6 @@ class NoteAssetManager {
       unitScale: AstroSimpleStarPainter.unitScaleForNoteScale(noteScale),
       variant: AstroSimpleStarPainter.variantForColor(color),
       rotation: math.pi / 2.0,
-    );
-  }
-
-  /// 舞萌 DX「条形（バー）」配套五角星：柔和圆角、径向高光、干净白边与轻外影。
-  void _drawSimpleStarBody(
-    Canvas canvas,
-    Offset position,
-    Color color,
-    double noteScale,
-  ) {
-    final double radius = NoteGeometry.tapStarHoldRadius * noteScale;
-    const double innerHoleRatio = 0.50;
-    final double strokeW = 2.4 * noteScale;
-    final Path outerPath = NoteUtils.createStarPath(radius);
-    final Path innerPath = NoteUtils.createStarPath(radius * innerHoleRatio);
-    final Path combinedPath = Path()
-      ..fillType = PathFillType.evenOdd
-      ..addPath(outerPath, Offset.zero)
-      ..addPath(innerPath, Offset.zero);
-
-    canvas.save();
-    canvas.translate(position.dx, position.dy);
-
-    canvas.drawPath(
-      combinedPath,
-      Paint()
-        ..style = PaintingStyle.fill
-        ..color = const Color(0x66000000)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 2.8 * noteScale)
-        ..isAntiAlias = true,
-    );
-
-    final (Color light, Color mid, Color deep, Color dot) =
-        _modernStarColorsFor(color);
-    final Paint fillPaint = Paint()
-      ..style = PaintingStyle.fill
-      ..isAntiAlias = true
-      ..shader = ui.Gradient.radial(
-        Offset.zero,
-        radius,
-        [light, mid, deep],
-        const [0.25, 0.72, 1.0],
-      );
-    canvas.drawPath(combinedPath, fillPaint);
-
-    // 柔和白描边，星尖圆角过渡更饱满。
-    final Paint rimStroke = Paint()
-      ..color = const Color(0x99181820)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeW * 1.55
-      ..strokeJoin = StrokeJoin.round
-      ..isAntiAlias = true;
-    canvas.drawPath(outerPath, rimStroke);
-
-    final Paint whiteStroke = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeW
-      ..strokeJoin = StrokeJoin.round
-      ..isAntiAlias = true;
-    canvas.drawPath(outerPath, whiteStroke);
-    canvas.drawPath(innerPath, whiteStroke);
-
-    final double dotR = radius * 0.14;
-    canvas.drawCircle(
-      Offset.zero,
-      dotR + 0.9 * noteScale,
-      Paint()
-        ..color = Colors.white
-        ..isAntiAlias = true,
-    );
-    canvas.drawCircle(
-      Offset.zero,
-      dotR,
-      Paint()
-        ..color = dot
-        ..isAntiAlias = true,
-    );
-    canvas.restore();
-  }
-
-  (Color, Color, Color, Color) _modernStarColorsFor(Color baseColor) {
-    if (baseColor == SimaiColors.slideNormal) {
-      return (
-        SimaiModernNoteColors.cyanLight,
-        SimaiModernNoteColors.cyanMid,
-        SimaiModernNoteColors.cyanDeep,
-        SimaiModernNoteColors.cyanDot,
-      );
-    }
-    if (baseColor == SimaiColors.slideEach ||
-        baseColor == SimaiColors.tapEach) {
-      return (
-        SimaiModernNoteColors.eachLight,
-        SimaiModernNoteColors.eachMid,
-        SimaiModernNoteColors.eachDeep,
-        SimaiModernNoteColors.eachDot,
-      );
-    }
-    if (baseColor == SimaiColors.slideBreak ||
-        baseColor == SimaiColors.tapBreak) {
-      return (
-        SimaiModernNoteColors.breakLight,
-        SimaiModernNoteColors.breakMid,
-        SimaiModernNoteColors.breakDeep,
-        SimaiModernNoteColors.breakDot,
-      );
-    }
-    if (baseColor == SimaiColors.tapNormal) {
-      return (
-        SimaiModernNoteColors.pinkLight,
-        SimaiModernNoteColors.pinkMid,
-        SimaiModernNoteColors.pinkDeep,
-        SimaiModernNoteColors.pinkDot,
-      );
-    }
-    final Color mid = Color.lerp(baseColor, Colors.black, 0.18)!;
-    return (
-      Color.lerp(mid, Colors.white, 0.25)!,
-      mid,
-      Color.lerp(mid, Colors.black, 0.25)!,
-      mid,
     );
   }
 

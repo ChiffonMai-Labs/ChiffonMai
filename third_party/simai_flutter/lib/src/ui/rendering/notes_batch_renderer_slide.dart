@@ -48,20 +48,6 @@ Color _resolveSlideHeadColor(SimaiGame game, Note note, bool isEach) {
   return headColor;
 }
 
-String _resolveBarSlideHeadAssetKey(Color headColor) {
-  if (headColor == SimaiColors.slideBreak ||
-      headColor == SimaiColors.tapBreak) {
-    return 'bar_slide_head_break';
-  }
-  if (headColor == SimaiColors.slideEach || headColor == SimaiColors.tapEach) {
-    return 'bar_slide_head_each';
-  }
-  if (headColor == SimaiColors.tapNormal) {
-    return 'bar_slide_head_pink';
-  }
-  return 'bar_slide_head_normal';
-}
-
 Color _resolveSlidePathColor({
   required SimaiGame game,
   required SlidePath slidePath,
@@ -170,42 +156,25 @@ void _drawSlideHeadVectorPass(
   }
   final bool isEx =
       (note.styles & NoteStyles.ex) != 0 && game.highlightExNotes;
-  if (isEx && alpha > 0) {
-    if (game.noteStyle == SimaiNoteStyle.bar) {
-      final bool headIsBreak =
-          (note.styles & NoteStyles.breakHead) != 0 &&
-          !game.standardBreakSlide;
-      _drawTapHighlight(
-        canvas,
-        position: state.drawPosition,
-        color: headColor,
-        scale: state.drawScale,
-        alpha: alpha,
-        noteScale: game.noteScale,
-        noteStyle: SimaiNoteStyle.bar,
-        drawAngle: state.drawAngle,
-        isBreak: headIsBreak,
-        isEach: isEach,
-      );
-    } else {
-      final double rotation = _resolveSlideHeadRotation(
-        game: game,
-        note: note,
-        collectionIndex: collectionIndex,
-        noteIndex: noteIndex,
-        state: state,
-      );
-      _drawStarHighlight(
-        canvas,
-        position: state.drawPosition,
-        color: headColor,
-        scale: state.drawScale,
-        alpha: alpha,
-        rotation: rotation,
-        noteScale: game.noteScale,
-        noteStyle: game.noteStyle,
-      );
-    }
+  final bool usesBundledEx = game.noteAssets.usesBundledExSprites;
+  if (isEx && alpha > 0 && !usesBundledEx) {
+    final double rotation = _resolveSlideHeadRotation(
+      game: game,
+      note: note,
+      collectionIndex: collectionIndex,
+      noteIndex: noteIndex,
+      state: state,
+    );
+    _drawStarHighlight(
+      canvas,
+      position: state.drawPosition,
+      color: headColor,
+      scale: state.drawScale,
+      alpha: alpha,
+      rotation: rotation,
+      noteScale: game.noteScale,
+      noteStyle: game.slideStyle,
+    );
   }
 }
 
@@ -394,15 +363,14 @@ void _drawSlideArrowsSpritePass(
     final bool useBreakDualArrow =
         effectiveColor == SimaiColors.slideBreak &&
         game.noteAssets.hasAsset('slide_arrow_break');
-    final bool useEachCustomArrow =
+    final bool useEachArrow =
         effectiveColor == SimaiColors.slideEach &&
-        game.noteAssets.isCustomTexture('slide_arrow_each');
+        game.noteAssets.isPrecoloredTexture('slide_arrow_each');
     final String arrowKey = useBreakDualArrow
         ? 'slide_arrow_break'
-        : (useEachCustomArrow ? 'slide_arrow_each' : 'slide_arrow');
+        : (useEachArrow ? 'slide_arrow_each' : 'slide_arrow');
     final Color? arrowTint = (useBreakDualArrow ||
-            useEachCustomArrow ||
-            game.noteAssets.isCustomTexture(arrowKey))
+            game.noteAssets.isPrecoloredTexture(arrowKey))
         ? null
         : effectiveColor;
     Path? fallbackArrowPath;
@@ -464,60 +432,35 @@ void _drawSlideStarsSpritePass(
   required bool skipHead,
   required Map<double, int>? slideStartCounts,
 }) {
-  // 1) SLIDE 头部按键（受 TAP 样式统一管理；无头星或已判定头部时跳过，EX 光晕已在 Pass 1 绘制）
+  // 1) SLIDE 头部按键（受 SLIDE 头部样式管理；无头星或已判定头部时跳过，EX 光晕由图集同批或 Pass 2 绘制）
   if (!skipHead && state != null && state.progress >= 0.0) {
     final Color headColor = _resolveSlideHeadColor(game, note, isEach);
     final int alpha = _resolveSlideHeadAlpha(game, noteTime, state);
     if (alpha > 0) {
-      final bool hasCustomStarHead =
-          game.noteAssets.isCustomTexture('star_normal') ||
-          game.noteAssets.isCustomTexture('star_each') ||
-          game.noteAssets.isCustomTexture('star_break') ||
-          game.noteAssets.isCustomTexture('star_tap_normal');
-      if (game.noteStyle == SimaiNoteStyle.bar && !hasCustomStarHead) {
-        final String barHeadKey = _resolveBarSlideHeadAssetKey(headColor);
-        final double size =
-            NoteAssetManager.cellExtent * game.noteScale * state.drawScale;
-        if (!game.noteAssets.drawSprite(
-          canvas,
-          key: barHeadKey,
-          position: state.drawPosition,
-          size: size,
-          rotation: state.drawAngle,
-          alpha: alpha,
-        )) {
-          _drawStarWithCache(
-            canvas,
-            game: game,
-            position: state.drawPosition,
-            color: headColor,
-            scale: state.drawScale,
-            alpha: alpha,
-            rotation: state.drawAngle,
-            noteScale: game.noteScale,
-            highlight: false,
-          );
-        }
-      } else {
-        final double rotation = _resolveSlideHeadRotation(
-          game: game,
-          note: note,
-          collectionIndex: collectionIndex,
-          noteIndex: noteIndex,
-          state: state,
-        );
-        _drawStarWithCache(
-          canvas,
-          game: game,
-          position: state.drawPosition,
-          color: headColor,
-          scale: state.drawScale,
-          alpha: alpha,
-          rotation: rotation,
-          noteScale: game.noteScale,
-          highlight: false,
-        );
-      }
+      final double rotation = _resolveSlideHeadRotation(
+        game: game,
+        note: note,
+        collectionIndex: collectionIndex,
+        noteIndex: noteIndex,
+        state: state,
+      );
+      final bool drawBundledEx =
+          (note.styles & NoteStyles.ex) != 0 &&
+          game.highlightExNotes &&
+          game.noteAssets.usesBundledExSprites;
+      _drawStarWithCache(
+        canvas,
+        game: game,
+        position: state.drawPosition,
+        color: headColor,
+        scale: state.drawScale,
+        alpha: alpha,
+        rotation: rotation,
+        noteScale: game.noteScale,
+        highlight: false,
+        isDouble: note.slidePaths.length >= 2,
+        drawBundledEx: drawBundledEx,
+      );
     }
   }
 

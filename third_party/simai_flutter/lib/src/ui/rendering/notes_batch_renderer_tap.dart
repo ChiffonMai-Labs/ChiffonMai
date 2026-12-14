@@ -1,10 +1,6 @@
 part of 'notes_batch_renderer.dart';
 
-// 复用 Tap EX 光晕与降级画笔，避免热路径分配。
-final Paint _tapHighlightPaint = Paint()
-  ..style = PaintingStyle.stroke
-  ..isAntiAlias = true;
-
+// 复用 Tap EX 光环与降级画笔，避免热路径分配。
 final Paint _tapExRingFillPaint = Paint()
   ..style = PaintingStyle.fill
   ..isAntiAlias = true;
@@ -70,6 +66,9 @@ void _drawTapVectorPass(
 
   final bool isEx = (note.styles & NoteStyles.ex) != 0 && game.highlightExNotes;
   if (!isEx) return;
+  if (game.noteAssets.usesBundledExSprites) {
+    return;
+  }
 
   var drawPosition = state.drawPosition;
   var drawScale = state.drawScale;
@@ -139,8 +138,27 @@ void _drawTap(
   const int alpha = 255;
   final String key = _resolveTapAssetKey(note, isEach);
   final double size = NoteAssetManager.cellExtent * game.noteScale * drawScale;
-  final double rotation =
-      game.noteStyle.usesEnhancedVisuals ? state.drawAngle : 0.0;
+  final double rotation = state.drawAngle + pi / 2;
+
+  if ((note.styles & NoteStyles.ex) != 0 &&
+      game.highlightExNotes &&
+      game.noteAssets.usesBundledExSprites) {
+    final bool isBreak =
+        note.type == NoteType.breakNote || (note.styles & NoteStyles.mine) != 0;
+    final String exKey = isBreak ? 'tap_break_ex' : 'tap_ex';
+    final Color exTint = isBreak
+        ? const Color(0xFFFFC878)
+        : (isEach ? const Color(0xFFFFF28A) : const Color(0xFFFFB4D8));
+    game.noteAssets.drawSprite(
+      canvas,
+      key: exKey,
+      position: drawPosition,
+      size: size,
+      rotation: rotation,
+      alpha: alpha,
+      color: exTint,
+    );
+  }
 
   if (game.noteAssets.drawSprite(
     canvas,
@@ -187,79 +205,27 @@ void _drawTapHighlight(
   required double scale,
   required int alpha,
   required double noteScale,
-  SimaiNoteStyle noteStyle = SimaiNoteStyle.classic,
+  SimaiNoteStyle noteStyle = SimaiNoteStyle.simple,
   double drawAngle = 0.0,
   bool isBreak = false,
   bool isEach = false,
 }) {
   final double outerRadius = NoteGeometry.tapStarHoldRadius * scale * noteScale;
-  if (noteStyle == SimaiNoteStyle.bar) {
-    final Color exColor = isBreak
-        ? SimaiVisualTokens.colorExOverlayBreak
-        : (isEach
-              ? SimaiVisualTokens.colorExOverlaySimultaneous
-              : SimaiVisualTokens.colorExOverlayNormal);
-    final double radialThickness = outerRadius * 0.66;
-    final double tangentLength = outerRadius * 1.96;
-    final double pad = outerRadius * 0.22;
-    final RRect outerBar = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset.zero,
-        width: radialThickness + pad * 2,
-        height: tangentLength + pad * 2,
-      ),
-      Radius.circular((radialThickness + pad * 2) * 0.46),
-    );
-    final RRect innerBar = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset.zero,
-        width: radialThickness,
-        height: tangentLength,
-      ),
-      Radius.circular(radialThickness * 0.46),
-    );
-    _tapExRingFillPaint.color = exColor.withAlpha(
-      (exColor.a * alpha).round().clamp(0, 255),
-    );
-    _tapExRingPath
-      ..reset()
-      ..fillType = PathFillType.evenOdd
-      ..addRRect(outerBar)
-      ..addRRect(innerBar);
-    canvas.save();
-    canvas.translate(position.dx, position.dy);
-    canvas.rotate(drawAngle);
-    canvas.drawPath(_tapExRingPath, _tapExRingFillPaint);
-    canvas.restore();
-    return;
-  }
-  if (noteStyle == SimaiNoteStyle.arcade ||
-      noteStyle == SimaiNoteStyle.simple) {
-    final double exOuterRadius = outerRadius * 1.19;
-    final Color exColor = isBreak
-        ? SimaiVisualTokens.colorExOverlayBreak
-        : (isEach
-              ? SimaiVisualTokens.colorExOverlaySimultaneous
-              : SimaiVisualTokens.colorExOverlayNormal);
-    _tapExRingFillPaint.color = exColor.withAlpha(
-      (exColor.a * alpha).round().clamp(0, 255),
-    );
-    _tapExRingPath
-      ..reset()
-      ..fillType = PathFillType.evenOdd
-      ..addOval(Rect.fromCircle(center: position, radius: exOuterRadius))
-      ..addOval(Rect.fromCircle(center: position, radius: outerRadius));
-    canvas.drawPath(_tapExRingPath, _tapExRingFillPaint);
-    return;
-  }
-  _tapHighlightPaint
-    ..color = color.withAlpha((alpha * 0.4).toInt())
-    ..strokeWidth = 12.0 * scale * noteScale;
-  canvas.drawCircle(
-    position,
-    outerRadius + 4.0 * scale * noteScale,
-    _tapHighlightPaint,
+  final double exOuterRadius = outerRadius * 1.19;
+  final Color exColor = isBreak
+      ? SimaiVisualTokens.colorExOverlayBreak
+      : (isEach
+            ? SimaiVisualTokens.colorExOverlaySimultaneous
+            : SimaiVisualTokens.colorExOverlayNormal);
+  _tapExRingFillPaint.color = exColor.withAlpha(
+    (exColor.a * alpha).round().clamp(0, 255),
   );
+  _tapExRingPath
+    ..reset()
+    ..fillType = PathFillType.evenOdd
+    ..addOval(Rect.fromCircle(center: position, radius: exOuterRadius))
+    ..addOval(Rect.fromCircle(center: position, radius: outerRadius));
+  canvas.drawPath(_tapExRingPath, _tapExRingFillPaint);
 }
 
 void _drawTapBody(

@@ -861,6 +861,7 @@ SimaiPlayerController createSimaiVideoExportControllerSnapshot(
     ..topRightDisplayMode = source.topRightDisplayMode
     ..noteStyle = source.noteStyle
     ..holdStyle = source.holdStyle
+    ..slideStyle = source.slideStyle
     ..customNoteSkin = source.customNoteSkin
     ..customHitSoundPath = source.customHitSoundPath
     ..customJudgementSounds = source.customJudgementSounds

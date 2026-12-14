@@ -30,16 +30,78 @@ class SimaiChartInfo {
 
 enum SimaiBackgroundMode {
   /// 无
-  none,
+  none('无', '无', null),
 
   /// 判定点
-  dots,
+  dots('判定点', '点', null),
 
   /// 判定线 (判定点 + 判定环)
-  judgeLine,
+  judgeLine('判定线', '线', null),
 
   /// 判定区 (判定点 + 判定环 + 传感分区)
-  judgeZone,
+  judgeZone('判定区', '区', null),
+
+  /// maimai（初代）
+  maimai('maimai', 'maimai', 'Outline_04.png'),
+
+  /// maimai GreeN
+  green('GreeN', 'GreeN', 'Outline_05.png'),
+
+  /// maimai ORANGE
+  orange('ORANGE', 'ORANGE', 'Outline_06.png'),
+
+  /// maimai PiNK
+  pink('PiNK', 'PiNK', 'Outline_07.png'),
+
+  /// maimai MURASAKi
+  murasaki('MURASAKi', 'MURASAKi', 'Outline_08.png'),
+
+  /// maimai MiLK
+  milk('MiLK', 'MiLK', 'Outline_09.png'),
+
+  /// maimai FiNALE
+  finale('FiNALE', 'FiNALE', 'Outline_10.png'),
+
+  /// maimai DX
+  dx('DX', 'DX', 'Outline_11.png'),
+
+  /// maimai DX Splash
+  splash('Splash', 'Splash', 'Outline_12.png'),
+
+  /// maimai DX UNiVERSE
+  universe('UNiVERSE', 'UNiVERSE', 'Outline_13.png'),
+
+  /// maimai DX FESTiVAL
+  festival('FESTiVAL', 'FESTiVAL', 'Outline_14.png'),
+
+  /// maimai DX BUDDiES
+  buddies('BUDDiES', 'BUDDiES', 'Outline_15.png'),
+
+  /// maimai DX PRiSM
+  prism('PRiSM', 'PRiSM', 'Outline_16.png');
+
+  const SimaiBackgroundMode(this.label, this.shortLabel, this.outlineAssetFile);
+
+  final String label;
+  final String shortLabel;
+  final String? outlineAssetFile;
+
+  bool get isThemedOutline => outlineAssetFile != null;
+
+  static SimaiBackgroundMode fromName(
+    Object? raw, {
+    SimaiBackgroundMode fallback = SimaiBackgroundMode.judgeLine,
+  }) {
+    if (raw is SimaiBackgroundMode) return raw;
+    if (raw is String) {
+      for (final value in values) {
+        if (value.name == raw) return value;
+      }
+    } else if (raw is int && raw >= 0 && raw < values.length) {
+      return values[raw];
+    }
+    return fallback;
+  }
 }
 
 class SimaiPlayerController extends ChangeNotifier {
@@ -95,8 +157,9 @@ class SimaiPlayerController extends ChangeNotifier {
   SimaiCenterDisplayMode _centerDisplayMode =
       SimaiCenterDisplayMode.achievementAdd;
   SimaiCenterDisplayMode _topRightDisplayMode = SimaiCenterDisplayMode.combo;
-  SimaiNoteStyle _noteStyle = SimaiNoteStyle.arcade;
-  SimaiNoteStyle _holdStyle = SimaiNoteStyle.arcade;
+  SimaiNoteStyle _noteStyle = SimaiNoteStyle.simple;
+  SimaiNoteStyle _holdStyle = SimaiNoteStyle.simple;
+  SimaiNoteStyle _slideStyle = SimaiNoteStyle.simple;
   SimaiCustomNoteSkin _customNoteSkin = SimaiCustomNoteSkin.empty;
   String? _customHitSoundPath;
   SimaiCustomJudgementSounds _customJudgementSounds =
@@ -189,6 +252,7 @@ class SimaiPlayerController extends ChangeNotifier {
   SimaiCenterDisplayMode get topRightDisplayMode => _topRightDisplayMode;
   SimaiNoteStyle get noteStyle => _noteStyle;
   SimaiNoteStyle get holdStyle => _holdStyle;
+  SimaiNoteStyle get slideStyle => _slideStyle;
   SimaiCustomNoteSkin get customNoteSkin => _customNoteSkin;
   String? get customHitSoundPath => _customHitSoundPath;
   SimaiCustomJudgementSounds get customJudgementSounds =>
@@ -491,6 +555,14 @@ class SimaiPlayerController extends ChangeNotifier {
     notifyListeners();
   }
 
+  set slideStyle(SimaiNoteStyle value) {
+    final normalized = SimaiNoteStyle.normalizeForSlide(value);
+    if (_slideStyle == normalized) return;
+    _slideStyle = normalized;
+    _applyToGame();
+    notifyListeners();
+  }
+
   set customNoteSkin(SimaiCustomNoteSkin value) {
     if (_customNoteSkin == value) return;
     _customNoteSkin = value;
@@ -773,16 +845,20 @@ class SimaiPlayerController extends ChangeNotifier {
     game.highlightExNotes = _highlightExNotes;
     game.showApproachLine = _showApproachLine;
     game.showHitEffects = _showHitEffects;
-    game.hitEffectStyle = _hitEffectStyle;
-    game.showJudgementDisplay = _showJudgementDisplay;
-    game.judgementDisplayMode = _judgementDisplayMode;
+    game.setShowJudgementDisplay(_showJudgementDisplay);
+    game.setJudgementDisplayMode(_judgementDisplayMode);
     game.showAchievementRate = _showAchievementRate;
     game.centerDisplayMode = _centerDisplayMode;
     game.topRightDisplayMode = _topRightDisplayMode;
     final bool assetRebuildPending =
-        game.noteStyle != _noteStyle || game.customNoteSkin != _customNoteSkin;
+        game.noteStyle != _noteStyle ||
+        game.holdStyle != _holdStyle ||
+        game.slideStyle != _slideStyle ||
+        game.customNoteSkin != _customNoteSkin;
+    game.setHitEffectStyle(_hitEffectStyle);
     game.setNoteStyle(_noteStyle);
     game.setHoldStyle(_holdStyle);
+    game.setSlideStyle(_slideStyle);
     game.setCustomNoteSkin(_customNoteSkin);
     game.setCustomHitSoundPath(_customHitSoundPath);
     game.setCustomJudgementSounds(_customJudgementSounds);
@@ -923,6 +999,7 @@ class _SimaiPlayerState extends State<SimaiPlayer> {
       topRightDisplayMode: controller.topRightDisplayMode,
       noteStyle: controller.noteStyle,
       holdStyle: controller.holdStyle,
+      slideStyle: controller.slideStyle,
       customNoteSkin: controller.customNoteSkin,
       customHitSoundPath: controller.customHitSoundPath,
       customJudgementSounds: controller.customJudgementSounds,
@@ -1724,6 +1801,7 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
         ),
         noteStyle: widget.controller.noteStyle,
         holdStyle: widget.controller.holdStyle,
+        slideStyle: widget.controller.slideStyle,
         showApproachLine: widget.controller.showApproachLine,
         showHitEffects: widget.controller.showHitEffects,
         hitEffectStyle: widget.controller.hitEffectStyle,
@@ -2122,19 +2200,46 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
                           onChanged: (v) => controller.mirrorMode = v,
                         ),
                         const SizedBox(height: 16),
-                        _buildSegmentedSetting<SimaiNoteStyle>(
-                          context,
-                          label: 'TAP / SLIDE 头部样式',
-                          icon: Icons.style_outlined,
-                          value: controller.noteStyle,
-                          segments: [
-                            for (final style in SimaiNoteStyle.values)
-                              ButtonSegment<SimaiNoteStyle>(
-                                value: style,
-                                label: Text(style.shortLabel),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8.0),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.style_outlined,
+                                    size: 20,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    'TAP 样式',
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodyLarge,
+                                  ),
+                                ],
                               ),
+                            ),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final style in SimaiNoteStyle.tapValues)
+                                  ChoiceChip(
+                                    label: Text(style.shortLabel),
+                                    selected: controller.noteStyle == style,
+                                    showCheckmark: false,
+                                    visualDensity: VisualDensity.compact,
+                                    onSelected: (_) =>
+                                        controller.noteStyle = style,
+                                  ),
+                              ],
+                            ),
                           ],
-                          onChanged: (v) => controller.noteStyle = v,
                         ),
                         const SizedBox(height: 16),
                         _buildSegmentedSetting<SimaiNoteStyle>(
@@ -2153,6 +2258,23 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
                           ],
                           onChanged: (v) => controller.holdStyle = v,
                         ),
+                        const SizedBox(height: 16),
+                        _buildSegmentedSetting<SimaiNoteStyle>(
+                          context,
+                          label: 'SLIDE 头部 TAP 样式',
+                          icon: Icons.star_outline,
+                          value: SimaiNoteStyle.normalizeForSlide(
+                            controller.slideStyle,
+                          ),
+                          segments: [
+                            for (final style in SimaiNoteStyle.slideValues)
+                              ButtonSegment<SimaiNoteStyle>(
+                                value: style,
+                                label: Text(style.shortLabel),
+                              ),
+                          ],
+                          onChanged: (v) => controller.slideStyle = v,
+                        ),
                         if (widget.customNoteSkinSettingBuilder != null) ...[
                           const SizedBox(height: 12),
                           widget.customNoteSkinSettingBuilder!(
@@ -2162,28 +2284,18 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
                           ),
                         ],
                         const SizedBox(height: 16),
-                        _buildSegmentedSetting<SimaiBackgroundMode>(
+                        _buildDropdownSetting<SimaiBackgroundMode>(
                           context,
                           label: '判定线',
                           icon: Icons.blur_on,
                           value: controller.backgroundMode,
-                          segments: const [
-                            ButtonSegment(
-                              value: SimaiBackgroundMode.none,
-                              label: Text('无'),
-                            ),
-                            ButtonSegment(
-                              value: SimaiBackgroundMode.dots,
-                              label: Text('点'),
-                            ),
-                            ButtonSegment(
-                              value: SimaiBackgroundMode.judgeLine,
-                              label: Text('线'),
-                            ),
-                            ButtonSegment(
-                              value: SimaiBackgroundMode.judgeZone,
-                              label: Text('区'),
-                            ),
+                          padding: EdgeInsets.zero,
+                          items: [
+                            for (final mode in SimaiBackgroundMode.values)
+                              DropdownMenuItem<SimaiBackgroundMode>(
+                                value: mode,
+                                child: Text(mode.label),
+                              ),
                           ],
                           onChanged: (v) => controller.backgroundMode = v,
                         ),
@@ -2820,12 +2932,16 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
     String? helperText,
     DropdownButtonBuilder? selectedItemBuilder,
     double? itemHeight = kMinInteractiveDimension,
+    EdgeInsetsGeometry padding = const EdgeInsets.symmetric(
+      horizontal: 16.0,
+      vertical: 4.0,
+    ),
   }) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+      padding: padding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

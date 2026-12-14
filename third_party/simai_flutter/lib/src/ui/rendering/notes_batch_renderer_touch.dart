@@ -125,8 +125,24 @@ void _drawTouchSpritePass(
       ? const Color(0xFFFFFF00)
       : (isBreak ? SimaiColors.touchBreak : const Color(0xFF00BFFF));
 
+  final String centerKey = (m || isEach) &&
+          !isBreak &&
+          !game.noteAssets.isCustomTexture('touch_center') &&
+          game.noteAssets.isPrecoloredTexture('touch_center_each')
+      ? 'touch_center_each'
+      : 'touch_center';
+
   if (dotAlpha > 0) {
-    if (game.noteAssets.hasAsset('touch_center')) {
+    if (!isBreak && game.noteAssets.isPrecoloredTexture(centerKey)) {
+      game.noteAssets.drawSprite(
+        canvas,
+        key: centerKey,
+        position: h,
+        size: NoteAssetManager.touchCenterSpriteSize(dotRadius * (32.0 / 24.0)),
+        alpha: dotAlpha,
+      );
+    } else if (game.noteAssets.hasAsset('touch_center') &&
+        !game.noteAssets.isPrecoloredTexture('touch_center')) {
       final double outerDotRadius = dotRadius + outlineWidth * 0.5;
       final double innerDotRadius = max(1.0, dotRadius - outlineWidth * 0.5);
       game.noteAssets.drawSprite(

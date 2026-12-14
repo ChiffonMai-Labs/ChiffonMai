@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../gameplay/gameplay_models.dart';
 
-const double simaiJudgementFeedbackDuration = 0.50;
+const double simaiTapJudgementFeedbackDuration = 0.32;
+const double simaiJudgementFeedbackDuration = 0.42;
 
 /// 判定反馈视觉分级，用于区分支行（CRITICAL / FAST / LATE）、绝赞与主判定配色。
 enum SimaiJudgementVisualKind {
@@ -85,18 +86,43 @@ List<SimaiArcGlyphPlacement> simaiArcGlyphLayout({
   ];
 }
 
-SimaiJudgementAnimationState simaiJudgementAnimationAt(double age) {
-  if (!age.isFinite || age < 0 || age >= simaiJudgementFeedbackDuration) {
+SimaiJudgementAnimationState simaiJudgementAnimationAt(
+  double age, {
+  bool isSlide = false,
+}) {
+  final double duration = isSlide
+      ? simaiJudgementFeedbackDuration
+      : simaiTapJudgementFeedbackDuration;
+  if (!age.isFinite || age < 0 || age >= duration) {
     return const SimaiJudgementAnimationState(opacity: 0, scale: 1);
   }
-  const overshootDuration = 0.055;
-  const settleDuration = 0.11;
-  const fadeStart = 0.34;
+  if (isSlide) {
+    const fadeInEnd = 0.055;
+    const fadeStart = 0.290;
+    if (age < fadeInEnd) {
+      final progress = Curves.easeOutCubic.transform(age / fadeInEnd);
+      return SimaiJudgementAnimationState(opacity: progress, scale: 1.0);
+    }
+    if (age <= fadeStart) {
+      return const SimaiJudgementAnimationState(opacity: 1.0, scale: 1.0);
+    }
+    final progress = ((age - fadeStart) / (duration - fadeStart)).clamp(
+      0.0,
+      1.0,
+    );
+    return SimaiJudgementAnimationState(
+      opacity: 1.0 - Curves.easeInQuad.transform(progress),
+      scale: 1.0,
+    );
+  }
+  const overshootDuration = 0.040;
+  const settleDuration = 0.085;
+  const fadeStart = 0.220;
   if (age < overshootDuration) {
     final progress = Curves.easeOutCubic.transform(age / overshootDuration);
     return SimaiJudgementAnimationState(
-      opacity: 0.35 + 0.65 * progress,
-      scale: 0.64 + 0.49 * progress,
+      opacity: 0.50 + 0.50 * progress,
+      scale: 0.72 + 0.40 * progress,
     );
   }
   if (age < settleDuration) {
@@ -105,22 +131,38 @@ SimaiJudgementAnimationState simaiJudgementAnimationAt(double age) {
     );
     return SimaiJudgementAnimationState(
       opacity: 1.0,
-      scale: 1.13 - 0.13 * progress,
+      scale: 1.12 - 0.12 * progress,
     );
   }
   if (age <= fadeStart) {
     return const SimaiJudgementAnimationState(opacity: 1.0, scale: 1.0);
   }
-  final progress =
-      ((age - fadeStart) / (simaiJudgementFeedbackDuration - fadeStart)).clamp(
-        0.0,
-        1.0,
-      );
+  final progress = ((age - fadeStart) / (duration - fadeStart)).clamp(0.0, 1.0);
   final eased = Curves.easeInQuad.transform(progress);
   return SimaiJudgementAnimationState(
     opacity: 1.0 - eased,
     scale: 1.0 - 0.04 * eased,
   );
+}
+
+/// 官机 Tap/Hold 绝赞 Critical Perfect（`BREAK` 与 `CRITICAL PERFECT`）高频闪烁强度。
+double simaiBreakCriticalFlashIntensity(double age) {
+  if (!age.isFinite ||
+      age < 0 ||
+      age >= simaiTapJudgementFeedbackDuration) {
+    return 0.0;
+  }
+  const double period = 0.064;
+  final double cycles = age / period;
+  final double phase = cycles - cycles.floorToDouble();
+  final double pulse = phase < 0.50 ? 1.0 : 0.08;
+  final double envelope = age <= 0.20
+      ? 1.0
+      : (1.0 - (age - 0.20) / (simaiTapJudgementFeedbackDuration - 0.20)).clamp(
+          0.0,
+          1.0,
+        );
+  return pulse * envelope;
 }
 
 class SimaiJudgementPresentation {
@@ -324,4 +366,299 @@ class SimaiJudgementPresentation {
     SimaiJudgeGrade.good => const Color(0xFF42DC5A),
     SimaiJudgeGrade.miss => const Color(0xFFAAB4C4),
   };
+}
+
+/// 官机判定表示贴图解析结果（支持单点主图、Fast/Late 副徽章与 Slide 横幅回退）。
+class SimaiJudgementSpriteSpec {
+  const SimaiJudgementSpriteSpec({
+    this.primaryAsset,
+    this.subBadgeAsset,
+    this.isSlideRibbon = false,
+    this.isBreakEmphasis = false,
+    this.isBreakCriticalFlash = false,
+  });
+
+  static const SimaiJudgementSpriteSpec empty = SimaiJudgementSpriteSpec();
+
+  /// 主判定贴图相对路径（位于 `assets/judgements/` 下，如 `tap/UI_GAM_Perfect.png`）。
+  final String? primaryAsset;
+
+  /// `x-B` / `x-E` 分行显示的 Fast/Late 副徽章相对路径。
+  final String? subBadgeAsset;
+
+  /// 为 `true` 时表示 Slide 专用横幅贴图；为 `false` 时使用单点贴图（如 `x-D` 的 Fast/Late）。
+  final bool isSlideRibbon;
+
+  /// Break 高亮权重，用于轻微放大 Break / Critical 贴图。
+  final bool isBreakEmphasis;
+
+  /// 为 `true` 时在展示期叠加官方机台风格绝赞 Critical Perfect 高频闪烁光效。
+  final bool isBreakCriticalFlash;
+
+  bool get isEmpty => primaryAsset == null && subBadgeAsset == null;
+
+  static String? _timingBadgeAsset(
+    SimaiJudgementRecord record,
+    SimaiJudgementDisplayMode mode,
+  ) {
+    if (!SimaiJudgementPresentation._allowsTiming(record, mode)) return null;
+    return switch (record.timing) {
+      SimaiJudgeTiming.fast => 'tap/UI_GAM_Fast.png',
+      SimaiJudgeTiming.late => 'tap/UI_GAM_Late.png',
+      SimaiJudgeTiming.none => null,
+    };
+  }
+
+  static SimaiJudgementSpriteSpec _resolveNonSlideTimed({
+    required String baseWord,
+    required String normalAsset,
+    required String? timingBadge,
+    required SimaiJudgeTiming timing,
+    required String variant,
+    bool isBreakEmphasis = false,
+    bool isBreakCriticalFlash = false,
+  }) {
+    if (variant == 'D') {
+      return timingBadge == null
+          ? empty
+          : SimaiJudgementSpriteSpec(primaryAsset: timingBadge);
+    }
+    if (variant == 'C' && timingBadge != null) {
+      final prefix = timing == SimaiJudgeTiming.fast ? 'Fast' : 'Late';
+      return SimaiJudgementSpriteSpec(
+        primaryAsset: 'tap/UI_GAM_$prefix$baseWord.png',
+        isBreakEmphasis: isBreakEmphasis,
+        isBreakCriticalFlash: isBreakCriticalFlash,
+      );
+    }
+    if ((variant == 'B' || variant == 'E') && timingBadge != null) {
+      return SimaiJudgementSpriteSpec(
+        primaryAsset: normalAsset,
+        subBadgeAsset: timingBadge,
+        isBreakEmphasis: isBreakEmphasis,
+        isBreakCriticalFlash: isBreakCriticalFlash,
+      );
+    }
+    return SimaiJudgementSpriteSpec(
+      primaryAsset: normalAsset,
+      isBreakEmphasis: isBreakEmphasis,
+      isBreakCriticalFlash: isBreakCriticalFlash,
+    );
+  }
+
+  static SimaiJudgementSpriteSpec forNonSlide(
+    SimaiJudgementRecord record,
+    SimaiJudgementDisplayMode mode,
+  ) {
+    final isBreak = record.scoringType == SimaiGameplayScoringType.breakNote;
+    final timingBadge = _timingBadgeAsset(record, mode);
+    switch (record.grade) {
+      case SimaiJudgeGrade.criticalPerfect:
+        if (mode.variant == 'D') return empty;
+        if (mode.category == 1) {
+          return SimaiJudgementSpriteSpec(
+            primaryAsset: isBreak
+                ? 'tap/UI_GAM_Break.png'
+                : 'tap/UI_GAM_Perfect.png',
+            isBreakEmphasis: isBreak,
+            isBreakCriticalFlash: isBreak,
+          );
+        }
+        return SimaiJudgementSpriteSpec(
+          primaryAsset: isBreak
+              ? 'tap/UI_GAM_Critical_Break.png'
+              : 'tap/UI_GAM_Critical.png',
+          isBreakEmphasis: isBreak,
+          isBreakCriticalFlash: isBreak,
+        );
+      case SimaiJudgeGrade.perfect:
+        return _resolveNonSlideTimed(
+          baseWord: 'Perfect',
+          normalAsset: isBreak
+              ? 'tap/UI_GAM_Perfect_Break.png'
+              : 'tap/UI_GAM_Perfect.png',
+          timingBadge: timingBadge,
+          timing: record.timing,
+          variant: mode.variant,
+          isBreakEmphasis: isBreak,
+          isBreakCriticalFlash: isBreak && mode.category == 1,
+        );
+      case SimaiJudgeGrade.great:
+        return _resolveNonSlideTimed(
+          baseWord: 'Great',
+          normalAsset: 'tap/UI_GAM_Great.png',
+          timingBadge: timingBadge,
+          timing: record.timing,
+          variant: mode.variant,
+        );
+      case SimaiJudgeGrade.good:
+        return _resolveNonSlideTimed(
+          baseWord: 'Good',
+          normalAsset: 'tap/UI_GAM_Good.png',
+          timingBadge: timingBadge,
+          timing: record.timing,
+          variant: mode.variant,
+        );
+      case SimaiJudgeGrade.miss:
+        return const SimaiJudgementSpriteSpec(
+          primaryAsset: 'tap/UI_GAM_Miss.png',
+        );
+    }
+  }
+
+  static SimaiJudgementSpriteSpec forSlide(
+    SimaiJudgementRecord record,
+    SimaiJudgementDisplayMode mode, {
+    required String shapePrefix,
+  }) {
+    final isBreak = record.scoringType == SimaiGameplayScoringType.breakNote;
+    final timingBadge = _timingBadgeAsset(record, mode);
+    switch (record.grade) {
+      case SimaiJudgeGrade.criticalPerfect:
+        if (mode.variant == 'D') return empty;
+        final suffix = (isBreak || mode.category >= 2) ? 'Critical' : 'Perfect';
+        return SimaiJudgementSpriteSpec(
+          primaryAsset: 'slide/$shapePrefix$suffix.png',
+          isSlideRibbon: true,
+          isBreakEmphasis: isBreak,
+        );
+      case SimaiJudgeGrade.perfect:
+        if (mode.variant == 'D') {
+          return timingBadge == null
+              ? empty
+              : SimaiJudgementSpriteSpec(primaryAsset: timingBadge);
+        }
+        if (mode.variant == 'C' && timingBadge != null) {
+          final prefix = record.timing == SimaiJudgeTiming.fast
+              ? 'Fast'
+              : 'Late';
+          return SimaiJudgementSpriteSpec(
+            primaryAsset: 'slide/$shapePrefix${prefix}Perfect_02.png',
+            isSlideRibbon: true,
+            isBreakEmphasis: isBreak,
+          );
+        }
+        final baseRibbon = 'slide/${shapePrefix}Perfect.png';
+        if ((mode.variant == 'B' || mode.variant == 'E') &&
+            timingBadge != null) {
+          return SimaiJudgementSpriteSpec(
+            primaryAsset: baseRibbon,
+            subBadgeAsset: timingBadge,
+            isSlideRibbon: true,
+            isBreakEmphasis: isBreak,
+          );
+        }
+        return SimaiJudgementSpriteSpec(
+          primaryAsset: baseRibbon,
+          isSlideRibbon: true,
+          isBreakEmphasis: isBreak,
+        );
+      case SimaiJudgeGrade.great:
+      case SimaiJudgeGrade.good:
+        if (mode.variant == 'D') {
+          return timingBadge == null
+              ? empty
+              : SimaiJudgementSpriteSpec(primaryAsset: timingBadge);
+        }
+        final word = record.grade == SimaiJudgeGrade.great ? 'Great' : 'Good';
+        if (mode.variant == 'C' && timingBadge != null) {
+          final prefix = record.timing == SimaiJudgeTiming.fast
+              ? 'Fast'
+              : 'Late';
+          return SimaiJudgementSpriteSpec(
+            primaryAsset: 'slide/$shapePrefix$prefix${word}_02.png',
+            isSlideRibbon: true,
+          );
+        }
+        final prefix = record.timing == SimaiJudgeTiming.late ? 'Late' : 'Fast';
+        return SimaiJudgementSpriteSpec(
+          primaryAsset: 'slide/$shapePrefix$prefix${word}_01.png',
+          isSlideRibbon: true,
+        );
+      case SimaiJudgeGrade.miss:
+        final suffix = record.timing == SimaiJudgeTiming.fast ? 'Fast' : 'Late';
+        return SimaiJudgementSpriteSpec(
+          primaryAsset: 'slide/$shapePrefix$suffix.png',
+          isSlideRibbon: true,
+        );
+    }
+  }
+
+  /// 收集当前判定表示模式下实际会用到的单点/Fast/Late 贴图路径。
+  static Set<String> requiredTapAssetsFor(SimaiJudgementDisplayMode mode) =>
+      requiredAssetsFor(mode);
+
+  /// 收集当前模式与谱面滑条形状下实际会用到的全部判定表示贴图路径。
+  static Set<String> requiredAssetsFor(
+    SimaiJudgementDisplayMode mode, {
+    bool hasStraightSlide = false,
+    bool hasCircleSlide = false,
+    bool hasFanSlide = false,
+  }) {
+    final assets = <String>{};
+    final slidePrefixes = <String>[
+      if (hasStraightSlide) ...const <String>[
+        'UI_GAM_Slide_L_',
+        'UI_GAM_Slide_R_',
+      ],
+      if (hasCircleSlide) ...const <String>[
+        'UI_GAM_SlideCircle_L_',
+        'UI_GAM_SlideCircle_R_',
+      ],
+      if (hasFanSlide) ...const <String>[
+        'UI_GAM_SlideFan_U_',
+        'UI_GAM_SlideFan_D_',
+      ],
+    ];
+    for (final grade in SimaiJudgeGrade.values) {
+      for (final timing in const [
+        SimaiJudgeTiming.none,
+        SimaiJudgeTiming.fast,
+        SimaiJudgeTiming.late,
+      ]) {
+        for (final scoring in const [
+          SimaiGameplayScoringType.tap,
+          SimaiGameplayScoringType.breakNote,
+        ]) {
+          final sample = SimaiJudgementRecord(
+            collectionIndex: 0,
+            noteIndex: 0,
+            slidePathIndex: null,
+            targetTime: 0,
+            judgedTime: 0,
+            offsetSeconds: 0,
+            grade: grade,
+            band: null,
+            timing: timing,
+            scoringType: scoring,
+            isAuto: false,
+          );
+          final tapSpec = forNonSlide(sample, mode);
+          if (tapSpec.primaryAsset != null) assets.add(tapSpec.primaryAsset!);
+          if (tapSpec.subBadgeAsset != null) {
+            assets.add(tapSpec.subBadgeAsset!);
+          }
+          final fallbackSlideSpec = forSlide(
+            sample,
+            mode,
+            shapePrefix: 'UI_GAM_Slide_R_',
+          );
+          if (!fallbackSlideSpec.isSlideRibbon &&
+              fallbackSlideSpec.primaryAsset != null) {
+            assets.add(fallbackSlideSpec.primaryAsset!);
+          }
+          for (final prefix in slidePrefixes) {
+            final slideSpec = forSlide(sample, mode, shapePrefix: prefix);
+            if (slideSpec.primaryAsset != null) {
+              assets.add(slideSpec.primaryAsset!);
+            }
+            if (slideSpec.subBadgeAsset != null) {
+              assets.add(slideSpec.subBadgeAsset!);
+            }
+          }
+        }
+      }
+    }
+    return assets;
+  }
 }

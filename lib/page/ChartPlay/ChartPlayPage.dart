@@ -420,6 +420,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
       backgroundOpacity: controller.backgroundOpacity,
       noteStyle: controller.noteStyle,
       holdStyle: controller.holdStyle,
+      slideStyle: controller.slideStyle,
       judgementDisplayMode: controller.judgementDisplayMode,
       centerDisplayMode: SimaiGameplayCenterDisplayMode.fromNameOrLegacy(
         controller.centerDisplayMode.name,
