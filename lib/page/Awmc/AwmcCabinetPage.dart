@@ -313,6 +313,7 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
       // 本地目录尚未加载或未命中时，立即给出进度提示再拉取目录并回填缓存。
       final progress = showAppProgressDialog(
         context,
+        title: l10n.flowPleaseWait,
         message: l10n.flowLoading2,
       );
       try {

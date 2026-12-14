@@ -117,6 +117,7 @@ class _UpdateLuoXueScorePageState extends State<UpdateLuoXueScorePage> {
     // 当次机台抓取，不能再拿去登录。未登录时先用另一张二维码完成登录。
     final progress = showAppProgressDialog(
       context,
+      title: context.l10n.flowPleaseWait,
       message: context.l10n.flowCheckingAuthorization,
     );
     bool hadHubSession = false;

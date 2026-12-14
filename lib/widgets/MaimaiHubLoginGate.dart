@@ -24,6 +24,7 @@ Future<bool> ensureMaimaiHubLogin(
     final manager = DivingFishProbeManager();
     final progress = showAppProgressDialog(
       context,
+      title: context.l10n.flowPleaseWait,
       message: context.l10n.flowCheckingAuthorization,
     );
     bool valid = false;
