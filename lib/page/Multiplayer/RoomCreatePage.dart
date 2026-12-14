@@ -63,8 +63,8 @@ class _RoomCreatePageState extends State<RoomCreatePage> {
   double _peekPlaybackRate =
       GuessChartCommonSettingsService.defaultPeekPlaybackRate;
   SimaiMirrorMode _peekMirror = SimaiMirrorMode.none; // 谱面镜像 (chartPeek 模式)
-  SimaiNoteStyle _peekNoteStyle = SimaiNoteStyle.arcade;
-  SimaiNoteStyle _peekHoldStyle = SimaiNoteStyle.arcade;
+  SimaiNoteStyle _peekNoteStyle = SimaiNoteStyle.simple;
+  SimaiNoteStyle _peekHoldStyle = SimaiNoteStyle.simple;
   SimaiBackgroundMode _peekBackgroundMode = SimaiBackgroundMode.judgeLine;
 
   /// 房间可选的变速变调倍率（服务端只接受 0.5～1.5）。

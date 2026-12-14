@@ -106,8 +106,8 @@ class RoomEntity {
   static const double defaultPeekSlideDisplayTiming = 0.0;
   static const double defaultPeekPlaybackRate = 1.0;
   static const String defaultPeekMirror = 'none';
-  static const String defaultPeekNoteStyle = 'arcade';
-  static const String defaultPeekHoldStyle = 'arcade';
+  static const String defaultPeekNoteStyle = 'simple';
+  static const String defaultPeekHoldStyle = 'simple';
   static const String defaultPeekBackgroundMode = 'judgeLine';
 
   RoomEntity({

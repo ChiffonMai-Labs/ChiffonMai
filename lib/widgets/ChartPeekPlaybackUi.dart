@@ -42,25 +42,24 @@ class ChartPeekPlayback {
     SimaiMirrorMode.full: '全反',
   };
 
-  static const Map<SimaiBackgroundMode, String> backgroundModeLabels = {
-    SimaiBackgroundMode.none: '无',
-    SimaiBackgroundMode.dots: '点',
-    SimaiBackgroundMode.judgeLine: '线',
-    SimaiBackgroundMode.judgeZone: '区',
+  static final Map<SimaiBackgroundMode, String> backgroundModeLabels = {
+    for (final mode in SimaiBackgroundMode.values) mode: mode.label,
   };
 
   static SimaiMirrorMode mirrorOf(String? name) =>
       SimaiMirrorMode.values.asNameMap()[name] ?? SimaiMirrorMode.none;
 
   static SimaiNoteStyle noteStyleOf(String? name) =>
-      SimaiNoteStyle.fromName(name);
+      SimaiNoteStyle.fromName(name, fallback: SimaiNoteStyle.simple);
 
   static SimaiNoteStyle holdStyleOf(String? name) =>
-      SimaiNoteStyle.fromHoldName(name);
+      SimaiNoteStyle.fromHoldName(name, fallback: SimaiNoteStyle.simple);
 
   static SimaiBackgroundMode backgroundModeOf(String? name) =>
-      SimaiBackgroundMode.values.asNameMap()[name] ??
-      SimaiBackgroundMode.judgeLine;
+      SimaiBackgroundMode.fromName(
+        name,
+        fallback: SimaiBackgroundMode.judgeLine,
+      );
 
   static double normalizeSpeed(num? value, {double fallback = 8.0}) =>
       NoteMotion.normalizeSpeed(
@@ -274,9 +273,9 @@ class ChartPeekPlaybackSettings extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final modes = ChartPeekPlayback.mirrorLabels.keys.toList();
-    final noteStyles = SimaiNoteStyle.values;
+    final noteStyles = SimaiNoteStyle.tapValues;
     final holdStyles = SimaiNoteStyle.holdValues;
-    final bgModes = ChartPeekPlayback.backgroundModeLabels.keys.toList();
+    final bgModes = SimaiBackgroundMode.values;
     final safeSpeed = ChartPeekPlayback.normalizeSpeed(speed);
     final safeTouchSpeed = ChartPeekPlayback.normalizeSpeed(touchSpeed);
     final safeTiming =
@@ -338,13 +337,25 @@ class ChartPeekPlaybackSettings extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        _segmentGroup<SimaiNoteStyle>(
-          context: context,
-          title: 'TAP / SLIDE 头部样式',
-          values: noteStyles,
-          selected: noteStyle,
-          labelOf: (v) => v.shortLabel,
-          onChanged: onNoteStyleChanged,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('TAP 样式',
+                style: TextStyle(fontSize: 13.5, color: scheme.onSurface)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final style in noteStyles)
+                  GuessChoicePill(
+                    label: style.shortLabel,
+                    selected: noteStyle == style,
+                    onTap: () => onNoteStyleChanged(style),
+                  ),
+              ],
+            ),
+          ],
         ),
         const SizedBox(height: 12),
         _segmentGroup<SimaiNoteStyle>(
@@ -356,13 +367,39 @@ class ChartPeekPlaybackSettings extends StatelessWidget {
           onChanged: onHoldStyleChanged,
         ),
         const SizedBox(height: 12),
-        _segmentGroup<SimaiBackgroundMode>(
-          context: context,
-          title: '判定线样式',
-          values: bgModes,
-          selected: backgroundMode,
-          labelOf: (v) => ChartPeekPlayback.backgroundModeLabels[v]!,
-          onChanged: onBackgroundModeChanged,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('判定线样式',
+                style: TextStyle(fontSize: 13.5, color: scheme.onSurface)),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: scheme.outlineVariant),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<SimaiBackgroundMode>(
+                  value: backgroundMode,
+                  isExpanded: true,
+                  borderRadius: BorderRadius.circular(12),
+                  style: TextStyle(fontSize: 14, color: scheme.onSurface),
+                  items: [
+                    for (final mode in bgModes)
+                      DropdownMenuItem<SimaiBackgroundMode>(
+                        value: mode,
+                        child: Text(mode.label),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) onBackgroundModeChanged(value);
+                  },
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 12),
         _segmentGroup<SimaiMirrorMode>(

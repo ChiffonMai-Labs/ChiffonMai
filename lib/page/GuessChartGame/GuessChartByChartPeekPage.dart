@@ -96,8 +96,9 @@ class GuessChartByChartPeekPage extends StatefulWidget {
     double playbackRate =
         GuessChartCommonSettingsService.defaultPeekPlaybackRate,
     SimaiMirrorMode mirrorMode = SimaiMirrorMode.none,
-    SimaiNoteStyle noteStyle = SimaiNoteStyle.arcade,
-    SimaiNoteStyle holdStyle = SimaiNoteStyle.arcade,
+    SimaiNoteStyle noteStyle = SimaiNoteStyle.simple,
+    SimaiNoteStyle holdStyle = SimaiNoteStyle.simple,
+    SimaiNoteStyle slideStyle = SimaiNoteStyle.simple,
     SimaiBackgroundMode backgroundMode = SimaiBackgroundMode.judgeLine,
   }) {
     final controller = SimaiPlayerController(
@@ -114,6 +115,7 @@ class GuessChartByChartPeekPage extends StatefulWidget {
     controller.mirrorMode = mirrorMode;
     controller.noteStyle = noteStyle;
     controller.holdStyle = SimaiNoteStyle.normalizeForHold(holdStyle);
+    controller.slideStyle = SimaiNoteStyle.normalizeForSlide(slideStyle);
     controller.backgroundMode = backgroundMode;
     // 谱面片段始终开启“高亮保护套”，不受谱面播放页的持久化设置影响。
     controller.highlightExNotes = true;
@@ -164,8 +166,8 @@ class _GuessChartByChartPeekPageState extends State<GuessChartByChartPeekPage> {
   double _peekPlaybackRate =
       GuessChartCommonSettingsService.defaultPeekPlaybackRate;
   SimaiMirrorMode _peekMirror = SimaiMirrorMode.none;
-  SimaiNoteStyle _peekNoteStyle = SimaiNoteStyle.arcade;
-  SimaiNoteStyle _peekHoldStyle = SimaiNoteStyle.arcade;
+  SimaiNoteStyle _peekNoteStyle = SimaiNoteStyle.simple;
+  SimaiNoteStyle _peekHoldStyle = SimaiNoteStyle.simple;
   SimaiBackgroundMode _peekBackgroundMode = SimaiBackgroundMode.judgeLine;
   String? _resolvedDifficulty; // 本局实际播放的难度（inote 编号）
   String _unavailableReason = ''; // 谱面区不可用时的提示文案
