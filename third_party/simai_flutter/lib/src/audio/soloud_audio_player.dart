@@ -343,6 +343,8 @@ class SoLoudAudioPlayer {
 
   Future<void> pause() async {
     _ensureUsable();
+    // 曲终已释放声道并停止轮询，同步完成回调里再次发布暂停会重入广播流。
+    if (_handle == null && _latest?.state == SoLoudAudioState.completed) return;
     // 暂停后立即停止 16ms FFI 轮询，防止后台实例持续抢占音频引擎锁。
     _pollTimer?.cancel();
     _pollTimer = null;
