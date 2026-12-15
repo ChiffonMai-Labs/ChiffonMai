@@ -991,10 +991,43 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featureDrawACustomNumberOfRandomSongs => '自定义数量随机抽取歌曲';
 
   @override
+  String get hubAmwcSupport => 'AMWC算法支持';
+
+  @override
+  String get hubSyncSummary => '刷新成绩、重算 Best50，更新曲库与标签';
+
+  @override
+  String get wheelSettings => '转盘个性化设置';
+
+  @override
+  String get wheelName => '选项名称';
+
+  @override
+  String get wheelAdd => '添加选项';
+
+  @override
+  String get wheelEqual => '均分概率';
+
+  @override
+  String get wheelSum => '概率合计';
+
+  @override
+  String get wheelInvalid => '名称不能为空或重复，每项概率须大于 0，合计为 100%。';
+
+  @override
+  String get wheelHint => '右上角可编辑选项与概率。调整格数只改变排布。';
+
+  @override
+  String get wheelProbability => '概率';
+
+  @override
+  String get wheelDuration => '旋转时长';
+
+  @override
   String get featureArcadeRoulette => '出勤转盘';
 
   @override
-  String get featureLetARouletteWheelChooseYourSession => '等分转盘决定本次出勤选项';
+  String get featureLetARouletteWheelChooseYourSession => '自定义选项和概率，转一转做决定';
 
   @override
   String get featureRatingGainRecommendations => '吃分推荐';
@@ -1031,7 +1064,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featurePlayNext => '下次想玩';
 
   @override
-  String get featureQueueSongsForYourNextArcadeVisit => '排好下次出勤想玩的歌曲';
+  String get featureQueueSongsForYourNextArcadeVisit => '安排下次曲目';
 
   @override
   String get featureChinaRhythmGameMap => '全国音游地图';
@@ -7287,6 +7320,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get flowComments => '评论';
+
+  @override
+  String flowP0Comments(String p0) {
+    return '($p0条评论)';
+  }
 
   @override
   String get flowCommentsRefreshed => '已刷新评论';
@@ -16124,7 +16162,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String ratingApBonusOpportunity(String action, String best) {
-    return '达成 AP / AP+（额外 +1）即可$action$best';
+    return '达成 AP / AP+ 即可$action$best';
   }
 
   @override
@@ -16544,11 +16582,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get collectibleProgressNoRecordsHint =>
-      '暂未读取到本地成绩缓存，请先在「我的」或首页拉取成绩以统计真实进度';
+      '暂无本地成绩。可在「我的」或首页拉取成绩，统计普通收藏品进度。';
 
   @override
   String get collectibleProgressSpecialConditionNote =>
-      '该收藏品包含额外游玩条件，以下仅根据成绩记录统计参考进度';
+      '特殊条件收藏品的进度以本地同步的持有状态为准。';
 
   @override
   String get collectibleProgressAnyDifficulty => '任意难度';
@@ -16615,7 +16653,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fixedNormal => '固定为原始方向，不能开启镜像。';
 
   @override
-  String get extraReference => '成绩记录无法核实以上条件，进度仅供参考。';
+  String get extraReference =>
+      '单曲成绩无法验证以上条件。进度以本地同步的收藏品为准，已持有为 100%，未持有或未同步为 0%。';
 
   @override
   String get extraCredit => '在同一局（一次投币）内完成全部要求';
@@ -16645,7 +16684,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String extraPlayers(String p0) {
-    return '$p0 人一起游玩';
+    return '恰好 $p0 人一起游玩';
   }
 
   @override
@@ -17672,10 +17711,43 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get featureDrawACustomNumberOfRandomSongs => '自定義數量隨機抽取歌曲';
 
   @override
+  String get hubAmwcSupport => 'AMWC演算法支援';
+
+  @override
+  String get hubSyncSummary => '重新整理成績、重算 Best50，更新曲庫與標籤';
+
+  @override
+  String get wheelSettings => '轉盤個人化設定';
+
+  @override
+  String get wheelName => '選項名稱';
+
+  @override
+  String get wheelAdd => '新增選項';
+
+  @override
+  String get wheelEqual => '均分機率';
+
+  @override
+  String get wheelSum => '機率合計';
+
+  @override
+  String get wheelInvalid => '名稱不能留空或重複，每項機率須大於 0，合計為 100%。';
+
+  @override
+  String get wheelHint => '右上角可編輯選項與機率。調整格數只會改變排列。';
+
+  @override
+  String get wheelProbability => '機率';
+
+  @override
+  String get wheelDuration => '旋轉時間';
+
+  @override
   String get featureArcadeRoulette => '出勤轉盤';
 
   @override
-  String get featureLetARouletteWheelChooseYourSession => '等分轉盤決定本次出勤選項';
+  String get featureLetARouletteWheelChooseYourSession => '自訂選項與機率，轉一轉做決定';
 
   @override
   String get featureRatingGainRecommendations => '喫分推薦';
@@ -17712,7 +17784,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get featurePlayNext => '下次想玩';
 
   @override
-  String get featureQueueSongsForYourNextArcadeVisit => '排好下次出勤想玩的歌曲';
+  String get featureQueueSongsForYourNextArcadeVisit => '安排下次曲目';
 
   @override
   String get featureChinaRhythmGameMap => '全國音遊地圖';
@@ -23968,6 +24040,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flowComments => '評論';
+
+  @override
+  String flowP0Comments(String p0) {
+    return '($p0條評論)';
+  }
 
   @override
   String get flowCommentsRefreshed => '已刷新評論';
@@ -32809,7 +32886,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String ratingApBonusOpportunity(String action, String best) {
-    return '達成 AP / AP+（額外 +1）即可$action$best';
+    return '達成 AP / AP+ 即可$action$best';
   }
 
   @override
@@ -33229,11 +33306,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get collectibleProgressNoRecordsHint =>
-      '暫未讀取到本地成績快取，請先在「我的」或首頁拉取成績以統計真實進度';
+      '暫無本機成績。可在「我的」或首頁取得成績，統計一般收藏品進度。';
 
   @override
   String get collectibleProgressSpecialConditionNote =>
-      '此收藏品包含額外遊玩條件，以下僅根據成績記錄統計參考進度';
+      '特殊條件收藏品的進度以本機同步的持有狀態為準。';
 
   @override
   String get collectibleProgressAnyDifficulty => '任意難度';
@@ -33300,7 +33377,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get fixedNormal => '固定為原始方向，不能開啟鏡像。';
 
   @override
-  String get extraReference => '成績紀錄無法核實以上條件，進度僅供參考。';
+  String get extraReference =>
+      '單曲成績無法驗證以上條件。進度以本機同步的收藏品為準，已持有為 100%，未持有或未同步為 0%。';
 
   @override
   String get extraCredit => '在同一局（一次投幣）內完成全部要求';
@@ -33330,7 +33408,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String extraPlayers(String p0) {
-    return '$p0 人一起遊玩';
+    return '恰好 $p0 人一起遊玩';
   }
 
   @override

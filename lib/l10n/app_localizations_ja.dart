@@ -1012,10 +1012,43 @@ class AppLocalizationsJa extends AppLocalizations {
   String get featureDrawACustomNumberOfRandomSongs => '指定した数の楽曲をランダムに抽選';
 
   @override
+  String get hubAmwcSupport => 'AMWCのアルゴリズム';
+
+  @override
+  String get hubSyncSummary => '成績と楽曲・タグを更新し、Best50 を再計算';
+
+  @override
+  String get wheelSettings => 'ルーレット設定';
+
+  @override
+  String get wheelName => '選択肢名';
+
+  @override
+  String get wheelAdd => '選択肢を追加';
+
+  @override
+  String get wheelEqual => '均等に配分';
+
+  @override
+  String get wheelSum => '確率の合計';
+
+  @override
+  String get wheelInvalid => '異なる名前を入力し、各確率を 0 より大きく、合計を 100% にしてください。';
+
+  @override
+  String get wheelHint => '右上から選択肢と確率を編集できます。マス数は配置にのみ影響します。';
+
+  @override
+  String get wheelProbability => '確率';
+
+  @override
+  String get wheelDuration => '回転時間';
+
+  @override
   String get featureArcadeRoulette => 'プレイルーレット';
 
   @override
-  String get featureLetARouletteWheelChooseYourSession => 'ルーレットで今回のプレイ内容を決定';
+  String get featureLetARouletteWheelChooseYourSession => '選択肢と確率を決めてルーレットを回す';
 
   @override
   String get featureRatingGainRecommendations => 'Rating アップのおすすめ';
@@ -1052,7 +1085,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get featurePlayNext => '次に遊ぶ曲';
 
   @override
-  String get featureQueueSongsForYourNextArcadeVisit => '次のプレイ予定曲を整理';
+  String get featureQueueSongsForYourNextArcadeVisit => '次の曲を選ぶ';
 
   @override
   String get featureChinaRhythmGameMap => '中国の音楽ゲームマップ';
@@ -7393,6 +7426,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowComments => 'コメント';
+
+  @override
+  String flowP0Comments(String p0) {
+    return '（$p0件のコメント）';
+  }
 
   @override
   String get flowCommentsRefreshed => 'コメントを更新しました';
@@ -16456,7 +16494,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String ratingApBonusOpportunity(String action, String best) {
-    return 'AP / AP+（+1 ボーナス）達成で$bestを$action';
+    return 'AP / AP+ 達成で$bestを$action';
   }
 
   @override
@@ -16877,11 +16915,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get collectibleProgressNoRecordsHint =>
-      'スコアキャッシュがまだありません。「マイページ」またはホームからスコアを取得すると進捗が反映されます。';
+      '端末にスコアがありません。「マイページ」またはホームでスコアを取得すると、通常条件のコレクションの進捗を確認できます。';
 
   @override
   String get collectibleProgressSpecialConditionNote =>
-      'このコレクションには追加のプレイ条件が含まれるため、以下の進捗はスコア記録に基づく参考値です。';
+      '特殊条件の進捗は端末に同期した所持状況で判定します。';
 
   @override
   String get collectibleProgressAnyDifficulty => '全難易度';
@@ -16948,7 +16986,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get fixedNormal => '通常配置に固定され、ミラーは使用できません。';
 
   @override
-  String get extraReference => '成績からは上記の条件を確認できないため、進捗は目安です。';
+  String get extraReference =>
+      '楽曲のスコアでは上記の条件を確認できません。端末に同期したコレクションで所持済みなら 100%、未所持または未同期なら 0% です。';
 
   @override
   String get extraCredit => '1クレジット内ですべての条件を達成';
@@ -16978,7 +17017,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String extraPlayers(String p0) {
-    return '$p0 人でプレイ';
+    return 'ちょうど $p0 人でプレイ';
   }
 
   @override

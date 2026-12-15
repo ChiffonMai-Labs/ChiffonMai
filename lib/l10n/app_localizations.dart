@@ -1997,6 +1997,72 @@ abstract class AppLocalizations {
   /// **'自定义数量随机抽取歌曲'**
   String get featureDrawACustomNumberOfRandomSongs;
 
+  /// No description provided for @hubAmwcSupport.
+  ///
+  /// In zh, this message translates to:
+  /// **'AMWC算法支持'**
+  String get hubAmwcSupport;
+
+  /// No description provided for @hubSyncSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新成绩、重算 Best50，更新曲库与标签'**
+  String get hubSyncSummary;
+
+  /// No description provided for @wheelSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'转盘个性化设置'**
+  String get wheelSettings;
+
+  /// No description provided for @wheelName.
+  ///
+  /// In zh, this message translates to:
+  /// **'选项名称'**
+  String get wheelName;
+
+  /// No description provided for @wheelAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加选项'**
+  String get wheelAdd;
+
+  /// No description provided for @wheelEqual.
+  ///
+  /// In zh, this message translates to:
+  /// **'均分概率'**
+  String get wheelEqual;
+
+  /// No description provided for @wheelSum.
+  ///
+  /// In zh, this message translates to:
+  /// **'概率合计'**
+  String get wheelSum;
+
+  /// No description provided for @wheelInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'名称不能为空或重复，每项概率须大于 0，合计为 100%。'**
+  String get wheelInvalid;
+
+  /// No description provided for @wheelHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'右上角可编辑选项与概率。调整格数只改变排布。'**
+  String get wheelHint;
+
+  /// No description provided for @wheelProbability.
+  ///
+  /// In zh, this message translates to:
+  /// **'概率'**
+  String get wheelProbability;
+
+  /// No description provided for @wheelDuration.
+  ///
+  /// In zh, this message translates to:
+  /// **'旋转时长'**
+  String get wheelDuration;
+
   /// No description provided for @featureArcadeRoulette.
   ///
   /// In zh, this message translates to:
@@ -2006,7 +2072,7 @@ abstract class AppLocalizations {
   /// No description provided for @featureLetARouletteWheelChooseYourSession.
   ///
   /// In zh, this message translates to:
-  /// **'等分转盘决定本次出勤选项'**
+  /// **'自定义选项和概率，转一转做决定'**
   String get featureLetARouletteWheelChooseYourSession;
 
   /// No description provided for @featureRatingGainRecommendations.
@@ -2078,7 +2144,7 @@ abstract class AppLocalizations {
   /// No description provided for @featureQueueSongsForYourNextArcadeVisit.
   ///
   /// In zh, this message translates to:
-  /// **'排好下次出勤想玩的歌曲'**
+  /// **'安排下次曲目'**
   String get featureQueueSongsForYourNextArcadeVisit;
 
   /// No description provided for @featureChinaRhythmGameMap.
@@ -12762,6 +12828,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'评论'**
   String get flowComments;
+
+  /// No description provided for @flowP0Comments.
+  ///
+  /// In zh, this message translates to:
+  /// **'({p0}条评论)'**
+  String flowP0Comments(String p0);
 
   /// No description provided for @flowCommentsRefreshed.
   ///
@@ -28255,7 +28327,7 @@ abstract class AppLocalizations {
   /// No description provided for @ratingApBonusOpportunity.
   ///
   /// In zh, this message translates to:
-  /// **'达成 AP / AP+（额外 +1）即可{action}{best}'**
+  /// **'达成 AP / AP+ 即可{action}{best}'**
   String ratingApBonusOpportunity(String action, String best);
 
   /// No description provided for @ratingApBonusTableNote.
@@ -29011,13 +29083,13 @@ abstract class AppLocalizations {
   /// No description provided for @collectibleProgressNoRecordsHint.
   ///
   /// In zh, this message translates to:
-  /// **'暂未读取到本地成绩缓存，请先在「我的」或首页拉取成绩以统计真实进度'**
+  /// **'暂无本地成绩。可在「我的」或首页拉取成绩，统计普通收藏品进度。'**
   String get collectibleProgressNoRecordsHint;
 
   /// No description provided for @collectibleProgressSpecialConditionNote.
   ///
   /// In zh, this message translates to:
-  /// **'该收藏品包含额外游玩条件，以下仅根据成绩记录统计参考进度'**
+  /// **'特殊条件收藏品的进度以本地同步的持有状态为准。'**
   String get collectibleProgressSpecialConditionNote;
 
   /// No description provided for @collectibleProgressAnyDifficulty.
@@ -29126,7 +29198,7 @@ abstract class AppLocalizations {
   /// No description provided for @extraReference.
   ///
   /// In zh, this message translates to:
-  /// **'成绩记录无法核实以上条件，进度仅供参考。'**
+  /// **'单曲成绩无法验证以上条件。进度以本地同步的收藏品为准，已持有为 100%，未持有或未同步为 0%。'**
   String get extraReference;
 
   /// No description provided for @extraCredit.
@@ -29168,7 +29240,7 @@ abstract class AppLocalizations {
   /// No description provided for @extraPlayers.
   ///
   /// In zh, this message translates to:
-  /// **'{p0} 人一起游玩'**
+  /// **'恰好 {p0} 人一起游玩'**
   String extraPlayers(String p0);
 
   /// No description provided for @extraMinimum.

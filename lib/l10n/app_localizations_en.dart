@@ -1096,11 +1096,46 @@ class AppLocalizationsEn extends AppLocalizations {
       'Draw a custom number of random songs';
 
   @override
+  String get hubAmwcSupport => 'Powered by AMWC';
+
+  @override
+  String get hubSyncSummary => 'Refresh scores, Best50, songs and tags';
+
+  @override
+  String get wheelSettings => 'Customize wheel';
+
+  @override
+  String get wheelName => 'Option name';
+
+  @override
+  String get wheelAdd => 'Add option';
+
+  @override
+  String get wheelEqual => 'Split evenly';
+
+  @override
+  String get wheelSum => 'Total';
+
+  @override
+  String get wheelInvalid =>
+      'Use unique, non-empty names and positive chances that add up to 100%.';
+
+  @override
+  String get wheelHint =>
+      'Edit options and chances at the top right. Segment count only changes the layout.';
+
+  @override
+  String get wheelProbability => 'Chance';
+
+  @override
+  String get wheelDuration => 'Spin duration';
+
+  @override
   String get featureArcadeRoulette => 'Arcade roulette';
 
   @override
   String get featureLetARouletteWheelChooseYourSession =>
-      'Let a roulette wheel choose your session';
+      'Customize the choices and odds, then spin';
 
   @override
   String get featureRatingGainRecommendations => 'Rating gain recommendations';
@@ -1142,8 +1177,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get featurePlayNext => 'Play next';
 
   @override
-  String get featureQueueSongsForYourNextArcadeVisit =>
-      'Queue songs for your next arcade visit';
+  String get featureQueueSongsForYourNextArcadeVisit => 'Plan your next set';
 
   @override
   String get featureChinaRhythmGameMap => 'China rhythm game map';
@@ -7670,6 +7704,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowComments => 'Comments';
+
+  @override
+  String flowP0Comments(String p0) {
+    return '($p0 comments)';
+  }
 
   @override
   String get flowCommentsRefreshed => 'Comments refreshed';
@@ -17093,7 +17132,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String ratingApBonusOpportunity(String action, String best) {
-    return 'Reach AP / AP+ (+1 bonus) to $action $best';
+    return 'Reach AP / AP+ to $action $best';
   }
 
   @override
@@ -17528,11 +17567,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get collectibleProgressNoRecordsHint =>
-      'No cached score records found yet. Fetch your scores from Me or Home to track real progress.';
+      'No local scores yet. Fetch scores from Me or Home to track collectibles with standard requirements.';
 
   @override
   String get collectibleProgressSpecialConditionNote =>
-      'This collectible has extra play conditions; progress below is estimated from score records only.';
+      'Progress for special conditions depends on locally synced ownership.';
 
   @override
   String get collectibleProgressAnyDifficulty => 'Any difficulty';
@@ -17601,7 +17640,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get extraReference =>
-      'Scores cannot verify these conditions. Progress is an estimate.';
+      'Song scores cannot verify these conditions. Progress is 100% if your locally synced collection includes this item and 0% if it is missing or you haven’t synced yet.';
 
   @override
   String get extraCredit => 'Meet all requirements in a single credit';

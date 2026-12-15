@@ -391,8 +391,19 @@
   "featureLetRecommendationsPickYourNextSong": "今天打什么？交给推荐",
   "featureRandomSongs": "随机乐曲",
   "featureDrawACustomNumberOfRandomSongs": "自定义数量随机抽取歌曲",
+  "hubAmwcSupport": "AMWC算法支持",
+  "hubSyncSummary": "刷新成绩、重算 Best50，更新曲库与标签",
+  "wheelSettings": "转盘个性化设置",
+  "wheelName": "选项名称",
+  "wheelAdd": "添加选项",
+  "wheelEqual": "均分概率",
+  "wheelSum": "概率合计",
+  "wheelInvalid": "名称不能为空或重复，每项概率须大于 0，合计为 100%。",
+  "wheelHint": "右上角可编辑选项与概率。调整格数只改变排布。",
+  "wheelProbability": "概率",
+  "wheelDuration": "旋转时长",
   "featureArcadeRoulette": "出勤转盘",
-  "featureLetARouletteWheelChooseYourSession": "等分转盘决定本次出勤选项",
+  "featureLetARouletteWheelChooseYourSession": "自定义选项和概率，转一转做决定",
   "featureRatingGainRecommendations": "吃分推荐",
   "featureChooseChartsByNetB50GainAlgorithm": "按 B50 净收益挑谱 · AWMC 提供算法支持",
   "featureTagRecommendations": "基于标签推荐",
@@ -404,7 +415,7 @@
   "featureFavoriteFolders": "收藏夹",
   "featureManageYourFavoriteCharts": "管理你收藏的谱面",
   "featurePlayNext": "下次想玩",
-  "featureQueueSongsForYourNextArcadeVisit": "排好下次出勤想玩的歌曲",
+  "featureQueueSongsForYourNextArcadeVisit": "安排下次曲目",
   "featureChinaRhythmGameMap": "全国音游地图",
   "featureFindArcadesWithTheGamesYouWant": "看看附近有哪些机厅与音游",
   "featureWorldwideArcadeMap": "全球音游街机地图",
@@ -5130,6 +5141,14 @@
   "flowCommentDeleted": "评论删除成功",
   "flowCouldNotDeleteComment": "评论删除失败",
   "flowComments": "评论",
+  "flowP0Comments": "({p0}条评论)",
+  "@flowP0Comments": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
   "flowCommentsRefreshed": "已刷新评论",
   "flowRefreshComments": "刷新评论",
   "flowCommentsAreForReferencePleaseBeRespectful": "评论仅供参考，请文明发言",
@@ -11234,7 +11253,7 @@
   "collectionOwnedResyncAction": "更新",
   "ratingApBonusOption": "AP / AP+（RA +1）",
   "ratingApBonusFormulaHint": "单曲 Rating = 定数 × 乘数 × 达成率（向下取整）+ 1（AP / AP+）",
-  "ratingApBonusOpportunity": "达成 AP / AP+（额外 +1）即可{action}{best}",
+  "ratingApBonusOpportunity": "达成 AP / AP+ 即可{action}{best}",
   "@ratingApBonusOpportunity": {
     "placeholders": {
       "action": {
@@ -11516,8 +11535,8 @@
   "collectibleProgressSortSmart": "进度优先",
   "collectibleProgressSortPercentDesc": "完成度降序",
   "collectibleProgressSearchHint": "搜索收藏品名称、曲名、说明或 #ID",
-  "collectibleProgressNoRecordsHint": "暂未读取到本地成绩缓存，请先在「我的」或首页拉取成绩以统计真实进度",
-  "collectibleProgressSpecialConditionNote": "该收藏品包含额外游玩条件，以下仅根据成绩记录统计参考进度",
+  "collectibleProgressNoRecordsHint": "暂无本地成绩。可在「我的」或首页拉取成绩，统计普通收藏品进度。",
+  "collectibleProgressSpecialConditionNote": "特殊条件收藏品的进度以本地同步的持有状态为准。",
   "collectibleProgressAnyDifficulty": "任意难度",
   "collectibleProgressPlayRequired": "游玩即可",
   "collectibleProgressViewProgress": "查看达成进度",
@@ -11586,7 +11605,7 @@
   "fixedBorder": "屏幕中央显示与 SSS（100%）目标的差值。",
   "fixedMirror": "强制左右镜像，左右两侧的音符位置互换。",
   "fixedNormal": "固定为原始方向，不能开启镜像。",
-  "extraReference": "成绩记录无法核实以上条件，进度仅供参考。",
+  "extraReference": "单曲成绩无法验证以上条件。进度以本地同步的收藏品为准，已持有为 100%，未持有或未同步为 0%。",
   "extraCredit": "在同一局（一次投币）内完成全部要求",
   "extraRepeat": "在同一局内游玩 {p0} 次",
   "@extraRepeat": {
@@ -11621,7 +11640,7 @@
       }
     }
   },
-  "extraPlayers": "{p0} 人一起游玩",
+  "extraPlayers": "恰好 {p0} 人一起游玩",
   "@extraPlayers": {
     "placeholders": {
       "p0": {
