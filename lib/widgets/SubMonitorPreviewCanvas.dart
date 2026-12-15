@@ -946,7 +946,18 @@ class _SubMonitorPainter extends CustomPainter {
 
     // Class badge
     final classRank = config.classRank.clamp(0, 25);
-    final classGeom = _classGeom[classRank]!;
+    // 高阶徽章的原始左缘会覆盖 Rating 星章。只在星章可见时收窄，
+    // 固定右边界和垂直中心，保留贴图比例。
+    var classGeom = _classGeom[classRank]!;
+    final ribbonRight = ratingLeft + ratingW + ratingH * 0.05;
+    if (starIdx != null && classGeom.left < ribbonRight + 2) {
+      final width = classGeom.right - ribbonRight - 2;
+      classGeom = Rect.fromCenter(
+        center: Offset(classGeom.right - width / 2, classGeom.center.dy),
+        width: width,
+        height: classGeom.height * width / classGeom.width,
+      );
+    }
     final classImg = chrome[
         'assets/submonitor/UI_CMN_Class_S_${classRank.toString().padLeft(2, '0')}.webp'];
     if (classImg != null) {
@@ -1585,6 +1596,30 @@ class _SubMonitorPainter extends CustomPainter {
     );
   }
 
+  // 末曲保留现有 Track_03 的原色，其余阶段使用预览配色。
+  static const _finalTrack = Color(0xFFF85342);
+
+  static Color _trackTint(SubMonitorMusicConfig music) {
+    if (music.trackMode == SubMonitorTrackDisplayMode.free) return _finalTrack;
+    if (music.trackNumber >= music.trackTotal) return _finalTrack;
+    if (music.trackNumber == 1) return const Color(0xFF168BD4);
+    if (music.trackNumber == music.trackTotal - 1) return const Color(0xFFE78B12);
+    return const Color(0xFF16A584);
+  }
+
+  // 从底图的红蓝通道差恢复字形覆盖率。白色底板、半透明边缘和抗锯齿不变。
+  static ColorFilter _trackInk(Color tint) {
+    final r = (255 - tint.r * 255) / (248 - 66);
+    final g = (255 - tint.g * 255) / (248 - 66);
+    final b = (255 - tint.b * 255) / (248 - 66);
+    return ColorFilter.matrix([
+      -r, 0, r, 0, 255,
+      -g, 0, g, 0, 255,
+      -b, 0, b, 0, 255,
+      0, 0, 0, 1, 0,
+    ]);
+  }
+
   void _drawMusicMode(Canvas canvas) {
     final m = config.music;
     final isCn = config.uiLanguage == SubMonitorUiLanguage.cn;
@@ -1593,6 +1628,7 @@ class _SubMonitorPainter extends CustomPainter {
         : m.difficulty;
     final p = effectiveDiff.assetPrefix;
 
+    final tint = _trackTint(m);
     // 1. 曲目栏 (826, 96) 与 TRACK 数字（常规 X/Y 或 FREE X）
     final trackBg = chrome[isCn
         ? 'assets/submonitor/UI_UPE_Track_03_CN.png'
@@ -1607,7 +1643,9 @@ class _SubMonitorPainter extends CustomPainter {
           trackBg.width.toDouble(),
           trackBg.height.toDouble(),
         ),
-        Paint()..filterQuality = FilterQuality.high,
+        Paint()
+          ..filterQuality = FilterQuality.high
+          ..colorFilter = tint == _finalTrack ? null : _trackInk(tint),
       );
     }
     // 遮盖原生素材斜杠，按实机比例重绘数字与斜杠
@@ -1622,7 +1660,7 @@ class _SubMonitorPainter extends CustomPainter {
         center: const Offset(1018.0, 119.0),
         targetHeight: 42.0,
         spacing: -4,
-        tint: const Color(0xFFF85342),
+        tint: tint,
       );
     } else {
       final numStr = m.trackNumber.clamp(1, 9).toString();
@@ -1633,13 +1671,13 @@ class _SubMonitorPainter extends CustomPainter {
         center: const Offset(1007.0, 119.0),
         targetHeight: 42.0,
         spacing: -4,
-        tint: const Color(0xFFF85342),
+        tint: tint,
       );
       canvas.drawLine(
         const Offset(1029.5, 112.5),
         const Offset(1023.5, 131.5),
         Paint()
-          ..color = const Color(0xFFF85342)
+          ..color = tint
           ..strokeWidth = 2.6
           ..strokeCap = StrokeCap.butt,
       );
@@ -1649,7 +1687,7 @@ class _SubMonitorPainter extends CustomPainter {
         center: const Offset(1045.0, 122.5),
         targetHeight: 31.5,
         spacing: -3,
-        tint: const Color(0xFFF85342),
+        tint: tint,
       );
     }
 
