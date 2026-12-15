@@ -1190,7 +1190,8 @@ class _BlockedUsersDialogState extends State<_BlockedUsersDialog> {
           return Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (final user in users)
+              for (final (i, user) in users.indexed) ...[
+                if (i > 0) const SizedBox(height: 8),
                 AppDialogOption(
                   key: ValueKey(user.key),
                   title: user.label,
@@ -1205,6 +1206,7 @@ class _BlockedUsersDialogState extends State<_BlockedUsersDialog> {
                       ? () => _unblock(user, users)
                       : null,
                 ),
+              ],
             ],
           );
         },

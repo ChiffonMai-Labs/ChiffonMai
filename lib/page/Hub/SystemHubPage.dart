@@ -1565,7 +1565,7 @@ class SystemHubPageState extends State<SystemHubPage>
             );
           },
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppDesignTokens.sectionGap),
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(16),
@@ -1661,9 +1661,8 @@ class SystemHubPageState extends State<SystemHubPage>
             )
           else
             Text(
-              context.featureText('拉取所选账号的成绩并重算 Best50，同时更新曲目、定数与标签'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              l10n.hubSyncSummary,
+              softWrap: true,
               style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
             ),
           const SizedBox(height: 12),

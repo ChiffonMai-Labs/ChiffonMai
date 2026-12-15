@@ -393,20 +393,18 @@ Widget buildAttendanceDailyRecommendCard(BuildContext context) {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              Flexible(
-                                child: Text(
-                                  context.featureText('吃分推荐'),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                              Text(
+                                context.featureText('吃分推荐'),
+                                style: const TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              const SizedBox(width: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 7, vertical: 2),
@@ -416,7 +414,7 @@ Widget buildAttendanceDailyRecommendCard(BuildContext context) {
                                       AppDesignTokens.radiusPill),
                                 ),
                                 child: Text(
-                                  'AWMC',
+                                  context.l10n.hubAmwcSupport,
                                   style: TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w700,
@@ -553,13 +551,14 @@ Widget _buildPlaylistMiniCard(
                 )
               : Align(
                   alignment: Alignment.centerLeft,
-                  child: Text(
-                    emptyHint,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: scheme.onSurfaceVariant,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      emptyHint,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ),
@@ -567,8 +566,7 @@ Widget _buildPlaylistMiniCard(
         const SizedBox(height: 10),
         Text(
           metaText,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+          softWrap: true,
           style: TextStyle(
             fontSize: 12,
             color: scheme.onSurfaceVariant,
@@ -598,8 +596,8 @@ Widget buildAttendancePersonalListsRow(
       ? '$folderCount 个分组 · $favoriteChartCount 张谱面'
       : context.featureText('管理你收藏的谱面');
   final queueMeta = queueEntries.isNotEmpty
-      ? '出勤队列 · 共 ${queueEntries.length} 首'
-      : context.featureText('排好下次出勤想玩的歌曲');
+      ? context.l10n.flowP0SongsTotal(queueEntries.length.toString())
+      : context.l10n.featureQueueSongsForYourNextArcadeVisit;
 
   return IntrinsicHeight(
     child: Row(
