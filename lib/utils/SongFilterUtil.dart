@@ -24,6 +24,17 @@ class SongFilterOptions {
 class SongFilterUtil {
   SongFilterUtil._();
 
+  static final _circle = RegExp(r'(^|\s)CiRCLE$', caseSensitive: false);
+
+  static bool isCircle(String version) => _circle.hasMatch(version.trim());
+
+  // 水鱼可能提前收录下一代歌曲；内置 Union 也有 is_new，但没有水鱼谱面 ID。
+  static bool hasDx2027Catalog(Iterable<Song> songs) => songs.any((song) =>
+      song.basicInfo.isNew &&
+      isCircle(song.basicInfo.from) &&
+      song.cids.any((cid) => cid > 0) &&
+      !isExtra(song));
+
   /// 判断 [song] 是否为 extra（非正曲）。
   static bool isExtra(Song song) => isExtraRaw(
         songId: song.id,

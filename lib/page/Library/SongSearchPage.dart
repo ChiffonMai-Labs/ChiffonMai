@@ -22,6 +22,8 @@ import 'package:my_first_flutter_app/widgets/BackgroundPageScaffold.dart';
 import '../../widgets/SongSearchEntry.dart';
 import '../../utils/SearchInteractionPreferences.dart';
 import '../../utils/DifficultyConstantFilter.dart';
+import '../../utils/SongFilterUtil.dart';
+import '../../entity/DivingFish/Song.dart';
 import '../../widgets/AnimatedChoiceBar.dart';
 import '../../widgets/MarqueeText.dart';
 import 'package:my_first_flutter_app/constant/VersionListConstant.dart';
@@ -31,6 +33,9 @@ import '../../utils/AppDesignTokens.dart';
 import '../../widgets/AppDialogs.dart';
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
+
+typedef _SearchVersion = ({String name, bool extra});
+
 enum _ConstantFilterMode { anyChart, perDifficulty }
 
 class SongSearchPage extends StatefulWidget {
@@ -136,7 +141,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
     '14+',
     '15',
   ];
-  List<String> _selectedVersions = [];
+  final Set<_SearchVersion> _selectedVersions = {};
   List<String> _selectedGenres = [];
   List<int> _selectedTagIds = [];
   List<String> _selectedDifficulties = [];
@@ -190,7 +195,28 @@ class _SongSearchPageState extends State<SongSearchPage> {
   }
 
   // 版本列表
-  List<String> _versionList = VersionListConstant.japaneseVersionOrderList;
+  List<_SearchVersion> _versionList = [];
+  bool _hasDx2027Catalog = false;
+
+  // 同一代在国服按年号筛选，非国服按世代名筛选。旧代共用同名选项。
+  _SearchVersion _versionOf(Song song) {
+    final name = _canonicalVersion(song.basicInfo.from);
+    final circle = SongFilterUtil.isCircle(name);
+    final dx = name.startsWith('maimai でらっくす') ||
+        name.startsWith('maimai DX') ||
+        circle;
+    final extra = dx &&
+        (song.isExtra ||
+            song.cids.isEmpty ||
+            SongFilterUtil.isMaidataSong(song.cids) ||
+            (circle && !_hasDx2027Catalog));
+    return (name: name, extra: extra);
+  }
+
+  String _versionLabel(Song song) {
+    final version = _versionOf(song);
+    return StringUtil.formatVersionWithFlag(version.name, version.extra);
+  }
 
   // 流派列表
   List<String> _genreList = GenreListConstant.genreList;
@@ -216,7 +242,6 @@ class _SongSearchPageState extends State<SongSearchPage> {
     _inlineSearchFocus.addListener(_onSearchInteractionChanged);
     unawaited(_reloadSearchHistory());
     if (widget.extraOnly) {
-      _versionList = [];
       _genreList = [];
     }
     _loadTagData();
@@ -338,26 +363,25 @@ class _SongSearchPageState extends State<SongSearchPage> {
           await SongSearchService.getCharterList(extraOnly: widget.extraOnly);
       final artists =
           await SongSearchService.getArtistList(extraOnly: widget.extraOnly);
-      final allSongs = await SongSearchService.loadAllSongs() ?? [];
+      final allSongs = await SongSearchService.loadAllSongs() ?? const <Song>[];
       final scopedSongs = widget.extraOnly
           ? allSongs.where((song) => song.isExtra).toList()
           : allSongs;
-      var versions = scopedSongs
-          .map((song) => _canonicalVersion(song.basicInfo.from))
-          .where((value) => value.isNotEmpty)
+      if (!mounted) return;
+      _hasDx2027Catalog = SongFilterUtil.hasDx2027Catalog(allSongs);
+      final versions = scopedSongs
+          .map(_versionOf)
+          .where((version) => version.name.isNotEmpty)
           .toSet()
           .toList()
         ..sort((a, b) {
-          final order =
-              (VersionListConstant.japaneseVersionOrderMap[a.trim()] ?? 999)
-                  .compareTo(
-                      VersionListConstant.japaneseVersionOrderMap[b.trim()] ??
-                          999);
-          return order != 0 ? order : a.compareTo(b);
+          final order = VersionListConstant.japaneseVersionOrderMap;
+          final byDate = (order[a.name] ?? 999).compareTo(order[b.name] ?? 999);
+          if (byDate != 0) return byDate;
+          final byName = a.name.compareTo(b.name);
+          if (byName != 0 || a.extra == b.extra) return byName;
+          return a.extra ? 1 : -1;
         });
-      if (versions.isEmpty && !widget.extraOnly) {
-        versions = VersionListConstant.japaneseVersionOrderList;
-      }
       var genres = _genreList;
       if (widget.extraOnly) {
         genres = scopedSongs
@@ -726,8 +750,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
       // 应用版本筛选
       if (_selectedVersions.isNotEmpty) {
         filteredResults = filteredResults.where((song) {
-          return _selectedVersions
-              .contains(_canonicalVersion(song.basicInfo.from));
+          return _selectedVersions.contains(_versionOf(song));
         }).toList();
       }
 
@@ -1685,7 +1708,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
   Widget _buildVersionFilter(double screenWidth, double screenHeight) {
     // 生成已选内容文本
     String selectedVersionsText = _selectedVersions
-        .map((v) => StringUtil.formatVersionWithFlag(v, widget.extraOnly))
+        .map((v) => StringUtil.formatVersionWithFlag(v.name, v.extra))
         .join(', ');
 
     return Column(
@@ -1749,7 +1772,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
                 return FilterChip(
                   label: Text(
                     StringUtil.formatVersion2WithFlag(
-                        version, widget.extraOnly),
+                        version.name, version.extra),
                     style: TextStyle(fontSize: 12),
                   ),
                   selected: _selectedVersions.contains(version),
@@ -2756,7 +2779,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
                         TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
                   ),
                   Text(
-                    '#${song.id} · ${StringUtil.formatVersionWithFlag(song.basicInfo.from, song.isExtra)} · ${song.basicInfo.genre}',
+                    '#${song.id} · ${_versionLabel(song)} · ${song.basicInfo.genre}',
                     style:
                         TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
                   ),
@@ -3015,11 +3038,10 @@ class _SongSearchPageState extends State<SongSearchPage> {
     }
 
     // 版本筛选：显示歌曲命中的版本。
-    if (_selectedVersions.contains(song.basicInfo.from)) {
+    if (_selectedVersions.contains(_versionOf(song))) {
       matchInfos.add({
         'type': context.l10n.flowVersion,
-        'value':
-            StringUtil.formatVersionWithFlag(song.basicInfo.from, song.isExtra),
+        'value': _versionLabel(song),
       });
     }
 
@@ -3092,8 +3114,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
         versionCode.contains(query)) {
       matchInfos.add({
         'type': context.l10n.flowVersion,
-        'value':
-            StringUtil.formatVersionWithFlag(song.basicInfo.from, song.isExtra)
+        'value': _versionLabel(song),
       });
     }
     // 检查别名匹配（含假名/罗马音/拼音/模糊命中）

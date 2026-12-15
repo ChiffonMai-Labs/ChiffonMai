@@ -17,6 +17,9 @@ class SongVariantOption {
   final String? utageTag;
   final String levelLabel;
   final bool isBuddy;
+  final Set<String> aliasIds;
+
+  bool matchesId(String id) => songId == id || aliasIds.contains(id);
 
   const SongVariantOption({
     required this.songId,
@@ -25,6 +28,7 @@ class SongVariantOption {
     this.utageTag,
     this.levelLabel = '',
     this.isBuddy = false,
+    this.aliasIds = const {},
   });
 
   String get kindLabel => switch (kind) {
@@ -65,6 +69,7 @@ abstract final class SongVariantUtil {
     if (trimmed.length <= 4) return numericId;
     if (trimmed.length == 5 || trimmed.length == 6) {
       final base = numericId % 10000;
+      if (trimmed.length == 6 && base == 7809) return null;
       return base > 0 ? base : null;
     }
     if (trimmed.length == 8 &&
@@ -113,12 +118,13 @@ abstract final class SongVariantUtil {
     return '${levels.first} ~ ${levels.last}';
   }
 
-  static SongVariantOption _toOption(Song song) {
+  static SongVariantOption _toOption(Song song, Set<String> aliases) {
     final kind = kindOf(song);
     final title =
         song.basicInfo.title.isNotEmpty ? song.basicInfo.title : song.title;
     return SongVariantOption(
       songId: song.id,
+      aliasIds: aliases,
       kind: kind,
       title: title,
       utageTag: kind == SongVariantKind.utage ? extractUtageTag(title) : null,
@@ -154,8 +160,53 @@ abstract final class SongVariantUtil {
       }
     }
 
+    // 旧八位编号和六位编号的序号并不一一对应，甚至会借用占位号。
+    // 只在曲名及每张谱的分项物量完全相同、且唯一匹配时合并。
+    String? signature(Song song) {
+      if (kindOf(song) != SongVariantKind.utage || song.charts.isEmpty) {
+        return null;
+      }
+      final title = stripUtagePrefix(
+        song.basicInfo.title.isEmpty ? song.title : song.basicInfo.title,
+      );
+      if (title.isEmpty ||
+          song.charts.any((chart) => !chart.notes.any((n) => n > 0))) {
+        return null;
+      }
+      final counts = song.charts.map((chart) => chart.notes.join(','));
+      return '$title|${counts.join('/')}';
+    }
+
+    final groups = <String, List<Song>>{};
+    for (final song in byId.values) {
+      if (!song.id.startsWith('1') ||
+          (song.id.length != 6 && song.id.length != 8)) continue;
+      final key = signature(song);
+      if (key != null) (groups[key] ??= []).add(song);
+    }
+
+    final aliases = <String, Set<String>>{};
+    for (final group in groups.values) {
+      if (group.length < 2) continue;
+      final short = group.where((s) => s.id.length == 6).toList();
+      // 静态库也有六位旧号。优先选有发行日期的正式记录，其次选唯一六位号。
+      final dated = short.where((s) => s.basicInfo.releaseDate.isNotEmpty);
+      final target = dated.length == 1 ? dated.single : short.singleOrNull;
+      if (target == null) continue;
+      for (final song in group) {
+        if (song == target) continue;
+        // 六位号间额外核对标记和等级，防止把不同玩法归为同一张谱。
+        if (song.id.length == 6 &&
+            (song.title != target.title ||
+                song.level.join('/') != target.level.join('/'))) continue;
+        (aliases[target.id] ??= <String>{}).add(song.id);
+        byId.remove(song.id);
+      }
+    }
+
     final result = [
-      for (final song in byId.values) _toOption(song),
+      for (final entry in byId.entries)
+        _toOption(entry.value, aliases[entry.key] ?? const {}),
     ];
     result.sort((a, b) {
       final kindCompare = a.kind.index.compareTo(b.kind.index);
