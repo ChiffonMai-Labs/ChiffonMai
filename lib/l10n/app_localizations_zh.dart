@@ -16590,6 +16590,98 @@ class AppLocalizationsZh extends AppLocalizations {
   String songConstantHistoryLoadingRegion(String region) {
     return '正在加载$region定数历史…';
   }
+
+  @override
+  String get fixedOptionsTitle => '宴会场固定设置';
+
+  @override
+  String fixedLife(String p0) {
+    return '初始有 $p0 点生命值，耗尽后自动结束本曲。';
+  }
+
+  @override
+  String get fixedNoSkip => '本曲禁止跳关，需游玩到结束。';
+
+  @override
+  String get fixedSkipSss => '当最高可达成绩低于 SSS（100%）时，自动结束本曲。';
+
+  @override
+  String get fixedBorder => '屏幕中央显示与 SSS（100%）目标的差值。';
+
+  @override
+  String get fixedMirror => '强制左右镜像，左右两侧的音符位置互换。';
+
+  @override
+  String get fixedNormal => '固定为原始方向，不能开启镜像。';
+
+  @override
+  String get extraReference => '成绩记录无法核实以上条件，进度仅供参考。';
+
+  @override
+  String get extraCredit => '在同一局（一次投币）内完成全部要求';
+
+  @override
+  String extraRepeat(String p0) {
+    return '在同一局内游玩 $p0 次';
+  }
+
+  @override
+  String extraPlays(String p0) {
+    return '累计游玩 $p0 次';
+  }
+
+  @override
+  String get extraSpeed => '将音符流速设为 SONIC';
+
+  @override
+  String extraStars(String p0) {
+    return 'DX 分数达到 $p0 星';
+  }
+
+  @override
+  String extraMiss(String p0) {
+    return '恰好出现 $p0 个 MISS';
+  }
+
+  @override
+  String extraPlayers(String p0) {
+    return '$p0 人一起游玩';
+  }
+
+  @override
+  String extraMinimum(String p0) {
+    return '至少 $p0 人一起游玩';
+  }
+
+  @override
+  String extraSide(String p0) {
+    return '在 ${p0}P 侧游玩';
+  }
+
+  @override
+  String get extraMatch => '参加多人匹配';
+
+  @override
+  String get extraWin => '在匹配中获胜';
+
+  @override
+  String get extraLoss => '在匹配中落败';
+
+  @override
+  String extraTitle(String p0) {
+    return '装备称号「$p0」';
+  }
+
+  @override
+  String extraPartner(String p0) {
+    return '与装备称号「$p0」的玩家双人游玩';
+  }
+
+  @override
+  String get extraDark => '将背景视频亮度调为「暗」';
+
+  @override
+  String get extraBright => '将背景视频亮度调为「亮」';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -33183,4 +33275,96 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String songConstantHistoryLoadingRegion(String region) {
     return '正在載入$region定數歷史…';
   }
+
+  @override
+  String get fixedOptionsTitle => '宴會場固定設定';
+
+  @override
+  String fixedLife(String p0) {
+    return '初始有 $p0 點生命值，耗盡後自動結束本曲。';
+  }
+
+  @override
+  String get fixedNoSkip => '本曲禁止跳關，需遊玩到結束。';
+
+  @override
+  String get fixedSkipSss => '當最高可達成績低於 SSS（100%）時，自動結束本曲。';
+
+  @override
+  String get fixedBorder => '螢幕中央顯示與 SSS（100%）目標的差值。';
+
+  @override
+  String get fixedMirror => '強制左右鏡像，左右兩側的音符位置互換。';
+
+  @override
+  String get fixedNormal => '固定為原始方向，不能開啟鏡像。';
+
+  @override
+  String get extraReference => '成績紀錄無法核實以上條件，進度僅供參考。';
+
+  @override
+  String get extraCredit => '在同一局（一次投幣）內完成全部要求';
+
+  @override
+  String extraRepeat(String p0) {
+    return '在同一局內遊玩 $p0 次';
+  }
+
+  @override
+  String extraPlays(String p0) {
+    return '累計遊玩 $p0 次';
+  }
+
+  @override
+  String get extraSpeed => '將音符流速設為 SONIC';
+
+  @override
+  String extraStars(String p0) {
+    return 'DX 分數達到 $p0 星';
+  }
+
+  @override
+  String extraMiss(String p0) {
+    return '恰好出現 $p0 個 MISS';
+  }
+
+  @override
+  String extraPlayers(String p0) {
+    return '$p0 人一起遊玩';
+  }
+
+  @override
+  String extraMinimum(String p0) {
+    return '至少 $p0 人一起遊玩';
+  }
+
+  @override
+  String extraSide(String p0) {
+    return '在 ${p0}P 側遊玩';
+  }
+
+  @override
+  String get extraMatch => '參加多人配對';
+
+  @override
+  String get extraWin => '在配對中獲勝';
+
+  @override
+  String get extraLoss => '在配對中落敗';
+
+  @override
+  String extraTitle(String p0) {
+    return '裝備稱號「$p0」';
+  }
+
+  @override
+  String extraPartner(String p0) {
+    return '與裝備稱號「$p0」的玩家雙人遊玩';
+  }
+
+  @override
+  String get extraDark => '將背景影片亮度調為「暗」';
+
+  @override
+  String get extraBright => '將背景影片亮度調為「亮」';
 }

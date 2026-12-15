@@ -4926,5 +4926,99 @@
   "collectibleProgressOverviewStats": "共 {total} 項 · 已達標 {completed} · 進行中 {inProgress}",
   "collectibleProgressOwnedCount": "機台已持有 {owned}",
   "songConstantHistoryEmptyRegion": "暫無{region}定數歷史",
-  "songConstantHistoryLoadingRegion": "正在載入{region}定數歷史…"
+  "songConstantHistoryLoadingRegion": "正在載入{region}定數歷史…",
+  "fixedOptionsTitle": "宴會場固定設定",
+  "fixedLife": "初始有 {p0} 點生命值，耗盡後自動結束本曲。",
+  "@fixedLife": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "fixedNoSkip": "本曲禁止跳關，需遊玩到結束。",
+  "fixedSkipSss": "當最高可達成績低於 SSS（100%）時，自動結束本曲。",
+  "fixedBorder": "螢幕中央顯示與 SSS（100%）目標的差值。",
+  "fixedMirror": "強制左右鏡像，左右兩側的音符位置互換。",
+  "fixedNormal": "固定為原始方向，不能開啟鏡像。",
+  "extraReference": "成績紀錄無法核實以上條件，進度僅供參考。",
+  "extraCredit": "在同一局（一次投幣）內完成全部要求",
+  "extraRepeat": "在同一局內遊玩 {p0} 次",
+  "@extraRepeat": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraPlays": "累計遊玩 {p0} 次",
+  "@extraPlays": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraSpeed": "將音符流速設為 SONIC",
+  "extraStars": "DX 分數達到 {p0} 星",
+  "@extraStars": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraMiss": "恰好出現 {p0} 個 MISS",
+  "@extraMiss": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraPlayers": "{p0} 人一起遊玩",
+  "@extraPlayers": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraMinimum": "至少 {p0} 人一起遊玩",
+  "@extraMinimum": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraSide": "在 {p0}P 側遊玩",
+  "@extraSide": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraMatch": "參加多人配對",
+  "extraWin": "在配對中獲勝",
+  "extraLoss": "在配對中落敗",
+  "extraTitle": "裝備稱號「{p0}」",
+  "@extraTitle": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraPartner": "與裝備稱號「{p0}」的玩家雙人遊玩",
+  "@extraPartner": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraDark": "將背景影片亮度調為「暗」",
+  "extraBright": "將背景影片亮度調為「亮」"
 }

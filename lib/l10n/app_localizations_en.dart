@@ -17574,4 +17574,98 @@ class AppLocalizationsEn extends AppLocalizations {
   String songConstantHistoryLoadingRegion(String region) {
     return 'Loading $region constant history…';
   }
+
+  @override
+  String get fixedOptionsTitle => 'Fixed UTAGE settings';
+
+  @override
+  String fixedLife(String p0) {
+    return 'Start with $p0 LIFE. The track ends when LIFE runs out.';
+  }
+
+  @override
+  String get fixedNoSkip => 'Track skip is disabled. Play to the end.';
+
+  @override
+  String get fixedSkipSss =>
+      'The track ends when SSS (100%) becomes unreachable.';
+
+  @override
+  String get fixedBorder => 'The center shows the gap to SSS (100%).';
+
+  @override
+  String get fixedMirror => 'Left and right note positions are swapped.';
+
+  @override
+  String get fixedNormal => 'Original orientation only. Mirror is disabled.';
+
+  @override
+  String get extraReference =>
+      'Scores cannot verify these conditions. Progress is an estimate.';
+
+  @override
+  String get extraCredit => 'Meet all requirements in a single credit';
+
+  @override
+  String extraRepeat(String p0) {
+    return 'Play $p0 times in a single credit';
+  }
+
+  @override
+  String extraPlays(String p0) {
+    return 'Play $p0 times in total';
+  }
+
+  @override
+  String get extraSpeed => 'Set note speed to SONIC';
+
+  @override
+  String extraStars(String p0) {
+    return 'Reach $p0 DX score stars';
+  }
+
+  @override
+  String extraMiss(String p0) {
+    return 'Get exactly $p0 MISS';
+  }
+
+  @override
+  String extraPlayers(String p0) {
+    return 'Play with exactly $p0 players';
+  }
+
+  @override
+  String extraMinimum(String p0) {
+    return 'Play with at least $p0 players';
+  }
+
+  @override
+  String extraSide(String p0) {
+    return 'Play on the ${p0}P side';
+  }
+
+  @override
+  String get extraMatch => 'Play a matching game';
+
+  @override
+  String get extraWin => 'Win the match';
+
+  @override
+  String get extraLoss => 'Lose the match';
+
+  @override
+  String extraTitle(String p0) {
+    return 'Equip the title “$p0”';
+  }
+
+  @override
+  String extraPartner(String p0) {
+    return 'Play as a pair with a player using the title “$p0”';
+  }
+
+  @override
+  String get extraDark => 'Set movie brightness to Dark';
+
+  @override
+  String get extraBright => 'Set movie brightness to Bright';
 }

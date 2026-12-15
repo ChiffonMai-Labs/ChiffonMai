@@ -11571,5 +11571,99 @@
         "type": "String"
       }
     }
-  }
+  },
+  "fixedOptionsTitle": "宴会场固定设置",
+  "fixedLife": "初始有 {p0} 点生命值，耗尽后自动结束本曲。",
+  "@fixedLife": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "fixedNoSkip": "本曲禁止跳关，需游玩到结束。",
+  "fixedSkipSss": "当最高可达成绩低于 SSS（100%）时，自动结束本曲。",
+  "fixedBorder": "屏幕中央显示与 SSS（100%）目标的差值。",
+  "fixedMirror": "强制左右镜像，左右两侧的音符位置互换。",
+  "fixedNormal": "固定为原始方向，不能开启镜像。",
+  "extraReference": "成绩记录无法核实以上条件，进度仅供参考。",
+  "extraCredit": "在同一局（一次投币）内完成全部要求",
+  "extraRepeat": "在同一局内游玩 {p0} 次",
+  "@extraRepeat": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraPlays": "累计游玩 {p0} 次",
+  "@extraPlays": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraSpeed": "将音符流速设为 SONIC",
+  "extraStars": "DX 分数达到 {p0} 星",
+  "@extraStars": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraMiss": "恰好出现 {p0} 个 MISS",
+  "@extraMiss": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraPlayers": "{p0} 人一起游玩",
+  "@extraPlayers": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraMinimum": "至少 {p0} 人一起游玩",
+  "@extraMinimum": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraSide": "在 {p0}P 侧游玩",
+  "@extraSide": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraMatch": "参加多人匹配",
+  "extraWin": "在匹配中获胜",
+  "extraLoss": "在匹配中落败",
+  "extraTitle": "装备称号「{p0}」",
+  "@extraTitle": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraPartner": "与装备称号「{p0}」的玩家双人游玩",
+  "@extraPartner": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraDark": "将背景视频亮度调为「暗」",
+  "extraBright": "将背景视频亮度调为「亮」"
 }

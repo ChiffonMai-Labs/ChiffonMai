@@ -16923,4 +16923,96 @@ class AppLocalizationsJa extends AppLocalizations {
   String songConstantHistoryLoadingRegion(String region) {
     return '$regionの定数履歴を読み込み中…';
   }
+
+  @override
+  String get fixedOptionsTitle => '宴会場の固定設定';
+
+  @override
+  String fixedLife(String p0) {
+    return '初期ライフは $p0。0 になると曲が終了します。';
+  }
+
+  @override
+  String get fixedNoSkip => 'トラックスキップはできません。最後までプレイします。';
+
+  @override
+  String get fixedSkipSss => 'SSS（100%）に届かなくなると曲が終了します。';
+
+  @override
+  String get fixedBorder => '画面中央に SSS（100%）との差を表示します。';
+
+  @override
+  String get fixedMirror => '左右反転でプレイします。';
+
+  @override
+  String get fixedNormal => '通常配置に固定され、ミラーは使用できません。';
+
+  @override
+  String get extraReference => '成績からは上記の条件を確認できないため、進捗は目安です。';
+
+  @override
+  String get extraCredit => '1クレジット内ですべての条件を達成';
+
+  @override
+  String extraRepeat(String p0) {
+    return '1クレジット内で $p0 回プレイ';
+  }
+
+  @override
+  String extraPlays(String p0) {
+    return '合計 $p0 回プレイ';
+  }
+
+  @override
+  String get extraSpeed => 'スピードを SONIC に設定';
+
+  @override
+  String extraStars(String p0) {
+    return 'でらっくスコアで星 $p0 個を獲得';
+  }
+
+  @override
+  String extraMiss(String p0) {
+    return 'MISS をちょうど $p0 個出す';
+  }
+
+  @override
+  String extraPlayers(String p0) {
+    return '$p0 人でプレイ';
+  }
+
+  @override
+  String extraMinimum(String p0) {
+    return '$p0 人以上でプレイ';
+  }
+
+  @override
+  String extraSide(String p0) {
+    return '${p0}P 側でプレイ';
+  }
+
+  @override
+  String get extraMatch => 'マッチングプレイ';
+
+  @override
+  String get extraWin => 'マッチングで勝利';
+
+  @override
+  String get extraLoss => 'マッチングで敗北';
+
+  @override
+  String extraTitle(String p0) {
+    return '称号「$p0」をセット';
+  }
+
+  @override
+  String extraPartner(String p0) {
+    return '称号「$p0」をセットした相手と2人でプレイ';
+  }
+
+  @override
+  String get extraDark => 'ムービーの明るさを「暗い」に設定';
+
+  @override
+  String get extraBright => 'ムービーの明るさを「明るい」に設定';
 }

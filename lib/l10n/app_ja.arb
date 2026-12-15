@@ -4926,5 +4926,99 @@
   "collectibleProgressOverviewStats": "全 {total} 件 · 達成 {completed} · 進行中 {inProgress}",
   "collectibleProgressOwnedCount": "筐体所持 {owned}",
   "songConstantHistoryEmptyRegion": "{region}の定数履歴はありません",
-  "songConstantHistoryLoadingRegion": "{region}の定数履歴を読み込み中…"
+  "songConstantHistoryLoadingRegion": "{region}の定数履歴を読み込み中…",
+  "fixedOptionsTitle": "宴会場の固定設定",
+  "fixedLife": "初期ライフは {p0}。0 になると曲が終了します。",
+  "@fixedLife": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "fixedNoSkip": "トラックスキップはできません。最後までプレイします。",
+  "fixedSkipSss": "SSS（100%）に届かなくなると曲が終了します。",
+  "fixedBorder": "画面中央に SSS（100%）との差を表示します。",
+  "fixedMirror": "左右反転でプレイします。",
+  "fixedNormal": "通常配置に固定され、ミラーは使用できません。",
+  "extraReference": "成績からは上記の条件を確認できないため、進捗は目安です。",
+  "extraCredit": "1クレジット内ですべての条件を達成",
+  "extraRepeat": "1クレジット内で {p0} 回プレイ",
+  "@extraRepeat": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraPlays": "合計 {p0} 回プレイ",
+  "@extraPlays": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraSpeed": "スピードを SONIC に設定",
+  "extraStars": "でらっくスコアで星 {p0} 個を獲得",
+  "@extraStars": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraMiss": "MISS をちょうど {p0} 個出す",
+  "@extraMiss": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraPlayers": "{p0} 人でプレイ",
+  "@extraPlayers": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraMinimum": "{p0} 人以上でプレイ",
+  "@extraMinimum": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraSide": "{p0}P 側でプレイ",
+  "@extraSide": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraMatch": "マッチングプレイ",
+  "extraWin": "マッチングで勝利",
+  "extraLoss": "マッチングで敗北",
+  "extraTitle": "称号「{p0}」をセット",
+  "@extraTitle": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraPartner": "称号「{p0}」をセットした相手と2人でプレイ",
+  "@extraPartner": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraDark": "ムービーの明るさを「暗い」に設定",
+  "extraBright": "ムービーの明るさを「明るい」に設定"
 }

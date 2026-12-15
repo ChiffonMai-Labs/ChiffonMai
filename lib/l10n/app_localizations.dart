@@ -29080,6 +29080,150 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'正在加载{region}定数历史…'**
   String songConstantHistoryLoadingRegion(String region);
+
+  /// No description provided for @fixedOptionsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'宴会场固定设置'**
+  String get fixedOptionsTitle;
+
+  /// No description provided for @fixedLife.
+  ///
+  /// In zh, this message translates to:
+  /// **'初始有 {p0} 点生命值，耗尽后自动结束本曲。'**
+  String fixedLife(String p0);
+
+  /// No description provided for @fixedNoSkip.
+  ///
+  /// In zh, this message translates to:
+  /// **'本曲禁止跳关，需游玩到结束。'**
+  String get fixedNoSkip;
+
+  /// No description provided for @fixedSkipSss.
+  ///
+  /// In zh, this message translates to:
+  /// **'当最高可达成绩低于 SSS（100%）时，自动结束本曲。'**
+  String get fixedSkipSss;
+
+  /// No description provided for @fixedBorder.
+  ///
+  /// In zh, this message translates to:
+  /// **'屏幕中央显示与 SSS（100%）目标的差值。'**
+  String get fixedBorder;
+
+  /// No description provided for @fixedMirror.
+  ///
+  /// In zh, this message translates to:
+  /// **'强制左右镜像，左右两侧的音符位置互换。'**
+  String get fixedMirror;
+
+  /// No description provided for @fixedNormal.
+  ///
+  /// In zh, this message translates to:
+  /// **'固定为原始方向，不能开启镜像。'**
+  String get fixedNormal;
+
+  /// No description provided for @extraReference.
+  ///
+  /// In zh, this message translates to:
+  /// **'成绩记录无法核实以上条件，进度仅供参考。'**
+  String get extraReference;
+
+  /// No description provided for @extraCredit.
+  ///
+  /// In zh, this message translates to:
+  /// **'在同一局（一次投币）内完成全部要求'**
+  String get extraCredit;
+
+  /// No description provided for @extraRepeat.
+  ///
+  /// In zh, this message translates to:
+  /// **'在同一局内游玩 {p0} 次'**
+  String extraRepeat(String p0);
+
+  /// No description provided for @extraPlays.
+  ///
+  /// In zh, this message translates to:
+  /// **'累计游玩 {p0} 次'**
+  String extraPlays(String p0);
+
+  /// No description provided for @extraSpeed.
+  ///
+  /// In zh, this message translates to:
+  /// **'将音符流速设为 SONIC'**
+  String get extraSpeed;
+
+  /// No description provided for @extraStars.
+  ///
+  /// In zh, this message translates to:
+  /// **'DX 分数达到 {p0} 星'**
+  String extraStars(String p0);
+
+  /// No description provided for @extraMiss.
+  ///
+  /// In zh, this message translates to:
+  /// **'恰好出现 {p0} 个 MISS'**
+  String extraMiss(String p0);
+
+  /// No description provided for @extraPlayers.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0} 人一起游玩'**
+  String extraPlayers(String p0);
+
+  /// No description provided for @extraMinimum.
+  ///
+  /// In zh, this message translates to:
+  /// **'至少 {p0} 人一起游玩'**
+  String extraMinimum(String p0);
+
+  /// No description provided for @extraSide.
+  ///
+  /// In zh, this message translates to:
+  /// **'在 {p0}P 侧游玩'**
+  String extraSide(String p0);
+
+  /// No description provided for @extraMatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'参加多人匹配'**
+  String get extraMatch;
+
+  /// No description provided for @extraWin.
+  ///
+  /// In zh, this message translates to:
+  /// **'在匹配中获胜'**
+  String get extraWin;
+
+  /// No description provided for @extraLoss.
+  ///
+  /// In zh, this message translates to:
+  /// **'在匹配中落败'**
+  String get extraLoss;
+
+  /// No description provided for @extraTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'装备称号「{p0}」'**
+  String extraTitle(String p0);
+
+  /// No description provided for @extraPartner.
+  ///
+  /// In zh, this message translates to:
+  /// **'与装备称号「{p0}」的玩家双人游玩'**
+  String extraPartner(String p0);
+
+  /// No description provided for @extraDark.
+  ///
+  /// In zh, this message translates to:
+  /// **'将背景视频亮度调为「暗」'**
+  String get extraDark;
+
+  /// No description provided for @extraBright.
+  ///
+  /// In zh, this message translates to:
+  /// **'将背景视频亮度调为「亮」'**
+  String get extraBright;
 }
 
 class _AppLocalizationsDelegate

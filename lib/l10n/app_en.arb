@@ -4926,5 +4926,99 @@
   "collectibleProgressOverviewStats": "{total} total · {completed} completed · {inProgress} in progress",
   "collectibleProgressOwnedCount": "{owned} owned on cabinet",
   "songConstantHistoryEmptyRegion": "No {region} constant history available",
-  "songConstantHistoryLoadingRegion": "Loading {region} constant history…"
+  "songConstantHistoryLoadingRegion": "Loading {region} constant history…",
+  "fixedOptionsTitle": "Fixed UTAGE settings",
+  "fixedLife": "Start with {p0} LIFE. The track ends when LIFE runs out.",
+  "@fixedLife": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "fixedNoSkip": "Track skip is disabled. Play to the end.",
+  "fixedSkipSss": "The track ends when SSS (100%) becomes unreachable.",
+  "fixedBorder": "The center shows the gap to SSS (100%).",
+  "fixedMirror": "Left and right note positions are swapped.",
+  "fixedNormal": "Original orientation only. Mirror is disabled.",
+  "extraReference": "Scores cannot verify these conditions. Progress is an estimate.",
+  "extraCredit": "Meet all requirements in a single credit",
+  "extraRepeat": "Play {p0} times in a single credit",
+  "@extraRepeat": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraPlays": "Play {p0} times in total",
+  "@extraPlays": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraSpeed": "Set note speed to SONIC",
+  "extraStars": "Reach {p0} DX score stars",
+  "@extraStars": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraMiss": "Get exactly {p0} MISS",
+  "@extraMiss": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraPlayers": "Play with exactly {p0} players",
+  "@extraPlayers": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraMinimum": "Play with at least {p0} players",
+  "@extraMinimum": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraSide": "Play on the {p0}P side",
+  "@extraSide": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraMatch": "Play a matching game",
+  "extraWin": "Win the match",
+  "extraLoss": "Lose the match",
+  "extraTitle": "Equip the title “{p0}”",
+  "@extraTitle": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraPartner": "Play as a pair with a player using the title “{p0}”",
+  "@extraPartner": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "extraDark": "Set movie brightness to Dark",
+  "extraBright": "Set movie brightness to Bright"
 }
