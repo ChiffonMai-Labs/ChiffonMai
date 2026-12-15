@@ -280,12 +280,13 @@ class _AppShellState extends State<AppShell> {
     final sideColumn = SideColumnFrame.activeOf(context);
     // Hub 列表的尾部留白由布局参数和系统 inset 共同计算，而不是写死某个
     // 设备的导航栏高度。这样有无系统栏时，最后一个功能按钮到悬浮栏的视觉距离相同。
+    // iOS 图标仅用于侧栏，底部三种样式均使用浮层。
     final appleBar = Theme.of(context).platform == TargetPlatform.iOS &&
         NavigationPreferences.instance.barStyle == NavigationBarStyle.standard;
     _lastAppleBar = appleBar;
     final navigationReserve = systemBottomInset +
         contentBottomGap +
-        (sideColumn ? 0.0 : (appleBar ? 50.0 : barH + navigationBottomGap));
+        (sideColumn ? 0.0 : barH + navigationBottomGap);
     // 竖排标签栏挂在 SideColumnFrame 的竖栏里（在 Navigator 之外），
     // 进入功能页时由 SideColumnFrame 自动淡出。
     if (sideColumn || SideColumnFrame.rail.value != null) {
@@ -357,33 +358,15 @@ class _AppShellState extends State<AppShell> {
           // Scaffold.bottomNavigationBar，也不会铺满设备底部。
           // 单侧竖栏（iPhone Duo 外屏）时改由竖栏里的竖排标签栏导航。
           if (!sideColumn)
-          Positioned(
-            left: (appleBar ? 0 : 12) + viewPadding.left,
-            right: (appleBar ? 0 : 12) + viewPadding.right,
-            bottom: appleBar ? 0 : systemBottomInset + navigationBottomGap,
-            child: appleBar
-                ? ios.CupertinoTabBar(
-                    currentIndex: _index,
-                    onTap: _selectIndex,
-                    activeColor: scheme.primary,
-                    items: [
-                      for (int i = 0; i < _tabs.length; i++)
-                        BottomNavigationBarItem(
-                            icon: Icon(const [
-                              ios.CupertinoIcons.house,
-                              ios.CupertinoIcons.music_note_list,
-                              ios.CupertinoIcons.chart_bar,
-                              ios.CupertinoIcons.game_controller,
-                              ios.CupertinoIcons.person_crop_circle
-                            ][i]),
-                            label: context.featureText(_tabs[i].label))
-                    ],
-                  )
-                : ListenableBuilder(
-                    listenable: _navBarListenable,
-                    builder: (context, _) => _buildFloatingNavigation(scheme),
-                  ),
-          ),
+            Positioned(
+              left: 12 + viewPadding.left,
+              right: 12 + viewPadding.right,
+              bottom: systemBottomInset + navigationBottomGap,
+              child: ListenableBuilder(
+                listenable: _navBarListenable,
+                builder: (context, _) => _buildFloatingNavigation(scheme),
+              ),
+            ),
         ],
       ),
     ),
@@ -408,7 +391,7 @@ class _AppShellState extends State<AppShell> {
     });
   }
 
-  /// 苹果样式底栏用的 SF 风格图标，与 [_tabs] 一一对应；侧边竖栏也用同一套。
+  /// iOS 侧边竖栏的 SF 风格图标，与 [_tabs] 一一对应。
   static const List<IconData> _cupertinoTabIcons = [
     ios.CupertinoIcons.house,
     ios.CupertinoIcons.music_note_list,
