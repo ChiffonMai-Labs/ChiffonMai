@@ -9,7 +9,7 @@ import 'package:my_first_flutter_app/service/AWMC/AwmcCabinetData.dart';
 import 'package:my_first_flutter_app/utils/LuoXueToDivingFishUtil.dart';
 import 'package:my_first_flutter_app/utils/StringUtil.dart';
 
-/// 描述中的限制无法仅靠单曲最佳成绩验证，单独展示，不参与成绩判定。
+/// 描述中的限制无法仅靠单曲最佳成绩验证，整项进度以本地同步的收藏品持有状态为准。
 enum CollectionExtra {
   credit,
   repeat,
@@ -122,12 +122,14 @@ class CollectionProgressDataset {
   final bool hasUserRecords;
   final bool hasOwnedSnapshot;
   final int dataRevision;
+  final int ownedRevision;
 
   const CollectionProgressDataset({
     required this.entries,
     required this.hasUserRecords,
     required this.hasOwnedSnapshot,
     required this.dataRevision,
+    required this.ownedRevision,
   });
 }
 
@@ -256,7 +258,7 @@ class CollectionProgressService {
   );
   static final _wideDigits = RegExp('[０-９]');
 
-  static List<CollectionExtraRule> _extras(String? description) {
+  static List<CollectionExtraRule> extraRules(String? description) {
     if (description == null || description.isEmpty) return const [];
     final rules = <CollectionExtraRule>{};
     // 只匹配独立条件段，避免把「全力ハッピーライフ」等曲名误判成游玩限制。
@@ -399,7 +401,7 @@ class CollectionProgressService {
     if (!forceRefresh &&
         cached != null &&
         cached.dataRevision == currentDataRev &&
-        _cachedContext?.ownedRevision == currentOwnedRev) {
+        cached.ownedRevision == currentOwnedRev) {
       return cached;
     }
 
@@ -461,6 +463,7 @@ class CollectionProgressService {
       hasUserRecords: context.hasUserRecords,
       hasOwnedSnapshot: context.hasOwnedSnapshot,
       dataRevision: context.dataRevision,
+      ownedRevision: context.ownedRevision,
     );
     _cachedDataset = dataset;
     return dataset;
@@ -494,6 +497,11 @@ class CollectionProgressService {
     required bool collectTargets,
   }) {
     final reqs = collection.required ?? const <CollectionRequired>[];
+    final owned = ctx.ownedSnapshot != null &&
+        ctx.ownedSnapshot!.supportsType(type) &&
+        ctx.ownedSnapshot!.contains(type, collection.id);
+    final extras = extraRules(collection.description);
+    final byOwnership = extras.isNotEmpty;
     final seenTargets = <String>{};
     final allDifficulties = <int>{};
     String? minRate;
@@ -541,7 +549,7 @@ class CollectionProgressService {
         final matchedSong = _matchSong(reqSong, ctx);
         final resolvedId = _resolveSongId(reqSong, matchedSong);
         final numericId = int.tryParse(resolvedId) ?? 0;
-        final songRecords = ctx.recordsBySongId[numericId];
+        final songRecords = byOwnership ? null : ctx.recordsBySongId[numericId];
         final baseKey =
             '${reqSong.id}:${reqSong.title}:${reqSong.type.toLowerCase()}';
 
@@ -553,8 +561,9 @@ class CollectionProgressService {
             songRecords?.values.expand((items) => items),
             rule,
           );
-          final isCompleted =
-              pickedRecord != null && _satisfiesRule(pickedRecord, rule);
+          final isCompleted = byOwnership
+              ? owned
+              : pickedRecord != null && _satisfiesRule(pickedRecord, rule);
           totalCount++;
           if (isCompleted) completedCount++;
           if (pickedRecord != null) {
@@ -588,7 +597,9 @@ class CollectionProgressService {
             final targetKey = '$baseKey|$diff';
             if (!seenTargets.add(targetKey)) continue;
 
-            final isCompleted = record != null && _satisfiesRule(record, rule);
+            final isCompleted = byOwnership
+                ? owned
+                : record != null && _satisfiesRule(record, rule);
             totalCount++;
             if (isCompleted) completedCount++;
             if (record != null) {
@@ -614,9 +625,11 @@ class CollectionProgressService {
       }
     }
 
-    final owned = ctx.ownedSnapshot != null &&
-        ctx.ownedSnapshot!.supportsType(type) &&
-        ctx.ownedSnapshot!.contains(type, collection.id);
+    // 曲库缺少对应难度时，仍可直接根据持有状态判断整项进度。
+    if (byOwnership && totalCount == 0 && hasSongRequirements(collection)) {
+      totalCount = 1;
+      completedCount = owned ? 1 : 0;
+    }
     final progress = totalCount > 0 ? completedCount / totalCount : 0.0;
     final avgAchievement = totalCount > 0 ? achievementSum / totalCount : 0.0;
     final searchBuffer = StringBuffer()
@@ -650,7 +663,7 @@ class CollectionProgressService {
           minRate: minRate,
           minFc: minFc,
           minFs: minFs,
-          extras: _extras(collection.description),
+          extras: extras,
         ),
         searchIndex: searchBuffer.toString(),
       ),

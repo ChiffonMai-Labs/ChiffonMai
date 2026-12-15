@@ -5,6 +5,7 @@ import 'package:my_first_flutter_app/entity/LuoXue/Collection.dart';
 import 'package:my_first_flutter_app/l10n/FeatureLocalizations.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:my_first_flutter_app/manager/DivingFish/UserBest50Manager.dart';
+import 'package:my_first_flutter_app/page/Collection/CollectionExtraHint.dart';
 import 'package:my_first_flutter_app/page/Collection/CollectionInfoPage.dart';
 import 'package:my_first_flutter_app/page/song_info/SongInfoPage.dart';
 import 'package:my_first_flutter_app/service/AWMC/AwmcCabinetData.dart';
@@ -184,7 +185,7 @@ class _CollectionProgressPageState extends State<CollectionProgressPage> {
     list.sort((a, b) {
       switch (_sortMode) {
         case _CollectionProgressSortMode.smart:
-          if (hasUserRecords) {
+          if (hasUserRecords || hasOwnedSnapshot) {
             final ta = smartTier(a);
             final tb = smartTier(b);
             if (ta != tb) return ta.compareTo(tb);
@@ -238,7 +239,8 @@ class _CollectionProgressPageState extends State<CollectionProgressPage> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (final mode in _CollectionProgressSortMode.values)
+            for (final (i, mode) in _CollectionProgressSortMode.values.indexed) ...[
+              if (i > 0) const SizedBox(height: 8),
               AppDialogOption(
                 title: _sortLabel(dialogContext, mode),
                 selected: _sortMode == mode,
@@ -248,6 +250,7 @@ class _CollectionProgressPageState extends State<CollectionProgressPage> {
                     : null,
                 onTap: () => Navigator.of(dialogContext).pop(mode),
               ),
+            ],
           ],
         ),
       ),
@@ -939,40 +942,12 @@ class _CollectionProgressDetailPageState
     );
   }
 
-  String _extraText(CollectionConditionSummary condition) {
-    final l = context.l10n;
-    final lines = condition.extras.map((rule) {
-      final (kind, value) = rule;
-      return switch (kind) {
-        CollectionExtra.credit => l.extraCredit,
-        CollectionExtra.repeat => l.extraRepeat(value),
-        CollectionExtra.plays => l.extraPlays(value),
-        CollectionExtra.sonic => l.extraSpeed,
-        CollectionExtra.stars => l.extraStars(value),
-        CollectionExtra.miss => l.extraMiss(value),
-        CollectionExtra.players => l.extraPlayers(value),
-        CollectionExtra.minimum => l.extraMinimum(value),
-        CollectionExtra.side => l.extraSide(value),
-        CollectionExtra.matching => l.extraMatch,
-        CollectionExtra.win => l.extraWin,
-        CollectionExtra.loss => l.extraLoss,
-        CollectionExtra.title => l.extraTitle(value),
-        CollectionExtra.partner => l.extraPartner(value),
-        CollectionExtra.dark => l.extraDark,
-        CollectionExtra.bright => l.extraBright,
-        CollectionExtra.unknown => value,
-      };
-    });
-    return [...lines, l.extraReference].join('\n');
-  }
-
   Widget _buildPreviewCard(BuildContext context, CollectionProgressDetail detail) {
     final scheme = Theme.of(context).colorScheme;
     final brightness = Theme.of(context).brightness;
     final collection = widget.collection;
     final type = widget.collectionType;
     final green = AppColors.successGreen(brightness);
-    final orange = AppColors.warningOrange(brightness);
 
     return AppCard(
       child: Column(
@@ -1096,31 +1071,7 @@ class _CollectionProgressDetailPageState
           ),
           if (detail.summary.condition.hasSpecialCondition) ...[
             const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              decoration: BoxDecoration(
-                color: orange.withValues(alpha: 0.12),
-                borderRadius:
-                    BorderRadius.circular(AppDesignTokens.radiusSmall),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.tips_and_updates_outlined,
-                      size: 16, color: orange),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      _extraText(detail.summary.condition),
-                      style: TextStyle(
-                        fontSize: 12,
-                        height: 1.35,
-                        color: orange,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            CollectionExtraHint(extras: detail.summary.condition.extras),
           ],
         ],
       ),
@@ -1326,9 +1277,12 @@ class _CollectionProgressDetailPageState
                       title: widget.collection.name,
                       total: detail.summary.totalCount,
                       completed: detail.summary.completedCount,
-                      averageAchievement: detail.summary.averageAchievement,
+                      averageAchievement: detail.summary.condition.hasSpecialCondition
+                          ? null
+                          : detail.summary.averageAchievement,
                     ),
-                    if (!detail.hasUserRecords) ...[
+                    if (!detail.hasUserRecords &&
+                        !detail.summary.condition.hasSpecialCondition) ...[
                       const SizedBox(height: AppDesignTokens.cardGap),
                       AppCard(
                         radius: AppDesignTokens.radiusMedium,

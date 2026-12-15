@@ -141,7 +141,7 @@ class ProgressSummaryCard extends StatelessWidget {
   final String title;
   final int total;
   final int completed;
-  final double averageAchievement;
+  final double? averageAchievement;
 
   const ProgressSummaryCard({
     super.key,
@@ -225,11 +225,12 @@ class ProgressSummaryCard extends StatelessWidget {
               Expanded(
                   child: _rollingStat(
                       context.l10n.flowIncomplete, total - completed)),
-              Expanded(
-                  flex: 2,
-                  child: _rollingStat(context.l10n.featureAverageAchievement,
-                      averageAchievement,
-                      fractionDigits: 2, suffix: '%')),
+              if (averageAchievement != null)
+                Expanded(
+                    flex: 2,
+                    child: _rollingStat(context.l10n.featureAverageAchievement,
+                        averageAchievement!,
+                        fractionDigits: 2, suffix: '%')),
             ],
           ),
         ],

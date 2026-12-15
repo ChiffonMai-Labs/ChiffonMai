@@ -12,6 +12,7 @@ import 'package:media_scanner/media_scanner.dart';
 import '../../service/AWMC/AwmcCabinetData.dart';
 import '../../service/Collection/CollectionInfoService.dart';
 import '../../service/Collection/CollectionProgressService.dart';
+import 'CollectionExtraHint.dart';
 import 'CollectionProgressPage.dart';
 import '../Awmc/AwmcCabinetPage.dart';
 import '../../entity/LuoXue/Collection.dart';
@@ -1039,6 +1040,7 @@ class _CollectionInfoPageState extends State<CollectionInfoPage> {
     final plateSelection = widget.collectionType == 'plates'
         ? PaiziProgressService().resolveProgressSelection(collection)
         : null;
+    final extras = CollectionProgressService.extraRules(collection.description);
     final hasSongRequirements =
         CollectionProgressService.supportedTypes.contains(widget.collectionType) &&
             CollectionProgressService.hasSongRequirements(collection);
@@ -1207,6 +1209,10 @@ class _CollectionInfoPageState extends State<CollectionInfoPage> {
             .contains(widget.collectionType)) ...[
           const SizedBox(height: AppDesignTokens.cardGap),
           _buildOwnershipCard(context),
+        ],
+        if (extras.isNotEmpty) ...[
+          const SizedBox(height: AppDesignTokens.cardGap),
+          CollectionExtraHint(extras: extras),
         ],
         if (collection.description != null) ...[
           const SizedBox(height: AppDesignTokens.cardGap),
