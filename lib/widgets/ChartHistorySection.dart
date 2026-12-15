@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
-import 'package:my_first_flutter_app/widgets/NoRipple.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
@@ -354,16 +353,32 @@ class _ChartHistorySectionState extends State<ChartHistorySection> {
   }
 
   Widget _buildAwmcSyncIconButton(BuildContext context) {
-    return IconButton(
-      tooltip: context.l10n.awmcNetSyncChartHistory,
-      icon: _awmcSyncing
-          ? const SizedBox(
-              width: 16,
-              height: 16,
-              child: ExpressiveLoadingIndicator(size: 16),
-            )
-          : const Icon(Icons.cloud_download_outlined, size: 18),
-      onPressed: _awmcSyncing ? null : _syncFromAwmcCloud,
+    final scheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: context.l10n.awmcNetSyncChartHistory,
+      child: PressScale(
+        scale: _awmcSyncing ? 1.0 : 0.92,
+        child: InkWell(
+          onTap: _awmcSyncing ? null : _syncFromAwmcCloud,
+          borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+          child: Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppSurfaces.inset(context),
+              borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+            ),
+            child: _awmcSyncing
+                ? const ExpressiveLoadingIndicator(size: 16)
+                : Icon(
+                    Icons.cloud_download_outlined,
+                    size: 18,
+                    color: scheme.onSurfaceVariant,
+                  ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -371,23 +386,56 @@ class _ChartHistorySectionState extends State<ChartHistorySection> {
   Widget build(BuildContext context) {
     if (_loading) return const SizedBox.shrink();
 
-    final brightness = Theme.of(context).brightness;
+    final scheme = Theme.of(context).colorScheme;
+    final brightness = scheme.brightness;
+    final dark = brightness == Brightness.dark;
     final events = _displayEvents;
     if (events.isEmpty) {
       return _wrap(
         widget.textPadding,
-        Row(
-          children: [
-            TextButton.icon(
-              onPressed: _addManualPoint,
-              icon: const Icon(Icons.add_chart_outlined),
-              label: Text(context.l10n.flowAddScoreHistory),
-            ),
-            if (_canSyncAwmcCloud) ...[
-              const Spacer(),
-              _buildAwmcSyncIconButton(context),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppSurfaces.inset(context),
+                  borderRadius:
+                      BorderRadius.circular(AppDesignTokens.radiusSmall),
+                ),
+                child: Icon(
+                  Icons.show_chart_rounded,
+                  size: 22,
+                  color: scheme.primary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  FilledButton.tonalIcon(
+                    onPressed: _addManualPoint,
+                    icon: const Icon(Icons.add_chart_outlined, size: 18),
+                    label: Text(context.l10n.flowAddScoreHistory),
+                    style: FilledButton.styleFrom(
+                      shape: RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.circular(AppDesignTokens.radiusSmall),
+                      ),
+                    ),
+                  ),
+                  if (_canSyncAwmcCloud) ...[
+                    const SizedBox(width: 8),
+                    _buildAwmcSyncIconButton(context),
+                  ],
+                ],
+              ),
             ],
-          ],
+          ),
         ),
       );
     }
@@ -398,70 +446,137 @@ class _ChartHistorySectionState extends State<ChartHistorySection> {
     return _wrap(
       widget.chartPadding,
       Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Icon(Icons.history_rounded,
-                  size: 15, color: AppColors.secondaryText(brightness)),
-              const SizedBox(width: 6),
+              Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: 0.12),
+                  borderRadius:
+                      BorderRadius.circular(AppDesignTokens.radiusSmall),
+                ),
+                child: Icon(
+                  Icons.timeline_rounded,
+                  size: 18,
+                  color: scheme.primary,
+                ),
+              ),
+              const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  context.l10n.flowScoreHistoryP0((eventCountLabel).toString()),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primaryText(brightness),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    context.l10n
+                        .flowScoreHistoryP0((eventCountLabel).toString()),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                    ),
                   ),
                 ),
               ),
-              if (_canSyncAwmcCloud) _buildAwmcSyncIconButton(context),
-              IconButton(
-                tooltip: context.l10n.flowAddScoreHistory,
-                icon: const Icon(Icons.add_chart_outlined, size: 18),
-                onPressed: _addManualPoint,
+              if (_canSyncAwmcCloud) ...[
+                const SizedBox(width: 8),
+                _buildAwmcSyncIconButton(context),
+              ],
+              const SizedBox(width: 6),
+              Tooltip(
+                message: context.l10n.flowAddScoreHistory,
+                child: PressScale(
+                  scale: 0.92,
+                  child: InkWell(
+                    onTap: _addManualPoint,
+                    borderRadius:
+                        BorderRadius.circular(AppDesignTokens.radiusSmall),
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: AppSurfaces.inset(context),
+                        borderRadius:
+                            BorderRadius.circular(AppDesignTokens.radiusSmall),
+                      ),
+                      child: Icon(
+                        Icons.add_chart_outlined,
+                        size: 18,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
           if (_events.length > 1 && hasRegression(_events)) ...[
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Icon(Icons.warning_amber_rounded,
-                    size: 14, color: AppColors.warningOrange(brightness)),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    context.l10n.flowTheCurveDropsInGameScoresKeep,
-                    style: TextStyle(
-                        fontSize: 11,
-                        color: AppColors.warningOrange(brightness)),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.warningOrange(brightness)
+                    .withValues(alpha: 0.12),
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusSmall),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.warning_amber_rounded,
+                      size: 15, color: AppColors.warningOrange(brightness)),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      context.l10n.flowTheCurveDropsInGameScoresKeep,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: scheme.onSurface,
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
-          const SizedBox(height: 8),
-          if (_hasDisplayedDx)
-            Row(
-              children: [
-                _metricChip(
-                    context.l10n.flowAchievement2, _HistoryMetric.achievement),
-                const SizedBox(width: 8),
-                _metricChip(
+          if (_hasDisplayedDx) ...[
+            const SizedBox(height: 12),
+            SegmentedTabs(
+              height: 38,
+              items: [
+                SegmentedTabItem(context.l10n.flowAchievement2),
+                SegmentedTabItem(
                   _maxDx != null
                       ? context.l10n.flowDXScoreOfMaximum
                       : context.l10n.flowDXScore2,
-                  _HistoryMetric.dxScore,
                 ),
               ],
+              selectedIndex: _metric == _HistoryMetric.achievement ? 0 : 1,
+              onChanged: (idx) {
+                setState(() {
+                  _metric = idx == 0
+                      ? _HistoryMetric.achievement
+                      : _HistoryMetric.dxScore;
+                });
+              },
             ),
-          const SizedBox(height: 8),
-          _buildChart(brightness, events),
-          const SizedBox(height: 8),
-          _buildChangeList(brightness, events),
+          ],
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.fromLTRB(8, 14, 14, 8),
+            decoration: BoxDecoration(
+              color: AppSurfaces.inset(context),
+              borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+            ),
+            child: _buildChart(brightness, events),
+          ),
+          const SizedBox(height: 10),
+          _buildChangeList(brightness, dark, events),
         ],
       ),
     );
@@ -483,16 +598,6 @@ class _ChartHistorySectionState extends State<ChartHistorySection> {
         borderRadius: BorderRadius.circular(AppDesignTokens.radiusCard),
       ),
       child: child,
-    );
-  }
-
-  Widget _metricChip(String label, _HistoryMetric metric) {
-    return NoRipple(
-      child: ChoiceChip(
-        label: Text(label, style: const TextStyle(fontSize: 11.5)),
-        selected: _metric == metric,
-        onSelected: (_) => setState(() => _metric = metric),
-      ),
     );
   }
 
@@ -521,7 +626,7 @@ class _ChartHistorySectionState extends State<ChartHistorySection> {
     );
 
     return HistoryLineChart(
-      height: 170,
+      height: 180,
       spots: [
         for (var i = 0; i < events.length; i++) FlSpot(i.toDouble(), values[i]),
       ],
@@ -551,7 +656,8 @@ class _ChartHistorySectionState extends State<ChartHistorySection> {
   }
 
   Widget _buildChangeList(
-      Brightness brightness, List<ChartHistoryEvent> events) {
+      Brightness brightness, bool dark, List<ChartHistoryEvent> events) {
+    final scheme = Theme.of(context).colorScheme;
     // 列表倒序：最近的一次在最上面
     final all = events.reversed.toList(growable: false);
     final canExpand = all.length > _changeListPreview;
@@ -561,122 +667,187 @@ class _ChartHistorySectionState extends State<ChartHistorySection> {
     final isAchievement = _metric == _HistoryMetric.achievement;
     final maxDx = _maxDx;
 
-    final valueStyle = TextStyle(
-      fontSize: 12,
-      fontWeight: FontWeight.w600,
-      color: AppColors.primaryText(brightness),
+    final valueStyle = AppTheme.number(
+      fontSize: 13,
+      fontWeight: FontWeight.w700,
+      color: scheme.onSurface,
     );
-    final subStyle = TextStyle(
+    final subStyle = AppTheme.number(
       fontSize: 11.5,
-      color: AppColors.secondaryText(brightness),
+      fontWeight: FontWeight.w500,
+      color: scheme.onSurfaceVariant,
     );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (var i = 0; i < visible.length; i++)
-          Builder(builder: (context) {
-            final e = visible[i];
-            // 与更早的一次比较：`visible` 是 `all` 的前缀，所以下标可以直接用；
-            // 增量一律按**完整列表**算，收起状态里最后一条才不会平白丢掉增量
-            final prev = i + 1 < all.length ? all[i + 1] : null;
-            final delta = prev == null
-                ? null
-                : isAchievement
-                    ? e.achievement - prev.achievement
-                    : e.dxScore - prev.dxScore;
-            final showDelta = delta != null &&
-                (isAchievement ? delta.abs() >= 0.0001 : delta != 0);
+    return Container(
+      decoration: BoxDecoration(
+        color: AppSurfaces.inset(context),
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < visible.length; i++) ...[
+            if (i > 0)
+              Divider(
+                height: 1,
+                indent: 12,
+                endIndent: 12,
+                color: AppSurfaces.hairline(context),
+              ),
+            Builder(builder: (context) {
+              final e = visible[i];
+              // 与更早的一次比较：`visible` 是 `all` 的前缀，所以下标可以直接用；
+              // 增量一律按**完整列表**算，收起状态里最后一条才不会平白丢掉增量
+              final prev = i + 1 < all.length ? all[i + 1] : null;
+              final delta = prev == null
+                  ? null
+                  : isAchievement
+                      ? e.achievement - prev.achievement
+                      : e.dxScore - prev.dxScore;
+              final showDelta = delta != null &&
+                  (isAchievement ? delta.abs() >= 0.0001 : delta != 0);
+              final isLatest = i == 0;
 
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Row(
-                children: [
-                  // 日期定宽到实测需要的宽度（`2026/09/18 10:00:00` 真实字体
-                  // 11.5px 下 112.1px）：以前写死 78px，日期在真机上会折成两行，
-                  // 比别的行高出一截。外面套 FittedBox，放大系统字体时等比缩小。
-                  SizedBox(
-                    width: 114,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        e.tMs > 0
-                            ? _formatDate(e.tMs)
-                            : context.l10n.flowUnknownDate,
-                        maxLines: 1,
-                        style: TextStyle(
-                            fontSize: 11.5,
-                            color: AppColors.secondaryText(brightness)),
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color:
+                            isLatest ? scheme.primary : scheme.outlineVariant,
+                        shape: BoxShape.circle,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  // 数值 + 增量整体缩放：这一行里还有删除按钮，
-                  // 不能让窄屏/大字体把它挤成溢出条纹
-                  Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (isAchievement)
-                            Text(
-                              '${e.achievement.toStringAsFixed(4)}%',
-                              style: valueStyle,
-                            )
-                          else ...[
-                            Text('${e.dxScore}', style: valueStyle),
-                            if (maxDx != null) ...[
-                              const SizedBox(width: 6),
+                    const SizedBox(width: 8),
+                    // 日期定宽并支持大字体等比缩放，避免折行
+                    SizedBox(
+                      width: 114,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          e.tMs > 0
+                              ? _formatDate(e.tMs)
+                              : context.l10n.flowUnknownDate,
+                          maxLines: 1,
+                          style: AppTheme.number(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w500,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    // 数值 + 增量整体缩放，给右侧删除按钮留出稳定宽度
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (isAchievement)
                               Text(
-                                '${(e.dxScore / maxDx * 100).toStringAsFixed(2)}%',
-                                style: subStyle,
+                                '${e.achievement.toStringAsFixed(4)}%',
+                                style: valueStyle,
+                              )
+                            else ...[
+                              Text('${e.dxScore}', style: valueStyle),
+                              if (maxDx != null) ...[
+                                const SizedBox(width: 6),
+                                Text(
+                                  '${(e.dxScore / maxDx * 100).toStringAsFixed(2)}%',
+                                  style: subStyle,
+                                ),
+                              ],
+                            ],
+                            if (showDelta) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 1),
+                                decoration: BoxDecoration(
+                                  color: (delta > 0
+                                          ? AppColors.successGreen(brightness)
+                                          : AppColors.errorRed(brightness))
+                                      .withValues(alpha: dark ? 0.20 : 0.12),
+                                  borderRadius: BorderRadius.circular(
+                                      AppDesignTokens.radiusPill),
+                                ),
+                                child: Text(
+                                  isAchievement
+                                      ? '${delta > 0 ? '+' : ''}${delta.toStringAsFixed(4)}%'
+                                      : '${delta >= 0 ? '+' : ''}${delta.toInt()}',
+                                  style: AppTheme.number(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: delta > 0
+                                        ? AppColors.successGreen(brightness)
+                                        : AppColors.errorRed(brightness),
+                                  ),
+                                ),
                               ),
                             ],
                           ],
-                          if (showDelta) ...[
-                            const SizedBox(width: 6),
-                            Text(
-                              isAchievement
-                                  ? '${delta > 0 ? '+' : ''}${delta.toStringAsFixed(4)}%'
-                                  : '${delta >= 0 ? '+' : ''}${delta.toInt()}',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: delta > 0
-                                    ? AppColors.successGreen(brightness)
-                                    : AppColors.errorRed(brightness),
-                              ),
-                            ),
-                          ],
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                  HistoryPointDeleteButton(onPressed: () => _deleteEvent(e)),
-                ],
-              ),
-            );
-          }),
-        // 删点必须对每一个记录点都可用：收起时只能删到最近 5 条，
-        // 手动补录了七八个点却删不掉最早那个是说不过去的
-        if (canExpand)
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: () =>
+                    const SizedBox(width: 4),
+                    HistoryPointDeleteButton(onPressed: () => _deleteEvent(e)),
+                  ],
+                ),
+              );
+            }),
+          ],
+          // 删点必须对每一个记录点都可用：收起时只显示最近 5 条，
+          // 手动补录更多记录时必须提供展开入口。
+          if (canExpand) ...[
+            Divider(height: 1, color: AppSurfaces.hairline(context)),
+            InkWell(
+              onTap: () =>
                   setState(() => _expandedChangeList = !_expandedChangeList),
-              child: Text(
-                _expandedChangeList
-                    ? context.l10n.flowCollapse
-                    : context.l10n
-                        .flowShowAllP0Entries((all.length).toString()),
-                style: const TextStyle(fontSize: 12),
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(AppDesignTokens.radiusMedium),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      _expandedChangeList
+                          ? context.l10n.flowCollapse
+                          : context.l10n
+                              .flowShowAllP0Entries((all.length).toString()),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    AnimatedRotation(
+                      turns: _expandedChangeList ? 0.5 : 0,
+                      duration: AppDesignTokens.motion(
+                          context, AppDesignTokens.fastMotion),
+                      child: Icon(
+                        Icons.expand_more_rounded,
+                        size: 16,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-      ],
+          ],
+        ],
+      ),
     );
   }
 

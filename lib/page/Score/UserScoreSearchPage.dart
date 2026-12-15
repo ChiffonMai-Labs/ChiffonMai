@@ -1414,7 +1414,11 @@ class _UserScoreSearchPageState extends State<UserScoreSearchPage> {
   Widget _buildListRow(dynamic song, {required bool showDivider}) {
     final scheme = Theme.of(context).colorScheme;
     final int songId = int.tryParse(song['song_id']?.toString() ?? '0') ?? 0;
+    final String songIdStr = songId.toString();
     final int levelIndex = song['level_index'] ?? 0;
+    final Color diffColor = songIdStr.length == 6
+        ? AppColors.utageAccent(brightness: scheme.brightness)
+        : ColorUtil.getCardColor(levelIndex);
     final double difficulty =
         double.tryParse(song['ds']?.toString() ?? '0') ?? 0;
     final double achievement =
@@ -1439,7 +1443,7 @@ class _UserScoreSearchPageState extends State<UserScoreSearchPage> {
         context,
         MaterialPageRoute(
           builder: (context) => SongInfoPage(
-            songId: songId.toString(),
+            songId: songIdStr,
             initialLevelIndex:
                 ChartDifficulty.parseStandardIndex(song['level_index']),
           ),
@@ -1454,35 +1458,19 @@ class _UserScoreSearchPageState extends State<UserScoreSearchPage> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Row(
           children: [
-            SizedBox(
+            Container(
               width: 48,
               height: 48,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  ClipRRect(
-                    borderRadius:
-                        BorderRadius.circular(AppDesignTokens.radiusSmall),
-                    child: CoverUtil.buildCoverWidgetWithContext(
-                        context, songId.toString(), 48),
-                  ),
-                  Positioned(
-                    right: -3,
-                    bottom: -3,
-                    child: Container(
-                      width: 12,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: songId.toString().length == 6
-                            ? AppColors.utageCard()
-                            : ColorUtil.getCardColor(levelIndex),
-                        border: Border.all(
-                            color: AppSurfaces.card(context), width: 2),
-                      ),
-                    ),
-                  ),
-                ],
+              decoration: BoxDecoration(
+                color: diffColor,
+                border: Border.all(color: diffColor, width: 2),
+                borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+              ),
+              child: ClipRRect(
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusSmall - 2),
+                child: CoverUtil.buildCoverWidgetWithContext(
+                    context, songIdStr, 44),
               ),
             ),
             const SizedBox(width: 12),
@@ -1493,7 +1481,7 @@ class _UserScoreSearchPageState extends State<UserScoreSearchPage> {
                   Row(
                     children: [
                       SongTypeBadge(
-                        songId: songId.toString(),
+                        songId: songIdStr,
                         type: song['type']?.toString().toUpperCase() == 'DX'
                             ? 'DX'
                             : 'SD',
@@ -1540,22 +1528,23 @@ class _UserScoreSearchPageState extends State<UserScoreSearchPage> {
                 ],
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text('${song['ra'] ?? 0}',
                     style: AppTheme.number(
                         fontSize: 18,
+                        height: 1.15,
                         fontWeight: FontWeight.w700,
                         color: scheme.onSurface)),
-                Text(
-                    context.l10n.flowConstantP0(
-                        (difficulty.toStringAsFixed(1)).toString()),
-                    style: AppTheme.number(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: scheme.onSurfaceVariant)),
+                const SizedBox(height: 3),
+                ChartDifficultyBadge(
+                  levelIndex: levelIndex,
+                  songId: songIdStr,
+                  label: difficulty.toStringAsFixed(1),
+                  fontSize: 10,
+                ),
               ],
             ),
           ],

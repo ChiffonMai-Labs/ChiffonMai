@@ -86,8 +86,10 @@ class HistoryLineChart extends StatelessWidget {
                 interval: leftInterval,
                 getTitlesWidget: (value, meta) => Text(
                   _trimNumber(value),
-                  style: TextStyle(
-                      fontSize: 10, color: AppColors.secondaryText(brightness)),
+                  style: AppTheme.number(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.secondaryText(brightness)),
                 ),
               ),
             ),
@@ -100,8 +102,9 @@ class HistoryLineChart extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     bottomLabel(value),
-                    style: TextStyle(
+                    style: AppTheme.number(
                         fontSize: 10,
+                        fontWeight: FontWeight.w500,
                         color: AppColors.secondaryText(brightness)),
                   ),
                 ),
@@ -126,8 +129,10 @@ class HistoryLineChart extends StatelessWidget {
                 }
                 return LineTooltipItem(
                   tooltipLabel(idx),
-                  TextStyle(
-                      fontSize: 11.5, color: AppColors.primaryText(brightness)),
+                  AppTheme.number(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primaryText(brightness)),
                 );
               }).toList(),
             ),
@@ -159,7 +164,14 @@ class HistoryLineChart extends StatelessWidget {
               ),
               belowBarData: BarAreaData(
                 show: true,
-                color: scheme.primary.withValues(alpha: 0.12),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    scheme.primary.withValues(alpha: 0.22),
+                    scheme.primary.withValues(alpha: 0.02),
+                  ],
+                ),
               ),
             ),
           ],
