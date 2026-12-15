@@ -358,11 +358,6 @@ class SimaiJudgementFeedbackRenderer {
       0, 0, 0, 1, 0,
     ]);
 
-  final Paint _breakFlashPaint = Paint()
-    ..filterQuality = FilterQuality.medium
-    ..isAntiAlias = true
-    ..blendMode = BlendMode.plus;
-
   /// 绘制当前活跃的判定记录列表。
   void paintRecords(
     Canvas canvas, {
@@ -461,10 +456,8 @@ class SimaiJudgementFeedbackRenderer {
           primary: highlight ?? primaryImg,
           highlightCritical: highlight != null,
           sub: subImg,
-          age: age,
           animation: animation,
           isBreakEmphasis: spec.isBreakEmphasis,
-          isBreakCriticalFlash: spec.isBreakCriticalFlash,
         );
         return;
       }
@@ -539,10 +532,8 @@ class SimaiJudgementFeedbackRenderer {
             position: spriteGeometry.anchor,
             primary: primaryImg,
             sub: subImg,
-            age: age,
             animation: animation,
             isBreakEmphasis: spec.isBreakEmphasis,
-            isBreakCriticalFlash: false,
             uprightTangent: false,
           );
           return;
@@ -593,19 +584,14 @@ class SimaiJudgementFeedbackRenderer {
     required Offset position,
     required ui.Image primary,
     required ui.Image? sub,
-    required double age,
     required SimaiJudgementAnimationState animation,
     required bool isBreakEmphasis,
-    required bool isBreakCriticalFlash,
     bool highlightCritical = false,
     bool uprightTangent = true,
   }) {
     final int alpha = (animation.opacity * 255).round().clamp(0, 255);
     if (alpha <= 0) return;
 
-    final double flash = isBreakCriticalFlash
-        ? simaiBreakCriticalFlashIntensity(age)
-        : 0.0;
     final delta = position - game.chartCenter;
     final bool topHalf = delta.dy <= 0;
     double rotation = 0.0;
@@ -617,7 +603,7 @@ class SimaiJudgementFeedbackRenderer {
     final double mainWidth =
         game.chartRadius * 0.48 * (isBreakEmphasis ? 1.06 : 1.0);
     final double mainHeight = mainWidth * (primary.height / primary.width);
-    final double effectiveScale = animation.scale * (1.0 + 0.03 * flash);
+    final double effectiveScale = animation.scale;
     final srcRect = Rect.fromLTWH(
       0,
       0,
@@ -625,7 +611,7 @@ class SimaiJudgementFeedbackRenderer {
       primary.height.toDouble(),
     );
 
-    void drawPrimaryWithFlash(Offset center) {
+    void drawPrimary(Offset center) {
       final dstRect = Rect.fromCenter(
         center: center,
         width: mainWidth,
@@ -634,29 +620,6 @@ class SimaiJudgementFeedbackRenderer {
       final paint = highlightCritical ? _criticalHighlightPaint : _bitmapPaint;
       paint.color = Color.fromARGB(alpha, 255, 255, 255);
       canvas.drawImageRect(primary, srcRect, dstRect, paint);
-      if (flash > 0.05) {
-        final int flashAlpha = (alpha * 0.78 * flash).round().clamp(0, 255);
-        if (flashAlpha > 0) {
-          _breakFlashPaint.color = Color.fromARGB(flashAlpha, 255, 246, 200);
-          canvas.drawImageRect(primary, srcRect, dstRect, _breakFlashPaint);
-        }
-        if (flash > 0.65) {
-          final int glowAlpha = (alpha * 0.30 * flash).round().clamp(0, 255);
-          if (glowAlpha > 0) {
-            _breakFlashPaint.color = Color.fromARGB(glowAlpha, 255, 232, 165);
-            canvas.drawImageRect(
-              primary,
-              srcRect,
-              Rect.fromCenter(
-                center: center,
-                width: mainWidth * 1.035,
-                height: mainHeight * 1.035,
-              ),
-              _breakFlashPaint,
-            );
-          }
-        }
-      }
     }
 
     canvas.save();
@@ -669,7 +632,7 @@ class SimaiJudgementFeedbackRenderer {
     }
 
     if (sub == null) {
-      drawPrimaryWithFlash(Offset.zero);
+      drawPrimary(Offset.zero);
     } else {
       final double subWidth = mainWidth * 0.66;
       final double subHeight = subWidth * (sub.height / sub.width);
@@ -680,7 +643,7 @@ class SimaiJudgementFeedbackRenderer {
       final double subOffsetY = topHalf
           ? -mainHeight * 0.43
           : mainHeight * 0.40;
-      drawPrimaryWithFlash(Offset(0, mainOffsetY));
+      drawPrimary(Offset(0, mainOffsetY));
       canvas.drawImageRect(
         sub,
         Rect.fromLTWH(0, 0, sub.width.toDouble(), sub.height.toDouble()),

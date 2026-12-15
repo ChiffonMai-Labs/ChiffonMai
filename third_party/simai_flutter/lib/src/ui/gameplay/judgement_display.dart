@@ -145,26 +145,6 @@ SimaiJudgementAnimationState simaiJudgementAnimationAt(
   );
 }
 
-/// 官机 Tap/Hold 绝赞 Critical Perfect（`BREAK` 与 `CRITICAL PERFECT`）高频闪烁强度。
-double simaiBreakCriticalFlashIntensity(double age) {
-  if (!age.isFinite ||
-      age < 0 ||
-      age >= simaiTapJudgementFeedbackDuration) {
-    return 0.0;
-  }
-  const double period = 0.064;
-  final double cycles = age / period;
-  final double phase = cycles - cycles.floorToDouble();
-  final double pulse = phase < 0.50 ? 1.0 : 0.08;
-  final double envelope = age <= 0.20
-      ? 1.0
-      : (1.0 - (age - 0.20) / (simaiTapJudgementFeedbackDuration - 0.20)).clamp(
-          0.0,
-          1.0,
-        );
-  return pulse * envelope;
-}
-
 class SimaiJudgementPresentation {
   const SimaiJudgementPresentation({this.gradeLine, this.timingLine});
 
@@ -206,7 +186,9 @@ class SimaiJudgementPresentation {
     final bool isBreak = record.scoringType == SimaiGameplayScoringType.breakNote;
     final gradeText = _gradeText(record, mode);
     final gradeColor = _gradeColor(record.grade);
-    final gradeKind = _gradeKind(record.grade, gradeText, isBreak: isBreak);
+    final gradeKind = isBreak && mode.category == 1 && gradeText == 'PERFECT'
+        ? SimaiJudgementVisualKind.breakMergedCriticalPerfect
+        : _gradeKind(record.grade, gradeText, isBreak: isBreak);
     final timingColor = switch (record.timing) {
       SimaiJudgeTiming.fast => const Color(0xFF36C2FF),
       SimaiJudgeTiming.late => const Color(0xFFFF4F64),
@@ -375,7 +357,6 @@ class SimaiJudgementSpriteSpec {
     this.subBadgeAsset,
     this.isSlideRibbon = false,
     this.isBreakEmphasis = false,
-    this.isBreakCriticalFlash = false,
     this.flashAsset,
   });
 
@@ -393,10 +374,7 @@ class SimaiJudgementSpriteSpec {
   /// Break 高亮权重，用于轻微放大 Break / Critical 贴图。
   final bool isBreakEmphasis;
 
-  /// 为 `true` 时在展示期叠加官方机台风格绝赞 Critical Perfect 高频闪烁光效。
-  final bool isBreakCriticalFlash;
-
-  /// 双行绝赞判定交替显示黄字黑边和亮字红边，合并显示的 BREAK 仍用单图光效。
+  /// 绝赞判定交替显示黄字黑边和亮字红边，合并模式使用单行 PERFECT。
   final String? flashAsset;
 
   bool get isEmpty => primaryAsset == null && subBadgeAsset == null;
@@ -420,7 +398,6 @@ class SimaiJudgementSpriteSpec {
     required SimaiJudgeTiming timing,
     required String variant,
     bool isBreakEmphasis = false,
-    bool isBreakCriticalFlash = false,
   }) {
     if (variant == 'D') {
       return timingBadge == null
@@ -432,7 +409,6 @@ class SimaiJudgementSpriteSpec {
       return SimaiJudgementSpriteSpec(
         primaryAsset: 'tap/UI_GAM_$prefix$baseWord.png',
         isBreakEmphasis: isBreakEmphasis,
-        isBreakCriticalFlash: isBreakCriticalFlash,
       );
     }
     if ((variant == 'B' || variant == 'E') && timingBadge != null) {
@@ -440,13 +416,11 @@ class SimaiJudgementSpriteSpec {
         primaryAsset: normalAsset,
         subBadgeAsset: timingBadge,
         isBreakEmphasis: isBreakEmphasis,
-        isBreakCriticalFlash: isBreakCriticalFlash,
       );
     }
     return SimaiJudgementSpriteSpec(
       primaryAsset: normalAsset,
       isBreakEmphasis: isBreakEmphasis,
-      isBreakCriticalFlash: isBreakCriticalFlash,
     );
   }
 
@@ -456,16 +430,24 @@ class SimaiJudgementSpriteSpec {
   ) {
     final isBreak = record.scoringType == SimaiGameplayScoringType.breakNote;
     final timingBadge = _timingBadgeAsset(record, mode);
+    if (isBreak &&
+        mode.category == 1 &&
+        mode.variant != 'D' &&
+        (record.grade == SimaiJudgeGrade.criticalPerfect ||
+            record.grade == SimaiJudgeGrade.perfect)) {
+      return SimaiJudgementSpriteSpec(
+        primaryAsset: 'tap/UI_GAM_Perfect.png',
+        flashAsset: 'tap/UI_GAM_Perfect_Break.png',
+        subBadgeAsset: timingBadge,
+        isBreakEmphasis: true,
+      );
+    }
     switch (record.grade) {
       case SimaiJudgeGrade.criticalPerfect:
         if (mode.variant == 'D') return empty;
         if (mode.category == 1) {
-          return SimaiJudgementSpriteSpec(
-            primaryAsset: isBreak
-                ? 'tap/UI_GAM_Break.png'
-                : 'tap/UI_GAM_Perfect.png',
-            isBreakEmphasis: isBreak,
-            isBreakCriticalFlash: isBreak,
+          return const SimaiJudgementSpriteSpec(
+            primaryAsset: 'tap/UI_GAM_Perfect.png',
           );
         }
         return SimaiJudgementSpriteSpec(
@@ -483,7 +465,6 @@ class SimaiJudgementSpriteSpec {
           timing: record.timing,
           variant: mode.variant,
           isBreakEmphasis: isBreak,
-          isBreakCriticalFlash: isBreak && mode.category == 1,
         );
       case SimaiJudgeGrade.great:
         return _resolveNonSlideTimed(

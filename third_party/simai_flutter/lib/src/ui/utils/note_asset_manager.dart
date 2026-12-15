@@ -401,6 +401,8 @@ class NoteAssetManager {
     return _bundledTextureCache['notes/shared/Hold_End.png'];
   }
 
+  static const int holdGlowPadding = 14;
+
   double get holdCapHeightPx => 58.0;
 
   ui.Image? touchHoldPetalImage(int quadrantIndex) {
@@ -603,7 +605,34 @@ class NoteAssetManager {
       if (_disposed) return null;
       codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
       final frame = await codec.getNextFrame();
-      final image = frame.image;
+      var image = frame.image;
+      if (assetSubPath.contains('Hold_Ex_')) {
+        // 长条按三段拉伸，提前为两端和侧边留出柔光范围。
+        final source = image;
+        final recorder = ui.PictureRecorder();
+        final canvas = Canvas(recorder);
+        final pad = holdGlowPadding.toDouble();
+        final offset = Offset(pad, pad);
+        final paint = Paint()
+          ..imageFilter = ui.ImageFilter.blur(
+            sigmaX: 5,
+            sigmaY: 5,
+            tileMode: TileMode.decal,
+          );
+        canvas.drawImage(source, offset, paint);
+        paint.imageFilter = null;
+        canvas.drawImage(source, offset, paint);
+        final picture = recorder.endRecording();
+        try {
+          image = picture.toImageSync(
+            source.width + holdGlowPadding * 2,
+            source.height + holdGlowPadding * 2,
+          );
+        } finally {
+          picture.dispose();
+          source.dispose();
+        }
+      }
       if (_disposed) {
         image.dispose();
         return null;
@@ -963,6 +992,17 @@ class NoteAssetManager {
     canvas.translate(center.dx, center.dy);
     if (rotation != 0.0) {
       canvas.rotate(rotation);
+    }
+    if (_exOverlayKeys.contains(key)) {
+      // 在图集生成时沿原贴图轮廓烘焙柔光，播放时仍只提交一次 EX 精灵。
+      final sigma = math.min(3.8 * noteScale, (logicalCell - clampedExtent) / 5);
+      paint.imageFilter = ui.ImageFilter.blur(
+        sigmaX: sigma,
+        sigmaY: sigma,
+        tileMode: TileMode.decal,
+      );
+      canvas.drawImageRect(image, srcRect, dstRect.inflate(sigma * 0.65), paint);
+      paint.imageFilter = null;
     }
     canvas.drawImageRect(image, srcRect, dstRect, paint);
     canvas.restore();

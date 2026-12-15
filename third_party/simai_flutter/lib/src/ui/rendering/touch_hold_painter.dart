@@ -9,8 +9,8 @@ import '../utils/note_utils.dart';
 
 /// TouchHold 绘制器（统一使用经典机台样式，基于 300 逻辑半径）。
 class TouchHoldPainter {
-  static const double openDistance = 300 / 6.25 * 1.1;
-  static const double closedDistance = 300 / 12.5 * 1.3;
+  static const double openDistance = closedDistance + 19 * sqrt2;
+  static const double closedDistance = 30.0;
   static const double centerRadius = 300 / 37.5 * 0.8;
   static const double progressHalf = 99.75 * 300 / 480;
   static const double _wedgeRadius = progressHalf * sqrt2;
@@ -79,8 +79,69 @@ class TouchHoldPainter {
   ];
 
   static double petalDistance(double progress) {
+    // 前段缓慢内移，后段加速，判定时恰好合拢且速度归零。
+    // 直接按 TOUCH 流速对应的完整接近时长计算，避免末段突然起步。
     final p = progress.isFinite ? progress.clamp(0.0, 1.0) : 0.0;
-    return openDistance - (openDistance - closedDistance) * p * p * p * p;
+    final p2 = p * p;
+    final p4 = p2 * p2;
+    final closure = p4 * p4 * (9 - 8 * p);
+    return openDistance - (openDistance - closedDistance) * closure;
+  }
+
+  static const _pointTint = ColorFilter.mode(
+    Color(0xFF00E4ED),
+    BlendMode.modulate,
+  );
+  static final Paint _edgeLight = Paint()
+    ..shader = ui.Gradient.radial(
+      Offset.zero,
+      11,
+      const [Color(0xFFFFFFFF), Color(0x99FFFBC9), Color(0x00FFED86)],
+      const [0, 0.24, 1],
+    );
+
+  // 扇面前沿与菱形环带中线的交点，圆角处限制到实际半径。
+  static void _paintEdgeLight(Canvas canvas, double progress) {
+    if (progress <= 0 || progress >= 1) return;
+    final angle = progress * 2 * pi - pi / 2;
+    final x = cos(angle);
+    final y = sin(angle);
+    final radius = min(52.0, 57 / (x.abs() + y.abs()));
+    canvas.save();
+    canvas.translate(x * radius, y * radius);
+    canvas.drawCircle(Offset.zero, 11, _edgeLight);
+    canvas.restore();
+  }
+
+  static final Paint _pulsePaint = Paint()
+    ..shader = ui.Gradient.radial(
+      Offset.zero,
+      1,
+      const [
+        Color(0x00FFB82D),
+        Color(0x44FFCC40),
+        Color(0xDFFFF9A0),
+        Color(0x55FFDA44),
+        Color(0x00FFBD18),
+      ],
+      const [0.62, 0.73, 0.82, 0.89, 1],
+    );
+
+  // 光圈跟随谱面时间，暂停、变速和拖动时不依赖额外计时器。
+  static void _paintPulse(Canvas canvas, double elapsed) {
+    // 两道错开的光圈从花瓣下方向进度环外扩散。
+    final cycle = elapsed / 0.44;
+    for (var i = 0; i < 2; i++) {
+      final t = cycle - i * 0.5;
+      if (t < 0) continue;
+      final phase = t % 1.0;
+      final radius = 38 + 50 * phase;
+      _pulsePaint.color = Colors.white.withAlpha((255 * sin(pi * phase)).round());
+      canvas.save();
+      canvas.scale(radius);
+      canvas.drawCircle(Offset.zero, 1, _pulsePaint);
+      canvas.restore();
+    }
   }
 
   static void paint(
@@ -100,7 +161,7 @@ class TouchHoldPainter {
         !approachTime.isFinite ||
         approachTime <= 0 ||
         timeUntilHead > approachTime ||
-        timeUntilHead < -duration - 0.05) {
+        timeUntilHead < -duration) {
       return;
     }
     final alpha = timeUntilHead > approachTime * 0.95
@@ -135,11 +196,10 @@ class TouchHoldPainter {
     canvas.translate(center.dx, center.dy);
     canvas.scale(scale);
     if (timeUntilHead < 0 && duration > 0) {
-      _paintProgress(
-        canvas,
-        (-timeUntilHead / duration).clamp(0.0, 1.0),
-        alpha,
-      );
+      _paintPulse(canvas, -timeUntilHead);
+      final progress = (-timeUntilHead / duration).clamp(0.0, 1.0);
+      _paintProgress(canvas, progress, alpha);
+      _paintEdgeLight(canvas, progress);
     }
     final opacity = (255 * alpha * petalAlpha).round();
     for (var index = 0; index < 4; index++) {
@@ -273,6 +333,7 @@ class TouchHoldPainter {
     canvas.translate(center.dx, center.dy);
     canvas.scale(scale);
     if (timeUntilHead < 0 && duration > 0) {
+      _paintPulse(canvas, -timeUntilHead);
       final progressImg = noteAssets.touchHoldProgressImage!;
       final double progress = (-timeUntilHead / duration).clamp(0.0, 1.0);
       if (progress > 0) {
@@ -303,6 +364,7 @@ class TouchHoldPainter {
         } else {
           canvas.drawImageRect(progressImg, srcRect, dstRect, _texturePaint);
         }
+        _paintEdgeLight(canvas, progress);
       }
     }
 
@@ -312,7 +374,7 @@ class TouchHoldPainter {
       final petalImg = noteAssets.touchHoldPetalImage(index);
       if (petalImg == null) continue;
       final position = Offset.fromDirection(_angles[index], distance);
-      const double petalScale = 0.68;
+      const double petalScale = 0.65;
       final double w = petalImg.width * petalScale;
       final double h = petalImg.height * petalScale;
       canvas.save();
@@ -326,7 +388,7 @@ class TouchHoldPainter {
           petalImg.width.toDouble(),
           petalImg.height.toDouble(),
         ),
-        Rect.fromCenter(center: const Offset(0, -14.0), width: w, height: h),
+        Rect.fromCenter(center: const Offset(0, -17.0), width: w, height: h),
         _texturePaint,
       );
       canvas.restore();
@@ -335,8 +397,10 @@ class TouchHoldPainter {
     final pointImg = noteAssets.touchHoldPointImage(isEach: isEach);
     final int dotAlpha = (255 * alpha).round().clamp(0, 255);
     if (pointImg != null) {
-      const double pointSize = centerRadius * 2.0 * (32.0 / 24.0);
-      _texturePaint.color = Colors.white.withAlpha(dotAlpha);
+      const double pointSize = 21.0;
+      _texturePaint
+        ..color = Colors.white.withAlpha(dotAlpha)
+        ..colorFilter = isEach ? null : _pointTint;
       canvas.drawImageRect(
         pointImg,
         Rect.fromLTWH(
@@ -352,6 +416,7 @@ class TouchHoldPainter {
         ),
         _texturePaint,
       );
+      _texturePaint.colorFilter = null;
     }
     canvas.restore();
   }

@@ -93,12 +93,12 @@ void _drawStarWithCache(
       if (game.noteAssets.hasAsset(exKey)) {
         final Color exTint;
         if (isBreakColor) {
-          exTint = const Color(0xFFFFC878);
+          exTint = const Color(0xFFFFD6A0);
         } else if (color == SimaiColors.slideEach ||
             color == SimaiColors.tapEach) {
-          exTint = const Color(0xFFFFF28A);
+          exTint = const Color(0xFFFFF7B0);
         } else if (color == SimaiColors.tapNormal) {
-          exTint = const Color(0xFFFFB4D8);
+          exTint = const Color(0xFFFFD5F2);
         } else {
           exTint = const Color(0xFF9EFAFF);
         }

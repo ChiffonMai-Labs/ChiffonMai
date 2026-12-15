@@ -147,8 +147,8 @@ void _drawTap(
         note.type == NoteType.breakNote || (note.styles & NoteStyles.mine) != 0;
     final String exKey = isBreak ? 'tap_break_ex' : 'tap_ex';
     final Color exTint = isBreak
-        ? const Color(0xFFFFC878)
-        : (isEach ? const Color(0xFFFFF28A) : const Color(0xFFFFB4D8));
+        ? const Color(0xFFFFD6A0)
+        : (isEach ? const Color(0xFFFFF7B0) : const Color(0xFFFFD5F2));
     game.noteAssets.drawSprite(
       canvas,
       key: exKey,

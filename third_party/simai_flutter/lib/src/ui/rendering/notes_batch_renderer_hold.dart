@@ -712,8 +712,8 @@ void _drawTexturedHoldBody(
     final exImage = noteAssets.holdExImage(isBreak: isBreak);
     if (exImage != null) {
       final Color exTint = isBreak
-          ? const Color(0xFFFFC878)
-          : (isEach ? const Color(0xFFFFF28A) : const Color(0xFFFFB4D8));
+          ? const Color(0xFFFFD6A0)
+          : (isEach ? const Color(0xFFFFF7B0) : const Color(0xFFFFD5F2));
       _holdTexturePaint
         ..color = const Color(0xFFFFFFFF)
         ..colorFilter = ColorFilter.mode(
@@ -723,9 +723,9 @@ void _drawTexturedHoldBody(
       _drawVerticalThreeSlice(
         canvas,
         exImage,
-        localLength,
-        capPx,
-        capPx,
+        localLength + 2 * NoteAssetManager.holdGlowPadding,
+        capPx + NoteAssetManager.holdGlowPadding,
+        capPx + NoteAssetManager.holdGlowPadding,
         _holdTexturePaint,
       );
       _holdTexturePaint.colorFilter = null;
