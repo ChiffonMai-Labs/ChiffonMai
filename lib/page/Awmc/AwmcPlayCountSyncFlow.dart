@@ -125,8 +125,9 @@ class _PlayCountQrDialogState extends State<_PlayCountQrDialog> {
       } else {
         setState(() {
           _checkingGateway = false;
-          _gatewayError = context.l10n
-              .flowAWMCGatewayUnavailableP0((health.displayMessage).toString());
+          _gatewayError = health.maintenance
+              ? health.displayMessage
+              : context.l10n.flowAWMCGatewayUnavailableP0(health.displayMessage);
         });
       }
     } catch (e) {

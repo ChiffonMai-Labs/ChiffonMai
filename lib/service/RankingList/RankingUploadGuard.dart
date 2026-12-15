@@ -5,16 +5,25 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/ApiUrls.dart';
+import '../../entity/DivingFish/Song.dart';
 import '../../l10n/AppMessages.dart';
 import '../../manager/AWMC/AwmcForumOAuthManager.dart';
 import '../../utils/ApiClient.dart';
 import '../../utils/ChartDifficulty.dart';
+import '../../utils/SongFilterUtil.dart';
 
 /// 排行榜上传资格状态。
 enum RankingGuardState { normal, frozen, blacklisted }
 
 /// 排行榜上传没有完成的原因类别，决定独立对话框的语气。
-enum RankingUploadIssue { rejected, frozen, blacklisted, upgradeRequired, failed }
+enum RankingUploadIssue {
+  rejected,
+  frozen,
+  blacklisted,
+  upgradeRequired,
+  maintenance,
+  failed,
+}
 
 /// 排行榜上传没有全部完成。成绩本身已经刷新并保存，
 /// 所以由独立的「排行榜上传未完成」对话框展示，不当作刷新失败。
@@ -29,7 +38,9 @@ class RankingUploadException implements Exception {
         'UPLOAD_REJECTED' => RankingUploadIssue.rejected,
         'RANKING_FROZEN' => RankingUploadIssue.frozen,
         'RANKING_BLACKLISTED' => RankingUploadIssue.blacklisted,
-        'CLIENT_UPGRADE_REQUIRED' => RankingUploadIssue.upgradeRequired,
+        'CLIENT_UPGRADE_REQUIRED' || 'RANKING_SEASON_MISMATCH' =>
+          RankingUploadIssue.upgradeRequired,
+        'DX_MAINTENANCE' => RankingUploadIssue.maintenance,
         _ => RankingUploadIssue.failed,
       };
 
@@ -64,6 +75,14 @@ class RankingPrecheckResult {
 /// 冻结 / 黑名单状态按数据源记在本地，「参与排行榜」勾选框据此禁用并说明原因。
 class RankingUploadGuard {
   RankingUploadGuard._();
+
+  // 用本次计算使用的曲库识别赛季，旧缓存不能仅凭客户端版本进入新榜。
+  static Map<String, String> seasonHeaders(Iterable<dynamic>? songs) {
+    return {
+      if (songs != null && SongFilterUtil.hasDx2027Catalog(songs.whereType<Song>()))
+        'X-Ranking-Season': '2027',
+    };
+  }
 
   static const String ticketHeader = 'X-Upload-Ticket';
   static const String _stateKeyPrefix = 'ranking_guard_state_';
@@ -155,6 +174,7 @@ class RankingUploadGuard {
     required int best35Rating,
     required int best15Rating,
     required List<Map<String, dynamic>> records,
+    List<Song>? songs,
     Map<String, String> titles = const {},
   }) async {
     lastBlockedCode = null;
@@ -163,6 +183,7 @@ class RankingUploadGuard {
         Uri.parse(ApiUrls.UploadGuardCheckUrl),
         headers: {
           ...await _headers(),
+          ...seasonHeaders(songs),
           if (playerId.startsWith('awmc:'))
             ...await AwmcForumOAuthManager.authHeaders(playerId.substring(5)),
         },
@@ -220,6 +241,11 @@ class RankingUploadGuard {
       lastBlockedCode = code;
     }
     switch (code) {
+      case 'DX_MAINTENANCE':
+      case 'RANKING_SEASON_MISMATCH':
+        lastBlockedCode = code;
+        return RankingPrecheckResult.blocked(
+            code, body?['userMessage']?.toString() ?? '排行榜暂未开放上传，请关注 App 公告。');
       case 'RANKING_FROZEN':
         _setState(source, RankingGuardState.frozen);
         return RankingPrecheckResult.blocked(

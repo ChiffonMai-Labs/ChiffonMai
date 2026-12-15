@@ -91,6 +91,7 @@ class AwmcApiService {
     int elapsedMs,
     int cost,
   ) {
+    bool maintenance = false;
     int? returnCode;
     int? code;
     String? msg;
@@ -98,6 +99,7 @@ class AwmcApiService {
     try {
       final decoded = json.decode(body);
       if (decoded is Map) {
+        maintenance = decoded['code'] == 'DX_MAINTENANCE';
         returnCode = _asInt(decoded['returnCode']);
         code = _asInt(decoded['code']);
         msg = decoded['msg']?.toString() ??
@@ -125,6 +127,7 @@ class AwmcApiService {
       code: code,
       msg: msg,
       businessData: businessData,
+      maintenance: maintenance,
       ok: httpOk && businessOk,
       costTokens: cost,
       elapsedMs: elapsedMs,
@@ -395,6 +398,7 @@ class AwmcCallResult {
   final int costTokens;
   final int elapsedMs;
   final String? errorMessage;
+  final bool maintenance;
 
   AwmcCallResult({
     required this.method,
@@ -408,6 +412,7 @@ class AwmcCallResult {
     required this.costTokens,
     required this.elapsedMs,
     this.errorMessage,
+    this.maintenance = false,
   });
 
   factory AwmcCallResult.failure({
@@ -438,6 +443,9 @@ class AwmcCallResult {
     if (ok) return appL10n.svcSuccess;
     if (errorMessage != null) {
       return _clip(AwmcApiService.redact(errorMessage!));
+    }
+    if (maintenance && msg != null && msg!.isNotEmpty) {
+      return _clip(AwmcApiService.redact(msg!));
     }
     if (httpStatus == 503 && msg == 'awmc_gateway_not_configured') {
       return appL10n.svcTheServerHasNoAWMCDeveloperKey;

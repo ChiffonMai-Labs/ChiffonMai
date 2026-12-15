@@ -196,7 +196,9 @@ class AwmcNetSyncFlow {
             final msg = health.displayMessage.replaceAll(RegExp(r'\s+'), ' ').trim();
             final short = msg.length <= 40 ? msg : '${msg.substring(0, 40)}…';
             result = AwmcNetQrImportResult.failure(
-              appL10n.flowAWMCGatewayUnavailableP0SyncCancelledNo(short),
+              health.maintenance
+                    ? health.displayMessage
+                    : appL10n.flowAWMCGatewayUnavailableP0SyncCancelledNo(short),
             );
             if (attempt.finish(ok: false)) {
               SyncRouteNotifier.instance.refreshStatsSoon();

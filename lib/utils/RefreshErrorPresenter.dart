@@ -40,7 +40,8 @@ Future<void> presentRefreshError(
           '${context.l10n.rankingUploadIncompleteLead}\n\n${error.message}',
       tone: switch (error.issue) {
         RankingUploadIssue.blacklisted => AppDialogTone.error,
-        RankingUploadIssue.upgradeRequired => AppDialogTone.info,
+        RankingUploadIssue.upgradeRequired || RankingUploadIssue.maintenance =>
+          AppDialogTone.info,
         _ => AppDialogTone.warning,
       },
     );

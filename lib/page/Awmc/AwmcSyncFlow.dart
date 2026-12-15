@@ -410,6 +410,7 @@ class AwmcSyncFlow {
     );
     await AwmcAuditLog.record(health, note: '同步前的网关探活');
     if (health.ok) return null;
+    if (health.maintenance) return health.displayMessage;
     debugPrint('[AWMC] 网关探活失败，已取消同步: ${health.displayMessage}');
     return appL10n.flowAWMCGatewayUnavailableP0SyncCancelledNo(
         (_shortReason(health)).toString());

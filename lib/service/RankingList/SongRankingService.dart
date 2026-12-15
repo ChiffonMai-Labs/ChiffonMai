@@ -418,6 +418,7 @@ class SongRankingService {
       final headers = syncChanges || playerId.startsWith('awmc:')
           ? await PlayerExperienceService.ownerHeaders(playerId)
           : <String, String>{};
+      headers.addAll(RankingUploadGuard.seasonHeaders(resolvedSongs));
       if (uploadTicket != null) {
         headers[RankingUploadGuard.ticketHeader] = uploadTicket;
       }

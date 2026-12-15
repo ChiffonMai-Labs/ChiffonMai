@@ -362,7 +362,9 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
                 health.displayMessage.replaceAll(RegExp(r'\s+'), ' ').trim();
             final short = msg.length <= 40 ? msg : '${msg.substring(0, 40)}…';
             throw SyncFlowException(
-                appL10n.flowAWMCGatewayUnavailableP0SyncCancelledNo(short));
+                health.maintenance
+                    ? health.displayMessage
+                    : appL10n.flowAWMCGatewayUnavailableP0SyncCancelledNo(short));
           }
           _updateSyncState(
               multiText: appL10n.flowQuicklyReadingCabinetScores);
@@ -433,7 +435,9 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
                 health.displayMessage.replaceAll(RegExp(r'\s+'), ' ').trim();
             final short = msg.length <= 40 ? msg : '${msg.substring(0, 40)}…';
             throw SyncFlowException(
-                appL10n.flowAWMCGatewayUnavailableP0SyncCancelledNo(short));
+                health.maintenance
+                    ? health.displayMessage
+                    : appL10n.flowAWMCGatewayUnavailableP0SyncCancelledNo(short));
           }
           _updateSyncState(
               multiText: appL10n.flowSyncingToP0ThroughAWMCGateway(labels));

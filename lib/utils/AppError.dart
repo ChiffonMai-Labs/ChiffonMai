@@ -293,6 +293,7 @@ class AppErrorMapper {
           RankingUploadIssue.frozen => 'SRV-RANKING-FROZEN',
           RankingUploadIssue.blacklisted => 'SRV-RANKING-BLACKLISTED',
           RankingUploadIssue.upgradeRequired => 'APP-UPGRADE-REQUIRED',
+          RankingUploadIssue.maintenance => 'SRV-DX-MAINTENANCE',
           RankingUploadIssue.failed => 'SRV-RANKING-UPLOAD',
         },
         title: title,

@@ -126,7 +126,7 @@ class _AutoSyncStatusFooterState extends State<AutoSyncStatusFooter>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (_queue != null)
+          if (_queue != null && !_queue!.maintenance)
             Padding(
               padding: const EdgeInsets.only(bottom: 5),
               child: Text(
@@ -298,6 +298,9 @@ class _AutoSyncStatusFooterState extends State<AutoSyncStatusFooter>
 
   String _summary(AutoSyncTask? task) {
     if (task == null || !task.enabled) return context.l10n.featureOff;
+    if (task.queue?.maintenance == true) {
+      return task.queue!.queueWarning ?? '舞萌 DX 2027 更新维护中，自动同步已暂停。';
+    }
     if (task.status == 'running') {
       final waitLine = AutoSyncDisplay.waitLine(task.timing);
       if (waitLine != null) return waitLine;

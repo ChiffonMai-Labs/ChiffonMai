@@ -657,9 +657,10 @@ class AwmcQuickSyncService {
         await AwmcApiService.health(token: '', timeout: probeTimeout);
     if (!health.ok) {
       throw AppError(
-        code: 'SRV-AWMC-GATEWAY',
-        userMessage: appL10n
-            .svcTheAWMCGatewayIsUnavailableP0(health.displayMessage.toString()),
+        code: health.maintenance ? 'SRV-DX-MAINTENANCE' : 'SRV-AWMC-GATEWAY',
+        userMessage: health.maintenance
+            ? health.displayMessage
+            : appL10n.svcTheAWMCGatewayIsUnavailableP0(health.displayMessage),
         stage: '检查 AWMC 网关',
         source: 'awmc',
         httpStatus: health.httpStatus > 0 ? health.httpStatus : null,

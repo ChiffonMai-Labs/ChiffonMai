@@ -781,7 +781,9 @@ class _AutoSyncPageState extends State<AutoSyncPage>
                 style: theme.textTheme.bodySmall
                     ?.copyWith(color: scheme.onSurfaceVariant)),
           ] else if (task != null && task.enabled) ...[
-            if (task.status == 'running') ...[
+            if (task.queue?.maintenance == true) ...[
+              Text(task.queue!.queueWarning ?? '舞萌 DX 2027 更新维护中，自动同步已暂停。'),
+            ] else if (task.status == 'running') ...[
               _runningStatus(task, platform),
             ] else ...[
               _statusLabel(
@@ -863,7 +865,7 @@ class _AutoSyncPageState extends State<AutoSyncPage>
                   (error).toString()),
               style: theme.textTheme.bodySmall?.copyWith(color: scheme.error)),
         ],
-        if (task?.queue?.longQueue == true) ...[
+        if (task?.queue?.longQueue == true && task?.queue?.maintenance != true) ...[
           const SizedBox(height: 10),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(Icons.warning_amber_rounded,
@@ -1043,6 +1045,12 @@ class _AutoSyncPageState extends State<AutoSyncPage>
         .where((task) => task.enabled && task.queue != null)
         .toList();
     final queue = _queue;
+    if (queue?.maintenance == true) {
+      return AppCard(
+        padding: const EdgeInsets.all(16),
+        child: Text(queue!.queueWarning ?? '舞萌 DX 2027 更新维护中，自动同步已暂停。'),
+      );
+    }
     final current = queue?.currentQueue;
     // 同一个已结算批次只替换一次。
     final previous = _previousQueue;

@@ -52,6 +52,7 @@ class AutoSyncQueue {
   final bool upcoming;
   final bool longQueue;
   final String? queueWarning;
+  final bool maintenance;
   final AutoSyncBatchResults? currentQueue;
   final AutoSyncBatchResults? previousQueue;
   const AutoSyncQueue(
@@ -64,6 +65,7 @@ class AutoSyncQueue {
       this.upcoming = false,
       this.longQueue = false,
       this.queueWarning,
+      this.maintenance = false,
       this.currentQueue,
       this.previousQueue});
   factory AutoSyncQueue.fromJson(Map data) => AutoSyncQueue(
@@ -76,6 +78,7 @@ class AutoSyncQueue {
       upcoming: data['upcoming'] == true,
       longQueue: data['longQueue'] == true,
       queueWarning: data['queueWarning'] as String?,
+      maintenance: data['maintenance'] == true,
       currentQueue: data['currentQueue'] is Map
           ? AutoSyncBatchResults.fromJson(data['currentQueue'])
           : null,

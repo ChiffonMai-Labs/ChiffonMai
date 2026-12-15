@@ -1337,6 +1337,7 @@ Future<String?> _updateRankings({
             ? await PlayerExperienceService.ownerHeaders(
                 '$dataSource:$originalId')
             : {'Content-Type': 'application/json'}),
+        ...RankingUploadGuard.seasonHeaders(songs),
         // 排行榜守卫的预检凭证
         if (uploadTicket != null) RankingUploadGuard.ticketHeader: uploadTicket,
       },
@@ -1416,6 +1417,7 @@ Future<String?> _precheckRankingUpload({
     best35Rating: best35Rating,
     best15Rating: best15Rating,
     records: prepared,
+    songs: songs,
     titles: {for (final song in songs ?? const <Song>[]) song.id: song.title},
   );
   if (!result.ok) {
