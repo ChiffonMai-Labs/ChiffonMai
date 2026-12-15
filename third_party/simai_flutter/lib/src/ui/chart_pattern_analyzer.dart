@@ -34,6 +34,9 @@ enum SimaiPatternType {
   parallelDoubleSweep('同向双扫'),
   doubleSpin('双轨转圈'),
   vertical('纵连'),
+  jumpBeat('跳拍'),
+  fixedBeat('定拍'),
+  singleDouble('单双押'),
   pairedBeat('对拍'),
   alternating('交互'),
   singleAxisSweep('单轴扫'),
@@ -111,14 +114,14 @@ class _SlideSummary {
   final int? endRing;
   final int maxSegments;
   final bool hasFan;
-  final bool hasHeadTap;
+  final int paths;
 
   const _SlideSummary({
     required this.startRing,
     required this.endRing,
     required this.maxSegments,
     required this.hasFan,
-    required this.hasHeadTap,
+    required this.paths,
   });
 }
 
@@ -234,8 +237,7 @@ class SimaiChartPatternAnalyzer {
   const SimaiChartPatternAnalyzer._();
 
   static const double _sweepMaxBeatGap = 0.28;
-  static const double _sweepFallbackMaxTimeSec = 0.135;
-  static const double _sweepHardMaxTimeSec = 0.22;
+  static const double _sweepHardMaxTimeSec = 0.155;
 
   static List<SimaiMeasureStatement> buildStatements(
     MaiChart chart,
@@ -414,7 +416,7 @@ class SimaiChartPatternAnalyzer {
             endRing: endRing,
             maxSegments: maxSeg,
             hasFan: hasFan,
-            hasHeadTap: note.type != NoteType.forceInvalidate,
+            paths: note.slidePaths.length,
           ),
         );
       }
@@ -506,20 +508,22 @@ class SimaiChartPatternAnalyzer {
       }
     }
 
-    return measureEntries.map((entry) {
-      final measure = entry.key;
-      final statementTokens = [
-        for (final g in entry.value) tokens[g].toStatementToken(),
-      ];
-      return SimaiMeasureStatement(
-        measure: measure,
-        startTime: measureStarts[measure],
-        tokens: List<SimaiStatementToken>.unmodifiable(statementTokens),
-        patterns: List<SimaiTokenPattern>.unmodifiable(
-          measureSlices[measure] ?? const <SimaiTokenPattern>[],
-        ),
-      );
-    }).toList(growable: false);
+    return measureEntries
+        .map((entry) {
+          final measure = entry.key;
+          final statementTokens = [
+            for (final g in entry.value) tokens[g].toStatementToken(),
+          ];
+          return SimaiMeasureStatement(
+            measure: measure,
+            startTime: measureStarts[measure],
+            tokens: List<SimaiStatementToken>.unmodifiable(statementTokens),
+            patterns: List<SimaiTokenPattern>.unmodifiable(
+              measureSlices[measure] ?? const <SimaiTokenPattern>[],
+            ),
+          );
+        })
+        .toList(growable: false);
   }
 
   static List<_GlobalPattern> _detectGlobalPatterns(
@@ -529,6 +533,14 @@ class SimaiChartPatternAnalyzer {
     final patterns = <_GlobalPattern>[];
     int i = 0;
     while (i < tokens.length) {
+      // 先识别节奏骨架。长短交替不能被拆成若干小扫，单双交替也不能拆开判断。
+      final rhythm = _tryJump(tokens, i) ?? _trySingleDouble(chart, tokens, i);
+      if (rhythm != null) {
+        patterns.add(rhythm);
+        i = rhythm.end;
+        continue;
+      }
+
       // 1. 双押系（双押纵连 -> 双押交互 -> 对称双扫 -> 同向双扫 / 双轨转圈）
       final doublePattern = _tryDoubleTapPattern(chart, tokens, i);
       if (doublePattern != null) {
@@ -541,7 +553,9 @@ class SimaiChartPatternAnalyzer {
       final firstKey = tokens[i].singleLocationKey;
       if (firstKey != null) {
         int end = i + 1;
-        while (end < tokens.length && tokens[end].singleLocationKey == firstKey) {
+        while (end < tokens.length &&
+            _continues(tokens, i, end) &&
+            tokens[end].singleLocationKey == firstKey) {
           end++;
         }
         if (end - i >= 4 && _hasEvenBeatIntervals(tokens, i, end)) {
@@ -549,7 +563,12 @@ class SimaiChartPatternAnalyzer {
             _GlobalPattern(
               start: i,
               end: end,
-              subdivisionLabel: _subdivisionLabelForRange(chart, tokens, i, end),
+              subdivisionLabel: _subdivisionLabelForRange(
+                chart,
+                tokens,
+                i,
+                end,
+              ),
               type: SimaiPatternType.vertical,
             ),
           );
@@ -589,6 +608,7 @@ class SimaiChartPatternAnalyzer {
         if (secondKey != null && secondKey != firstKey) {
           int end = i + 2;
           while (end < tokens.length &&
+              _continues(tokens, i, end) &&
               tokens[end].singleLocationKey ==
                   ((end - i).isEven ? firstKey : secondKey)) {
             end++;
@@ -669,6 +689,84 @@ class SimaiChartPatternAnalyzer {
     return patterns;
   }
 
+  // 用拍数判断节奏，用真实间隔排除过慢的动作。始终和首个间隔比较，
+  // 不让逐步漂移的节奏跨过空拍，也不让末尾变速否定前面已经成立的配置。
+  static bool _sameGap(double a, double b) =>
+      a > 1e-4 && b > 1e-4 && (a - b).abs() <= math.max(0.003, b * 0.06);
+
+  static bool _continues(List<_AnalyzedToken> notes, int start, int next) {
+    if (next <= start) return true;
+    final gap = notes[next].beat - notes[next - 1].beat;
+    return gap <= 1.05 &&
+        notes[next].time - notes[next - 1].time <= 0.65 &&
+        _sameGap(gap, notes[start + 1].beat - notes[start].beat);
+  }
+
+  static _GlobalPattern? _tryJump(List<_AnalyzedToken> notes, int start) {
+    if (start + 4 >= notes.length || notes[start].singleTapRing == null) {
+      return null;
+    }
+    final a = notes[start + 1].beat - notes[start].beat;
+    final b = notes[start + 2].beat - notes[start + 1].beat;
+    final short = math.min(a, b);
+    final long = math.max(a, b);
+    if (short < 0.06 ||
+        short > 0.51 ||
+        long > 1.01 ||
+        (!_sameGap(long, short * 2) && !_sameGap(long, short * 3))) {
+      return null;
+    }
+    var end = start + 1;
+    while (end < notes.length) {
+      final cur = notes[end];
+      final prev = notes[end - 1];
+      if (cur.singleTapRing == null ||
+          cur.time - prev.time > 0.55 ||
+          !_sameGap(cur.beat - prev.beat, (end - start).isOdd ? a : b)) {
+        break;
+      }
+      end++;
+    }
+    // 至少验证两组完整的交替间隔，排除偶然的休止和一次切分。
+    if (end - start < 5) return null;
+    return _GlobalPattern(
+      start: start,
+      end: end,
+      subdivisionLabel: '${(4 / short).round()}分',
+      type: SimaiPatternType.jumpBeat,
+    );
+  }
+
+  static _GlobalPattern? _trySingleDouble(
+    MaiChart chart,
+    List<_AnalyzedToken> tokens,
+    int start,
+  ) {
+    if (start + 4 >= tokens.length) return null;
+    final doubleFirst = tokens[start].doubleTapMask != 0;
+    int? axis;
+    var end = start;
+    while (end < tokens.length && _continues(tokens, start, end)) {
+      final token = tokens[end];
+      final doubleSlot = (end - start).isEven == doubleFirst;
+      if (doubleSlot ? token.doubleTapMask == 0 : token.singleTapRing == null)
+        break;
+      final mask = doubleSlot ? token.doubleTapMask : 1 << token.singleTapRing!;
+      axis = (axis ?? mask) & mask;
+      end++;
+    }
+    if (end - start < 5 || !_hasEvenBeatIntervals(tokens, start, end))
+      return null;
+    return _GlobalPattern(
+      start: start,
+      end: end,
+      subdivisionLabel: _subdivisionLabelForRange(chart, tokens, start, end),
+      type: axis != 0
+          ? SimaiPatternType.fixedBeat
+          : SimaiPatternType.singleDouble,
+    );
+  }
+
   static _GlobalPattern? _tryDoubleTapPattern(
     MaiChart chart,
     List<_AnalyzedToken> tokens,
@@ -679,7 +777,9 @@ class SimaiChartPatternAnalyzer {
 
     // 1a. 双押纵连（>= 3 组相同双押键位对）
     int end = start + 1;
-    while (end < tokens.length && tokens[end].doubleTapMask == mask0) {
+    while (end < tokens.length &&
+        _continues(tokens, start, end) &&
+        tokens[end].doubleTapMask == mask0) {
       end++;
     }
     if (end - start >= 3 && _hasEvenBeatIntervals(tokens, start, end)) {
@@ -698,6 +798,7 @@ class SimaiChartPatternAnalyzer {
       final mask1 = tokens[start + 1].doubleTapMask;
       end = start + 2;
       while (end < tokens.length &&
+          _continues(tokens, start, end) &&
           tokens[end].doubleTapMask == ((end - start).isEven ? mask0 : mask1)) {
         end++;
       }
@@ -740,7 +841,9 @@ class SimaiChartPatternAnalyzer {
       while (end < tokens.length) {
         final next = tokens[end];
         if (next.doubleTapMask == 0) break;
-        if (!_isSweepStep(tokens[end - 1], next)) break;
+        if (!_continues(tokens, start, end) ||
+            !_isSweepStep(tokens[end - 1], next))
+          break;
         final expA = (trackedA + dirA + 8) % 8;
         final expB = (trackedB + dirB + 8) % 8;
         if (expA == expB) break;
@@ -804,6 +907,7 @@ class SimaiChartPatternAnalyzer {
       final movingRings = <int>[];
       int end = start;
       while (end < tokens.length) {
+        if (!_continues(tokens, start, end)) break;
         final ring = tokens[end].singleTapRing;
         if (ring == null) break;
         final isAnchorSlot = ((end - start).isEven) == anchorAtEven;
@@ -816,7 +920,7 @@ class SimaiChartPatternAnalyzer {
         end++;
       }
 
-      // 将尾部悬空的单锚点收掉，保证移动侧也有对应落点（或偶数配对更工整）。
+      // 锚点至少重复三次，移动侧至少有三个落点。
       if (end - start >= 6 && movingRings.length >= 3) {
         // 如果移动侧恒定，则应该已在 alternating 被捕获；这里要求至少出现 2 个不同非锚点键位。
         final distinctMoving = movingRings.toSet();
@@ -861,19 +965,17 @@ class SimaiChartPatternAnalyzer {
             type: SimaiPatternType.singleAxisSweep,
           );
         }
-        if (end - start >= 8) {
-          return _GlobalPattern(
-            start: start,
-            end: end,
-            subdivisionLabel: _subdivisionLabelForRange(
-              chart,
-              tokens,
-              start,
-              end,
-            ),
-            type: SimaiPatternType.anchoredAlternating,
-          );
-        }
+        return _GlobalPattern(
+          start: start,
+          end: end,
+          subdivisionLabel: _subdivisionLabelForRange(
+            chart,
+            tokens,
+            start,
+            end,
+          ),
+          type: SimaiPatternType.anchoredAlternating,
+        );
       }
     }
     return null;
@@ -903,6 +1005,7 @@ class SimaiChartPatternAnalyzer {
 
       int end = start + period;
       while (end < tokens.length &&
+          _continues(tokens, start, end) &&
           tokens[end].singleTapRing == cycle[(end - start) % period]) {
         end++;
       }
@@ -986,10 +1089,19 @@ class SimaiChartPatternAnalyzer {
     while (end < tokens.length) {
       final token = tokens[end];
       // 允许最末一颗使用“带星头的 Slide”以便捕获经典“转圈尾接滑星”。
-      final int? nextRing = token.singleTapRing ?? token.trailingSlideHeadRing;
+      final nextRing = token.tapOrTrailingSlideRing;
       if (nextRing == null) break;
       final stepDir = _ringStepDir(prevRing, nextRing);
-      if (stepDir == 0 || !_isSweepStep(tokens[end - 1], token)) break;
+      if (stepDir == 0 ||
+          !_continues(tokens, start, end) ||
+          !_isSweepStep(tokens[end - 1], token))
+        break;
+      // 单个反向步进不足以确认换向。
+      if (token.trailingSlideHeadRing != null &&
+          end + 1 < tokens.length &&
+          tokens[end + 1].isPureSlideCollection)
+        break;
+      if (prevDir != 0 && stepDir != prevDir && currentSegSteps < 2) break;
 
       if (prevDir == 0) {
         prevDir = stepDir;
@@ -1013,38 +1125,23 @@ class SimaiChartPatternAnalyzer {
     }
 
     final noteCount = end - start;
-    if (noteCount < 2) return null;
-    if (currentSegSteps > 0) segmentStepCounts.add(currentSegSteps);
-
-    final firstGapTime = tokens[start + 1].time - tokens[start].time;
-    final firstGapBeat = tokens[start + 1].beat - tokens[start].beat;
-
-    if (noteCount == 2) {
-      if (!(firstGapBeat <= 0.14 || firstGapTime <= 0.080)) return null;
-      return _GlobalPattern(
-        start: start,
-        end: end,
-        subdivisionLabel: _subdivisionLabelForRange(chart, tokens, start, end),
-        type: SimaiPatternType.sweep,
-      );
+    if (noteCount < 4 || visitedRings.length < 3) return null;
+    if (reversals > 0 && currentSegSteps == 1) {
+      end--;
+      reversals--;
+    } else {
+      segmentStepCounts.add(currentSegSteps);
     }
-    if (noteCount == 3 && reversals == 0) {
-      if (!(firstGapBeat <= 0.20 || firstGapTime <= 0.115)) return null;
-      return _GlobalPattern(
-        start: start,
-        end: end,
-        subdivisionLabel: _subdivisionLabelForRange(chart, tokens, start, end),
-        type: SimaiPatternType.sweep,
-      );
-    }
-
+    if (end - start < 4) return null;
     final SimaiPatternType type;
     if (reversals == 0) {
-      type = noteCount >= 6 ? SimaiPatternType.spin : SimaiPatternType.sweep;
+      type = visitedRings.length == 8
+          ? SimaiPatternType.spin
+          : SimaiPatternType.sweep;
     } else if (reversals == 1) {
       final minSegNotes =
           math.min(segmentStepCounts[0], segmentStepCounts[1]) + 1;
-      type = minSegNotes >= 5
+      type = minSegNotes >= 8
           ? SimaiPatternType.bidirectionalSpin
           : SimaiPatternType.reversingSweep;
     } else {
@@ -1071,7 +1168,9 @@ class SimaiChartPatternAnalyzer {
     // 8a. 连续短 Hold 流（>= 4 颗等拍距纯 Hold）
     if (first.isPureHold) {
       int end = start + 1;
-      while (end < tokens.length && tokens[end].isPureHold) {
+      while (end < tokens.length &&
+          _continues(tokens, start, end) &&
+          tokens[end].isPureHold) {
         end++;
       }
       if (end - start >= 4 && _hasEvenBeatIntervals(tokens, start, end)) {
@@ -1096,6 +1195,7 @@ class SimaiChartPatternAnalyzer {
     final rings = <int>[firstRing];
     int end = start + 1;
     while (end < tokens.length) {
+      if (!_continues(tokens, start, end)) break;
       final r = tokens[end].holdStreamTapRing;
       if (r == null) break;
       rings.add(r);
@@ -1165,17 +1265,24 @@ class SimaiChartPatternAnalyzer {
           break;
         }
         final prev = tokens[end - 1];
-        if (!_isTouchSweepGap(prev, cur)) break;
-        final da = (cur.doubleTouchLocA!.index - prev.doubleTouchLocA!.index) % 8;
-        final db = (cur.doubleTouchLocB!.index - prev.doubleTouchLocB!.index) % 8;
+        if (!_continues(tokens, start, end) || !_isTouchSweepGap(prev, cur))
+          break;
+        final da =
+            (cur.doubleTouchLocA!.index - prev.doubleTouchLocA!.index) % 8;
+        final db =
+            (cur.doubleTouchLocB!.index - prev.doubleTouchLocB!.index) % 8;
         final daValid = da == 1 || da == 7;
         final dbValid = db == 1 || db == 7;
         final reverseMatch =
-            ((cur.doubleTouchLocA!.index - prev.doubleTouchLocB!.index) % 8 == 1 ||
-                (cur.doubleTouchLocA!.index - prev.doubleTouchLocB!.index) % 8 ==
+            ((cur.doubleTouchLocA!.index - prev.doubleTouchLocB!.index) % 8 ==
+                    1 ||
+                (cur.doubleTouchLocA!.index - prev.doubleTouchLocB!.index) %
+                        8 ==
                     7) &&
-            ((cur.doubleTouchLocB!.index - prev.doubleTouchLocA!.index) % 8 == 1 ||
-                (cur.doubleTouchLocB!.index - prev.doubleTouchLocA!.index) % 8 ==
+            ((cur.doubleTouchLocB!.index - prev.doubleTouchLocA!.index) % 8 ==
+                    1 ||
+                (cur.doubleTouchLocB!.index - prev.doubleTouchLocA!.index) %
+                        8 ==
                     7);
         if (!(daValid && dbValid) && !reverseMatch) break;
         end++;
@@ -1206,7 +1313,9 @@ class SimaiChartPatternAnalyzer {
       while (end < tokens.length) {
         final loc = tokens[end].singleTouchLoc;
         if (loc == null || loc.group != firstLoc.group) break;
-        if (!_isTouchSweepGap(tokens[end - 1], tokens[end])) break;
+        if (!_continues(tokens, start, end) ||
+            !_isTouchSweepGap(tokens[end - 1], tokens[end]))
+          break;
         final prevLoc = tokens[end - 1].singleTouchLoc!;
         final diff = (loc.index - prevLoc.index) % 8;
         final step = diff == 1 ? 1 : (diff == 7 ? -1 : 0);
@@ -1239,7 +1348,9 @@ class SimaiChartPatternAnalyzer {
     while (end < tokens.length) {
       final pos = tokens[end].singleTouchPos;
       if (pos == null) break;
-      if (!_isTouchSweepGap(tokens[end - 1], tokens[end])) break;
+      if (!_continues(tokens, start, end) ||
+          !_isTouchSweepGap(tokens[end - 1], tokens[end]))
+        break;
       final stepVec = pos - tokens[end - 1].singleTouchPos!;
       final dist = stepVec.distance;
       if (dist < 0.16 || dist > 0.72) break;
@@ -1270,121 +1381,57 @@ class SimaiChartPatternAnalyzer {
     int start,
   ) {
     if (!tokens[start].isPureSlideCollection) return null;
+    // 同一星头的多条路径是分叉；同拍不同星头才是双星。形态变化处断开，
+    // 避免一个多段滑星把前后整串普通滑星都标成一笔画。
+    SimaiPatternType shape(_AnalyzedToken token) {
+      final slides = token.slides;
+      if (slides.any((s) => s.paths > 1) ||
+          (slides.length > 1 &&
+              slides.every((s) => s.startRing == slides.first.startRing))) {
+        return SimaiPatternType.forkSlide;
+      }
+      if (slides.length > 1) return SimaiPatternType.doubleSlideChain;
+      if (slides.first.hasFan) return SimaiPatternType.wifiSlideChain;
+      if (slides.first.maxSegments >= 2) return SimaiPatternType.oneStrokeSlide;
+      return SimaiPatternType.slideChain;
+    }
 
-    int end = start + 1;
+    var type = shape(tokens[start]);
+    var end = start + 1;
+    var relay = true;
     while (end < tokens.length && tokens[end].isPureSlideCollection) {
-      final beatGap = tokens[end].beat - tokens[end - 1].beat;
-      if (beatGap <= 1e-4 || beatGap > 2.05) break;
+      final next = tokens[end];
+      final prev = tokens[end - 1];
+      final gap = next.beat - prev.beat;
+      if (gap <= 1e-4 ||
+          gap > 2.05 ||
+          next.time - prev.time > 1.5 ||
+          !_sameGap(gap, tokens[start + 1].beat - tokens[start].beat) ||
+          shape(next) != type)
+        break;
+      if (type == SimaiPatternType.slideChain) {
+        final linked =
+            prev.slides.single.endRing == next.slides.single.startRing;
+        if (!linked && relay && end - start >= 3) break;
+        relay = relay && linked;
+      }
       end++;
     }
-    final count = end - start;
-
-    // 统计连续段内的形态分布
-    int maxSeg = 0;
-    int maxBranches = 0;
-    int wifiCount = 0;
-    int doubleSlideFrames = 0;
-    int forkFrames = 0;
-    for (int k = start; k < end; k++) {
-      final slides = tokens[k].slides;
-      if (slides.length >= 2) {
-        doubleSlideFrames++;
-        forkFrames++;
-      }
-      if (slides.length > maxBranches) maxBranches = slides.length;
-      if (slides.any((s) => s.hasFan)) wifiCount++;
-      for (final s in slides) {
-        if (s.maxSegments > maxSeg) maxSeg = s.maxSegments;
-      }
+    final minimum = switch (type) {
+      SimaiPatternType.oneStrokeSlide || SimaiPatternType.forkSlide => 1,
+      SimaiPatternType.doubleSlideChain => 2,
+      _ => 3,
+    };
+    if (end - start < minimum) return null;
+    if (relay && type == SimaiPatternType.slideChain) {
+      type = SimaiPatternType.relaySlideChain;
     }
-
-    if (count >= 2 && doubleSlideFrames == count) {
-      return _GlobalPattern(
-        start: start,
-        end: end,
-        subdivisionLabel: _subdivisionLabelForRange(chart, tokens, start, end),
-        type: SimaiPatternType.doubleSlideChain,
-      );
-    }
-
-    if (count >= 3 && wifiCount == count) {
-      return _GlobalPattern(
-        start: start,
-        end: end,
-        subdivisionLabel: _subdivisionLabelForRange(chart, tokens, start, end),
-        type: SimaiPatternType.wifiSlideChain,
-      );
-    }
-
-    // 检查是否构成了首尾相接或相邻（距离 <= 1）的接力滑星链
-    if (count >= 3) {
-      int chainLen = 1;
-      for (int k = start + 1; k < end; k++) {
-        final prevSlides = tokens[k - 1].slides;
-        final curSlides = tokens[k].slides;
-        bool linked = false;
-        for (final ps in prevSlides) {
-          final pe = ps.endRing;
-          if (pe == null) continue;
-          for (final cs in curSlides) {
-            if (_ringDistance(pe, cs.startRing) <= 1) {
-              linked = true;
-              break;
-            }
-          }
-          if (linked) break;
-        }
-        if (linked) chainLen++;
-      }
-      if (chainLen >= 3) {
-        return _GlobalPattern(
-          start: start,
-          end: end,
-          subdivisionLabel: _subdivisionLabelForRange(
-            chart,
-            tokens,
-            start,
-            end,
-          ),
-          type: SimaiPatternType.relaySlideChain,
-        );
-      }
-    }
-
-    if (count >= 3 &&
-        _hasEvenBeatIntervals(
-          tokens,
-          start,
-          end,
-          maxBeatGap: 2.05,
-          maxTimeGap: 1.5,
-        )) {
-      return _GlobalPattern(
-        start: start,
-        end: end,
-        subdivisionLabel: _subdivisionLabelForRange(chart, tokens, start, end),
-        type: SimaiPatternType.slideChain,
-      );
-    }
-
-    // 单颗或两颗的高难度多段折线滑星（>= 3 段）或三分叉及以上同头滑星
-    if (maxSeg >= 3) {
-      return _GlobalPattern(
-        start: start,
-        end: count >= 2 ? end : start + 1,
-        subdivisionLabel: '',
-        type: SimaiPatternType.oneStrokeSlide,
-      );
-    }
-    if ((count >= 2 && forkFrames == count) || maxBranches >= 3) {
-      return _GlobalPattern(
-        start: start,
-        end: count >= 2 ? end : start + 1,
-        subdivisionLabel: '',
-        type: SimaiPatternType.forkSlide,
-      );
-    }
-    return null;
+    return _GlobalPattern(
+      start: start,
+      end: end,
+      type: type,
+      subdivisionLabel: _subdivisionLabelForRange(chart, tokens, start, end),
+    );
   }
 
   static int _pairedBeatEnd(List<_AnalyzedToken> tokens, int start) {
@@ -1403,10 +1450,19 @@ class SimaiChartPatternAnalyzer {
         final intraGap = second.time - first.time;
         final hasTemporalBoundary =
             interGap > intraGap * 1.5 + 1e-4 && interGap > 0.01;
-        final hasSpatialBoundary =
-            prevEnd.singleTapRing == null ||
-            _ringStepDir(prevEnd.singleTapRing!, r1) == 0;
-        if (!hasTemporalBoundary && !hasSpatialBoundary) break;
+        if (!hasTemporalBoundary ||
+            interGap > 0.55 ||
+            !_sameGap(
+              second.beat - first.beat,
+              tokens[start + 1].beat - tokens[start].beat,
+            ))
+          break;
+        if (end > start + 2 &&
+            !_sameGap(
+              first.beat - prevEnd.beat,
+              tokens[start + 2].beat - tokens[start + 1].beat,
+            ))
+          break;
       }
       end += 2;
     }
@@ -1416,7 +1472,10 @@ class SimaiChartPatternAnalyzer {
   static bool _isClosePairGap(_AnalyzedToken first, _AnalyzedToken second) {
     final beatGap = second.beat - first.beat;
     final timeGap = second.time - first.time;
-    return timeGap > 1e-6 && (beatGap <= 0.14 || timeGap <= 0.055);
+    return timeGap > 1e-6 &&
+        timeGap <= 0.08 &&
+        beatGap > 1e-4 &&
+        beatGap <= 0.14;
   }
 
   static bool _hasEvenBeatIntervals(
@@ -1432,12 +1491,11 @@ class SimaiChartPatternAnalyzer {
     if (b0 <= 1e-4 || b0 > maxBeatGap || t0 <= 1e-6 || t0 > maxTimeGap) {
       return false;
     }
-    final tolerance = math.max(0.015, b0 * 0.08);
     for (int i = start + 2; i < end; i++) {
       final bi = tokens[i].beat - tokens[i - 1].beat;
       final ti = tokens[i].time - tokens[i - 1].time;
       if (ti <= 1e-6 || ti > maxTimeGap) return false;
-      if ((bi - b0).abs() > tolerance) return false;
+      if (!_sameGap(bi, b0)) return false;
     }
     return true;
   }
@@ -1448,16 +1506,16 @@ class SimaiChartPatternAnalyzer {
     if (beatGap <= 1e-4 || timeGap <= 1e-6 || timeGap > _sweepHardMaxTimeSec) {
       return false;
     }
-    return beatGap <= _sweepMaxBeatGap || timeGap <= _sweepFallbackMaxTimeSec;
+    return beatGap <= _sweepMaxBeatGap;
   }
 
   static bool _isTouchSweepGap(_AnalyzedToken from, _AnalyzedToken to) {
     final beatGap = to.beat - from.beat;
     final timeGap = to.time - from.time;
-    if (beatGap <= 1e-4 || timeGap <= 1e-6 || timeGap > 0.35) {
+    if (beatGap <= 1e-4 || timeGap <= 1e-6) {
       return false;
     }
-    return beatGap <= 0.52 || timeGap <= 0.18;
+    return beatGap <= 0.52 && timeGap <= 0.24;
   }
 
   static int _ringStepDir(int from, int to) {
@@ -1465,11 +1523,6 @@ class SimaiChartPatternAnalyzer {
     if (diff == 1) return 1;
     if (diff == 7) return -1;
     return 0;
-  }
-
-  static int _ringDistance(int a, int b) {
-    final d = (a - b).abs() % 8;
-    return math.min(d, 8 - d);
   }
 
   static String _subdivisionLabelForRange(
