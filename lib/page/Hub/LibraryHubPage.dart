@@ -16,6 +16,7 @@ import '../Library/SongSearchPage.dart';
 import '../Library/UnionUpdateComparePage.dart';
 import '../Library/UpdateCalendarPage.dart';
 import '../Collection/CollectionSearchPage.dart';
+import '../Collection/CollectionProgressPage.dart';
 import '../Collection/SubMonitorPreviewPage.dart';
 import '../Collection/TrackStartPreviewPage.dart';
 import '../Library/VersionViewPage.dart';
@@ -454,6 +455,7 @@ class _LibraryHubPageState extends State<LibraryHubPage> {
                   ],
                 ),
               ),
+              HubMorePill(onTap: () => _showCollectionsSheet(context)),
             ],
           ),
           const SizedBox(height: 12),
@@ -462,6 +464,10 @@ class _LibraryHubPageState extends State<LibraryHubPage> {
             runSpacing: 6,
             children: [
               LinkPill(
+                label: context.featureText('收藏品进度'),
+                onTap: () => _open(context, const CollectionProgressPage()),
+              ),
+              LinkPill(
                 label: context.featureText('副屏搭配预览'),
                 onTap: () => _open(context, const SubMonitorPreviewPage()),
               ),
@@ -469,7 +475,6 @@ class _LibraryHubPageState extends State<LibraryHubPage> {
                 label: context.featureText('主屏开场预览'),
                 onTap: () => _open(context, const TrackStartPreviewPage()),
               ),
-              HubMorePill(onTap: () => _showCollectionsSheet(context)),
             ],
           ),
         ],

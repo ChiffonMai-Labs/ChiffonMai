@@ -9,22 +9,45 @@ import 'package:my_first_flutter_app/service/AWMC/AwmcCabinetData.dart';
 import 'package:my_first_flutter_app/utils/LuoXueToDivingFishUtil.dart';
 import 'package:my_first_flutter_app/utils/StringUtil.dart';
 
+/// 描述中的限制无法仅靠单曲最佳成绩验证，单独展示，不参与成绩判定。
+enum CollectionExtra {
+  credit,
+  repeat,
+  plays,
+  sonic,
+  stars,
+  miss,
+  players,
+  minimum,
+  side,
+  matching,
+  win,
+  loss,
+  title,
+  partner,
+  dark,
+  bright,
+  unknown,
+}
+
+typedef CollectionExtraRule = (CollectionExtra, String);
+
 /// 收藏品条件汇总（用于总览卡片和详情头部展示）。
 class CollectionConditionSummary {
   final Set<int> difficulties;
   final String? minRate;
   final String? minFc;
   final String? minFs;
-  final bool hasSpecialCondition;
-  final bool hasSonicSpeed;
+  final List<CollectionExtraRule> extras;
+  bool get hasSpecialCondition => extras.isNotEmpty;
+  bool get hasSonicSpeed => extras.contains((CollectionExtra.sonic, ''));
 
   const CollectionConditionSummary({
     required this.difficulties,
     this.minRate,
     this.minFc,
     this.minFs,
-    this.hasSpecialCondition = false,
-    this.hasSonicSpeed = false,
+    this.extras = const [],
   });
 
   bool get isAnyDifficulty => difficulties.isEmpty;
@@ -146,8 +169,6 @@ typedef _NormalizedRule = ({
   String? rate,
   String? fc,
   String? fs,
-  bool hasSpecialCondition,
-  bool hasSonicSpeed,
 });
 
 /// 带有歌曲要求的收藏品进度评估服务（称号、姓名框、背景、头像通用）。
@@ -220,17 +241,72 @@ class CollectionProgressService {
     caseSensitive: false,
   );
 
-  static const List<String> _specialKeywords = <String>[
-    'speed sonic',
-    'クレジット',
-    'コンボ',
-    '連続',
-    'ライフ',
-    'でらっくスコア',
-    '回プレイ',
-    '1クレ',
-    '連奏',
-  ];
+  static final _credit = RegExp(
+    r'^(?:一回のクレジットで|1クレ(?:ジット)?で)(?:(\d+)回)?(プレイ|ALL PERFECT\+?|FULL SYNC DX\+?|CLEAR)$',
+    caseSensitive: false,
+  );
+  static final _count = RegExp(
+    r'^(\d+)\s*(回プレイ|MISS|人以上(?:でプレイ)?|人でプレイ|P側)$',
+    caseSensitive: false,
+  );
+  static final _title = RegExp(r'^称号「(.+)」をセット(したプレイヤーと2人でプレイ)?$');
+  static final _stars = RegExp(r'^でらっくスコア([☆★]+)$');
+  static final _otherCondition = RegExp(
+    r'クレジットで|^\d+(?:連奏|連続|コンボ|回プレイ)|^ライフ\d|^でらっくスコア|^1クレ',
+  );
+  static final _wideDigits = RegExp('[０-９]');
+
+  static List<CollectionExtraRule> _extras(String? description) {
+    if (description == null || description.isEmpty) return const [];
+    final rules = <CollectionExtraRule>{};
+    // 只匹配独立条件段，避免把「全力ハッピーライフ」等曲名误判成游玩限制。
+    for (final raw in description.split('/')) {
+      final part = raw.trim().replaceAllMapped(_wideDigits,
+          (m) => String.fromCharCode(m[0]!.codeUnitAt(0) - 0xfee0));
+      final credit = _credit.firstMatch(part);
+      final count = _count.firstMatch(part);
+      final title = _title.firstMatch(raw.trim());
+      final stars = _stars.firstMatch(part);
+      if (credit != null) {
+        rules.add(credit[1] == null
+            ? (CollectionExtra.credit, '')
+            : (CollectionExtra.repeat, credit[1]!));
+      } else if (count != null) {
+        final kind = switch (count[2]!.toUpperCase()) {
+          '回プレイ' => CollectionExtra.plays,
+          'MISS' => CollectionExtra.miss,
+          '人でプレイ' => CollectionExtra.players,
+          'P側' => CollectionExtra.side,
+          _ => CollectionExtra.minimum,
+        };
+        rules.add((kind, count[1]!));
+      } else if (title != null) {
+        rules.add((
+          title[2] == null ? CollectionExtra.title : CollectionExtra.partner,
+          title[1]!
+        ));
+      } else if (stars != null) {
+        rules.add((CollectionExtra.stars, stars[1]!.length.toString()));
+      } else {
+        final kind = switch (part.toUpperCase()) {
+          'SPEED SONIC' => CollectionExtra.sonic,
+          'マッチングプレイ' => CollectionExtra.matching,
+          '勝利' => CollectionExtra.win,
+          '敗北' => CollectionExtra.loss,
+          'ムービーの明るさ「暗い」でプレイ' => CollectionExtra.dark,
+          'ムービーの明るさ「明るい」でプレイ' => CollectionExtra.bright,
+          _ => _otherCondition.hasMatch(part) ? CollectionExtra.unknown : null,
+        };
+        if (kind != null)
+          rules.add((kind, kind == CollectionExtra.unknown ? raw.trim() : ''));
+      }
+    }
+    if (rules.contains((CollectionExtra.win, '')) ||
+        rules.contains((CollectionExtra.loss, ''))) {
+      rules.remove((CollectionExtra.matching, ''));
+    }
+    return rules.isEmpty ? const [] : rules.toList(growable: false);
+  }
 
   _EvalContext? _cachedContext;
   CollectionProgressDataset? _cachedDataset;
@@ -423,8 +499,6 @@ class CollectionProgressService {
     String? minRate;
     String? minFc;
     String? minFs;
-    var hasSpecial = false;
-    var hasSonic = false;
 
     final targets = <CollectionProgressTarget>[];
     var totalCount = 0;
@@ -437,7 +511,8 @@ class CollectionProgressService {
       if (songs == null || songs.isEmpty) continue;
 
       final rule = _normalizeRule(req, collection.description);
-      if (rule.rate != null && _rateRank(rule.rate!) > _rateRank(minRate ?? '')) {
+      if (rule.rate != null &&
+          _rateRank(rule.rate!) > _rateRank(minRate ?? '')) {
         minRate = rule.rate;
       } else {
         minRate ??= rule.rate;
@@ -452,8 +527,6 @@ class CollectionProgressService {
       } else {
         minFs ??= rule.fs;
       }
-      if (rule.hasSpecialCondition) hasSpecial = true;
-      if (rule.hasSonicSpeed) hasSonic = true;
 
       final diffs = (req.difficulties ?? const <int>[])
           .where((d) => d >= 0 && d <= 4)
@@ -469,7 +542,8 @@ class CollectionProgressService {
         final resolvedId = _resolveSongId(reqSong, matchedSong);
         final numericId = int.tryParse(resolvedId) ?? 0;
         final songRecords = ctx.recordsBySongId[numericId];
-        final baseKey = '${reqSong.id}:${reqSong.title}:${reqSong.type.toLowerCase()}';
+        final baseKey =
+            '${reqSong.id}:${reqSong.title}:${reqSong.type.toLowerCase()}';
 
         if (diffs.isEmpty) {
           final targetKey = '$baseKey|any';
@@ -576,8 +650,7 @@ class CollectionProgressService {
           minRate: minRate,
           minFc: minFc,
           minFs: minFs,
-          hasSpecialCondition: hasSpecial,
-          hasSonicSpeed: hasSonic,
+          extras: _extras(collection.description),
         ),
         searchIndex: searchBuffer.toString(),
       ),
@@ -643,8 +716,6 @@ class CollectionProgressService {
 
     final desc = description ?? '';
     final lowerDesc = desc.toLowerCase();
-    final hasSonicSpeed = lowerDesc.contains('speed sonic');
-    final hasSpecialCondition = _specialKeywords.any(lowerDesc.contains);
 
     // 部分收藏品的 rate 字段未填，从官方描述中补充 RANK / CLEAR 要求。
     if (rate == null && fc == null && fs == null && desc.isNotEmpty) {
@@ -660,8 +731,6 @@ class CollectionProgressService {
       rate: rate,
       fc: fc,
       fs: fs,
-      hasSpecialCondition: hasSpecialCondition,
-      hasSonicSpeed: hasSonicSpeed,
     );
   }
 

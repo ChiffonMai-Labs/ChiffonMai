@@ -499,7 +499,7 @@ class _CollectionProgressPageState extends State<CollectionProgressPage> {
                     colorName: collection.color!,
                     rainbowGradient: _rainbowGradient,
                   ),
-                if (entry.isCompleted)
+                if (entry.isCompleted && !entry.condition.hasSpecialCondition)
                   AppBadge(
                     text: context.l10n.collectibleProgressCompleted,
                     fontSize: 10.5,
@@ -568,25 +568,34 @@ class _CollectionProgressPageState extends State<CollectionProgressPage> {
                   ),
                 ),
                 const SizedBox(width: 10),
-                Text(
-                  context.l10n.collectibleProgressTargetsCount(
-                    entry.completedCount,
-                    entry.totalCount,
-                  ),
-                  style: AppTheme.number(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  percentText,
-                  style: AppTheme.number(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: progressColor,
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      context.l10n.collectibleProgressTargetsCount(
+                        entry.completedCount,
+                        entry.totalCount,
+                      ),
+                      style: AppTheme.number(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Transform.translate(
+                      offset: const Offset(0, -1),
+                      child: Text(
+                        percentText,
+                        style: AppTheme.number(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: progressColor,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -930,6 +939,33 @@ class _CollectionProgressDetailPageState
     );
   }
 
+  String _extraText(CollectionConditionSummary condition) {
+    final l = context.l10n;
+    final lines = condition.extras.map((rule) {
+      final (kind, value) = rule;
+      return switch (kind) {
+        CollectionExtra.credit => l.extraCredit,
+        CollectionExtra.repeat => l.extraRepeat(value),
+        CollectionExtra.plays => l.extraPlays(value),
+        CollectionExtra.sonic => l.extraSpeed,
+        CollectionExtra.stars => l.extraStars(value),
+        CollectionExtra.miss => l.extraMiss(value),
+        CollectionExtra.players => l.extraPlayers(value),
+        CollectionExtra.minimum => l.extraMinimum(value),
+        CollectionExtra.side => l.extraSide(value),
+        CollectionExtra.matching => l.extraMatch,
+        CollectionExtra.win => l.extraWin,
+        CollectionExtra.loss => l.extraLoss,
+        CollectionExtra.title => l.extraTitle(value),
+        CollectionExtra.partner => l.extraPartner(value),
+        CollectionExtra.dark => l.extraDark,
+        CollectionExtra.bright => l.extraBright,
+        CollectionExtra.unknown => value,
+      };
+    });
+    return [...lines, l.extraReference].join('\n');
+  }
+
   Widget _buildPreviewCard(BuildContext context, CollectionProgressDetail detail) {
     final scheme = Theme.of(context).colorScheme;
     final brightness = Theme.of(context).brightness;
@@ -1074,7 +1110,7 @@ class _CollectionProgressDetailPageState
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      context.l10n.collectibleProgressSpecialConditionNote,
+                      _extraText(detail.summary.condition),
                       style: TextStyle(
                         fontSize: 12,
                         height: 1.35,
@@ -1470,9 +1506,7 @@ class _ConditionSummaryBadges extends StatelessWidget {
                 .withValues(alpha: 0.14),
             foreground: AppColors.linkBlue(Theme.of(context).brightness),
           ),
-        if (condition.minRate == null &&
-            condition.minFc == null &&
-            condition.minFs == null)
+        if (condition.isPlayOnly)
           AppBadge(
             text: context.l10n.collectibleProgressPlayRequired,
             fontSize: badgeFontSize,
