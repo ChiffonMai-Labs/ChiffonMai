@@ -56,7 +56,6 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _pickingImage = false;
   bool _readingSystemWallpaperColor = false;
   int _tab = 0;
-  final ScrollController _scrollController = ScrollController();
 
   /// AWMC 网关同步前探活超时（秒）。默认 15 秒，见「同步与网关」分区。
   int _awmcProbeTimeoutSeconds = AwmcGatewaySettings.defaultProbeTimeoutSeconds;
@@ -82,12 +81,6 @@ class _SettingsPageState extends State<SettingsPage> {
     AwmcGatewaySettings.loadProbeTimeoutSeconds().then((seconds) {
       if (mounted) setState(() => _awmcProbeTimeoutSeconds = seconds);
     });
-  }
-
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
   }
 
   bool get _backgroundsDisabled =>
@@ -409,7 +402,6 @@ class _SettingsPageState extends State<SettingsPage> {
     if (index == _tab) return;
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _tab = index);
-    if (_scrollController.hasClients) _scrollController.jumpTo(0);
   }
 
   @override
@@ -439,31 +431,28 @@ class _SettingsPageState extends State<SettingsPage> {
           Expanded(
             child: ListenableBuilder(
               listenable: _settingsListenable,
-              builder: (context, _) => ListView(
-                controller: _scrollController,
-                padding: EdgeInsets.fromLTRB(
-                    AppDesignTokens.gutter,
-                    4,
-                    AppDesignTokens.gutter,
-                    16 + MediaQuery.paddingOf(context).bottom),
-                children: [
-                  AnimatedSize(
-                    duration: motion,
-                    curve: AppDesignTokens.emphasizedCurve,
-                    alignment: Alignment.topCenter,
-                    child: FadeSwitcher(
-                      value: _tab,
-                      sizeFollowsCurrent: true,
-                      alignment: Alignment.topCenter,
-                      child: switch (_tab) {
-                        0 => _buildAppearanceTab(),
-                        1 => _buildInteractionTab(),
-                        2 => _buildEffectsTab(),
-                        _ => _buildOtherTab(),
-                      },
-                    ),
+              // 切换时直接卸载旧列表，避免重置滚动位置后旧页顶部再次闪现。
+              builder: (context, _) => TweenAnimationBuilder<double>(
+                key: ValueKey(_tab),
+                duration: motion,
+                curve: AppDesignTokens.emphasizedCurve,
+                tween: Tween(begin: 0.0, end: 1.0),
+                builder: (_, opacity, child) => Opacity(opacity: opacity, child: child),
+                child: ListView(
+                  primary: false,
+                  padding: EdgeInsets.fromLTRB(
+                    AppDesignTokens.gutter, 4, AppDesignTokens.gutter,
+                    16 + MediaQuery.paddingOf(context).bottom,
                   ),
-                ],
+                  children: [
+                    switch (_tab) {
+                      0 => _buildAppearanceTab(),
+                      1 => _buildInteractionTab(),
+                      2 => _buildEffectsTab(),
+                      _ => _buildOtherTab(),
+                    },
+                  ],
+                ),
               ),
             ),
           ),
@@ -476,16 +465,11 @@ class _SettingsPageState extends State<SettingsPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final (index, section) in sections.indexed)
-            EntranceAnimation(
-              index: index,
-              offset: const Offset(0, 10),
-              child: Padding(
-                padding: EdgeInsets.only(
-                    bottom: index == sections.length - 1
-                        ? 0
-                        : AppDesignTokens.cardGap),
-                child: section,
+            Padding(
+              padding: EdgeInsets.only(
+                bottom: index == sections.length - 1 ? 0 : AppDesignTokens.cardGap,
               ),
+              child: section,
             ),
         ],
       );
