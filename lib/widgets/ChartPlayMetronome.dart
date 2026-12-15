@@ -33,7 +33,9 @@ class _RhythmTimeline {
     final parsedBpmChanges = <_BpmChangeMark>[];
     double? previousBpm;
     for (final change in timingChanges) {
-      if (!change.time.isFinite || !change.tempo.isFinite || change.tempo <= 0) {
+      if (!change.time.isFinite ||
+          !change.tempo.isFinite ||
+          change.tempo <= 0) {
         continue;
       }
       if (previousBpm != null && (change.tempo - previousBpm).abs() > 0.0001) {
@@ -497,16 +499,22 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
     final marks = _timeline.marks;
     final labels = List<TextPainter?>.filled(marks.length, null);
     var right = double.negativeInfinity;
+    var lastCenter = double.negativeInfinity;
+    String? lastSubdivision;
     var edgePadding = 9.0;
     // 在整张谱面上只排一次。数字跟随音符滚动，移出视口时自然裁切。
     for (var i = 0; i < marks.length; i++) {
       final subdivision = _timeline.labels[i];
       if (subdivision == null) continue;
-      final text = _rhythmLabel(subdivision);
       final center = marks[i].time * scale;
+      // 连续相同的细分只间隔标注，变化处仍尽早显示。
+      if (lastSubdivision == subdivision && center - lastCenter < 52) continue;
+      final text = _rhythmLabel(subdivision);
       final halfWidth = text.width / 2;
       if (center - halfWidth < right + 5) continue;
       labels[i] = text;
+      lastSubdivision = subdivision;
+      lastCenter = center;
       right = center + halfWidth;
       edgePadding = math.max(edgePadding, halfWidth);
     }
@@ -562,13 +570,20 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
                         : null,
                     style: TextButton.styleFrom(
                       visualDensity: VisualDensity.compact,
+                      backgroundColor: enabled
+                          ? scheme.primary.withValues(alpha: 0.11)
+                          : Colors.transparent,
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       foregroundColor:
                           enabled ? scheme.primary : scheme.onSurfaceVariant,
                       splashFactory: NoSplash.splashFactory,
                       overlayColor: Colors.transparent,
                     ),
-                    icon: const Icon(Icons.timer_outlined, size: 18),
+                    icon: Icon(
+                        enabled
+                            ? Icons.graphic_eq_rounded
+                            : Icons.timer_outlined,
+                        size: 19),
                     label: Text(l10n.chartMetronome),
                   ),
                 ),
@@ -581,13 +596,32 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: AlignmentDirectional.centerEnd,
-                    child: Text(
-                      'BPM ${_formatDisplayBpm(bpm)}',
-                      style: AppTheme.number(
-                        fontSize: 13,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      maxLines: 1,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text('BPM',
+                            style: TextStyle(
+                              letterSpacing: 1.2,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onSurfaceVariant,
+                            )),
+                        const SizedBox(width: 6),
+                        Text(_formatDisplayBpm(bpm),
+                            style: AppTheme.number(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onSurface,
+                            )),
+                        const SizedBox(width: 10),
+                        Text('×${widget.speed.toStringAsFixed(2)}',
+                            style: AppTheme.number(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: scheme.primary,
+                            )),
+                      ],
                     ),
                   ),
                 ),
@@ -657,6 +691,41 @@ class _RhythmTrackPainter extends CustomPainter {
     ..strokeWidth = 1.4
     ..style = PaintingStyle.stroke;
 
+  // 按真实变速区间绘制拍格。仅遍历可见部分，流速低时自动收起细分刻度。
+  void _paintBeatGrid(
+      Canvas canvas, Size size, double time, double headX, double scale) {
+    final segments = timeline.segments;
+    if (segments.isEmpty) return;
+    final left = time - headX / scale;
+    final right = time + (size.width - headX) / scale;
+    for (var i = timeline._segmentIndex(left); i < segments.length; i++) {
+      final segment = segments[i];
+      if (segment.startSeconds > right) break;
+      final beat = 60 / segment.bpm;
+      final spacing = beat * scale;
+      if (!spacing.isFinite || spacing < 3) continue;
+      final divisions = spacing >= 44
+          ? 4
+          : spacing >= 22
+              ? 2
+              : 1;
+      final firstBeat = timeline._beatsAtStart[i];
+      final start = math.max(left, segment.startSeconds);
+      final tick =
+          ((firstBeat + (start - segment.startSeconds) / beat) * divisions)
+              .ceil();
+      for (var k = tick;; k++) {
+        final at = segment.startSeconds + (k / divisions - firstBeat) * beat;
+        if (at > right || at >= segment.endSeconds) break;
+        final x = headX + (at - time) * scale;
+        final major = k % divisions == 0;
+        _guidePaint.color =
+            scheme.onSurface.withValues(alpha: major ? .16 : .09);
+        canvas.drawLine(Offset(x, 3), Offset(x, major ? 35 : 9), _guidePaint);
+      }
+    }
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final time = frames.isAnimating
@@ -668,9 +737,16 @@ class _RhythmTrackPainter extends CustomPainter {
     final safeSpeed = speed.isFinite ? speed.clamp(0.5, 3.0).toDouble() : 1.0;
     final scale = (size.width - headX) * safeSpeed / 2.1;
     final paint = _notePaint..style = PaintingStyle.fill;
-    final guide = _guidePaint..color = scheme.outlineVariant;
     canvas.save();
-    canvas.clipRect(Offset.zero & size);
+    final rail =
+        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(10));
+    canvas.clipRRect(rail);
+    canvas.drawRRect(
+        rail, paint..color = scheme.onSurface.withValues(alpha: .055));
+    canvas.drawRect(Rect.fromLTWH(0, 0, headX, size.height),
+        paint..color = scheme.primary.withValues(alpha: .09));
+    _paintBeatGrid(canvas, size, time, headX, scale);
+    final guide = _guidePaint..color = scheme.outlineVariant;
     canvas.drawLine(const Offset(0, noteY), Offset(size.width, noteY), guide);
     final bpmChanges = timeline.bpmChanges;
     if (bpmChanges.isNotEmpty) {
@@ -735,7 +811,21 @@ class _RhythmTrackPainter extends CustomPainter {
         canvas.drawCircle(center, radius + 2, paint);
         paint.style = PaintingStyle.fill;
       }
-      canvas.drawCircle(center, radius, paint);
+      if (mark.accent == _NoteAccent.breakNote) {
+        canvas.save();
+        canvas.translate(x, noteY);
+        canvas.rotate(math.pi / 4);
+        canvas.drawRect(
+            Rect.fromCenter(
+              center: Offset.zero,
+              width: radius * 1.65,
+              height: radius * 1.65,
+            ),
+            paint);
+        canvas.restore();
+      } else {
+        canvas.drawCircle(center, radius, paint);
+      }
 
       final text = layout.labels[i];
       if (text != null) {
@@ -745,10 +835,18 @@ class _RhythmTrackPainter extends CustomPainter {
         );
       }
     }
-    final headPaint = _headPaint
-      ..color = hit ? scheme.primary : scheme.onSurfaceVariant;
-    canvas.drawLine(Offset(headX, 8), Offset(headX, 38), headPaint);
-    canvas.drawCircle(Offset(headX, noteY), 9, headPaint);
+    final headPaint = _headPaint..color = scheme.primary;
+    final center = Offset(headX, noteY);
+    if (hit) {
+      canvas.drawCircle(
+          center, 13, paint..color = scheme.primary.withValues(alpha: .18));
+    }
+    canvas.drawLine(Offset(headX, 0), Offset(headX, noteY - 9), headPaint);
+    canvas.drawLine(Offset(headX, noteY + 9), Offset(headX, 37), headPaint);
+    canvas.drawCircle(center, 9, headPaint);
+    canvas.drawRRect(
+        RRect.fromLTRBR(headX - 4, 0, headX + 4, 4, const Radius.circular(1)),
+        paint..color = scheme.primary);
     canvas.restore();
   }
 
