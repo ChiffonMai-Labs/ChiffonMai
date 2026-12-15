@@ -376,6 +376,7 @@ class SimaiJudgementSpriteSpec {
     this.isSlideRibbon = false,
     this.isBreakEmphasis = false,
     this.isBreakCriticalFlash = false,
+    this.flashAsset,
   });
 
   static const SimaiJudgementSpriteSpec empty = SimaiJudgementSpriteSpec();
@@ -394,6 +395,9 @@ class SimaiJudgementSpriteSpec {
 
   /// 为 `true` 时在展示期叠加官方机台风格绝赞 Critical Perfect 高频闪烁光效。
   final bool isBreakCriticalFlash;
+
+  /// 双行绝赞判定交替显示黄字黑边和亮字红边，合并显示的 BREAK 仍用单图光效。
+  final String? flashAsset;
 
   bool get isEmpty => primaryAsset == null && subBadgeAsset == null;
 
@@ -465,11 +469,9 @@ class SimaiJudgementSpriteSpec {
           );
         }
         return SimaiJudgementSpriteSpec(
-          primaryAsset: isBreak
-              ? 'tap/UI_GAM_Critical_Break.png'
-              : 'tap/UI_GAM_Critical.png',
+          primaryAsset: 'tap/UI_GAM_Critical.png',
+          flashAsset: isBreak ? 'tap/UI_GAM_Critical_Break.png' : null,
           isBreakEmphasis: isBreak,
-          isBreakCriticalFlash: isBreak,
         );
       case SimaiJudgeGrade.perfect:
         return _resolveNonSlideTimed(
@@ -635,6 +637,7 @@ class SimaiJudgementSpriteSpec {
           );
           final tapSpec = forNonSlide(sample, mode);
           if (tapSpec.primaryAsset != null) assets.add(tapSpec.primaryAsset!);
+          if (tapSpec.flashAsset != null) assets.add(tapSpec.flashAsset!);
           if (tapSpec.subBadgeAsset != null) {
             assets.add(tapSpec.subBadgeAsset!);
           }

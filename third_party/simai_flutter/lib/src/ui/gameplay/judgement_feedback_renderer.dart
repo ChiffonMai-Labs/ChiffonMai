@@ -347,6 +347,17 @@ class SimaiJudgementFeedbackRenderer {
     ..filterQuality = FilterQuality.medium
     ..isAntiAlias = true;
 
+  // 提亮金色字面，保留低绿色分量的红色描边。亮帧也只绘制一次。
+  final Paint _criticalHighlightPaint = Paint()
+    ..filterQuality = FilterQuality.medium
+    ..isAntiAlias = true
+    ..colorFilter = const ColorFilter.matrix(<double>[
+      1, 0, 0, 0, 0,
+      0, 1.35, 0, 0, 0,
+      0, 0.90, 1, 0, 0,
+      0, 0, 0, 1, 0,
+    ]);
+
   final Paint _breakFlashPaint = Paint()
     ..filterQuality = FilterQuality.medium
     ..isAntiAlias = true
@@ -415,7 +426,15 @@ class SimaiJudgementFeedbackRenderer {
     );
     final position = _feedbackPosition(game, mirroredLocation);
     final age = max(0.0, game.chartTime - record.judgedTime);
-    final animation = simaiJudgementAnimationAt(age, isSlide: false);
+    // 每 1/30 秒换色，共四轮。以谱面时间为准，避免高刷屏加速闪烁。
+    final flashPath = spec.flashAsset;
+    const flashDuration = 8 / 30;
+    final animation = simaiJudgementAnimationAt(
+      flashPath == null
+          ? age
+          : age * (simaiTapJudgementFeedbackDuration / flashDuration),
+      isSlide: false,
+    );
     if (!animation.visible) return;
 
     final primaryPath = spec.primaryAsset;
@@ -430,11 +449,17 @@ class SimaiJudgementFeedbackRenderer {
         game.judgementSprites.requestSprite(subPath);
       }
       if (primaryImg != null && (subPath == null || subImg != null)) {
+        ui.Image? highlight;
+        if (flashPath != null && (age * 30).floor().isOdd) {
+          highlight = game.judgementSprites[flashPath];
+          if (highlight == null) game.judgementSprites.requestSprite(flashPath);
+        }
         _paintStandaloneSprite(
           canvas,
           game: game,
           position: position,
-          primary: primaryImg,
+          primary: highlight ?? primaryImg,
+          highlightCritical: highlight != null,
           sub: subImg,
           age: age,
           animation: animation,
@@ -572,6 +597,7 @@ class SimaiJudgementFeedbackRenderer {
     required SimaiJudgementAnimationState animation,
     required bool isBreakEmphasis,
     required bool isBreakCriticalFlash,
+    bool highlightCritical = false,
     bool uprightTangent = true,
   }) {
     final int alpha = (animation.opacity * 255).round().clamp(0, 255);
@@ -605,7 +631,9 @@ class SimaiJudgementFeedbackRenderer {
         width: mainWidth,
         height: mainHeight,
       );
-      canvas.drawImageRect(primary, srcRect, dstRect, _bitmapPaint);
+      final paint = highlightCritical ? _criticalHighlightPaint : _bitmapPaint;
+      paint.color = Color.fromARGB(alpha, 255, 255, 255);
+      canvas.drawImageRect(primary, srcRect, dstRect, paint);
       if (flash > 0.05) {
         final int flashAlpha = (alpha * 0.78 * flash).round().clamp(0, 255);
         if (flashAlpha > 0) {
@@ -631,7 +659,6 @@ class SimaiJudgementFeedbackRenderer {
       }
     }
 
-    _bitmapPaint.color = Color.fromARGB(alpha, 255, 255, 255);
     canvas.save();
     canvas.translate(position.dx, position.dy);
     if ((effectiveScale - 1.0).abs() > 1e-4) {
