@@ -805,16 +805,10 @@ class B50ConvertToImg {
               horizontalInside:
                   BorderSide(color: ExportPalette.of(context).track, width: 1),
             ),
-            columnWidths: const {
-              0: FlexColumnWidth(2.0),
-              1: FlexColumnWidth(1.6),
-              2: FlexColumnWidth(1.6),
-              3: FlexColumnWidth(1.6),
-              4: FlexColumnWidth(1.6),
-              5: FlexColumnWidth(1.6),
-            },
+            defaultColumnWidth: const FlexColumnWidth(1.6),
+            columnWidths: const {0: FlexColumnWidth(2)},
             children: [
-              // 表头：定数 + 5 个评级图标
+              // AP 与 AP+ 加成相同，共用末列。
               TableRow(
                 decoration:
                     BoxDecoration(color: ExportPalette.of(context).inset),
@@ -823,7 +817,7 @@ class B50ConvertToImg {
                       context, context.l10n.flowConstant, cellFontSize,
                       bold: true),
                   for (final t in tiers) _buildTierIconCell(t, headerIconSize),
-                  if (showAp) _buildHeaderCell(context, 'AP / AP+', cellFontSize),
+                  if (showAp) _buildHeaderCell(context, 'AP', cellFontSize),
                 ],
               ),
               // 数据行
@@ -942,26 +936,29 @@ class B50ConvertToImg {
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          Text(
-            text,
-            textAlign: TextAlign.center,
-            style: mainStyle,
-          ),
-          if (improvement != null && improvement > 0) ...[
-            const SizedBox(width: 3),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
             Text(
-              '▲$improvement',
+              text,
               textAlign: TextAlign.center,
-              style: gainStyle,
+              style: mainStyle,
             ),
+            if (improvement != null && improvement > 0) ...[
+              const SizedBox(width: 3),
+              Text(
+                '▲$improvement',
+                textAlign: TextAlign.center,
+                style: gainStyle,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

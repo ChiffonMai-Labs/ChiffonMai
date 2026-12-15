@@ -420,8 +420,7 @@ class ExportPosterHeader extends StatelessWidget {
     );
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment:
-          showUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         FittedBox(
           fit: BoxFit.scaleDown,
@@ -440,6 +439,7 @@ class ExportPosterHeader extends StatelessWidget {
         if (caption != null)
           Text(
             caption!,
+            textAlign: TextAlign.right,
             style: TextStyle(
               fontSize: 26 * scale,
               fontWeight: FontWeight.w600,

@@ -1823,12 +1823,14 @@ class Best50OpportunityTier {
   final String rank;
   final int rating;
   final int gain;
+  final String? comboLabel;
 
   const Best50OpportunityTier({
     required this.achievement,
     required this.rank,
     required this.rating,
     required this.gain,
+    this.comboLabel,
   });
 }
 
@@ -1868,22 +1870,35 @@ Future<void> showBest50OpportunityDialog(
                     height: rowHeight - 1,
                     child: Row(
                       children: [
-                        RankBadge(rank: tier.rank, uniformWidth: true),
-                        const SizedBox(width: 8),
                         Expanded(
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
-                            child: Text(
-                              '${tier.achievement.toStringAsFixed(4)}%',
-                              style: AppTheme.number(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: scheme.onSurface,
-                              ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                RankBadge(rank: tier.rank, uniformWidth: true),
+                                if (tier.comboLabel != null) ...[
+                                  const SizedBox(width: 4),
+                                  ComboLabelBadge(
+                                    raw: tier.comboLabel!,
+                                    fontSize: 10.5,
+                                  ),
+                                ],
+                                const SizedBox(width: 8),
+                                Text(
+                                  '${tier.achievement.toStringAsFixed(4)}%',
+                                  style: AppTheme.number(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: scheme.onSurface,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
+                        const SizedBox(width: 6),
                         Text(
                           'RA ${tier.rating}',
                           style: AppTheme.number(
