@@ -241,104 +241,138 @@ extension _SongInfoCommunity on _SongInfoPageState {
 
   Widget _buildCommunitySourceSwitch(
       int selected, ValueChanged<int> onChanged) {
-    final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        children: [
-          for (final (value, label) in const [(0, 'ChiffonMai'), (1, 'AWMC')])
-            FilterPill(
-              label: label,
-              selected: selected == value,
-              selectedColor: scheme.primary,
-              selectedForeground: scheme.onPrimary,
-              onTap: () {
-                if (selected != value) onChanged(value);
-              },
-            ),
+      padding: const EdgeInsets.only(top: 12),
+      child: SegmentedTabs(
+        height: 38,
+        items: const [
+          SegmentedTabItem('ChiffonMai'),
+          SegmentedTabItem('AWMC'),
         ],
+        selectedIndex: selected.clamp(0, 1),
+        onChanged: onChanged,
       ),
     );
   }
 
   Widget _buildChartRatingSection(Color accentColor) {
-    final brightness = Theme.of(context).brightness;
+    final scheme = Theme.of(context).colorScheme;
+    final brightness = scheme.brightness;
+    final dark = brightness == Brightness.dark;
     final awmcChartKey =
         AwmcChartTagService.chartKey(widget.songId, _currentDiffIndex);
     final showAwmc = _ratingSource == 1 && awmcChartKey != null;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      // 2026-11：与新版白卡片一致（无投影、20 圆角）
       decoration: BoxDecoration(
         color: AppSurfaces.card(context),
         borderRadius: BorderRadius.circular(AppDesignTokens.radiusCard),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // 统一卡片头部：图标底块 + 标题/副标题 + 分布胶囊 & 刷新按钮
           Row(
             children: [
-              Icon(Icons.star_rounded, color: accentColor, size: 20),
-              const SizedBox(width: 8),
-              Text(
-                context.l10n.flowChartRating,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).colorScheme.onSurface,
+              Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: accentColor.withValues(alpha: 0.12),
+                  borderRadius:
+                      BorderRadius.circular(AppDesignTokens.radiusSmall),
+                ),
+                child: Icon(Icons.star_rounded, color: accentColor, size: 19),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      context.l10n.flowChartRating,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    if (!showAwmc && _chartRatingError == null)
+                      Text(
+                        context.l10n.flowP0Ratings(_chartTotalVotes.toString()),
+                        style: AppTheme.number(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
                 ),
               ),
               if (!showAwmc) ...[
-                const SizedBox(width: 6),
-                Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (_chartRatingError == null)
-                          Text(
-                            context.l10n.flowP0Ratings(_chartTotalVotes.toString()),
-                            style: TextStyle(
-                                fontSize: 14,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant),
-                          ),
-                        const SizedBox(width: 4),
-                        if (_chartRatingDistribution != null)
-                          GestureDetector(
-                            onTap: () =>
-                                _showRatingDistributionDialog(accentColor),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: accentColor.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.bar_chart_rounded,
-                                      size: 14, color: accentColor),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    context.l10n.flowDistribution,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: accentColor,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ],
+                if (_chartRatingDistribution != null) ...[
+                  PressScale(
+                    scale: 0.94,
+                    child: InkWell(
+                      onTap: () => _showRatingDistributionDialog(accentColor),
+                      borderRadius:
+                          BorderRadius.circular(AppDesignTokens.radiusPill),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: accentColor.withValues(alpha: 0.12),
+                          borderRadius:
+                              BorderRadius.circular(AppDesignTokens.radiusPill),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.bar_chart_rounded,
+                                size: 14, color: accentColor),
+                            const SizedBox(width: 4),
+                            Text(
+                              context.l10n.flowDistribution,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: accentColor,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
-                          ),
-                      ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Tooltip(
+                  message: context.l10n.flowRefreshRatings,
+                  child: PressScale(
+                    scale: 0.92,
+                    child: InkWell(
+                      onTap: _loadChartRating,
+                      borderRadius:
+                          BorderRadius.circular(AppDesignTokens.radiusSmall),
+                      child: Container(
+                        width: 34,
+                        height: 34,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: AppSurfaces.inset(context),
+                          borderRadius: BorderRadius.circular(
+                              AppDesignTokens.radiusSmall),
+                        ),
+                        child: Icon(
+                          Icons.refresh_rounded,
+                          size: 18,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -385,285 +419,281 @@ extension _SongInfoCommunity on _SongInfoPageState {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const SizedBox(height: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: AppColors.linkBlue(brightness)
-                                  .withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(Icons.info_outline,
-                                    size: 14,
-                                    color: AppColors.linkBlue(brightness)),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(
-                                    context.l10n
-                                        .flowRatingsAreForReferencePleaseRateObjectively,
-                                    style: TextStyle(
-                                        fontSize: 11,
-                                        color: AppColors.linkBlue(brightness)),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          const Divider(height: 1),
                           const SizedBox(height: 12),
                           if (_chartRatingLoading)
                             const Center(
                               child: Padding(
-                                padding: EdgeInsets.all(20),
-                                child: ExpressiveLoadingIndicator.contained(size: 48),
+                                padding: EdgeInsets.symmetric(vertical: 24),
+                                child: ExpressiveLoadingIndicator.contained(
+                                    size: 48),
                               ),
                             )
                           else if (_chartRatingError != null)
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(_chartRatingError!,
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: AppSurfaces.inset(context),
+                                borderRadius: BorderRadius.circular(
+                                    AppDesignTokens.radiusMedium),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      _chartRatingError!,
                                       style: TextStyle(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .onSurfaceVariant)),
-                                ),
-                                const SizedBox(width: 8),
-                                TextButton.icon(
-                                  onPressed: _loadChartRating,
-                                  icon: const Icon(Icons.refresh_rounded,
-                                      size: 18),
-                                  label: Text(context.l10n.flowRetry),
-                                ),
-                              ],
+                                          fontSize: 13,
+                                          color: scheme.onSurfaceVariant),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  TextButton.icon(
+                                    onPressed: _loadChartRating,
+                                    icon: const Icon(Icons.refresh_rounded,
+                                        size: 16),
+                                    label: Text(context.l10n.flowRetry),
+                                  ),
+                                ],
+                              ),
                             )
                           else ...[
-                            // 总评分显示
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          _chartAverageScore != null
-                                              ? _chartAverageScore!
-                                                  .toStringAsFixed(2)
-                                              : '-',
-                                          style: TextStyle(
-                                            fontSize: 36,
-                                            fontWeight: FontWeight.bold,
-                                            color: _chartAverageScore != null
-                                                ? _getRatingColor(
-                                                    _chartAverageScore!)
-                                                : AppColors.ratingColor("D"),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        if (_chartAverageScore != null)
-                                          Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: List.generate(
-                                              5,
-                                              (index) {
-                                                final fill =
-                                                    _chartAverageScore! - index;
-                                                if (fill >= 1) {
-                                                  return Icon(
-                                                      Icons.star_rounded,
-                                                      color: _getRatingColor(
-                                                          _chartAverageScore!),
-                                                      size: 24);
-                                                } else if (fill > 0) {
-                                                  return Icon(
-                                                      Icons.star_half_rounded,
-                                                      color: _getRatingColor(
-                                                          _chartAverageScore!),
-                                                      size: 24);
-                                                } else {
-                                                  return Icon(
-                                                      Icons
-                                                          .star_outline_rounded,
-                                                      color: AppColors.greyHint(
-                                                          brightness),
-                                                      size: 24);
-                                                }
-                                              },
+                            // 总评分概览凹槽（有分布数据时点击整块可查看分布）
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: _chartRatingDistribution != null
+                                  ? () =>
+                                      _showRatingDistributionDialog(accentColor)
+                                  : null,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 14),
+                                decoration: BoxDecoration(
+                                  color: AppSurfaces.inset(context),
+                                  borderRadius: BorderRadius.circular(
+                                      AppDesignTokens.radiusMedium),
+                                ),
+                                child: Row(
+                                  children: [
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.baseline,
+                                        textBaseline: TextBaseline.alphabetic,
+                                        children: [
+                                          Text(
+                                            _chartAverageScore != null
+                                                ? _chartAverageScore!
+                                                    .toStringAsFixed(2)
+                                                : '-',
+                                            style: AppTheme.number(
+                                              fontSize: 34,
+                                              fontWeight: FontWeight.w800,
+                                              color: _chartAverageScore != null
+                                                  ? _getRatingColor(
+                                                      _chartAverageScore!)
+                                                  : scheme.onSurfaceVariant,
                                             ),
                                           ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                IconButton(
-                                  constraints: const BoxConstraints.tightFor(
-                                      width: 32, height: 32),
-                                  padding: EdgeInsets.zero,
-                                  visualDensity: VisualDensity.compact,
-                                  splashRadius: 18,
-                                  icon: Icon(
-                                    Icons.refresh,
-                                    size: 18,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                  ),
-                                  onPressed: _loadChartRating,
-                                  tooltip: context.l10n.flowRefreshRatings,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 16),
-
-                            // 我的最近评分卡片（由后端按账号读取）
-                            if (_chartUserRatingData != null &&
-                                _chartUserRatingData!['score'] != null)
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: accentColor.withOpacity(0.08),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                      color: accentColor.withOpacity(0.25)),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Icon(Icons.history_rounded,
-                                            color: accentColor, size: 16),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          context.l10n.flowMyRecentRatings,
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onSurfaceVariant,
-                                            fontWeight: FontWeight.w500,
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            '/ 5.0',
+                                            style: AppTheme.number(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w600,
+                                              color: scheme.onSurfaceVariant,
+                                            ),
                                           ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
-                                    const SizedBox(height: 8),
-                                    Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        // 星级 + 评分
-                                        Expanded(
-                                          child: Row(
-                                            children: [
-                                              Text(
-                                                (_chartUserRatingData!['score']
-                                                        as num)
-                                                    .toStringAsFixed(1),
-                                                style: TextStyle(
-                                                  fontSize: 24,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: _getRatingColor(
-                                                      (_chartUserRatingData![
-                                                              'score'] as num)
-                                                          .toDouble()),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Row(
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.end,
+                                        children: [
+                                          if (_chartAverageScore != null)
+                                            FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              alignment: Alignment.centerRight,
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
                                                 children: List.generate(
                                                   5,
                                                   (index) {
-                                                    double fill =
-                                                        (_chartUserRatingData![
-                                                                    'score']
-                                                                as num)
-                                                            .toDouble() -
-                                                        index;
+                                                    final fill =
+                                                        _chartAverageScore! -
+                                                            index;
+                                                    final starColor =
+                                                        _getRatingColor(
+                                                            _chartAverageScore!);
                                                     if (fill >= 1) {
                                                       return Icon(
                                                           Icons.star_rounded,
-                                                          color: _getRatingColor(
-                                                              (_chartUserRatingData![
-                                                                      'score']
-                                                                  as num)
-                                                                  .toDouble()),
-                                                          size: 16);
+                                                          color: starColor,
+                                                          size: 20);
                                                     } else if (fill > 0) {
                                                       return Icon(
                                                           Icons
                                                               .star_half_rounded,
-                                                          color: _getRatingColor(
-                                                              (_chartUserRatingData![
-                                                                      'score']
-                                                                  as num)
-                                                                  .toDouble()),
-                                                          size: 16);
+                                                          color: starColor,
+                                                          size: 20);
                                                     } else {
                                                       return Icon(
                                                           Icons
                                                               .star_outline_rounded,
-                                                          color: AppColors
-                                                              .greyHint(
-                                                                  brightness),
-                                                          size: 16);
+                                                          color: scheme
+                                                              .onSurfaceVariant
+                                                              .withValues(
+                                                                  alpha: 0.35),
+                                                          size: 20);
                                                     }
                                                   },
                                                 ),
                                               ),
-                                            ],
-                                          ),
-                                        ),
-                                        // 时间信息
-                                        if (_chartUserRatingData![
-                                                'createdAt'] !=
-                                            null)
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 8, vertical: 3),
-                                            decoration: BoxDecoration(
-                                              color: Theme.of(context)
-                                                  .colorScheme
-                                                  .surface,
-                                              borderRadius:
-                                                  BorderRadius.circular(4),
-                                              border: Border.all(
-                                                  color: AppColors.greyHint(
-                                                      brightness)),
                                             ),
-                                            child: Text(
-                                              _formatChartRatingTime(
-                                                  _chartUserRatingData![
-                                                      'createdAt']),
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .onSurfaceVariant,
-                                              ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            context.l10n.flowP0Ratings(
+                                                _chartTotalVotes.toString()),
+                                            style: AppTheme.number(
+                                              fontSize: 12,
+                                              color: scheme.onSurfaceVariant,
                                             ),
                                           ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
                                   ],
                                 ),
                               ),
-                            const SizedBox(height: 12),
+                            ),
+
+                            // 我的最近评分卡片（由后端按账号读取）
+                            if (_chartUserRatingData != null &&
+                                _chartUserRatingData!['score'] != null) ...[
+                              const SizedBox(height: 10),
+                              Builder(builder: (context) {
+                                final myScore =
+                                    (_chartUserRatingData!['score'] as num)
+                                        .toDouble();
+                                final myColor = _getRatingColor(myScore);
+                                return Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 14, vertical: 10),
+                                  decoration: BoxDecoration(
+                                    color: accentColor.withValues(
+                                        alpha: dark ? 0.16 : 0.08),
+                                    borderRadius: BorderRadius.circular(
+                                        AppDesignTokens.radiusMedium),
+                                    border: Border.all(
+                                        color: accentColor.withValues(
+                                            alpha: 0.25)),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              context.l10n.flowMyRecentRatings,
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                color: scheme.onSurfaceVariant,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Row(
+                                              children: [
+                                                Text(
+                                                  myScore.toStringAsFixed(1),
+                                                  style: AppTheme.number(
+                                                    fontSize: 20,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: myColor,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: List.generate(
+                                                    5,
+                                                    (index) {
+                                                      final fill =
+                                                          myScore - index;
+                                                      if (fill >= 1) {
+                                                        return Icon(
+                                                            Icons.star_rounded,
+                                                            color: myColor,
+                                                            size: 16);
+                                                      } else if (fill > 0) {
+                                                        return Icon(
+                                                            Icons
+                                                                .star_half_rounded,
+                                                            color: myColor,
+                                                            size: 16);
+                                                      } else {
+                                                        return Icon(
+                                                            Icons
+                                                                .star_outline_rounded,
+                                                            color: scheme
+                                                                .onSurfaceVariant
+                                                                .withValues(
+                                                                    alpha:
+                                                                        0.35),
+                                                            size: 16);
+                                                      }
+                                                    },
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      if (_chartUserRatingData!['createdAt'] !=
+                                          null)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 8, vertical: 4),
+                                          decoration: BoxDecoration(
+                                            color: AppSurfaces.card(context),
+                                            borderRadius: BorderRadius.circular(
+                                                AppDesignTokens.radiusPill),
+                                          ),
+                                          child: Text(
+                                            _formatChartRatingTime(
+                                                _chartUserRatingData![
+                                                    'createdAt']),
+                                            style: AppTheme.number(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w500,
+                                              color: scheme.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                );
+                              }),
+                            ],
+                            const SizedBox(height: 10),
 
                             // 用户评分区域
                             if (_commentDataSource != null) ...[
                               Container(
-                                padding: const EdgeInsets.all(12),
+                                padding: const EdgeInsets.all(14),
                                 decoration: BoxDecoration(
-                                  color: Theme.of(context).colorScheme.surface,
-                                  borderRadius: BorderRadius.circular(8),
+                                  color: AppSurfaces.inset(context),
+                                  borderRadius: BorderRadius.circular(
+                                      AppDesignTokens.radiusMedium),
                                 ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -673,34 +703,19 @@ extension _SongInfoCommunity on _SongInfoPageState {
                                           ? context.l10n.flowMyRatingTapToEdit
                                           : context.l10n.flowRateThisChart,
                                       style: TextStyle(
-                                        fontSize: 14,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant,
-                                        fontWeight: FontWeight.w500,
+                                        fontSize: 13.5,
+                                        color: scheme.onSurfaceVariant,
+                                        fontWeight: FontWeight.w600,
                                       ),
                                     ),
-                                    const SizedBox(height: 12),
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                            child: _buildChartRatingStars(
-                                                accentColor)),
-                                        Container(
-                                          width: 48,
-                                          alignment: Alignment.center,
-                                          child: Text(
-                                            _selectedRating.toStringAsFixed(1),
-                                            style: TextStyle(
-                                              fontSize: 18,
-                                              fontWeight: FontWeight.bold,
-                                              color: accentColor,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
+                                    const SizedBox(height: 10),
+                                    _ChartRatingPicker(
+                                      value: _selectedRating,
+                                      accentColor: accentColor,
+                                      onChanged: (v) =>
+                                          _update(() => _selectedRating = v),
                                     ),
-                                    const SizedBox(height: 8),
+                                    const SizedBox(height: 10),
                                     Builder(
                                       builder: (context) {
                                         final validationMsg =
@@ -710,9 +725,22 @@ extension _SongInfoCommunity on _SongInfoPageState {
                                               CrossAxisAlignment.start,
                                           children: [
                                             if (validationMsg != null)
-                                              Padding(
-                                                padding: const EdgeInsets.only(
-                                                    bottom: 8),
+                                              Container(
+                                                margin: const EdgeInsets.only(
+                                                    bottom: 10),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 10,
+                                                        vertical: 8),
+                                                decoration: BoxDecoration(
+                                                  color: AppColors.errorRed(
+                                                          brightness)
+                                                      .withValues(alpha: 0.12),
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                          AppDesignTokens
+                                                              .radiusSmall),
+                                                ),
                                                 child: Row(
                                                   children: [
                                                     Icon(
@@ -727,7 +755,7 @@ extension _SongInfoCommunity on _SongInfoPageState {
                                                       child: Text(
                                                         validationMsg,
                                                         style: TextStyle(
-                                                          fontSize: 13,
+                                                          fontSize: 12.5,
                                                           color: AppColors
                                                               .errorRed(
                                                                   brightness),
@@ -755,35 +783,27 @@ extension _SongInfoCommunity on _SongInfoPageState {
                                                   ),
                                                 const SizedBox(width: 8),
                                                 SizedBox(
-                                                  width: 100,
-                                                  child: ElevatedButton(
+                                                  width: 104,
+                                                  child: FilledButton(
                                                     onPressed: validationMsg ==
                                                             null
                                                         ? _submitChartRating
                                                         : null,
-                                                    style: ElevatedButton
-                                                        .styleFrom(
+                                                    style:
+                                                        FilledButton.styleFrom(
                                                       backgroundColor:
                                                           accentColor,
                                                       foregroundColor:
                                                           Colors.white,
-                                                      disabledBackgroundColor:
-                                                          AppColors.greyHint(
-                                                              brightness),
-                                                      disabledForegroundColor:
-                                                          brightness ==
-                                                                  Brightness
-                                                                      .dark
-                                                              ? Colors.white54
-                                                              : Colors.white70,
                                                       padding: const EdgeInsets
                                                           .symmetric(
                                                           vertical: 10),
                                                       shape:
                                                           RoundedRectangleBorder(
-                                                        borderRadius:
-                                                            BorderRadius
-                                                                .circular(8),
+                                                        borderRadius: BorderRadius
+                                                            .circular(
+                                                                AppDesignTokens
+                                                                    .radiusSmall),
                                                       ),
                                                     ),
                                                     child: Text(
@@ -811,31 +831,52 @@ extension _SongInfoCommunity on _SongInfoPageState {
                             ] else
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 8),
+                                    horizontal: 12, vertical: 10),
                                 decoration: BoxDecoration(
-                                  color: AppColors.warningOrange(brightness),
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(
-                                      color:
-                                          AppColors.warningOrange(brightness)),
+                                  color: AppColors.warningOrange(brightness)
+                                      .withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(
+                                      AppDesignTokens.radiusSmall),
                                 ),
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.info_outline,
-                                        size: 16, color: Colors.white),
+                                    Icon(Icons.info_outline_rounded,
+                                        size: 16,
+                                        color: AppColors.warningOrange(
+                                            brightness)),
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(
                                         context.l10n
                                             .flowRefreshDataOnTheHomePageTo2,
-                                        style: const TextStyle(
-                                            fontSize: 13, color: Colors.white),
+                                        style: TextStyle(
+                                            fontSize: 12.5,
+                                            color: scheme.onSurface),
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
                           ],
+                          const SizedBox(height: 10),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(Icons.info_outline_rounded,
+                                  size: 13, color: scheme.onSurfaceVariant),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  context.l10n
+                                      .flowRatingsAreForReferencePleaseRateObjectively,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     ),
@@ -846,57 +887,12 @@ extension _SongInfoCommunity on _SongInfoPageState {
     );
   }
 
-  Widget _buildChartRatingStars(Color accentColor) {
-    final inactive = Theme.of(context).colorScheme.onSurfaceVariant;
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 250),
-        child: Row(children: [
-          for (var star = 1; star <= 5; star++)
-            Expanded(
-                child: SizedBox(
-              height: 48,
-              child: Stack(alignment: Alignment.center, children: [
-                Icon(
-                  _selectedRating >= star
-                      ? Icons.star_rounded
-                      : _selectedRating >= star - 0.5
-                          ? Icons.star_half_rounded
-                          : Icons.star_border_rounded,
-                  color: _selectedRating >= star - 0.5 ? accentColor : inactive,
-                  size: 25,
-                ),
-                Positioned.fill(
-                    child: Row(children: [
-                  for (final value in [
-                    if (star != 1) star - 0.5,
-                    star.toDouble()
-                  ])
-                    Expanded(
-                        child: Semantics(
-                      label: '${value.toStringAsFixed(1)} / 5',
-                      selected: _selectedRating == value,
-                      child: TextButton(
-                        style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                        onPressed: () => _update(() => _selectedRating = value),
-                        child: const SizedBox.expand(),
-                      ),
-                    )),
-                ])),
-              ]),
-            )),
-        ]),
-      ),
-    );
-  }
-
   Color _getRatingColor(double score) {
-    if (score >= 5.5) return Colors.yellow;
-    if (score >= 4.0) return AppColors.ratingColor('S');
-    if (score >= 3.0) return AppColors.ratingColor('A');
-    if (score >= 2.0) return AppColors.ratingColor('B');
-    return AppColors.ratingColor('D');
+    final brightness = Theme.of(context).brightness;
+    if (score >= 4.5) return AppColors.ratingColorOnSurface('SSS', brightness);
+    if (score >= 3.5) return AppColors.ratingColorOnSurface('SS', brightness);
+    if (score >= 2.5) return AppColors.ratingColorOnSurface('B', brightness);
+    return AppColors.ratingColorOnSurface('A', brightness);
   }
 
   // 显示评分分布对话框
@@ -904,12 +900,12 @@ extension _SongInfoCommunity on _SongInfoPageState {
     final dist = _chartRatingDistribution;
     if (dist == null || _chartTotalVotes == 0) {
       AppToast.show(context.l10n.flowNoRatingsYet2,
-          duration: Duration(seconds: 1), tone: AppToastTone.warning);
+          duration: const Duration(seconds: 1), tone: AppToastTone.warning);
       return;
     }
 
     // 评分等级从高到低（5.0 到 1.0）
-    final List<String> scoreKeys = [
+    const scoreKeys = <String>[
       '5.0',
       '4.5',
       '4.0',
@@ -918,12 +914,12 @@ extension _SongInfoCommunity on _SongInfoPageState {
       '2.5',
       '2.0',
       '1.5',
-      '1.0'
+      '1.0',
     ];
 
     // 找到最大样本数用于计算进度条长度
     int maxCount = 0;
-    for (var key in scoreKeys) {
+    for (final key in scoreKeys) {
       final c = dist[key] ?? 0;
       if (c > maxCount) maxCount = c;
     }
@@ -931,10 +927,8 @@ extension _SongInfoCommunity on _SongInfoPageState {
     showDialog(
       context: context,
       builder: (BuildContext dialogContext) {
+        final scheme = Theme.of(dialogContext).colorScheme;
         return AppAlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
-          ),
           title: Row(
             children: [
               Icon(Icons.bar_chart_rounded, color: accentColor),
@@ -942,125 +936,120 @@ extension _SongInfoCommunity on _SongInfoPageState {
               Text(dialogContext.l10n.flowRatingDistribution),
             ],
           ),
-          content: Container(
+          content: SizedBox(
             width: 400,
-            constraints: const BoxConstraints(maxHeight: 400),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // 总评分人数
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: accentColor.withOpacity(0.08),
-                    borderRadius:
-                        BorderRadius.circular(AppDesignTokens.radiusSmall),
-                  ),
-                  child: Row(
-                    children: [
-                      Text(
-                        dialogContext.l10n
-                            .flowP0Ratings2((_chartTotalVotes).toString()),
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const Spacer(),
-                      if (_chartAverageScore != null)
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 400),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // 总评分人数与均分概览
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: AppSurfaces.inset(dialogContext),
+                      borderRadius: BorderRadius.circular(
+                          AppDesignTokens.radiusSmall),
+                    ),
+                    child: Row(
+                      children: [
                         Text(
-                          dialogContext.l10n.flowAverageP0(
-                              (_chartAverageScore!.toStringAsFixed(2))
-                                  .toString()),
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: _getRatingColor(_chartAverageScore!),
+                          dialogContext.l10n
+                              .flowP0Ratings2((_chartTotalVotes).toString()),
+                          style: AppTheme.number(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: scheme.onSurface,
                           ),
                         ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                // 横向进度条分布
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      children: scoreKeys.map((key) {
-                        final count = dist[key] ?? 0;
-                        final double percentage =
-                            maxCount > 0 ? count / maxCount : 0.0;
-                        final double ratingValue = double.parse(key);
-                        final Color barColor = _getRatingColor(ratingValue);
-
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Row(
-                            children: [
-                              // 星级标签
-                              SizedBox(
-                                width: 60,
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      Icons.star_rounded,
-                                      color: barColor,
-                                      size: 14,
-                                    ),
-                                    const SizedBox(width: 2),
-                                    Text(
-                                      key,
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w500,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              // 进度条
-                              Expanded(
-                                child: SmoothLinearProgressIndicator(
-                                  value: percentage > 0
-                                      ? percentage.clamp(0.02, 1.0)
-                                      : 0.0,
-                                  minHeight: 20,
-                                  color: barColor.withOpacity(0.85),
-                                  backgroundColor:
-                                      Theme.of(context).colorScheme.surface,
-                                  borderRadius: BorderRadius.circular(
-                                      AppDesignTokens.radiusSmall),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              // 人数
-                              SizedBox(
-                                width: 40,
-                                child: Text(
-                                  '$count',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w500,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                  ),
-                                  textAlign: TextAlign.right,
-                                ),
-                              ),
-                            ],
+                        const Spacer(),
+                        if (_chartAverageScore != null)
+                          Text(
+                            dialogContext.l10n.flowAverageP0(
+                                _chartAverageScore!.toStringAsFixed(2)),
+                            style: AppTheme.number(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: _getRatingColor(_chartAverageScore!),
+                            ),
                           ),
-                        );
-                      }).toList(),
+                      ],
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  // 横向进度条分布
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        children: scoreKeys.map((key) {
+                          final count = dist[key] ?? 0;
+                          final double percentage =
+                              maxCount > 0 ? count / maxCount : 0.0;
+                          final double ratingValue = double.parse(key);
+                          final Color barColor = _getRatingColor(ratingValue);
+
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 5),
+                            child: Row(
+                              children: [
+                                SizedBox(
+                                  width: 56,
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.star_rounded,
+                                        color: barColor,
+                                        size: 15,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        key,
+                                        style: AppTheme.number(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: scheme.onSurface,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: SmoothLinearProgressIndicator(
+                                    value: percentage > 0
+                                        ? percentage.clamp(0.03, 1.0)
+                                        : 0.0,
+                                    minHeight: 14,
+                                    color: barColor,
+                                    backgroundColor:
+                                        AppSurfaces.track(dialogContext),
+                                    borderRadius: BorderRadius.circular(
+                                        AppDesignTokens.radiusPill),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                SizedBox(
+                                  width: 36,
+                                  child: Text(
+                                    '$count',
+                                    style: AppTheme.number(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                    textAlign: TextAlign.right,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           actions: [
@@ -1275,10 +1264,20 @@ extension _SongInfoCommunity on _SongInfoPageState {
 
   Widget _commentAction(String label, VoidCallback onTap) {
     final color = Theme.of(context).colorScheme.primary;
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
-      child: Text(label,
-          style: TextStyle(fontSize: 12, color: color)),
+      borderRadius: BorderRadius.circular(6),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: color,
+          ),
+        ),
+      ),
     );
   }
 
@@ -1369,12 +1368,18 @@ extension _SongInfoCommunity on _SongInfoPageState {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (var i = 0; i < reasons.length; i++)
+              for (var i = 0; i < reasons.length; i++) ...[
+                if (i > 0) const SizedBox(height: 8),
                 AppDialogOption(
                   title: reasons[i],
                   selected: selected == i,
+                  trailing: selected == i
+                      ? Icon(Icons.check_rounded,
+                          color: Theme.of(ctx).colorScheme.primary)
+                      : null,
                   onTap: () => setDialogState(() => selected = i),
                 ),
+              ],
             ],
           ),
           actions: [
@@ -1500,35 +1505,6 @@ extension _SongInfoCommunity on _SongInfoPageState {
 
   int get _totalPages => (_comments.length / _commentsPerPage).ceil();
 
-  Widget _buildPageButton({required IconData icon, VoidCallback? onTap}) {
-    final brightness = Theme.of(context).brightness;
-    final enabled = onTap != null;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 36,
-        height: 36,
-        margin: const EdgeInsets.symmetric(horizontal: 8),
-        decoration: BoxDecoration(
-          color: enabled
-              ? AppColors.linkBlue(brightness).withOpacity(0.1)
-              : Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: enabled
-                ? AppColors.linkBlue(brightness).withOpacity(0.3)
-                : AppColors.tableBorder(brightness),
-          ),
-        ),
-        child: Icon(icon,
-            size: 20,
-            color: enabled
-                ? AppColors.linkBlue(brightness)
-                : AppColors.greyHint(brightness)),
-      ),
-    );
-  }
-
   // 构建评论区域
   /// 评论换页：回到评论区开头，开头正好在顶部栏下面。
   void _changeCommentPage(int page) {
@@ -1547,71 +1523,110 @@ extension _SongInfoCommunity on _SongInfoPageState {
   }
 
   Widget _buildCommentsSection() {
-    final brightness = Theme.of(context).brightness;
+    final scheme = Theme.of(context).colorScheme;
+    final brightness = scheme.brightness;
     final awmcChartKey =
         AwmcChartTagService.chartKey(widget.songId, _currentDiffIndex);
     final showAwmc = _commentSource == 1 && awmcChartKey != null;
+
     return Container(
       key: _commentsSectionKey,
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      // 2026-11：与新版白卡片一致（无投影、20 圆角）
       decoration: BoxDecoration(
         color: AppSurfaces.card(context),
         borderRadius: BorderRadius.circular(AppDesignTokens.radiusCard),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // 统一卡片头部：图标底块 + 标题/数量 + 刷新按钮
           Row(
             children: [
-              Icon(Icons.comment,
-                  color: AppColors.linkBlue(brightness), size: 20),
-              const SizedBox(width: 8),
-              Text(
-                context.l10n.flowComments,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).colorScheme.onSurface,
+              Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: 0.12),
+                  borderRadius:
+                      BorderRadius.circular(AppDesignTokens.radiusSmall),
+                ),
+                child: Icon(Icons.forum_rounded,
+                    color: scheme.primary, size: 18),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      context.l10n.flowComments,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    if (!showAwmc)
+                      Text(
+                        context.l10n.flowP0Comments(_comments.length.toString()),
+                        style: AppTheme.number(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
                 ),
               ),
-              if (!showAwmc) ...[
-                const SizedBox(width: 8),
-                Text(
-                  '(${_comments.length})',
-                  style: TextStyle(
-                      fontSize: 14,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant),
-                ),
-                const Spacer(),
-                IconButton(
-                  icon: Icon(Icons.refresh,
-                      size: 20,
-                      color: _commentRefreshCooldown
-                          ? AppColors.greyHint(brightness)
-                          : Theme.of(context).colorScheme.onSurfaceVariant),
-                  onPressed: _commentRefreshCooldown
-                      ? null
-                      : () {
-                          _update(() {
-                            _commentRefreshCooldown = true;
-                          });
-                          SongInfoService.clearAllCommentsCache();
-                          _loadComments(serverRefresh: true);
-                          AppToast.show(context.l10n.flowCommentsRefreshed,
-                              tone: AppToastTone.success);
-                          Future.delayed(const Duration(seconds: 3), () {
-                            if (mounted) {
+              if (!showAwmc)
+                Tooltip(
+                  message: context.l10n.flowRefreshComments,
+                  child: PressScale(
+                    scale: _commentRefreshCooldown ? 1.0 : 0.92,
+                    child: InkWell(
+                      onTap: _commentRefreshCooldown
+                          ? null
+                          : () {
                               _update(() {
-                                _commentRefreshCooldown = false;
+                                _commentRefreshCooldown = true;
                               });
-                            }
-                          });
-                        },
-                  tooltip: context.l10n.flowRefreshComments,
+                              SongInfoService.clearAllCommentsCache();
+                              _loadComments(serverRefresh: true);
+                              AppToast.show(context.l10n.flowCommentsRefreshed,
+                                  tone: AppToastTone.success);
+                              Future.delayed(const Duration(seconds: 3), () {
+                                if (mounted) {
+                                  _update(() {
+                                    _commentRefreshCooldown = false;
+                                  });
+                                }
+                              });
+                            },
+                      borderRadius:
+                          BorderRadius.circular(AppDesignTokens.radiusSmall),
+                      child: Container(
+                        width: 34,
+                        height: 34,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: AppSurfaces.inset(context),
+                          borderRadius: BorderRadius.circular(
+                              AppDesignTokens.radiusSmall),
+                        ),
+                        child: Icon(
+                          Icons.refresh_rounded,
+                          size: 18,
+                          color: _commentRefreshCooldown
+                              ? scheme.onSurfaceVariant.withValues(alpha: 0.35)
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ],
             ],
           ),
           if (awmcChartKey != null)
@@ -1654,100 +1669,83 @@ extension _SongInfoCommunity on _SongInfoPageState {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const SizedBox(height: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: AppColors.linkBlue(brightness)
-                                  .withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(Icons.info_outline,
-                                    size: 14,
-                                    color: AppColors.linkBlue(brightness)),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(
-                                    context.l10n
-                                        .flowCommentsAreForReferencePleaseBeRespectful,
-                                    style: TextStyle(
-                                        fontSize: 11,
-                                        color: AppColors.linkBlue(brightness)),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
                           const SizedBox(height: 12),
-                          const Divider(height: 1),
-                          const SizedBox(height: 12),
-
-                          // 评论输入框
+                          // 评论输入凹槽
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.surface,
-                              borderRadius: BorderRadius.circular(8),
+                              color: AppSurfaces.inset(context),
+                              borderRadius: BorderRadius.circular(
+                                  AppDesignTokens.radiusMedium),
                             ),
                             child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                // 自动构建的身份信息显示
                                 if (_commentDataSource != null) ...[
                                   Row(
                                     children: [
                                       Icon(
-                                        Icons.account_circle,
-                                        size: 18,
-                                        color: AppColors.linkBlue(brightness),
+                                        Icons.person_outline_rounded,
+                                        size: 16,
+                                        color: scheme.primary,
                                       ),
-                                      const SizedBox(width: 8),
+                                      const SizedBox(width: 6),
+                                      AppBadge(
+                                        text: _commentDataSource!,
+                                        background: scheme.primaryContainer,
+                                        foreground: scheme.onPrimaryContainer,
+                                        numeric: false,
+                                        centered: true,
+                                        fontSize: 10.5,
+                                      ),
+                                      const SizedBox(width: 6),
                                       Expanded(
                                         child: Text(
-                                          '$_commentDataSource:$_commentOriginalId${_commentNickname != null ? ' ($_commentNickname)' : ''}',
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onSurface,
+                                          '$_commentOriginalId${_commentNickname != null ? ' ($_commentNickname)' : ''}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTheme.number(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: scheme.onSurface,
                                           ),
                                         ),
                                       ),
                                     ],
                                   ),
                                   const SizedBox(height: 10),
-                                ] else
+                                ] else ...[
                                   Container(
-                                    margin: const EdgeInsets.only(bottom: 10),
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 12, vertical: 8),
+                                        horizontal: 12, vertical: 10),
                                     decoration: BoxDecoration(
                                       color:
-                                          AppColors.warningOrange(brightness),
-                                      borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(
-                                          color: AppColors.warningOrange(
-                                              brightness)),
+                                          AppColors.warningOrange(brightness)
+                                              .withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(
+                                          AppDesignTokens.radiusSmall),
                                     ),
                                     child: Row(
                                       children: [
-                                        const Icon(Icons.info_outline,
-                                            size: 16, color: Colors.white),
+                                        Icon(Icons.info_outline_rounded,
+                                            size: 16,
+                                            color: AppColors.warningOrange(
+                                                brightness)),
                                         const SizedBox(width: 8),
                                         Expanded(
                                           child: Text(
                                             context.l10n
                                                 .flowRefreshDataOnTheHomePageTo3,
-                                            style: const TextStyle(
-                                                fontSize: 13,
-                                                color: Colors.white),
+                                            style: TextStyle(
+                                                fontSize: 12.5,
+                                                color: scheme.onSurface),
                                           ),
                                         ),
                                       ],
                                     ),
                                   ),
+                                  const SizedBox(height: 10),
+                                ],
                                 TextField(
                                   controller: _commentInputController,
                                   maxLines: 3,
@@ -1755,30 +1753,30 @@ extension _SongInfoCommunity on _SongInfoPageState {
                                   decoration: InputDecoration(
                                     hintText:
                                         context.l10n.flowEnterYourComment,
+                                    filled: true,
+                                    fillColor: AppSurfaces.card(context),
                                     border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(8),
-                                      borderSide: BorderSide(
-                                          color: AppColors.tableBorder(
-                                              brightness)),
+                                      borderRadius: BorderRadius.circular(
+                                          AppDesignTokens.radiusSmall),
+                                      borderSide: BorderSide.none,
                                     ),
                                     enabledBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(8),
-                                      borderSide: BorderSide(
-                                          color: AppColors.tableBorder(
-                                              brightness)),
+                                      borderRadius: BorderRadius.circular(
+                                          AppDesignTokens.radiusSmall),
+                                      borderSide: BorderSide.none,
                                     ),
                                     focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(8),
+                                      borderRadius: BorderRadius.circular(
+                                          AppDesignTokens.radiusSmall),
                                       borderSide: BorderSide(
-                                          color:
-                                              AppColors.linkBlue(brightness)),
+                                          color: scheme.primary, width: 1.5),
                                     ),
                                     contentPadding: const EdgeInsets.symmetric(
                                         horizontal: 12, vertical: 10),
                                     isDense: true,
-                                    counterStyle: TextStyle(
+                                    counterStyle: AppTheme.number(
                                         fontSize: 11,
-                                        color: AppColors.greyHint(brightness)),
+                                        color: scheme.onSurfaceVariant),
                                   ),
                                   style: const TextStyle(fontSize: 14),
                                 ),
@@ -1797,31 +1795,25 @@ extension _SongInfoCommunity on _SongInfoPageState {
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.end,
                                   children: [
-                                    SizedBox(
-                                      width: 100,
-                                      child: ElevatedButton(
-                                        onPressed: _commentSubmitting
-                                            ? null
-                                            : _submitComment,
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor:
-                                              AppColors.linkBlue(brightness),
-                                          foregroundColor: Theme.of(context)
-                                              .colorScheme
-                                              .onPrimary,
-                                          padding: const EdgeInsets.symmetric(
-                                              vertical: 10),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(8),
-                                          ),
+                                    FilledButton.icon(
+                                      onPressed: _commentSubmitting
+                                          ? null
+                                          : _submitComment,
+                                      style: FilledButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 16, vertical: 10),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                              AppDesignTokens.radiusSmall),
                                         ),
-                                        child: Text(
-                                          context.l10n.flowPost,
-                                          style: const TextStyle(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.bold),
-                                        ),
+                                      ),
+                                      icon: const Icon(Icons.send_rounded,
+                                          size: 16),
+                                      label: Text(
+                                        context.l10n.flowPost,
+                                        style: const TextStyle(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w700),
                                       ),
                                     ),
                                   ],
@@ -1830,31 +1822,42 @@ extension _SongInfoCommunity on _SongInfoPageState {
                             ),
                           ),
 
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 14),
 
                           // 评论列表
                           if (_commentsLoading)
-                            Center(
+                            const Center(
                               child: Padding(
-                                padding: const EdgeInsets.all(20),
-                                child: ExpressiveLoadingIndicator.contained(size: 48, color: AppColors.linkBlue(brightness)),
+                                padding: EdgeInsets.symmetric(vertical: 24),
+                                child: ExpressiveLoadingIndicator.contained(
+                                    size: 48),
                               ),
                             )
                           else if (_comments.isEmpty)
                             Container(
                               width: double.infinity,
-                              padding: const EdgeInsets.symmetric(vertical: 30),
+                              padding: const EdgeInsets.symmetric(vertical: 28),
                               child: Column(
                                 children: [
-                                  Icon(Icons.chat_bubble_outline,
-                                      size: 40,
-                                      color: AppColors.greyHint(brightness)),
-                                  const SizedBox(height: 12),
+                                  Container(
+                                    width: 48,
+                                    height: 48,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: AppSurfaces.inset(context),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                        Icons.chat_bubble_outline_rounded,
+                                        size: 22,
+                                        color: scheme.onSurfaceVariant),
+                                  ),
+                                  const SizedBox(height: 10),
                                   Text(
                                     context.l10n.flowNoCommentsYetBeTheFirstTo,
                                     style: TextStyle(
-                                        fontSize: 14,
-                                        color: AppColors.greyHint(brightness)),
+                                        fontSize: 13,
+                                        color: scheme.onSurfaceVariant),
                                   ),
                                 ],
                               ),
@@ -1864,19 +1867,16 @@ extension _SongInfoCommunity on _SongInfoPageState {
                               shrinkWrap: true,
                               physics: const NeverScrollableScrollPhysics(),
                               itemCount: _pageComments.length,
-                              separatorBuilder: (ctx, idx) => Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 8),
-                                child: Divider(
-                                    color: AppColors.greyHint(brightness),
-                                    height: 1),
+                              separatorBuilder: (ctx, idx) => Divider(
+                                color: AppSurfaces.hairline(context),
+                                height: 1,
                               ),
                               itemBuilder: (ctx, idx) {
                                 final comment = _pageComments[idx];
                                 final isOwn = _isOwnComment(comment);
                                 return Padding(
                                   padding:
-                                      const EdgeInsets.symmetric(vertical: 4),
+                                      const EdgeInsets.symmetric(vertical: 12),
                                   child: Row(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
@@ -1891,58 +1891,51 @@ extension _SongInfoCommunity on _SongInfoPageState {
                                           children: [
                                             Row(
                                               children: [
-                                                Flexible(
-                                                  child: Text(
-                                                    comment.displayName,
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: TextStyle(
-                                                      fontSize: 13,
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                      color: Theme.of(context)
-                                                          .colorScheme
-                                                          .onSurface,
-                                                    ),
+                                                Expanded(
+                                                  child: Row(
+                                                    children: [
+                                                      Flexible(
+                                                        child: Text(
+                                                          comment.displayName,
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style: TextStyle(
+                                                            fontSize: 13.5,
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                            color: scheme
+                                                                .onSurface,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      if (isOwn) ...[
+                                                        const SizedBox(
+                                                            width: 6),
+                                                        AppBadge(
+                                                          text: context
+                                                              .l10n.flowMe,
+                                                          background: scheme
+                                                              .primaryContainer,
+                                                          foreground: scheme
+                                                              .onPrimaryContainer,
+                                                          numeric: false,
+                                                          centered: true,
+                                                          fontSize: 10.5,
+                                                        ),
+                                                      ],
+                                                    ],
                                                   ),
                                                 ),
-                                                if (isOwn) ...[
-                                                  const SizedBox(width: 6),
-                                                  Container(
-                                                    padding: const EdgeInsets
-                                                        .symmetric(
-                                                        horizontal: 6,
-                                                        vertical: 1),
-                                                    decoration: BoxDecoration(
-                                                      color: AppColors.linkBlue(
-                                                              brightness)
-                                                          .withOpacity(0.1),
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              4),
-                                                    ),
-                                                    child: Text(
-                                                      context.l10n.flowMe,
-                                                      style: TextStyle(
-                                                        fontSize: 11,
-                                                        color:
-                                                            AppColors.linkBlue(
-                                                                brightness),
-                                                        fontWeight:
-                                                            FontWeight.bold,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
                                                 const SizedBox(width: 8),
                                                 Text(
                                                   _formatDateTime(
                                                       comment.createdAt),
-                                                  style: TextStyle(
-                                                      fontSize: 11,
-                                                      color: AppColors.greyHint(
-                                                          brightness)),
+                                                  style: AppTheme.number(
+                                                    fontSize: 11,
+                                                    color:
+                                                        scheme.onSurfaceVariant,
+                                                  ),
                                                 ),
                                               ],
                                             ),
@@ -1951,9 +1944,7 @@ extension _SongInfoCommunity on _SongInfoPageState {
                                               comment.content,
                                               style: TextStyle(
                                                 fontSize: 14,
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .onSurface,
+                                                color: scheme.onSurface,
                                                 height: 1.5,
                                               ),
                                             ),
@@ -1961,12 +1952,12 @@ extension _SongInfoCommunity on _SongInfoPageState {
                                                 comment.dataSource.isNotEmpty &&
                                                 comment
                                                     .originalId.isNotEmpty) ...[
-                                              const SizedBox(height: 4),
+                                              const SizedBox(height: 6),
                                               Align(
                                                 alignment:
                                                     Alignment.centerRight,
                                                 child: Wrap(
-                                                  spacing: 14,
+                                                  spacing: 6,
                                                   children: [
                                                     _commentAction(
                                                         context
@@ -1988,16 +1979,26 @@ extension _SongInfoCommunity on _SongInfoPageState {
                                               Align(
                                                 alignment:
                                                     Alignment.centerRight,
-                                                child: GestureDetector(
+                                                child: InkWell(
                                                   onTap: () => _deleteComment(
                                                       comment.id),
-                                                  child: Text(
-                                                    context.l10n.flowDelete,
-                                                    style: TextStyle(
-                                                        fontSize: 12,
-                                                        color:
-                                                            AppColors.errorRed(
-                                                                brightness)),
+                                                  borderRadius:
+                                                      BorderRadius.circular(6),
+                                                  child: Padding(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                        horizontal: 6,
+                                                        vertical: 4),
+                                                    child: Text(
+                                                      context.l10n.flowDelete,
+                                                      style: TextStyle(
+                                                          fontSize: 12,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          color: AppColors
+                                                              .errorRed(
+                                                                  brightness)),
+                                                    ),
                                                   ),
                                                 ),
                                               ),
@@ -2013,45 +2014,71 @@ extension _SongInfoCommunity on _SongInfoPageState {
                             // 分页控制
                             if (_totalPages > 1)
                               Padding(
-                                padding: const EdgeInsets.only(top: 16),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    _buildPageButton(
-                                      icon: Icons.chevron_left,
-                                      onTap: _commentPage > 0
-                                          ? () => _changeCommentPage(
-                                              _commentPage - 1)
-                                          : null,
-                                    ),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 16, vertical: 8),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.linkBlue(brightness)
-                                            .withOpacity(0.1),
-                                        borderRadius: BorderRadius.circular(6),
+                                padding: const EdgeInsets.only(top: 12),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 6, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: AppSurfaces.inset(context),
+                                    borderRadius: BorderRadius.circular(
+                                        AppDesignTokens.radiusMedium),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      IconButton(
+                                        tooltip: context.l10n.flowPrevious,
+                                        onPressed: _commentPage > 0
+                                            ? () => _changeCommentPage(
+                                                _commentPage - 1)
+                                            : null,
+                                        icon: const Icon(
+                                            Icons.chevron_left_rounded),
                                       ),
-                                      child: Text(
-                                        '${_commentPage + 1} / $_totalPages',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.linkBlue(brightness),
+                                      Expanded(
+                                        child: Text(
+                                          '${_commentPage + 1} / $_totalPages',
+                                          textAlign: TextAlign.center,
+                                          style: AppTheme.number(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: scheme.onSurface,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                    _buildPageButton(
-                                      icon: Icons.chevron_right,
-                                      onTap: _commentPage < _totalPages - 1
-                                          ? () => _changeCommentPage(
-                                              _commentPage + 1)
-                                          : null,
-                                    ),
-                                  ],
+                                      IconButton(
+                                        tooltip: context.l10n.flowNext,
+                                        onPressed:
+                                            _commentPage < _totalPages - 1
+                                                ? () => _changeCommentPage(
+                                                    _commentPage + 1)
+                                                : null,
+                                        icon: const Icon(
+                                            Icons.chevron_right_rounded),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                           ],
+                          const SizedBox(height: 10),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(Icons.info_outline_rounded,
+                                  size: 13, color: scheme.onSurfaceVariant),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  context.l10n
+                                      .flowCommentsAreForReferencePleaseBeRespectful,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     ),
@@ -2059,6 +2086,202 @@ extension _SongInfoCommunity on _SongInfoPageState {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// 谱面评分打分组件：实时分值 + 0.5 步进微调 + 5 颗饱满整星点选 + 9 档离散滑块与刻度直达。
+class _ChartRatingPicker extends StatelessWidget {
+  final double value;
+  final Color accentColor;
+  final ValueChanged<double> onChanged;
+
+  const _ChartRatingPicker({
+    required this.value,
+    required this.accentColor,
+    required this.onChanged,
+  });
+
+  void _select(double next) {
+    final snapped = ((next.clamp(1.0, 5.0)) * 2).round() / 2.0;
+    if ((snapped - value).abs() < 0.01) return;
+    HapticFeedback.selectionClick();
+    onChanged(snapped);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final current = value.clamp(1.0, 5.0);
+    final canDecrement = current > 1.0 + 0.01;
+    final canIncrement = current < 5.0 - 0.01;
+
+    Widget stepButton({
+      required IconData icon,
+      required bool enabled,
+      required VoidCallback onTap,
+      required String tooltip,
+    }) =>
+        Semantics(
+          button: true,
+          enabled: enabled,
+          label: tooltip,
+          child: PressScale(
+            scale: enabled ? 0.92 : 1.0,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: enabled ? onTap : null,
+              child: AnimatedOpacity(
+                opacity: enabled ? 1.0 : 0.35,
+                duration:
+                    AppDesignTokens.motion(context, AppDesignTokens.fastMotion),
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppSurfaces.card(context),
+                    borderRadius:
+                        BorderRadius.circular(AppDesignTokens.radiusSmall),
+                  ),
+                  child: Icon(icon, size: 20, color: scheme.onSurface),
+                ),
+              ),
+            ),
+          ),
+        );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // 顶行：大号当前分值 + 0.5 步进微调按钮
+        Row(
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  current.toStringAsFixed(1),
+                  style: AppTheme.number(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    color: accentColor,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '/ 5.0',
+                  style: AppTheme.number(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            const Spacer(),
+            stepButton(
+              icon: Icons.remove_rounded,
+              enabled: canDecrement,
+              tooltip: '-0.5',
+              onTap: () => _select(current - 0.5),
+            ),
+            const SizedBox(width: 8),
+            stepButton(
+              icon: Icons.add_rounded,
+              enabled: canIncrement,
+              tooltip: '+0.5',
+              onTap: () => _select(current + 0.5),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        // 中行：5 颗大热区整星点选（不再挤半星窄区）
+        Row(
+          children: [
+            for (var star = 1; star <= 5; star++)
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: (current - star).abs() < 0.01,
+                  label: '${star.toDouble().toStringAsFixed(1)} / 5',
+                  child: PressScale(
+                    scale: 0.88,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _select(star.toDouble()),
+                      child: SizedBox(
+                        height: 40,
+                        child: Center(
+                          child: Icon(
+                            current >= star
+                                ? Icons.star_rounded
+                                : current >= star - 0.5
+                                    ? Icons.star_half_rounded
+                                    : Icons.star_outline_rounded,
+                            size: 30,
+                            color: current >= star - 0.5
+                                ? accentColor
+                                : scheme.onSurfaceVariant
+                                    .withValues(alpha: 0.35),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        // 底行：9 档离散滑块（1.0–5.0 步长 0.5）+ 整数刻度直达
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            activeTrackColor: accentColor,
+            inactiveTrackColor: AppSurfaces.track(context),
+            thumbColor: accentColor,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          ),
+          child: Slider(
+            value: current,
+            min: 1.0,
+            max: 5.0,
+            divisions: 8,
+            label: current.toStringAsFixed(1),
+            onChanged: _select,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (var star = 1; star <= 5; star++)
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _select(star.toDouble()),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    child: Text(
+                      star.toDouble().toStringAsFixed(1),
+                      style: AppTheme.number(
+                        fontSize: 11.5,
+                        fontWeight: (current - star).abs() < 0.01
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: (current - star).abs() < 0.01
+                            ? accentColor
+                            : scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
