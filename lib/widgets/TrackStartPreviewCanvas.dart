@@ -550,9 +550,11 @@ class _TrackStartPainter extends CustomPainter {
         sx = minScaleX;
         while (painter.width * sx > maxWidth && fs > minFontSize) {
           fs = math.max(minFontSize, fs - 0.8);
+          painter.dispose();
           painter = makePainter(fs);
         }
         if (painter.width * sx > maxWidth) {
+          painter.dispose();
           painter = makePainter(fs, layoutMaxWidth: maxWidth / sx);
         }
       }
@@ -571,6 +573,7 @@ class _TrackStartPainter extends CustomPainter {
       canvas.scale(sx, 1.0);
     }
     painter.paint(canvas, Offset.zero);
+    painter.dispose();
     canvas.restore();
   }
 
@@ -1405,8 +1408,8 @@ class _TrackStartPainter extends CustomPainter {
   }
 
   void _drawTrackBanner(Canvas canvas) {
-    // 对齐样图顶部柔白全圆角胶囊：可见区域 x=350..730 (w=380), y=104..152 (h=48)
-    const pillRect = Rect.fromLTWH(350, 104, 380, 48);
+    // 以 480×480 外部出力的圆屏直径换算到 1080 坐标，顶部条对齐曲卡两边。
+    const pillRect = Rect.fromLTWH(345, 102, 390, 49);
     final rrect = RRect.fromRectAndRadius(pillRect, const Radius.circular(24));
     canvas.drawRRect(
       rrect.inflate(1.5),
@@ -1414,10 +1417,10 @@ class _TrackStartPainter extends CustomPainter {
         ..color = const Color(0x40FFFFFF)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
     );
-    canvas.drawRRect(rrect, Paint()..color = const Color(0xF6FFFFFF));
+    canvas.drawRRect(rrect, Paint()..color = const Color(0xDAFFFFFF));
 
     final isCn = config.uiLanguage == SubMonitorUiLanguage.cn;
-    const textColor = Color(0xFF16304F);
+    const textColor = Color(0xFF12375A);
     final numStyle = _rodinStyle(
       color: textColor,
       fontSize: 33.0,
@@ -1479,7 +1482,7 @@ class _TrackStartPainter extends CustomPainter {
         ),
       );
     } else {
-      const sx = 0.96;
+      // 固定英文标题的版心，字体回退时不挤压曲序。
       final labelPainter = TextPainter(
         text: TextSpan(
           text: 'TRACK',
@@ -1492,9 +1495,10 @@ class _TrackStartPainter extends CustomPainter {
         ),
         textDirection: TextDirection.ltr,
       )..layout();
-      const gap = 38.0;
-      final labelVisualW = labelPainter.width * sx;
-      final numVisualW = numPainter.width * sx;
+      const gap = 39.0;
+      const labelVisualW = 134.0;
+      final labelScale = labelVisualW / math.max(1.0, labelPainter.width);
+      final numVisualW = isFree ? 23.0 : numPainter.width * 0.96;
       final totalW = labelVisualW + gap + numVisualW;
       final startX = pillRect.center.dx - totalW / 2;
       final labelBase = labelPainter.computeDistanceToActualBaseline(
@@ -1503,20 +1507,22 @@ class _TrackStartPainter extends CustomPainter {
       final numBase = numPainter.computeDistanceToActualBaseline(
         TextBaseline.alphabetic,
       );
-      final targetBaseY = pillRect.center.dy + 12.0;
+      const targetBaseY = 141.0;
 
       canvas.save();
       canvas.translate(startX, targetBaseY - labelBase);
-      canvas.scale(sx, 1.0);
+      canvas.scale(labelScale, 1.0);
       labelPainter.paint(canvas, Offset.zero);
       canvas.restore();
 
       canvas.save();
       canvas.translate(startX + labelVisualW + gap, targetBaseY - numBase);
-      canvas.scale(sx, 1.0);
+      canvas.scale(numVisualW / math.max(1.0, numPainter.width), 1.0);
       numPainter.paint(canvas, Offset.zero);
       canvas.restore();
+      labelPainter.dispose();
     }
+    numPainter.dispose();
   }
 
   void _drawSongCard(Canvas canvas) {
@@ -1755,11 +1761,11 @@ class _TrackStartPainter extends CustomPainter {
       text: titleText,
       style: _rodinStyle(
         color: Colors.white,
-        fontSize: 20.2,
+        fontSize: 20.0,
         fontWeight: FontWeight.w800,
       ),
       anchorX: 197.0,
-      centerY: 436.5,
+      centerY: 436.0,
       scaleX: 0.97,
       maxWidth: 356.0,
       minScaleX: 0.68,
@@ -1776,7 +1782,7 @@ class _TrackStartPainter extends CustomPainter {
         fontWeight: FontWeight.w400,
       ),
       anchorX: 197.0,
-      centerY: 479.5,
+      centerY: 478.0,
       scaleX: 1.0,
       maxWidth: 376.0,
       minScaleX: 0.70,
@@ -1865,8 +1871,8 @@ class _TrackStartPainter extends CustomPainter {
       );
     }
 
-    const centerY = 375.5;
-    const anchorX = 121.0;
+    const centerY = 378.5;
+    const anchorX = 125.0;
     final hasCustom = fontFamily != null;
     final effective = fontFamily ?? AppFontService.primaryFamily;
     final baseStyle = TextStyle(
@@ -2177,7 +2183,7 @@ class _TrackStartPainter extends CustomPainter {
       final scoreInt = (config.achievement * 10000).round().clamp(0, 9999999);
       final intPart = (scoreInt ~/ 10000).toString();
       final decPart = (scoreInt % 10000).toString().padLeft(4, '0');
-      final achStr = '$intPart.$decPart %';
+      final achStr = '$intPart.$decPart%';
       _paintScaledText(
         canvas,
         text: achStr,
@@ -2193,11 +2199,11 @@ class _TrackStartPainter extends CustomPainter {
             ),
           ],
         ),
-        anchorX: 165.0,
+        anchorX: 166.0,
         centerY: 521.0,
         align: TextAlign.right,
         scaleX: 0.92,
-        maxWidth: 143.0,
+        maxWidth: 146.0,
         minScaleX: 0.64,
       );
     } else {
@@ -2377,11 +2383,11 @@ class _TrackStartPainter extends CustomPainter {
       text: charterStr,
       style: _maruStyle(
         color: const Color(0xFF6A7583),
-        fontSize: 18.5,
+        fontSize: 15.5,
         fontWeight: FontWeight.w400,
       ),
-      anchorX: 14.5,
-      centerY: 598.0,
+      anchorX: 13.5,
+      centerY: 595.0,
       align: TextAlign.left,
       scaleX: 1.0,
       maxWidth: 236.0,
@@ -2438,12 +2444,12 @@ class _TrackStartPainter extends CustomPainter {
       canvas,
       text: 'BPM $bpmStr',
       style: _maruStyle(
-        color: const Color(0xFF6A7583),
-        fontSize: 20.0,
+        color: const Color(0xFF545C66),
+        fontSize: 18.0,
         fontWeight: FontWeight.w400,
       ),
-      anchorX: 325.5,
-      centerY: 596.5,
+      anchorX: 324.0,
+      centerY: 595.0,
       scaleX: 0.98,
       maxWidth: 126.0,
       minScaleX: 0.65,
@@ -2463,7 +2469,7 @@ class _TrackStartPainter extends CustomPainter {
       case TrackStartMascot.derakkumaWalk:
         final h = 148.0;
         final w = h * (img.width / img.height);
-        dst = Rect.fromLTWH(540 - w / 2 - 3, 842, w, h);
+        dst = Rect.fromLTWH(540 - w / 2, 854, w, h);
         break;
       case TrackStartMascot.derakkumaStar:
         final h = 196.0;
