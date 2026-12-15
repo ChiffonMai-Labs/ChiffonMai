@@ -10,6 +10,7 @@ class ChartNote {
   final String level; // 难度等级标签
   final double ds; // 谱面定数
   final String content; // 笔记内容
+  final List<String> tags; // 个人要点标签
   final int createdAt; // 创建时间戳
   int updatedAt; // 更新时间戳
 
@@ -21,6 +22,7 @@ class ChartNote {
     required this.level,
     required this.ds,
     required this.content,
+    this.tags = const [],
     int? createdAt,
     int? updatedAt,
   })  : noteId = noteId ?? const Uuid().v4(),
@@ -29,6 +31,8 @@ class ChartNote {
 
   /// 唯一标识：歌曲ID + 难度索引
   String get uniqueKey => '${songId}_$levelIndex';
+
+  bool get isEmpty => content.trim().isEmpty && tags.isEmpty;
 
   /// 从 JSON 反序列化
   factory ChartNote.fromJson(Map<String, dynamic> json) {
@@ -40,6 +44,11 @@ class ChartNote {
       level: json['level'] as String? ?? '',
       ds: (json['ds'] as num?)?.toDouble() ?? 0.0,
       content: json['content'] as String? ?? '',
+      tags: (json['tags'] as List?)
+              ?.map((e) => e.toString().trim())
+              .where((e) => e.isNotEmpty)
+              .toList() ??
+          const [],
       createdAt: json['createdAt'] as int?,
       updatedAt: json['updatedAt'] as int?,
     );
@@ -55,6 +64,7 @@ class ChartNote {
       'level': level,
       'ds': ds,
       'content': content,
+      if (tags.isNotEmpty) 'tags': tags,
       'createdAt': createdAt,
       'updatedAt': updatedAt,
     };
@@ -63,6 +73,7 @@ class ChartNote {
   /// 创建笔记的副本（用于更新内容）
   ChartNote copyWith({
     String? content,
+    List<String>? tags,
     String? songTitle,
     String? level,
     double? ds,
@@ -75,6 +86,7 @@ class ChartNote {
       level: level ?? this.level,
       ds: ds ?? this.ds,
       content: content ?? this.content,
+      tags: tags ?? this.tags,
       createdAt: createdAt,
       updatedAt: DateTime.now().millisecondsSinceEpoch,
     );

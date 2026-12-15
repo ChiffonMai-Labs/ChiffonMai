@@ -1629,6 +1629,8 @@ class SimaiPlayerPage extends StatefulWidget {
   final SimaiPlayerController controller;
   final SimaiGameplayController? gameplayController;
   final String? title;
+  /// 竖屏预览标题栏扩展，不改变游玩和导出使用的曲名。
+  final Widget? previewTitle;
   final VoidCallback? onBack;
   final bool disposeController;
   final SimaiVideoMetadata? videoExportMetadata;
@@ -1668,6 +1670,7 @@ class SimaiPlayerPage extends StatefulWidget {
     required this.controller,
     this.gameplayController,
     this.title,
+    this.previewTitle,
     this.onBack,
     this.disposeController = true,
     this.videoExportMetadata,
@@ -3262,7 +3265,8 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
       );
     } else if (!_isFullScreen) {
       appBar = AppBar(
-        title: Text(widget.title ?? widget.controller.title ?? ''),
+        title: widget.previewTitle ??
+            Text(widget.title ?? widget.controller.title ?? ''),
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -3583,6 +3587,7 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
           autofocus: !canRotate,
           child: Scaffold(
             key: _scaffoldKey,
+            resizeToAvoidBottomInset: widget.previewTitle == null,
             backgroundColor: Colors.black,
             appBar: appBar,
             endDrawer: _isLoading ? null : _buildSettingsDrawer(context),

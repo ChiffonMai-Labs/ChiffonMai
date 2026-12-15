@@ -33,6 +33,7 @@ import '../../widgets/AppSwitch.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/ChartPlayCustomizationSheets.dart';
 import '../../widgets/ChartPlayMetronome.dart';
+import '../../widgets/ChartTimedNotes.dart';
 
 class ChartPlayPage extends StatefulWidget {
   final String maidataContent;
@@ -74,6 +75,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
   SimaiVideoExportOptions _videoExportOptions = const SimaiVideoExportOptions();
   double _chartOffset = 0.0;
   Key _playerKey = UniqueKey();
+  String? _timedNotesKey;
   final _metronomeKey = GlobalKey();
   String? _audioUrl;
   List<String> _audioUrls = const <String>[];
@@ -1354,6 +1356,12 @@ class _ChartPlayPageState extends State<ChartPlayPage>
       }
 
       final chart = SimaiConvert.deserialize(chartText);
+      final notesKey = ChartTimedNotes.storageKeyFor(
+        songId: _trimmedSongId,
+        songType: widget.songType,
+        inote: resolvedInote!,
+        chartText: chartText,
+      );
       debugPrint(
         '[ChartPlay] chart-parsed notes=${chart.noteCollections.length} '
         'timings=${chart.timingChanges.length}',
@@ -1401,6 +1409,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
       late final SimaiPlayerController controller;
       setState(() {
         _chartOffset = offset;
+        _timedNotesKey = notesKey;
         _controller?.removeListener(_scheduleSettingsSave);
         _controller?.removeListener(_onControllerChangedForPv);
         _controller?.timeNotifier.removeListener(_onChartTimeChangedForPv);
@@ -1762,6 +1771,7 @@ E
       if (!mounted || _isLeaving) return;
       setState(() {
         _chartOffset = 0.0;
+        _timedNotesKey = null;
         _controller?.removeListener(_scheduleSettingsSave);
         _controller?.removeListener(_onControllerChangedForPv);
         _controller?.timeNotifier.removeListener(_onChartTimeChangedForPv);
@@ -2278,6 +2288,7 @@ E
         const TextStyle();
     return Scaffold(
       backgroundColor: Colors.black,
+      resizeToAvoidBottomInset: false,
       body: _controller == null
           ? _buildLoadingView()
           : AppBarTheme(
@@ -2297,6 +2308,14 @@ E
               child: SimaiPlayerPage(
                 key: _playerKey,
                 controller: _controller!,
+                previewTitle: _timedNotesKey == null
+                    ? null
+                    : ChartTimedNotes(
+                        key: ObjectKey(_controller),
+                        storageKey: _timedNotesKey!,
+                        controller: _controller!,
+                        canInteract: () => mounted && !_isLeaving && !_inGameplay,
+                      ),
                 gameplayController: _gameplayController,
                 onEnterGameplay: _handleEnterGameplay,
                 onExitGameplay: _handleExitGameplay,

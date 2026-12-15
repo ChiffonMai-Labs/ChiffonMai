@@ -11,6 +11,9 @@ class ChartNoteService {
 
   static const String _storageKey = 'chart_notes_data';
 
+  /// 笔记变更通知（保存、删除、清空、缓存失效时自增）。
+  static final ValueNotifier<int> revision = ValueNotifier<int>(0);
+
   List<ChartNote> _notes = [];
   final Map<String, ChartNote> _noteByKey = {};
   bool _loaded = false;
@@ -30,6 +33,7 @@ class ChartNoteService {
     _notes = [];
     _noteByKey.clear();
     _loaded = false;
+    revision.value++;
   }
 
   /// 从本地加载所有笔记
@@ -83,18 +87,21 @@ class ChartNoteService {
       // 更新现有笔记
       _notes[existingIndex] = _notes[existingIndex].copyWith(
         content: note.content,
+        tags: note.tags,
         songTitle: note.songTitle,
         level: note.level,
         ds: note.ds,
       );
       _noteByKey[key] = _notes[existingIndex];
       await _saveNotes();
+      revision.value++;
       return _notes[existingIndex];
     } else {
       // 新增笔记
       _notes.add(note);
       _noteByKey[key] = note;
       await _saveNotes();
+      revision.value++;
       return note;
     }
   }
@@ -109,6 +116,7 @@ class ChartNoteService {
     if (_notes.length < before) {
       _noteByKey.remove(key);
       await _saveNotes();
+      revision.value++;
       return true;
     }
     return false;
@@ -123,10 +131,12 @@ class ChartNoteService {
       ..sort((a, b) => a.levelIndex.compareTo(b.levelIndex));
   }
 
-  /// 获取所有笔记
+  /// 获取所有笔记（按更新时间倒序）
   Future<List<ChartNote>> getAllNotes() async {
     if (!_loaded) await loadNotes();
-    return List.unmodifiable(_notes);
+    final sorted = List<ChartNote>.of(_notes)
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return List.unmodifiable(sorted);
   }
 
   /// 获取笔记总数
@@ -141,5 +151,6 @@ class ChartNoteService {
     _noteByKey.clear();
     _loaded = true;
     await _saveNotes();
+    revision.value++;
   }
 }
