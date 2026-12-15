@@ -1573,6 +1573,21 @@ extension _SongInfoLayout on _SongInfoPageState {
   }
 
   /// 谱面信息：物量分布与绝赞 → 基础信息 → 定数历史 → 谱面标签。
+  String _fixedOptionText(String raw) {
+    final l = context.l10n;
+    final key = raw.replaceAll(RegExp(r'\s+'), '').toLowerCase();
+    final life = RegExp(r'^trackskip:autolife(\d+)$').firstMatch(key);
+    if (life != null) return l.fixedLife(life[1]!);
+    return switch (key) {
+      'trackskip:off' => l.fixedNoSkip,
+      'trackskip:autosss' => l.fixedSkipSss,
+      'dispcenter:boardersss' || 'dispcenter:bordersss' => l.fixedBorder,
+      'mirror:lr' => l.fixedMirror,
+      'mirror:normal' => l.fixedNormal,
+      _ => raw,
+    };
+  }
+
   List<Widget> _buildChartInfo(
       dynamic basicInfo, dynamic currentChart, Color accentColor) {
     final scheme = Theme.of(context).colorScheme;
@@ -1645,6 +1660,24 @@ extension _SongInfoLayout on _SongInfoPageState {
                 _buildUnlockConditionStat(),
               ],
             ),
+            if (_isUtageSong && _fixedOptions.isNotEmpty) ...[
+              Divider(height: 24, thickness: 1,
+                  color: scheme.outlineVariant.withValues(alpha: 0.5)),
+              Row(
+                children: [
+                  Icon(Icons.lock_outline_rounded, size: 16, color: scheme.primary),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(context.l10n.fixedOptionsTitle,
+                      style: const TextStyle(fontWeight: FontWeight.w600))),
+                ],
+              ),
+              for (final option in _fixedOptions)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 22, top: 4),
+                  child: Text(_fixedOptionText(option),
+                      style: TextStyle(fontSize: 13, height: 1.4, color: scheme.onSurfaceVariant)),
+                ),
+            ],
             if (aliases.isNotEmpty) ...[
               Divider(
                 height: 24,

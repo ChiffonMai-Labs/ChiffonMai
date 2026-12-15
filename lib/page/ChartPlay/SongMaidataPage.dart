@@ -127,19 +127,36 @@ class _SongMaidataPageState extends State<SongMaidataPage> {
       final palette = AppColors.chartCodeNoteColors(scheme.brightness);
       final spans = <TextSpan>[];
       var offset = 0;
-      for (final note in MaidataDecodeUtil.inoteNoteSpans(code)) {
-        if (note.start > offset) {
-          spans.add(TextSpan(text: code.substring(offset, note.start)));
+      final fields = MaidataDecodeUtil.fixedOptionField.allMatches(code).iterator;
+      var pending = fields.moveNext();
+      void appendUntil(int end) {
+        while (pending && fields.current.start < end) {
+          final field = fields.current;
+          final valueStart = field.end - field[2]!.length;
+          spans.add(TextSpan(text: code.substring(offset, field.start)));
+          spans.add(TextSpan(
+            text: code.substring(field.start, valueStart),
+            style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w600),
+          ));
+          spans.add(TextSpan(
+            text: field[2],
+            style: TextStyle(color: scheme.tertiary),
+          ));
+          offset = field.end;
+          pending = fields.moveNext();
         }
+        if (end > offset) spans.add(TextSpan(text: code.substring(offset, end)));
+      }
+
+      for (final note in MaidataDecodeUtil.inoteNoteSpans(code)) {
+        appendUntil(note.start);
         spans.add(TextSpan(
           text: code.substring(note.start, note.end),
           style: TextStyle(color: palette[note.type.index]),
         ));
         offset = note.end;
       }
-      if (offset < code.length) {
-        spans.add(TextSpan(text: code.substring(offset)));
-      }
+      appendUntil(code.length);
       _highlightedCode = code;
       _highlightBrightness = scheme.brightness;
       _highlightedSpan = TextSpan(children: spans);
@@ -639,7 +656,13 @@ class _SongMaidataPageState extends State<SongMaidataPage> {
       endIndex = _maidataContent.length;
     }
 
-    return _maidataContent.substring(startIndex, endIndex);
+    final section = _maidataContent.substring(startIndex, endIndex);
+    if (_displayedInote != '7') return section;
+    final options = MaidataDecodeUtil.fixedOptionField
+        .allMatches(_maidataContent.substring(0, startIndex))
+        .map((m) => m[0]!)
+        .join('\n');
+    return options.isEmpty ? section : '$options\n\n$section';
   }
 
   Widget _buildDsDisplay() {

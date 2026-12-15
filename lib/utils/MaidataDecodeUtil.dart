@@ -5,6 +5,19 @@ import '../entity/DivingFish/Song.dart';
 typedef InoteNoteSpan = ({int start, int end, NoteType type});
 
 class MaidataDecodeUtil {
+  // 同一份宴会场谱面可重复声明固定选项，不能按普通键值覆盖。
+  static final fixedOptionField = RegExp(
+    r'^[ \t\uFEFF]*(&fixedoption)[ \t]*=[ \t]*([^\r\n|]*)',
+    multiLine: true,
+    caseSensitive: false,
+  );
+
+  static List<String> fixedOptions(String source) => [
+    for (final match in fixedOptionField.allMatches(source))
+      if (match[2]!.trim().isNotEmpty) match[2]!.trim(),
+  ];
+
+
   // 正则：匹配 {数字} 或 (数字)
   static final RegExp _patternPlaceholder = RegExp(r'^\{\d+}$|^\(\d+\)$');
   // 正则：匹配 &inote_num=数字
@@ -122,6 +135,7 @@ class MaidataDecodeUtil {
             'genre': data.genre,
             'cabinet': data.cabinet,
             'version': data.version,
+            'fixedOptions': data.fixedOptions,
             'charts': data.charts.map((c) => {
               'difficultyIndex': c.difficultyIndex,
               'level': c.level,
@@ -161,6 +175,7 @@ class MaidataDecodeUtil {
       genreId: 0,
       cabinet: map['cabinet'] ?? '',
       version: map['version'] ?? '',
+      fixedOptions: (map['fixedOptions'] as List?)?.cast<String>() ?? const [],
       charts: (map['charts'] as List?)?.map((c) => ChartData(
         difficultyIndex: c['difficultyIndex'] ?? 0,
         level: c['level'] ?? '',
@@ -327,6 +342,7 @@ class MaidataDecodeUtil {
       genreId: int.tryParse(data['&genreid'] ?? '') ?? 0,
       cabinet: data['&cabinet'] ?? '',
       version: data['&version'] ?? '',
+      fixedOptions: fixedOptions(content),
       charts: charts,
       rawContent: content,
     );
@@ -859,6 +875,7 @@ class MaidataData {
   final String version;
   final List<ChartData> charts;
   final String rawContent;
+  final List<String> fixedOptions;
 
   MaidataData({
     required this.title,
@@ -872,5 +889,6 @@ class MaidataData {
     required this.version,
     required this.charts,
     required this.rawContent,
+    this.fixedOptions = const [],
   });
 }

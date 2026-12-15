@@ -167,6 +167,7 @@ extension _SongInfoLoaders on _SongInfoPageState {
     } else {
       _isLoading = true;
     }
+    _fixedOptions = const [];
     _maidataNoteCounts = {};
     _maidataBreakCounts = {};
     _maidataProtectionStats = {};
@@ -1141,10 +1142,12 @@ extension _SongInfoLoaders on _SongInfoPageState {
         }
 
         // 更新状态并刷新界面
-        if (newNoteCounts.isNotEmpty ||
+        if (maidata.fixedOptions.isNotEmpty ||
+            newNoteCounts.isNotEmpty ||
             newBreakCounts.isNotEmpty ||
             newInotes.isNotEmpty) {
           _updateCoalesced(() {
+            _fixedOptions = maidata.fixedOptions;
             _maidataNoteCounts = newNoteCounts;
             _maidataBreakCounts = newBreakCounts;
             _maidataProtectionStats = newProtectionStats;

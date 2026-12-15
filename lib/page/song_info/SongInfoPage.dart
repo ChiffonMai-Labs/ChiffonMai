@@ -259,6 +259,7 @@ class _SongInfoPageState extends State<_SongInfoView> {
       ChartConstantHistoryManager().regionNotifier.value;
 
   // Maidata解析的物量统计（优先使用）
+  List<String> _fixedOptions = const [];
   Map<int, List<int>> _maidataNoteCounts =
       {}; // key: 难度索引(0-4), value: [tap, hold, slide, touch, break]
   // Maidata解析的break统计
