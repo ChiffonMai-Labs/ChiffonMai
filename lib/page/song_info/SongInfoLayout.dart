@@ -525,7 +525,7 @@ extension _SongInfoLayout on _SongInfoPageState {
 
     final otherRegulars = [
       for (final item in _relatedVariants)
-        if (item.songId != widget.songId && item.kind != SongVariantKind.utage)
+        if (!item.matchesId(widget.songId) && item.kind != SongVariantKind.utage)
           item,
     ];
     final utageVariants = [
@@ -534,7 +534,7 @@ extension _SongInfoLayout on _SongInfoPageState {
     ];
     final otherUtages = [
       for (final item in utageVariants)
-        if (item.songId != widget.songId) item,
+        if (!item.matchesId(widget.songId)) item,
     ];
 
     Widget switchPill({
@@ -684,7 +684,7 @@ extension _SongInfoLayout on _SongInfoPageState {
                     separatorBuilder: (_, __) => const SizedBox(height: 8),
                     itemBuilder: (_, index) {
                       final item = _relatedVariants[index];
-                      final isCurrent = item.songId == currentId;
+                      final isCurrent = item.matchesId(currentId);
                       final badgeColors = switch (item.kind) {
                         SongVariantKind.standard =>
                           AppColors.syncBadge(brightness),
@@ -1588,6 +1588,165 @@ extension _SongInfoLayout on _SongInfoPageState {
     };
   }
 
+  Widget? _buildChartNotePreviewCard(Color accentColor) {
+    final note = _currentChartNote;
+    final timed = _currentTimedNotes;
+    if (note == null && timed.isEmpty) return null;
+
+    final scheme = Theme.of(context).colorScheme;
+    final hasText = note != null && note.content.trim().isNotEmpty;
+    final hasTags = note != null && note.tags.isNotEmpty;
+    final previewTimed = timed.take(3).toList(growable: false);
+
+    return AppCard(
+      onTap: _showNoteDialog,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: accentColor.withValues(alpha: 0.12),
+                  borderRadius:
+                      BorderRadius.circular(AppDesignTokens.radiusSmall),
+                ),
+                child: Icon(
+                  Icons.sticky_note_2_rounded,
+                  size: 16,
+                  color: accentColor,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  context.l10n.flowChartNotes,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ),
+              if (note != null)
+                Text(
+                  _formatTimestamp(note.updatedAt),
+                  style: AppTheme.number(
+                    fontSize: 11.5,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              const SizedBox(width: 4),
+              Icon(
+                Icons.edit_outlined,
+                size: 16,
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+          if (hasTags) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final tag in note.tags)
+                  AppBadge(
+                    text: tag,
+                    background: scheme.primaryContainer,
+                    foreground: scheme.onPrimaryContainer,
+                    numeric: false,
+                    centered: true,
+                    fontSize: 11,
+                  ),
+              ],
+            ),
+          ],
+          if (hasText) ...[
+            const SizedBox(height: 8),
+            Text(
+              note.content.trim(),
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13.5,
+                height: 1.5,
+                color: scheme.onSurface,
+              ),
+            ),
+          ],
+          if (previewTimed.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppSurfaces.inset(context),
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusMedium),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (idx, item) in previewTimed.indexed) ...[
+                    if (idx > 0) const SizedBox(height: 6),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: AppSurfaces.card(context),
+                            borderRadius: BorderRadius.circular(
+                                AppDesignTokens.radiusSmall),
+                          ),
+                          child: Text(
+                            '${formatChartTimedNoteTime(item.start)}–${formatChartTimedNoteTime(item.end)}',
+                            style: AppTheme.number(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.primary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            item.text,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: scheme.onSurface,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  if (timed.length > previewTimed.length) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      '+${timed.length - previewTimed.length}',
+                      style: AppTheme.number(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   List<Widget> _buildChartInfo(
       dynamic basicInfo, dynamic currentChart, Color accentColor) {
     final scheme = Theme.of(context).colorScheme;
@@ -1619,7 +1778,13 @@ extension _SongInfoLayout on _SongInfoPageState {
     final songTitle = basicInfo['title']?.toString() ?? '';
     final aliases = SongAliasManager.instance.aliases[songTitle] ?? const <String>[];
 
+    final noteCard = _buildChartNotePreviewCard(accentColor);
+
     return [
+      if (noteCard != null) ...[
+        noteCard,
+        const SizedBox(height: 12),
+      ],
       AppCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1750,7 +1915,7 @@ extension _SongInfoLayout on _SongInfoPageState {
         const SizedBox(height: 12),
         AppCard(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-          child: _buildDxHistoryTable(),
+          child: _buildConstantHistory(),
         ),
       ],
       const SizedBox(height: 12),
@@ -1772,12 +1937,18 @@ extension _SongInfoLayout on _SongInfoPageState {
     return [
       // 评级分布
       if (hasRating) ...[
-        AppCard(child: _buildRatingDistribution(currentDiffData)),
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: _buildRatingDistribution(currentDiffData),
+        ),
         const SizedBox(height: 12),
       ],
       // 连击分布
       if (hasCombo) ...[
-        AppCard(child: _buildComboDistribution(currentDiffData)),
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: _buildComboDistribution(currentDiffData),
+        ),
         const SizedBox(height: 12),
       ],
       if (!hasRating && !hasCombo) ...[
@@ -1815,10 +1986,14 @@ extension _SongInfoLayout on _SongInfoPageState {
         const SizedBox(height: 12),
       ],
       // 星星等级最低DX分对照表
-      AppCard(child: _buildStarScoreTable()),
+      AppCard(
+        padding: EdgeInsets.zero,
+        child: _buildStarScoreTable(),
+      ),
       const SizedBox(height: 12),
       // 达成率-得分对照表
       AppCard(
+        padding: EdgeInsets.zero,
         child: ListenableBuilder(
           listenable: RatingSegmentPreferences.instance,
           builder: (context, _) => _buildAchievementScoreTable(),
@@ -1878,7 +2053,10 @@ extension _SongInfoLayout on _SongInfoPageState {
         const SizedBox(height: 12),
       ],
       // 容错计算
-      AppCard(child: _buildToleranceCalculation()),
+      AppCard(
+        padding: EdgeInsets.zero,
+        child: _buildToleranceCalculation(),
+      ),
       const SizedBox(height: 12),
       // 本地别名管理（位于计算工具上方）
       AppCard(

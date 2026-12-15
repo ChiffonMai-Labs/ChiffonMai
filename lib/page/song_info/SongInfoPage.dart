@@ -75,7 +75,10 @@ import '../../utils/AwmcIdMap.dart';
 import '../../utils/CurrentDataSourceNotifier.dart';
 import 'package:my_first_flutter_app/utils/AppTheme.dart';
 import 'package:my_first_flutter_app/utils/AppDesignTokens.dart';
+import 'package:my_first_flutter_app/widgets/AnimatedChoiceBar.dart';
 import 'package:my_first_flutter_app/widgets/AppUi.dart';
+import 'package:my_first_flutter_app/service/SongInfo/ConstantHistoryPoster.dart';
+import 'package:my_first_flutter_app/utils/PosterExportUtil.dart';
 import 'package:my_first_flutter_app/service/Library/CustomTagStore.dart';
 import 'package:my_first_flutter_app/widgets/CustomTagUi.dart';
 import 'package:my_first_flutter_app/utils/ScoreInputValidator.dart';
@@ -86,6 +89,7 @@ import 'package:my_first_flutter_app/widgets/BackgroundPageScaffold.dart';
 import 'package:my_first_flutter_app/widgets/AppHeader.dart';
 import 'package:my_first_flutter_app/widgets/NextPlayAddDialog.dart';
 import 'package:my_first_flutter_app/widgets/ChartHistorySection.dart';
+import 'package:my_first_flutter_app/widgets/ChartTimedNotes.dart';
 import 'package:my_first_flutter_app/widgets/CommunityAvatar.dart';
 import '../../widgets/MarqueeText.dart';
 import '../../widgets/AppDialogs.dart';
@@ -255,6 +259,7 @@ class _SongInfoPageState extends State<_SongInfoView> {
   ChartConstantHistoryCatalog? _constantHistoryCatalog;
   ChartConstantHistoryCatalog? _cnFallbackHistory;
   bool _cnFallbackLoading = false;
+  bool _preparingHistoryExport = false;
   ChartConstantHistoryRegion _constantHistoryRegion =
       ChartConstantHistoryManager().regionNotifier.value;
 
@@ -280,7 +285,10 @@ class _SongInfoPageState extends State<_SongInfoView> {
   bool get _isBookmarked => _bookmarkedChartKey == _currentBookmarkKey;
 
   // 谱面笔记相关
-  bool _hasNote = false;
+  ChartNote? _currentChartNote;
+  List<ChartTimedNote> _currentTimedNotes = const [];
+  int _noteLoadRequest = 0;
+  bool get _hasNote => _currentChartNote != null || _currentTimedNotes.isNotEmpty;
 
   // 参考时长
   int? _referenceDurationSeconds;

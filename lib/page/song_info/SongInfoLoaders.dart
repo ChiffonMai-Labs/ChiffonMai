@@ -534,10 +534,21 @@ extension _SongInfoLoaders on _SongInfoPageState {
         final action = alreadyInBest
             ? appL10n.flowImprovement
             : appL10n.flowEnter;
+        final apGain = math.max(0, maxRa - baseline);
         publish(
           appL10n.ratingApBonusOpportunity(action, bestLabel),
-          math.max(0, maxRa - baseline),
-          const [],
+          apGain,
+          apGain > 0
+              ? [
+                  Best50OpportunityTier(
+                    achievement: 100.5,
+                    rank: _rankLabelFor(100.5),
+                    rating: maxRa,
+                    gain: apGain,
+                    comboLabel: 'AP/AP+',
+                  ),
+                ]
+              : const [],
           alreadyInBest
               ? appL10n.flowThisChartHasRAP0ReachingThe(
                   (currentRa).toString(), (bestLabel).toString())
@@ -600,6 +611,7 @@ extension _SongInfoLoaders on _SongInfoPageState {
     int baseline, {
     bool isAp = false,
   }) {
+    final comboLabel = (RatingFormula.apBonusEnabled && isAp) ? 'AP/AP+' : null;
     Best50OpportunityTier tierAt(double achievement) {
       final rating = _calculateSingleRating(ds, achievement, isAp: isAp);
       return Best50OpportunityTier(
@@ -607,30 +619,51 @@ extension _SongInfoLoaders on _SongInfoPageState {
         rank: _rankLabelFor(achievement),
         rating: rating,
         gain: rating - baseline,
+        comboLabel: comboLabel,
       );
     }
 
+    final List<Best50OpportunityTier> result;
     if (!RatingSegmentPreferences.instance.isDetailed) {
-      return [
+      result = [
         for (final item in _displayedRatingSegments)
           if ((item['completion'] as num).toDouble() >= start)
             tierAt((item['completion'] as num).toDouble()),
       ];
+    } else {
+      final tiers = <Best50OpportunityTier>[tierAt(start)];
+      while (true) {
+        final next = _findMinimumAchievementForRating(
+          ds,
+          tiers.last.rating + 1,
+          tiers.last.achievement,
+          isAp: isAp,
+        );
+        if (next == null) break;
+        tiers.add(tierAt(next));
+      }
+      if (tiers.last.achievement < 100.5) tiers.add(tierAt(100.5));
+      result = tiers.reversed.toList();
     }
 
-    final tiers = <Best50OpportunityTier>[tierAt(start)];
-    while (true) {
-      final next = _findMinimumAchievementForRating(
-        ds,
-        tiers.last.rating + 1,
-        tiers.last.achievement,
-        isAp: isAp,
-      );
-      if (next == null) break;
-      tiers.add(tierAt(next));
+    // 开启 AP 额外加分规则且当前非 AP 时，补充顶部 100.5% SSS+ · AP/AP+ 满 Rating 档位。
+    if (RatingFormula.apBonusEnabled && !isAp) {
+      final maxRa = RatingFormula.theoreticalChartRa(ds);
+      final apGain = maxRa - baseline;
+      if (apGain > 0) {
+        result.insert(
+          0,
+          Best50OpportunityTier(
+            achievement: 100.5,
+            rank: _rankLabelFor(100.5),
+            rating: maxRa,
+            gain: apGain,
+            comboLabel: 'AP/AP+',
+          ),
+        );
+      }
     }
-    if (tiers.last.achievement < 100.5) tiers.add(tierAt(100.5));
-    return tiers.reversed.toList();
+    return result;
   }
 
   /// 按分段设置找目标达成率：详细分段逐分反查，常用分段只取对照表里的标准档。
@@ -739,8 +772,8 @@ extension _SongInfoLoaders on _SongInfoPageState {
       }
       return;
     }
-    if (_cnFallbackLoading) return;
-    if (mounted) {
+    // 导出和页面切换可同时等候，管理器会复用同一请求。
+    if (mounted && !_cnFallbackLoading) {
       _update(() => _cnFallbackLoading = true);
     }
     final fallback = await ChartConstantHistoryManager().loadCnFallback();

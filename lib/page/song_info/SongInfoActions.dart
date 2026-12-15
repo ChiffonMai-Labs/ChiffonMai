@@ -245,6 +245,59 @@ extension _SongInfoActions on _SongInfoPageState {
     );
   }
 
+  // 两个区服共用一个导出入口，不改变当前浏览的区服。
+  Future<void> _exportConstantHistory() async {
+    if (_preparingHistoryExport || _songData == null) return;
+    final songId = widget.songId;
+    final diff = _currentDiffIndex;
+    _update(() => _preparingHistoryExport = true);
+    try {
+      if (_constantHistoryCatalog?.hasCnData != true) {
+        await _ensureCnFallbackHistory();
+      }
+      if (!mounted || songId != widget.songId || diff != _currentDiffIndex) {
+        return;
+      }
+      final data = _songData;
+      if (data == null) return;
+      final jp = _buildJpConstantHistory();
+      final cn = _buildCnConstantHistory();
+      if (jp.isEmpty && cn.isEmpty) return;
+
+      final label = context.l10n.flowConstantHistory;
+      final poster = ConstantHistoryPoster(
+        songId: songId,
+        title: data['basic_info']?['title']?.toString() ?? songId,
+        type: StringUtil.formatSongType(data['type']?.toString() ?? ''),
+        difficulty: ChartDifficulty.labelOf(diff),
+        jp: jp,
+        cn: cn,
+      );
+      final quality = await ExportQualitySelector.show(
+        context,
+        estimatedPngSize: ImageEncodeUtil.estimatePngSize(
+            songCount: 1, hasHeader: false, cardsPerRow: 1),
+        exportingLabel: label,
+        previewBuilder: (_, quality) => poster.build(quality.theme),
+      );
+      if (!mounted || quality == null) return;
+      BackgroundExport.run(
+        label: label,
+        task: (exportContext) => PosterExportUtil.captureAndSave(
+          exportContext,
+          width: poster.width,
+          filePrefix: 'ConstantHistory_${songId}_$diff',
+          subDir: '定数历史',
+          songIds: [songId],
+          jpegQuality: quality.jpegQuality,
+          builder: (_) => poster.build(quality.theme),
+        ),
+      );
+    } finally {
+      if (mounted) _update(() => _preparingHistoryExport = false);
+    }
+  }
+
   // 导出歌曲信息为图片
   Future<void> _exportSongInfoToImage() async {
     if (_songData == null) return;
@@ -619,20 +672,47 @@ extension _SongInfoActions on _SongInfoPageState {
     }
   }
 
-  // 检查当前谱面的收藏夹状态
-  // 检查当前谱面是否有笔记
+  // 检查当前谱面是否有笔记（含个人笔记与时间段笔记）
   Future<void> _checkNoteStatus() async {
+    final request = ++_noteLoadRequest;
+    final generation = _songGeneration;
+    final songId = widget.songId;
+    final diffIndex = _currentDiffIndex;
+    final songType = _songData?['type']?.toString() ?? 'SD';
+    final isUtage = songId.length == 6 ||
+        songType.toUpperCase() == ChartDifficulty.utageLabel;
+    final inoteIndex = ChartDifficulty.toMaidataIndex(
+        isUtage ? ChartDifficulty.utage : diffIndex);
+
     try {
       final service = ChartNoteService();
-      final note = await service.getNoteByChart(
-        widget.songId,
-        _currentDiffIndex,
-      );
-      if (mounted) {
-        _update(() {
-          _hasNote = note != null;
-        });
+      final timedFuture = inoteIndex == null
+          ? Future.value(const <ChartTimedNote>[])
+          : ChartTimedNotes.loadNotes(
+              ChartTimedNotes.storageKeyFor(
+                songId: songId,
+                songType: songType,
+                inote: '$inoteIndex',
+                chartText: '',
+              ),
+            );
+      final results = await Future.wait([
+        service.getNoteByChart(songId, diffIndex),
+        timedFuture,
+      ]);
+      if (!mounted ||
+          request != _noteLoadRequest ||
+          generation != _songGeneration ||
+          songId != widget.songId ||
+          diffIndex != _currentDiffIndex) {
+        return;
       }
+      final note = results[0] as ChartNote?;
+      final timedNotes = results[1] as List<ChartTimedNote>;
+      _update(() {
+        _currentChartNote = note;
+        _currentTimedNotes = timedNotes;
+      });
     } catch (e) {
       debugPrint('检查谱面笔记状态失败: $e');
     }
@@ -646,6 +726,7 @@ extension _SongInfoActions on _SongInfoPageState {
     final basicInfo = _songData!['basic_info'];
     final songTitle = (basicInfo['title'] ?? '').toString();
     final genre = (basicInfo['genre'] ?? '').toString();
+    final songType = (_songData!['type'] ?? 'SD').toString();
     final levels = _songData!['level'] as List?;
     final rawLevel = (levels != null && diffIndex >= 0 && diffIndex < levels.length)
         ? (levels[diffIndex] ?? '').toString()
@@ -655,8 +736,7 @@ extension _SongInfoActions on _SongInfoPageState {
         ? ChartDifficulty.utageLabel
         : ChartDifficulty.standardLabels[diffIndex.clamp(0, 4)];
     final ds = _getCurrentDs();
-    final typeTag = _buildNoteTypeTag();
-    final diffTag = _buildNoteDiffTag(diffName);
+    final timedNotes = List<ChartTimedNote>.of(_currentTimedNotes);
 
     final result = await showDialog<bool?>(
       context: context,
@@ -664,86 +744,18 @@ extension _SongInfoActions on _SongInfoPageState {
         songId: songId,
         diffIndex: diffIndex,
         songTitle: songTitle,
+        songType: songType,
         genre: genre,
+        rawLevel: rawLevel,
         levelLabel: '$diffName $rawLevel',
         ds: ds,
-        typeTag: typeTag,
-        diffTag: diffTag,
+        timedNotes: timedNotes,
         formatTimestamp: _formatTimestamp,
       ),
     );
     if (mounted && result != null && _currentDiffIndex == diffIndex) {
-      _update(() => _hasNote = result);
+      unawaited(_checkNoteStatus());
     }
-  }
-
-  // 笔记对话框：类型标签
-  Widget _buildNoteTypeTag() {
-    final isUtage = widget.songId.length == 6;
-    if (isUtage) {
-      return Text('UT',
-          style: TextStyle(
-              fontSize: 15, fontWeight: FontWeight.w600, color: Colors.red));
-    }
-    final songType = _songData!['type'] ?? 'SD';
-    if (songType == 'DX') {
-      return Text('DX',
-          style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: AppColors.warningOrange(Theme.of(context).brightness)));
-    }
-    return Text('ST',
-        style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            color: AppColors.linkBlue(Theme.of(context).brightness)));
-  }
-
-  // 笔记对话框：难度标签
-  Widget _buildNoteDiffTag(String diffLabel) {
-    final isUtage = widget.songId.length == 6;
-    final brightness = Theme.of(context).brightness;
-    final isDark = brightness == Brightness.dark;
-    Color bgColor, textColor;
-    if (isUtage) {
-      bgColor = isDark ? const Color(0xFF4A2020) : Colors.red.shade100;
-      textColor = isDark ? const Color(0xFFEF5350) : Colors.red;
-    } else {
-      switch (_currentDiffIndex) {
-        case ChartDifficulty.basic:
-          bgColor = isDark ? const Color(0xFF1B3D1B) : Colors.green.shade100;
-          textColor = isDark ? const Color(0xFF66BB6A) : Colors.green.shade700;
-          break;
-        case ChartDifficulty.advanced:
-          bgColor = isDark ? const Color(0xFF3D2E00) : Colors.orange.shade100;
-          textColor = isDark ? const Color(0xFFFFB74D) : Colors.orange.shade700;
-          break;
-        case ChartDifficulty.expert:
-          bgColor = isDark ? const Color(0xFF4A2020) : Colors.red.shade100;
-          textColor = isDark ? const Color(0xFFEF5350) : Colors.red;
-          break;
-        case ChartDifficulty.master:
-          bgColor = isDark ? const Color(0xFF2A1A3D) : Colors.purple.shade100;
-          textColor = isDark ? const Color(0xFFCE93D8) : Colors.purple.shade700;
-          break;
-        case ChartDifficulty.reMaster:
-          bgColor = isDark ? const Color(0xFF2A1A3D) : Colors.purple.shade100;
-          textColor = isDark ? const Color(0xFFCE93D8) : Colors.purple.shade300;
-          break;
-        default:
-          bgColor = isDark ? const Color(0xFF2A2A2A) : Colors.grey.shade100;
-          textColor = isDark ? Colors.grey.shade400 : Colors.grey.shade700;
-      }
-    }
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration:
-          BoxDecoration(color: bgColor, borderRadius: BorderRadius.circular(4)),
-      child: Text(diffLabel,
-          style: TextStyle(
-              fontSize: 11, fontWeight: FontWeight.bold, color: textColor)),
-    );
   }
 
   Future<void> _checkBookmarkStatus() async {
@@ -956,6 +968,9 @@ extension _SongInfoActions on _SongInfoPageState {
       }
       await showChartPlayback(context,
           song: song, content: content, inotes: inotes);
+      if (mounted && route?.isCurrent == true && widget.songId == song.songId) {
+        unawaited(_checkNoteStatus());
+      }
     } catch (error, stack) {
       if (!mounted || route?.isCurrent == false || widget.songId != song.songId) {
         return;
@@ -1040,27 +1055,29 @@ extension _SongInfoActions on _SongInfoPageState {
 }
 
 /// 谱面笔记编辑弹窗：由自身 State 持有并释放 [TextEditingController]，
-/// 先立即弹出，再在内部异步读取当前谱面的已有笔记。
+/// 先立即弹出，再在内部异步读取当前谱面的已有笔记与同曲其它难度笔记。
 class _ChartNoteDialog extends StatefulWidget {
   final String songId;
   final int diffIndex;
   final String songTitle;
+  final String songType;
   final String genre;
+  final String rawLevel;
   final String levelLabel;
   final double ds;
-  final Widget typeTag;
-  final Widget diffTag;
+  final List<ChartTimedNote> timedNotes;
   final String Function(int timestamp) formatTimestamp;
 
   const _ChartNoteDialog({
     required this.songId,
     required this.diffIndex,
     required this.songTitle,
+    required this.songType,
     required this.genre,
+    required this.rawLevel,
     required this.levelLabel,
     required this.ds,
-    required this.typeTag,
-    required this.diffTag,
+    required this.timedNotes,
     required this.formatTimestamp,
   });
 
@@ -1069,8 +1086,22 @@ class _ChartNoteDialog extends StatefulWidget {
 }
 
 class _ChartNoteDialogState extends State<_ChartNoteDialog> {
+  static const List<String> _presetTags = [
+    '起手',
+    '换手',
+    '交互',
+    '星星',
+    '绝赞',
+    '变速',
+    '耐力',
+    '背板',
+  ];
+
   final ChartNoteService _service = ChartNoteService();
   final TextEditingController _controller = TextEditingController();
+  final List<String> _selectedTags = [];
+  List<ChartNote> _otherDiffNotes = const [];
+  bool _showOtherDiffNotes = false;
   bool _loading = true;
   bool _submitting = false;
   ChartNote? _existingNote;
@@ -1083,16 +1114,25 @@ class _ChartNoteDialogState extends State<_ChartNoteDialog> {
 
   Future<void> _loadNote() async {
     try {
-      final note = await _service.getNoteByChart(
-        widget.songId,
-        widget.diffIndex,
-      );
+      final results = await Future.wait([
+        _service.getNoteByChart(widget.songId, widget.diffIndex),
+        _service.getNotesForSong(widget.songId),
+      ]);
       if (!mounted) return;
+      final note = results[0] as ChartNote?;
+      final allSongNotes = results[1] as List<ChartNote>;
+      final others = allSongNotes
+          .where((n) => n.levelIndex != widget.diffIndex && !n.isEmpty)
+          .toList(growable: false);
       if (note != null) {
         _controller.text = note.content;
+        _selectedTags
+          ..clear()
+          ..addAll(note.tags);
       }
       setState(() {
         _existingNote = note;
+        _otherDiffNotes = others;
         _loading = false;
       });
     } catch (_) {
@@ -1105,6 +1145,49 @@ class _ChartNoteDialogState extends State<_ChartNoteDialog> {
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  void _toggleTag(String tag) {
+    if (_submitting) return;
+    setState(() {
+      if (_selectedTags.contains(tag)) {
+        _selectedTags.remove(tag);
+      } else {
+        _selectedTags.add(tag);
+      }
+    });
+  }
+
+  Future<void> _copyNote() async {
+    final text = _controller.text.trim();
+    if (text.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: text));
+    if (mounted) {
+      AppToast.show(context.l10n.flowCopiedToClipboard,
+          tone: AppToastTone.success);
+    }
+  }
+
+  void _insertTimedNotes() {
+    if (widget.timedNotes.isEmpty || _submitting) return;
+    final lines = [
+      for (final t in widget.timedNotes)
+        '[${formatChartTimedNoteTime(t.start)}–${formatChartTimedNoteTime(t.end)}] ${t.text}',
+    ];
+    final current = _controller.text;
+    final missing = lines.where((line) => !current.contains(line)).toList();
+    final appendList = missing.isEmpty ? lines : missing;
+    final addition = appendList.join('\n');
+    final nextText =
+        current.trim().isEmpty ? addition : '${current.trimRight()}\n$addition';
+    setState(() {
+      _controller.text = nextText.length > 2000
+          ? nextText.substring(0, 2000)
+          : nextText;
+      _controller.selection = TextSelection.collapsed(
+        offset: _controller.text.length,
+      );
+    });
   }
 
   Future<void> _handleDelete() async {
@@ -1146,7 +1229,7 @@ class _ChartNoteDialogState extends State<_ChartNoteDialog> {
 
   Future<void> _handleSave() async {
     final text = _controller.text.trim();
-    if (_submitting || text.isEmpty) return;
+    if (_submitting || (text.isEmpty && _selectedTags.isEmpty)) return;
     setState(() => _submitting = true);
     try {
       final note = ChartNote(
@@ -1156,6 +1239,7 @@ class _ChartNoteDialogState extends State<_ChartNoteDialog> {
         level: widget.levelLabel,
         ds: widget.ds,
         content: text,
+        tags: List<String>.unmodifiable(_selectedTags),
       );
       await _service.saveNote(note);
       if (!mounted) return;
@@ -1168,130 +1252,389 @@ class _ChartNoteDialogState extends State<_ChartNoteDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final brightness = Theme.of(context).brightness;
     final scheme = Theme.of(context).colorScheme;
     final existingNote = _existingNote;
     final isEditing = existingNote != null;
+    final isUtage = widget.songId.length == 6;
+    final diffName = ChartDifficulty.labelOf(widget.diffIndex, isUtage: isUtage);
+    final diffBadgeText = widget.ds > 0
+        ? '$diffName ${widget.ds.toStringAsFixed(1)}'
+        : (widget.rawLevel.isNotEmpty
+            ? '$diffName ${widget.rawLevel}'
+            : diffName);
+    final allTags = <String>[
+      ..._presetTags,
+      for (final tag in _selectedTags)
+        if (!_presetTags.contains(tag)) tag,
+    ];
+    final canSave = !_loading &&
+        !_submitting &&
+        (_controller.text.trim().isNotEmpty || _selectedTags.isNotEmpty);
 
     return PopScope(
       canPop: !_submitting,
       child: AppAlertDialog(
-        title: Row(
-          children: [
-            Icon(
-              isEditing ? Icons.note : Icons.note_add_outlined,
-              color: AppColors.warningOrange(brightness),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                isEditing ? l10n.flowChartNotes : l10n.flowAddChartNotes,
-                style: const TextStyle(fontSize: 18),
-              ),
-            ),
-          ],
+        icon: appDialogIconTile(
+          isEditing ? Icons.sticky_note_2_rounded : Icons.note_add_outlined,
+          scheme.primary,
         ),
-        content: SizedBox(
-          width: 300,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius:
-                          BorderRadius.circular(AppDesignTokens.radiusSmall),
-                      child: CoverUtil.buildCoverWidgetWithContext(
-                          context, widget.songId, 60),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              widget.typeTag,
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  widget.songTitle,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 15,
-                                  ),
+        title: Text(isEditing ? l10n.flowChartNotes : l10n.flowAddChartNotes),
+        scrollable: true,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // ① 谱面信息凹槽头
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppSurfaces.inset(context),
+                borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+              ),
+              child: Row(
+                children: [
+                  ClipRRect(
+                    borderRadius:
+                        BorderRadius.circular(AppDesignTokens.radiusSmall),
+                    child: CoverUtil.buildCoverWidgetWithContext(
+                        context, widget.songId, 50),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.songTitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            SongTypeBadge(
+                              songId: widget.songId,
+                              type: widget.songType,
+                              fontSize: 10.5,
+                            ),
+                            ChartDifficultyBadge(
+                              levelIndex: widget.diffIndex,
+                              songId: widget.songId,
+                              label: diffBadgeText,
+                              fontSize: 10.5,
+                            ),
+                            if (widget.genre.isNotEmpty)
+                              Text(
+                                widget.genre,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: scheme.onSurfaceVariant,
                                 ),
                               ),
-                            ],
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(
+                  child: ExpressiveLoadingIndicator.contained(size: 36),
+                ),
+              )
+            else ...[
+              // ② 个人要点标签速选区
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final tag in allTags)
+                    Builder(builder: (context) {
+                      final selected = _selectedTags.contains(tag);
+                      return PressScale(
+                        scale: 0.94,
+                        child: InkWell(
+                          onTap: () => _toggleTag(tag),
+                          borderRadius:
+                              BorderRadius.circular(AppDesignTokens.radiusPill),
+                          child: AnimatedContainer(
+                            duration: AppDesignTokens.motion(
+                                context, AppDesignTokens.fastMotion),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? scheme.primaryContainer
+                                  : AppSurfaces.inset(context),
+                              borderRadius: BorderRadius.circular(
+                                  AppDesignTokens.radiusPill),
+                            ),
+                            child: Text(
+                              tag,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: selected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: selected
+                                    ? scheme.onPrimaryContainer
+                                    : scheme.onSurfaceVariant,
+                              ),
+                            ),
                           ),
-                          const SizedBox(height: 4),
-                          widget.diffTag,
-                          const SizedBox(height: 4),
+                        ),
+                      );
+                    }),
+                ],
+              ),
+              const SizedBox(height: 10),
+              // ③ 笔记正文输入区
+              TextField(
+                controller: _controller,
+                minLines: 4,
+                maxLines: 8,
+                maxLength: 2000,
+                enabled: !_submitting,
+                decoration: InputDecoration(
+                  labelText: l10n.flowChartNotes,
+                  hintText: l10n.flowWriteYourNotesForThisChartHere,
+                  fillColor: AppSurfaces.inset(context),
+                ).insetLabel(context),
+                onChanged: (_) => setState(() {}),
+              ),
+              if (_controller.text.trim().isNotEmpty ||
+                  widget.timedNotes.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    if (_controller.text.trim().isNotEmpty)
+                      _noteToolPill(
+                        context: context,
+                        icon: Icons.copy_rounded,
+                        label: l10n.flowCopy,
+                        onTap: _copyNote,
+                      ),
+                    if (widget.timedNotes.isNotEmpty)
+                      _noteToolPill(
+                        context: context,
+                        icon: Icons.playlist_add_rounded,
+                        label: '引用时间段笔记 (${widget.timedNotes.length})',
+                        onTap: _insertTimedNotes,
+                      ),
+                  ],
+                ),
+              ],
+              // ④ 当前谱面时间段笔记预览区
+              if (widget.timedNotes.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppSurfaces.inset(context),
+                    borderRadius:
+                        BorderRadius.circular(AppDesignTokens.radiusMedium),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.schedule_rounded,
+                              size: 14, color: scheme.primary),
+                          const SizedBox(width: 6),
                           Text(
-                            widget.genre,
-                            style: TextStyle(
+                            '时间段笔记 (${widget.timedNotes.length})',
+                            style: AppTheme.number(
                               fontSize: 12,
-                              color: scheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onSurface,
                             ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 6),
+                      for (final (idx, t) in widget.timedNotes.indexed) ...[
+                        if (idx > 0)
+                          Divider(
+                              height: 10, color: AppSurfaces.hairline(context)),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${formatChartTimedNoteTime(t.start)}–${formatChartTimedNoteTime(t.end)}',
+                              style: AppTheme.number(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: scheme.primary,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                t.text,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: scheme.onSurface,
+                                  height: 1.35,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 12),
-                if (_loading)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 20),
-                    child: Center(
-                      child: ExpressiveLoadingIndicator.contained(size: 36),
-                    ),
-                  )
-                else ...[
-                  TextField(
-                    controller: _controller,
-                    maxLines: 4,
-                    maxLength: 2000,
-                    enabled: !_submitting,
-                    decoration: InputDecoration(
-                      hintText: l10n.flowWriteYourNotesForThisChartHere,
-                      border: OutlineInputBorder(
-                        borderRadius:
-                            BorderRadius.circular(AppDesignTokens.radiusSmall),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius:
-                            BorderRadius.circular(AppDesignTokens.radiusSmall),
-                        borderSide: BorderSide(
-                          color: AppColors.warningOrange(brightness),
-                          width: 2,
+              ],
+              // ⑤ 同曲其它难度笔记提示
+              if (_otherDiffNotes.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Container(
+                  decoration: BoxDecoration(
+                    color: AppSurfaces.inset(context),
+                    borderRadius:
+                        BorderRadius.circular(AppDesignTokens.radiusMedium),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      InkWell(
+                        onTap: () => setState(
+                            () => _showOtherDiffNotes = !_showOtherDiffNotes),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 9),
+                          child: Row(
+                            children: [
+                              Icon(Icons.layers_outlined,
+                                  size: 15, color: scheme.onSurfaceVariant),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  '同曲其它难度笔记 (${_otherDiffNotes.length})',
+                                  style: AppTheme.number(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: scheme.onSurface,
+                                  ),
+                                ),
+                              ),
+                              AnimatedRotation(
+                                turns: _showOtherDiffNotes ? 0.5 : 0,
+                                duration: AppDesignTokens.motion(
+                                    context, AppDesignTokens.fastMotion),
+                                child: Icon(
+                                  Icons.expand_more_rounded,
+                                  size: 18,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    onChanged: (_) => setState(() {}),
+                      AnimatedSize(
+                        duration: AppDesignTokens.motion(
+                            context, AppDesignTokens.mediumMotion),
+                        curve: AppDesignTokens.emphasizedCurve,
+                        alignment: Alignment.topCenter,
+                        child: _showOtherDiffNotes
+                            ? Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    for (final (idx, other)
+                                        in _otherDiffNotes.indexed) ...[
+                                      if (idx > 0)
+                                        Divider(
+                                            height: 12,
+                                            color:
+                                                AppSurfaces.hairline(context)),
+                                      Wrap(
+                                        spacing: 6,
+                                        runSpacing: 4,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        children: [
+                                          ChartDifficultyBadge(
+                                            levelIndex: other.levelIndex,
+                                            songId: other.songId,
+                                            label: other.level.isNotEmpty
+                                                ? other.level
+                                                : null,
+                                            fontSize: 10,
+                                          ),
+                                          for (final tag in other.tags)
+                                            AppBadge(
+                                              text: tag,
+                                              background:
+                                                  AppSurfaces.card(context),
+                                              foreground:
+                                                  scheme.onSurfaceVariant,
+                                              numeric: false,
+                                              centered: true,
+                                              fontSize: 10,
+                                            ),
+                                        ],
+                                      ),
+                                      if (other.content.trim().isNotEmpty) ...[
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          other.content,
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            height: 1.4,
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ],
+                                ),
+                              )
+                            : const SizedBox(width: double.infinity),
+                      ),
+                    ],
                   ),
-                  if (existingNote != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      l10n.flowCreatedP0P1(
-                        widget.formatTimestamp(existingNote.createdAt),
-                        existingNote.updatedAt != existingNote.createdAt
-                            ? l10n.flowUpdatedP0(
-                                widget.formatTimestamp(existingNote.updatedAt))
-                            : '',
-                      ),
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: AppColors.greyHint(brightness),
-                      ),
-                    ),
-                  ],
-                ],
+                ),
               ],
-            ),
-          ),
+              if (existingNote != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  l10n.flowCreatedP0P1(
+                    widget.formatTimestamp(existingNote.createdAt),
+                    existingNote.updatedAt != existingNote.createdAt
+                        ? l10n.flowUpdatedP0(
+                            widget.formatTimestamp(existingNote.updatedAt))
+                        : '',
+                  ),
+                  style: AppTheme.number(
+                    fontSize: 11.5,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ],
+          ],
         ),
         actions: [
           if (!_loading && existingNote != null)
@@ -1304,18 +1647,49 @@ class _ChartNoteDialogState extends State<_ChartNoteDialog> {
             onPressed: _submitting ? null : () => Navigator.of(context).pop(),
             child: Text(l10n.featureCancel),
           ),
-          ElevatedButton(
-            onPressed:
-                (_loading || _submitting || _controller.text.trim().isEmpty)
-                    ? null
-                    : _handleSave,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.warningOrange(brightness),
-              foregroundColor: Colors.white,
-            ),
+          FilledButton(
+            onPressed: canSave ? _handleSave : null,
             child: Text(l10n.save),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _noteToolPill({
+    required BuildContext context,
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return PressScale(
+      scale: 0.94,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusPill),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: AppSurfaces.inset(context),
+            borderRadius: BorderRadius.circular(AppDesignTokens.radiusPill),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 14, color: scheme.primary),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: AppTheme.number(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.primary,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

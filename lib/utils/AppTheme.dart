@@ -1261,6 +1261,7 @@ class AppColors {
     switch (type.toUpperCase()) {
       case 'AP':
       case 'AP+':
+      case 'AP/AP+':
         return isDark ? const Color(0xFFFFC078) : const Color(0xFFF57C00);
       case 'FC':
       case 'FC+':
@@ -1287,6 +1288,7 @@ class AppColors {
     switch (type.toUpperCase()) {
       case 'AP':
       case 'AP+':
+      case 'AP/AP+':
         return isDark ? const Color(0xFF432D14) : const Color(0xFFFFF3E0);
       case 'FC':
       case 'FC+':

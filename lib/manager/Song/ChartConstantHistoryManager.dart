@@ -145,7 +145,10 @@ class ChartConstantHistoryCatalog {
       for (var i = 0; i < cnVersions.length; i++)
         (
           version: cnVersions[i].id,
-          label: cnVersions[i].label,
+          // 聚合接口和旧缓存仍可能将国服初代标记为 DX。
+          label: cnVersions[i].id == '20000' || cnVersions[i].label == 'DX'
+              ? 'DX 2020'
+              : cnVersions[i].label,
           value: i < row.length ? row[i] : null,
         ),
     ];
@@ -185,7 +188,7 @@ class ChartConstantHistoryManager {
       'chart_constant_history_cn_v$cacheVersion.json';
 
   static const List<ChartConstantVersionMeta> _defaultCnVersions = [
-    (id: '20000', label: 'DX'),
+    (id: '20000', label: 'DX 2020'),
     (id: '21000', label: 'DX 2021'),
     (id: '22000', label: 'DX 2022'),
     (id: '23000', label: 'DX 2023'),
@@ -480,7 +483,7 @@ class ChartConstantHistoryManager {
 
   static String _formatCnVersionLabel(String? title, int versionNum) {
     final trimmed = (title ?? '').trim();
-    if (trimmed == '舞萌DX') return 'DX';
+    if (versionNum == 20000) return 'DX 2020';
     final match = RegExp(r'^舞萌DX\s*(\d{4})$').firstMatch(trimmed);
     if (match != null) return 'DX ${match.group(1)}';
     return trimmed.isNotEmpty ? trimmed : versionNum.toString();
