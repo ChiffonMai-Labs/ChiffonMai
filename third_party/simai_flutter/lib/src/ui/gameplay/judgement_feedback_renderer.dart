@@ -419,6 +419,18 @@ class SimaiJudgementFeedbackRenderer {
       note.location,
       game.mirrorMode,
     );
+    final settings = game.gameplaySession?.settings;
+    if (settings != null) {
+      if (mirroredLocation.group == NoteGroup.tap &&
+          settings.tapJudgementPosition == SimaiTapJudgementPosition.hidden) {
+        return;
+      }
+      if (mirroredLocation.group != NoteGroup.tap &&
+          settings.touchJudgementPosition ==
+              SimaiTouchJudgementPosition.hidden) {
+        return;
+      }
+    }
     final position = _feedbackPosition(game, mirroredLocation);
     final age = max(0.0, game.chartTime - record.judgedTime);
     // 每 1/30 秒换色，共四轮。以谱面时间为准，避免高刷屏加速闪烁。
@@ -905,20 +917,36 @@ class SimaiJudgementFeedbackRenderer {
   Offset _feedbackPosition(SimaiGame game, Location location) {
     final center = game.chartCenter;
     final radius = game.chartRadius;
+    final settings = game.gameplaySession?.settings;
     if (location.group == NoteGroup.tap) {
       final judgePoint = NoteUtils.getTouchPosition(center, radius, location);
       final direction = judgePoint - center;
-      return center + direction / max(direction.distance, 1e-9) * radius * 0.79;
+      final tapScale = switch (settings?.tapJudgementPosition) {
+        SimaiTapJudgementPosition.judgeLine => 0.94,
+        SimaiTapJudgementPosition.outer => 1.07,
+        SimaiTapJudgementPosition.inner ||
+        SimaiTapJudgementPosition.hidden ||
+        null => 0.79,
+      };
+      return center +
+          direction / max(direction.distance, 1e-9) * radius * tapScale;
     }
+    final touchDelta = switch (settings?.touchJudgementPosition) {
+      SimaiTouchJudgementPosition.inner => -0.04,
+      SimaiTouchJudgementPosition.outer => 0.20,
+      SimaiTouchJudgementPosition.standard ||
+      SimaiTouchJudgementPosition.hidden ||
+      null => 0.11,
+    };
     if (location.group == NoteGroup.cSensor) {
-      return center + Offset(0, radius * 0.18);
+      return center + Offset(0, radius * (0.07 + touchDelta));
     }
     final sensorPoint = NoteUtils.getTouchPosition(center, radius, location);
     final direction = sensorPoint - center;
     final distance = direction.distance;
     if (distance <= 1e-9) return center;
-    final displayRadius = (distance + radius * 0.11)
-        .clamp(radius * 0.34, radius * 0.78)
+    final displayRadius = (distance + radius * touchDelta)
+        .clamp(radius * 0.26, radius * 0.84)
         .toDouble();
     return center + direction / distance * displayRadius;
   }

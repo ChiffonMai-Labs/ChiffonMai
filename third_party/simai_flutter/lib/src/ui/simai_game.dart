@@ -97,6 +97,11 @@ class SimaiGame extends FlameGame with KeyboardEvents {
   bool showDetailedPerformanceInfo;
   bool hasVideoBackground;
   final double chartRadiusRatio;
+  final double noteSizeScale;
+  final double stageVerticalOffsetRatio;
+  final double slideTrackOpacity;
+  final bool isPortraitGameplay;
+  final SimaiHitErrorBarPosition hitErrorBarPosition;
   final double gameplayContactRadiusRatio;
   final double gameplayContactRadiusScale;
   VoidCallback? onPlaybackCompleted;
@@ -268,6 +273,11 @@ class SimaiGame extends FlameGame with KeyboardEvents {
     this.showDetailedPerformanceInfo = false,
     this.hasVideoBackground = false,
     this.chartRadiusRatio = 0.85,
+    double noteSizeScale = 1.0,
+    double stageVerticalOffsetRatio = 0.0,
+    double slideTrackOpacity = 1.0,
+    this.isPortraitGameplay = false,
+    this.hitErrorBarPosition = SimaiHitErrorBarPosition.bottom,
     this.gameplayContactRadiusRatio =
         SimaiGameplayInputMapper.defaultContactRadiusRatio,
     this.gameplayContactRadiusScale = 1.0,
@@ -295,6 +305,16 @@ class SimaiGame extends FlameGame with KeyboardEvents {
          chartRadiusRatio > 0 && chartRadiusRatio <= 1,
          'chartRadiusRatio must be within (0, 1].',
        ),
+       noteSizeScale = (noteSizeScale.isFinite ? noteSizeScale : 1.0)
+           .clamp(0.8, 1.2)
+           .toDouble(),
+       stageVerticalOffsetRatio =
+           (stageVerticalOffsetRatio.isFinite ? stageVerticalOffsetRatio : 0.0)
+               .clamp(-0.10, 0.10)
+               .toDouble(),
+       slideTrackOpacity = (slideTrackOpacity.isFinite ? slideTrackOpacity : 1.0)
+           .clamp(0.3, 1.0)
+           .toDouble(),
        assert(
          gameplayContactRadiusRatio.isFinite && gameplayContactRadiusRatio >= 0,
          'gameplayContactRadiusRatio must be finite and non-negative.',
@@ -455,10 +475,32 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       return;
     }
     _lastGameSize = size.clone();
+    if (gameplaySession == null) {
+      chartCenter = Offset(size.x / 2, size.y / 2);
+      chartRadius = min(size.x, size.y) / 2 * chartRadiusRatio;
+      noteScale = chartRadius / 300.0;
+    } else {
+      final double topReserve = isPortraitGameplay ? 138.0 : 0.0;
+      final double bottomReserve =
+          hitErrorBarPosition == SimaiHitErrorBarPosition.bottom ? 24.0 : 0.0;
+      final double availH = max(80.0, size.y - topReserve - bottomReserve);
+      final double availW = size.x;
+      // 仅置底误差条占少许底边距；隐藏或置于右上角时充分释放圆形舞台尺度。
+      final double effectiveRatio =
+          hitErrorBarPosition == SimaiHitErrorBarPosition.bottom
+              ? chartRadiusRatio
+              : max(chartRadiusRatio, 0.94).clamp(0.75, 0.97).toDouble();
+      chartRadius = min(availW, availH) / 2 * effectiveRatio;
+      double cy = topReserve + availH / 2 + stageVerticalOffsetRatio * size.y;
+      final double minCy = topReserve + chartRadius + 4.0;
+      final double maxCy = size.y - bottomReserve - chartRadius - 4.0;
+      if (maxCy >= minCy) {
+        cy = cy.clamp(minCy, maxCy).toDouble();
+      }
+      chartCenter = Offset(size.x / 2, cy);
+      noteScale = (chartRadius / 300.0) * noteSizeScale;
+    }
     super.onGameResize(size);
-    chartCenter = Offset(size.x / 2, size.y / 2);
-    chartRadius = min(size.x, size.y) / 2 * chartRadiusRatio;
-    noteScale = chartRadius / 300.0;
 
     // 异步重建与缩放比例/音符样式相关的图集
     _scheduleNoteAssetsRebuild();
@@ -2765,8 +2807,12 @@ class JudgeBackgroundComponent extends PositionComponent {
   /// 将静态曲绘（带圆裁剪与透明度）、传感器底图及判定环统一烘焙进 Picture，消除每帧 clipPath。
   void _renderBackground() {
     if (size.x <= 0 || size.y <= 0) return;
-    final center = Offset(size.x / 2, size.y / 2);
-    final radius = min(size.x, size.y) / 2 * game.chartRadiusRatio;
+    final center = game.chartCenter != Offset.zero
+        ? game.chartCenter
+        : Offset(size.x / 2, size.y / 2);
+    final radius = game.chartRadius > 0
+        ? game.chartRadius
+        : min(size.x, size.y) / 2 * game.chartRadiusRatio;
     final rect = Rect.fromCircle(center: center, radius: radius * 1.05);
     final clipPath = Path()..addOval(rect);
 
@@ -2886,8 +2932,12 @@ class JudgeBackgroundComponent extends PositionComponent {
       _bakedShowPartitions = false;
       return;
     }
-    final center = Offset(size.x / 2, size.y / 2);
-    final radius = min(size.x, size.y) / 2 * game.chartRadiusRatio;
+    final center = game.chartCenter != Offset.zero
+        ? game.chartCenter
+        : Offset(size.x / 2, size.y / 2);
+    final radius = game.chartRadius > 0
+        ? game.chartRadius
+        : min(size.x, size.y) / 2 * game.chartRadiusRatio;
     final strokeWidth = max(
       1.0,
       1.8 * radius / NoteGeometry.referenceChartRadius,

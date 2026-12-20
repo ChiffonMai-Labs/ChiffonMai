@@ -7,6 +7,7 @@ import '../audio/judgement_sound_bank.dart'
     show SimaiCustomJudgementSounds, SimaiJudgementSoundVolumes;
 import '../structures/location.dart';
 import '../structures/note_group.dart';
+import '../ui/custom_note_skin.dart';
 import '../ui/hit_effect_style.dart';
 import '../ui/note_motion.dart';
 import '../ui/note_style.dart';
@@ -182,13 +183,80 @@ enum SimaiGameplayCenterDisplayMode {
   }
 }
 
+/// 游玩方向（横屏侧翼布局 / 竖屏双屏布局）。
+enum SimaiGameplayOrientation {
+  landscape('横屏'),
+  portrait('竖屏');
+
+  const SimaiGameplayOrientation(this.label);
+  final String label;
+}
+
+/// 实时误差游标条显示位置。
+enum SimaiHitErrorBarPosition {
+  hidden('隐藏'),
+  bottom('底部'),
+  topRight('右上角');
+
+  const SimaiHitErrorBarPosition(this.label);
+  final String label;
+}
+
+/// 轨道跳过条件（含固定失误容错计数）。
+enum SimaiTrackSkipMode {
+  off('关'),
+  s('S'),
+  ss('SS'),
+  sss('SSS'),
+  ap('AP'),
+  life('LIFE');
+
+  const SimaiTrackSkipMode(this.label);
+  final String label;
+}
+
+/// 游玩暂停键防误触方式。
+enum SimaiPauseTriggerMode {
+  singleTap('单击'),
+  doubleTap('双击'),
+  longPress('长按 0.5s');
+
+  const SimaiPauseTriggerMode(this.label);
+  final String label;
+}
+
+/// TAP / HOLD / SLIDE 外环判定文字位置。
+enum SimaiTapJudgementPosition {
+  hidden('隐藏'),
+  inner('内侧'),
+  judgeLine('判定线'),
+  outer('外侧');
+
+  const SimaiTapJudgementPosition(this.label);
+  final String label;
+}
+
+/// TOUCH 判定文字位置。
+enum SimaiTouchJudgementPosition {
+  hidden('隐藏'),
+  inner('偏内'),
+  standard('标准'),
+  outer('偏外');
+
+  const SimaiTouchJudgementPosition(this.label);
+  final String label;
+}
+
 @immutable
 class SimaiGameplaySettings {
   const SimaiGameplaySettings({
     this.noteSpeed = 8.0,
     this.touchSpeed = 8.0,
+    this.slideDisplayTiming = 0.0,
+    this.playbackRate = 1.0,
     this.musicOffsetMs = 0,
     this.judgementOffsetMs = 0,
+    this.hitSoundOffsetMs = 0,
     this.musicVolume = 0.5,
     this.hitSoundVolume = 2.0,
     this.answerSoundEnabled = true,
@@ -196,8 +264,12 @@ class SimaiGameplaySettings {
     this.judgementSoundEnabled = true,
     this.judgementSoundVolumes = SimaiJudgementSoundVolumes.defaults,
     this.customJudgementSounds = SimaiCustomJudgementSounds.empty,
+    this.customHitSoundPath,
     this.contactRadiusScale = 1.0,
     this.chartScale = 0.86,
+    this.noteSizeScale = 1.0,
+    this.stageVerticalOffsetRatio = 0.0,
+    this.slideTrackOpacity = 1.0,
     this.backgroundOpacity = 0.35,
     this.mirrorMode = SimaiMirrorMode.none,
     this.backgroundMode = SimaiBackgroundMode.judgeLine,
@@ -207,17 +279,37 @@ class SimaiGameplaySettings {
     this.noteStyle = SimaiNoteStyle.simple,
     this.holdStyle = SimaiNoteStyle.simple,
     this.slideStyle = SimaiNoteStyle.simple,
+    this.customNoteSkin = SimaiCustomNoteSkin.empty,
+    this.rotateSlideStar = true,
+    this.pinkSlideStar = false,
+    this.standardBreakSlide = false,
+    this.hideSlideTrack = false,
+    this.highlightExNotes = true,
     this.showApproachLine = true,
     this.showHitEffects = true,
     this.hitEffectStyle = SimaiHitEffectStyle.ring,
     this.showInputPartitions = false,
     this.showTouchIndicators = true,
+    this.orientation = SimaiGameplayOrientation.landscape,
+    this.hitErrorBarPosition = SimaiHitErrorBarPosition.bottom,
+    this.trackSkipMode = SimaiTrackSkipMode.off,
+    this.trackSkipLife = 10,
+    this.countdownSeconds = 3,
+    this.pauseTriggerMode = SimaiPauseTriggerMode.doubleTap,
+    this.tapJudgementPosition = SimaiTapJudgementPosition.inner,
+    this.touchJudgementPosition = SimaiTouchJudgementPosition.standard,
+    this.showHudProgressBar = true,
+    this.showHudSongInfo = true,
+    this.showHudStats = true,
   });
 
   final double noteSpeed;
   final double touchSpeed;
+  final double slideDisplayTiming;
+  final double playbackRate;
   final int musicOffsetMs;
   final int judgementOffsetMs;
+  final int hitSoundOffsetMs;
   final double musicVolume;
   final double hitSoundVolume;
 
@@ -236,11 +328,23 @@ class SimaiGameplaySettings {
   /// 各判定音色的自定义文件路径映射（未配置项沿用内置机台音效）。
   final SimaiCustomJudgementSounds customJudgementSounds;
 
+  /// 自定义正解音 / 打击音路径（为空时沿用内置音色）。
+  final String? customHitSoundPath;
+
   /// 触摸接触圆半径缩放倍率（0.8 ~ 1.6）。
   final double contactRadiusScale;
 
   /// 游玩盘面半径占比（0.75 ~ 0.95）。
   final double chartScale;
+
+  /// 音符视觉大小倍率（0.80 ~ 1.20，仅作用于显示，不改变触控判定尺寸）。
+  final double noteSizeScale;
+
+  /// 盘面垂直偏移比例（-0.10 ~ +0.10）。
+  final double stageVerticalOffsetRatio;
+
+  /// SLIDE 滑条轨道透明度（0.30 ~ 1.00）。
+  final double slideTrackOpacity;
 
   /// 曲绘/背景可见不透明度（0.0 ~ 1.0）。
   final double backgroundOpacity;
@@ -253,11 +357,28 @@ class SimaiGameplaySettings {
   final SimaiNoteStyle noteStyle;
   final SimaiNoteStyle holdStyle;
   final SimaiNoteStyle slideStyle;
+  final SimaiCustomNoteSkin customNoteSkin;
+  final bool rotateSlideStar;
+  final bool pinkSlideStar;
+  final bool standardBreakSlide;
+  final bool hideSlideTrack;
+  final bool highlightExNotes;
   final bool showApproachLine;
   final bool showHitEffects;
   final SimaiHitEffectStyle hitEffectStyle;
   final bool showInputPartitions;
   final bool showTouchIndicators;
+  final SimaiGameplayOrientation orientation;
+  final SimaiHitErrorBarPosition hitErrorBarPosition;
+  final SimaiTrackSkipMode trackSkipMode;
+  final int trackSkipLife;
+  final int countdownSeconds;
+  final SimaiPauseTriggerMode pauseTriggerMode;
+  final SimaiTapJudgementPosition tapJudgementPosition;
+  final SimaiTouchJudgementPosition touchJudgementPosition;
+  final bool showHudProgressBar;
+  final bool showHudSongInfo;
+  final bool showHudStats;
 
   /// 统一与预览页一致的 TAP/HOLD 音符流速公式。
   double get approachTime => NoteMotion.approachTimeForSpeed(noteSpeed);
@@ -272,17 +393,38 @@ class SimaiGameplaySettings {
       touchSpeed,
       fallback: speed,
     );
+    final safeSlideTiming =
+        NoteMotion.normalizeSlideDisplayTiming(slideDisplayTiming);
+    final safePlaybackRate = ((playbackRate.isFinite ? playbackRate : 1.0)
+                .clamp(0.5, 1.5) *
+            20)
+        .round() /
+        20.0;
+    final trimmedHitPath =
+        customHitSoundPath != null && customHitSoundPath!.trim().isNotEmpty
+            ? customHitSoundPath!.trim()
+            : null;
+    final normalizedCountdown = switch (countdownSeconds) {
+      <= 1 => 1,
+      >= 5 => 5,
+      _ => 3,
+    };
     return copyWith(
       noteSpeed: speed,
       touchSpeed: normalizedTouchSpeed,
+      slideDisplayTiming: safeSlideTiming,
+      playbackRate: safePlaybackRate,
       musicOffsetMs: musicOffsetMs.clamp(-2000, 2000),
       judgementOffsetMs: judgementOffsetMs.clamp(-500, 500),
+      hitSoundOffsetMs: hitSoundOffsetMs.clamp(-200, 200),
       musicVolume: (musicVolume.isFinite ? musicVolume : 0.5)
           .clamp(0.0, 1.0)
           .toDouble(),
       hitSoundVolume: (hitSoundVolume.isFinite ? hitSoundVolume : 2.0)
           .clamp(0.0, simaiMaxHitSoundVolume)
           .toDouble(),
+      customHitSoundPath: trimmedHitPath,
+      clearCustomHitSoundPath: trimmedHitPath == null,
       contactRadiusScale:
           (contactRadiusScale.isFinite ? contactRadiusScale : 1.0)
               .clamp(0.8, 1.6)
@@ -290,19 +432,34 @@ class SimaiGameplaySettings {
       chartScale: (chartScale.isFinite ? chartScale : 0.86)
           .clamp(0.75, 0.95)
           .toDouble(),
+      noteSizeScale: (noteSizeScale.isFinite ? noteSizeScale : 1.0)
+          .clamp(0.8, 1.2)
+          .toDouble(),
+      stageVerticalOffsetRatio:
+          (stageVerticalOffsetRatio.isFinite ? stageVerticalOffsetRatio : 0.0)
+              .clamp(-0.10, 0.10)
+              .toDouble(),
+      slideTrackOpacity: (slideTrackOpacity.isFinite ? slideTrackOpacity : 1.0)
+          .clamp(0.3, 1.0)
+          .toDouble(),
       backgroundOpacity: (backgroundOpacity.isFinite ? backgroundOpacity : 0.35)
           .clamp(0.0, 1.0)
           .toDouble(),
       holdStyle: SimaiNoteStyle.normalizeForHold(holdStyle),
       slideStyle: SimaiNoteStyle.normalizeForSlide(slideStyle),
+      trackSkipLife: trackSkipLife.clamp(1, 99),
+      countdownSeconds: normalizedCountdown,
     );
   }
 
   SimaiGameplaySettings copyWith({
     double? noteSpeed,
     double? touchSpeed,
+    double? slideDisplayTiming,
+    double? playbackRate,
     int? musicOffsetMs,
     int? judgementOffsetMs,
+    int? hitSoundOffsetMs,
     double? musicVolume,
     double? hitSoundVolume,
     bool? answerSoundEnabled,
@@ -310,8 +467,13 @@ class SimaiGameplaySettings {
     bool? judgementSoundEnabled,
     SimaiJudgementSoundVolumes? judgementSoundVolumes,
     SimaiCustomJudgementSounds? customJudgementSounds,
+    String? customHitSoundPath,
+    bool clearCustomHitSoundPath = false,
     double? contactRadiusScale,
     double? chartScale,
+    double? noteSizeScale,
+    double? stageVerticalOffsetRatio,
+    double? slideTrackOpacity,
     double? backgroundOpacity,
     SimaiMirrorMode? mirrorMode,
     SimaiBackgroundMode? backgroundMode,
@@ -321,17 +483,37 @@ class SimaiGameplaySettings {
     SimaiNoteStyle? noteStyle,
     SimaiNoteStyle? holdStyle,
     SimaiNoteStyle? slideStyle,
+    SimaiCustomNoteSkin? customNoteSkin,
+    bool? rotateSlideStar,
+    bool? pinkSlideStar,
+    bool? standardBreakSlide,
+    bool? hideSlideTrack,
+    bool? highlightExNotes,
     bool? showApproachLine,
     bool? showHitEffects,
     SimaiHitEffectStyle? hitEffectStyle,
     bool? showInputPartitions,
     bool? showTouchIndicators,
+    SimaiGameplayOrientation? orientation,
+    SimaiHitErrorBarPosition? hitErrorBarPosition,
+    SimaiTrackSkipMode? trackSkipMode,
+    int? trackSkipLife,
+    int? countdownSeconds,
+    SimaiPauseTriggerMode? pauseTriggerMode,
+    SimaiTapJudgementPosition? tapJudgementPosition,
+    SimaiTouchJudgementPosition? touchJudgementPosition,
+    bool? showHudProgressBar,
+    bool? showHudSongInfo,
+    bool? showHudStats,
   }) {
     return SimaiGameplaySettings(
       noteSpeed: noteSpeed ?? this.noteSpeed,
       touchSpeed: touchSpeed ?? this.touchSpeed,
+      slideDisplayTiming: slideDisplayTiming ?? this.slideDisplayTiming,
+      playbackRate: playbackRate ?? this.playbackRate,
       musicOffsetMs: musicOffsetMs ?? this.musicOffsetMs,
       judgementOffsetMs: judgementOffsetMs ?? this.judgementOffsetMs,
+      hitSoundOffsetMs: hitSoundOffsetMs ?? this.hitSoundOffsetMs,
       musicVolume: musicVolume ?? this.musicVolume,
       hitSoundVolume: hitSoundVolume ?? this.hitSoundVolume,
       answerSoundEnabled: answerSoundEnabled ?? this.answerSoundEnabled,
@@ -342,8 +524,15 @@ class SimaiGameplaySettings {
           judgementSoundVolumes ?? this.judgementSoundVolumes,
       customJudgementSounds:
           customJudgementSounds ?? this.customJudgementSounds,
+      customHitSoundPath: clearCustomHitSoundPath
+          ? null
+          : (customHitSoundPath ?? this.customHitSoundPath),
       contactRadiusScale: contactRadiusScale ?? this.contactRadiusScale,
       chartScale: chartScale ?? this.chartScale,
+      noteSizeScale: noteSizeScale ?? this.noteSizeScale,
+      stageVerticalOffsetRatio:
+          stageVerticalOffsetRatio ?? this.stageVerticalOffsetRatio,
+      slideTrackOpacity: slideTrackOpacity ?? this.slideTrackOpacity,
       backgroundOpacity: backgroundOpacity ?? this.backgroundOpacity,
       mirrorMode: mirrorMode ?? this.mirrorMode,
       backgroundMode: backgroundMode ?? this.backgroundMode,
@@ -355,11 +544,29 @@ class SimaiGameplaySettings {
       slideStyle: SimaiNoteStyle.normalizeForSlide(
         slideStyle ?? this.slideStyle,
       ),
+      customNoteSkin: customNoteSkin ?? this.customNoteSkin,
+      rotateSlideStar: rotateSlideStar ?? this.rotateSlideStar,
+      pinkSlideStar: pinkSlideStar ?? this.pinkSlideStar,
+      standardBreakSlide: standardBreakSlide ?? this.standardBreakSlide,
+      hideSlideTrack: hideSlideTrack ?? this.hideSlideTrack,
+      highlightExNotes: highlightExNotes ?? this.highlightExNotes,
       showApproachLine: showApproachLine ?? this.showApproachLine,
       showHitEffects: showHitEffects ?? this.showHitEffects,
       hitEffectStyle: hitEffectStyle ?? this.hitEffectStyle,
       showInputPartitions: showInputPartitions ?? this.showInputPartitions,
       showTouchIndicators: showTouchIndicators ?? this.showTouchIndicators,
+      orientation: orientation ?? this.orientation,
+      hitErrorBarPosition: hitErrorBarPosition ?? this.hitErrorBarPosition,
+      trackSkipMode: trackSkipMode ?? this.trackSkipMode,
+      trackSkipLife: trackSkipLife ?? this.trackSkipLife,
+      countdownSeconds: countdownSeconds ?? this.countdownSeconds,
+      pauseTriggerMode: pauseTriggerMode ?? this.pauseTriggerMode,
+      tapJudgementPosition: tapJudgementPosition ?? this.tapJudgementPosition,
+      touchJudgementPosition:
+          touchJudgementPosition ?? this.touchJudgementPosition,
+      showHudProgressBar: showHudProgressBar ?? this.showHudProgressBar,
+      showHudSongInfo: showHudSongInfo ?? this.showHudSongInfo,
+      showHudStats: showHudStats ?? this.showHudStats,
     );
   }
 
@@ -368,8 +575,11 @@ class SimaiGameplaySettings {
     return <String, dynamic>{
       'noteSpeed': safe.noteSpeed,
       'touchSpeed': safe.touchSpeed,
+      'slideDisplayTiming': safe.slideDisplayTiming,
+      'playbackRate': safe.playbackRate,
       'musicOffsetMs': safe.musicOffsetMs,
       'judgementOffsetMs': safe.judgementOffsetMs,
+      'hitSoundOffsetMs': safe.hitSoundOffsetMs,
       'musicVolume': safe.musicVolume,
       'hitSoundVolume': safe.hitSoundVolume,
       'answerSoundEnabled': safe.answerSoundEnabled,
@@ -379,8 +589,13 @@ class SimaiGameplaySettings {
         'judgementSoundVolumes': safe.judgementSoundVolumes.toJson(),
       if (safe.customJudgementSounds.isNotEmpty)
         'customJudgementSounds': safe.customJudgementSounds.toJson(),
+      if (safe.customHitSoundPath != null)
+        'customHitSoundPath': safe.customHitSoundPath,
       'contactRadiusScale': safe.contactRadiusScale,
       'chartScale': safe.chartScale,
+      'noteSizeScale': safe.noteSizeScale,
+      'stageVerticalOffsetRatio': safe.stageVerticalOffsetRatio,
+      'slideTrackOpacity': safe.slideTrackOpacity,
       'backgroundOpacity': safe.backgroundOpacity,
       'mirrorMode': safe.mirrorMode.name,
       'backgroundMode': safe.backgroundMode.name,
@@ -390,11 +605,29 @@ class SimaiGameplaySettings {
       'noteStyle': safe.noteStyle.name,
       'holdStyle': safe.holdStyle.name,
       'slideStyle': safe.slideStyle.name,
+      if (safe.customNoteSkin.isNotEmpty)
+        'customNoteSkin': safe.customNoteSkin.toJson(),
+      'rotateSlideStar': safe.rotateSlideStar,
+      'pinkSlideStar': safe.pinkSlideStar,
+      'standardBreakSlide': safe.standardBreakSlide,
+      'hideSlideTrack': safe.hideSlideTrack,
+      'highlightExNotes': safe.highlightExNotes,
       'showApproachLine': safe.showApproachLine,
       'showHitEffects': safe.showHitEffects,
       'hitEffectStyle': safe.hitEffectStyle.name,
       'showInputPartitions': safe.showInputPartitions,
       'showTouchIndicators': safe.showTouchIndicators,
+      'orientation': safe.orientation.name,
+      'hitErrorBarPosition': safe.hitErrorBarPosition.name,
+      'trackSkipMode': safe.trackSkipMode.name,
+      'trackSkipLife': safe.trackSkipLife,
+      'countdownSeconds': safe.countdownSeconds,
+      'pauseTriggerMode': safe.pauseTriggerMode.name,
+      'tapJudgementPosition': safe.tapJudgementPosition.name,
+      'touchJudgementPosition': safe.touchJudgementPosition.name,
+      'showHudProgressBar': safe.showHudProgressBar,
+      'showHudSongInfo': safe.showHudSongInfo,
+      'showHudStats': safe.showHudStats,
     };
   }
 
@@ -414,10 +647,21 @@ class SimaiGameplaySettings {
         json['touchSpeed'],
         fallback: parsedNoteSpeed,
       ),
+      slideDisplayTiming: NoteMotion.normalizeSlideDisplayTiming(
+        json['slideDisplayTiming'] is num
+            ? (json['slideDisplayTiming'] as num).toDouble()
+            : defaults.slideDisplayTiming,
+        fallback: defaults.slideDisplayTiming,
+      ),
+      playbackRate: _readDouble(json['playbackRate'], defaults.playbackRate),
       musicOffsetMs: _readInt(json['musicOffsetMs'], defaults.musicOffsetMs),
       judgementOffsetMs: _readInt(
         json['judgementOffsetMs'],
         defaults.judgementOffsetMs,
+      ),
+      hitSoundOffsetMs: _readInt(
+        json['hitSoundOffsetMs'],
+        defaults.hitSoundOffsetMs,
       ),
       musicVolume: _readDouble(json['musicVolume'], defaults.musicVolume),
       hitSoundVolume: _readDouble(
@@ -443,11 +687,21 @@ class SimaiGameplaySettings {
       customJudgementSounds: SimaiCustomJudgementSounds.fromJson(
         json['customJudgementSounds'],
       ),
+      customHitSoundPath: _readOptionalString(json['customHitSoundPath']),
       contactRadiusScale: _readDouble(
         json['contactRadiusScale'],
         defaults.contactRadiusScale,
       ),
       chartScale: _readDouble(json['chartScale'], defaults.chartScale),
+      noteSizeScale: _readDouble(json['noteSizeScale'], defaults.noteSizeScale),
+      stageVerticalOffsetRatio: _readDouble(
+        json['stageVerticalOffsetRatio'],
+        defaults.stageVerticalOffsetRatio,
+      ),
+      slideTrackOpacity: _readDouble(
+        json['slideTrackOpacity'],
+        defaults.slideTrackOpacity,
+      ),
       backgroundOpacity: _readDouble(
         json['backgroundOpacity'],
         defaults.backgroundOpacity,
@@ -489,6 +743,27 @@ class SimaiGameplaySettings {
         json['slideStyle']?.toString(),
         fallback: SimaiNoteStyle.normalizeForSlide(parsedNoteStyle),
       ),
+      customNoteSkin: SimaiCustomNoteSkin.fromJson(json['customNoteSkin']),
+      rotateSlideStar: _readBool(
+        json['rotateSlideStar'],
+        defaults.rotateSlideStar,
+      ),
+      pinkSlideStar: _readBool(
+        json['pinkSlideStar'],
+        defaults.pinkSlideStar,
+      ),
+      standardBreakSlide: _readBool(
+        json['standardBreakSlide'],
+        defaults.standardBreakSlide,
+      ),
+      hideSlideTrack: _readBool(
+        json['hideSlideTrack'],
+        defaults.hideSlideTrack,
+      ),
+      highlightExNotes: _readBool(
+        json['highlightExNotes'],
+        defaults.highlightExNotes,
+      ),
       showApproachLine: _readBool(
         json['showApproachLine'],
         defaults.showApproachLine,
@@ -509,6 +784,50 @@ class SimaiGameplaySettings {
         json['showTouchIndicators'],
         defaults.showTouchIndicators,
       ),
+      orientation: _readEnum(
+        json['orientation'],
+        SimaiGameplayOrientation.values,
+        defaults.orientation,
+      ),
+      hitErrorBarPosition: _readEnum(
+        json['hitErrorBarPosition'],
+        SimaiHitErrorBarPosition.values,
+        defaults.hitErrorBarPosition,
+      ),
+      trackSkipMode: _readEnum(
+        json['trackSkipMode'],
+        SimaiTrackSkipMode.values,
+        defaults.trackSkipMode,
+      ),
+      trackSkipLife: _readInt(json['trackSkipLife'], defaults.trackSkipLife),
+      countdownSeconds: _readInt(
+        json['countdownSeconds'],
+        defaults.countdownSeconds,
+      ),
+      pauseTriggerMode: _readEnum(
+        json['pauseTriggerMode'],
+        SimaiPauseTriggerMode.values,
+        defaults.pauseTriggerMode,
+      ),
+      tapJudgementPosition: _readEnum(
+        json['tapJudgementPosition'],
+        SimaiTapJudgementPosition.values,
+        defaults.tapJudgementPosition,
+      ),
+      touchJudgementPosition: _readEnum(
+        json['touchJudgementPosition'],
+        SimaiTouchJudgementPosition.values,
+        defaults.touchJudgementPosition,
+      ),
+      showHudProgressBar: _readBool(
+        json['showHudProgressBar'],
+        defaults.showHudProgressBar,
+      ),
+      showHudSongInfo: _readBool(
+        json['showHudSongInfo'],
+        defaults.showHudSongInfo,
+      ),
+      showHudStats: _readBool(json['showHudStats'], defaults.showHudStats),
     ).normalized();
   }
 
@@ -526,6 +845,14 @@ class SimaiGameplaySettings {
   static bool _readBool(Object? raw, bool fallback) {
     if (raw is bool) return raw;
     return fallback;
+  }
+
+  static String? _readOptionalString(Object? raw) {
+    if (raw is String) {
+      final trimmed = raw.trim();
+      return trimmed.isEmpty ? null : trimmed;
+    }
+    return null;
   }
 
   static T _readEnum<T extends Enum>(
@@ -549,8 +876,11 @@ class SimaiGameplaySettings {
       other is SimaiGameplaySettings &&
           noteSpeed == other.noteSpeed &&
           touchSpeed == other.touchSpeed &&
+          slideDisplayTiming == other.slideDisplayTiming &&
+          playbackRate == other.playbackRate &&
           musicOffsetMs == other.musicOffsetMs &&
           judgementOffsetMs == other.judgementOffsetMs &&
+          hitSoundOffsetMs == other.hitSoundOffsetMs &&
           musicVolume == other.musicVolume &&
           hitSoundVolume == other.hitSoundVolume &&
           answerSoundEnabled == other.answerSoundEnabled &&
@@ -558,8 +888,12 @@ class SimaiGameplaySettings {
           judgementSoundEnabled == other.judgementSoundEnabled &&
           judgementSoundVolumes == other.judgementSoundVolumes &&
           customJudgementSounds == other.customJudgementSounds &&
+          customHitSoundPath == other.customHitSoundPath &&
           contactRadiusScale == other.contactRadiusScale &&
           chartScale == other.chartScale &&
+          noteSizeScale == other.noteSizeScale &&
+          stageVerticalOffsetRatio == other.stageVerticalOffsetRatio &&
+          slideTrackOpacity == other.slideTrackOpacity &&
           backgroundOpacity == other.backgroundOpacity &&
           mirrorMode == other.mirrorMode &&
           backgroundMode == other.backgroundMode &&
@@ -569,18 +903,38 @@ class SimaiGameplaySettings {
           noteStyle == other.noteStyle &&
           holdStyle == other.holdStyle &&
           slideStyle == other.slideStyle &&
+          customNoteSkin == other.customNoteSkin &&
+          rotateSlideStar == other.rotateSlideStar &&
+          pinkSlideStar == other.pinkSlideStar &&
+          standardBreakSlide == other.standardBreakSlide &&
+          hideSlideTrack == other.hideSlideTrack &&
+          highlightExNotes == other.highlightExNotes &&
           showApproachLine == other.showApproachLine &&
           showHitEffects == other.showHitEffects &&
           hitEffectStyle == other.hitEffectStyle &&
           showInputPartitions == other.showInputPartitions &&
-          showTouchIndicators == other.showTouchIndicators;
+          showTouchIndicators == other.showTouchIndicators &&
+          orientation == other.orientation &&
+          hitErrorBarPosition == other.hitErrorBarPosition &&
+          trackSkipMode == other.trackSkipMode &&
+          trackSkipLife == other.trackSkipLife &&
+          countdownSeconds == other.countdownSeconds &&
+          pauseTriggerMode == other.pauseTriggerMode &&
+          tapJudgementPosition == other.tapJudgementPosition &&
+          touchJudgementPosition == other.touchJudgementPosition &&
+          showHudProgressBar == other.showHudProgressBar &&
+          showHudSongInfo == other.showHudSongInfo &&
+          showHudStats == other.showHudStats;
 
   @override
   int get hashCode => Object.hashAll([
     noteSpeed,
     touchSpeed,
+    slideDisplayTiming,
+    playbackRate,
     musicOffsetMs,
     judgementOffsetMs,
+    hitSoundOffsetMs,
     musicVolume,
     hitSoundVolume,
     answerSoundEnabled,
@@ -588,8 +942,12 @@ class SimaiGameplaySettings {
     judgementSoundEnabled,
     judgementSoundVolumes,
     customJudgementSounds,
+    customHitSoundPath,
     contactRadiusScale,
     chartScale,
+    noteSizeScale,
+    stageVerticalOffsetRatio,
+    slideTrackOpacity,
     backgroundOpacity,
     mirrorMode,
     backgroundMode,
@@ -599,11 +957,28 @@ class SimaiGameplaySettings {
     noteStyle,
     holdStyle,
     slideStyle,
+    customNoteSkin,
+    rotateSlideStar,
+    pinkSlideStar,
+    standardBreakSlide,
+    hideSlideTrack,
+    highlightExNotes,
     showApproachLine,
     showHitEffects,
     hitEffectStyle,
     showInputPartitions,
     showTouchIndicators,
+    orientation,
+    hitErrorBarPosition,
+    trackSkipMode,
+    trackSkipLife,
+    countdownSeconds,
+    pauseTriggerMode,
+    tapJudgementPosition,
+    touchJudgementPosition,
+    showHudProgressBar,
+    showHudSongInfo,
+    showHudStats,
   ]);
 }
 

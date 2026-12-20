@@ -77,12 +77,12 @@ int _resolveSlideTrackAlpha({
   required double chartTime,
   required double noteTime,
   required double approachTime,
+  double opacityScale = 1.0,
 }) {
-  if (chartTime < noteTime) {
-    final double p = 1.0 - (noteTime - chartTime) / approachTime;
-    return (255 * p).clamp(0, 255).toInt();
-  }
-  return 255;
+  final double base = chartTime < noteTime
+      ? (255 * (1.0 - (noteTime - chartTime) / approachTime)).clamp(0, 255).toDouble()
+      : 255.0;
+  return (base * opacityScale).round().clamp(0, 255);
 }
 
 double _resolveSlideHeadRotation({
@@ -207,6 +207,7 @@ void _drawSlideFanTracksVectorPass(
       chartTime: game.chartTime,
       noteTime: noteTime,
       approachTime: approachTime,
+      opacityScale: game.slideTrackOpacity,
     );
     if (trackAlpha == 0) continue;
 
@@ -325,6 +326,7 @@ void _drawSlideArrowsSpritePass(
       chartTime: game.chartTime,
       noteTime: noteTime,
       approachTime: approachTime,
+      opacityScale: game.slideTrackOpacity,
     );
     if (trackAlpha == 0) continue;
 

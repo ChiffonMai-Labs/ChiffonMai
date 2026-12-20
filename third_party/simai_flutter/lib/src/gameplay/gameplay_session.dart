@@ -178,6 +178,9 @@ class SimaiGameplaySession {
   int get dxScore => _dxScore;
   int get totalDxScore => _scoreSlots.length * 3;
   int get remainingDxScore => max(0, totalDxScore - _lostDxScore);
+  int get fastCount => _fastCount;
+  int get lateCount => _lateCount;
+  int gradeCount(SimaiJudgeGrade grade) => _gradeCounts[grade] ?? 0;
 
   /// 100%+ 模式达成率：从 100% 起步扣除基础失分，并随绝赞判定累加奖励分。
   double get achievement100Plus {

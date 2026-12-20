@@ -22,6 +22,7 @@ import 'package:my_first_flutter_app/utils/CoverUtil.dart';
 import 'package:my_first_flutter_app/utils/NavigationPreferences.dart';
 import 'package:my_first_flutter_app/utils/NetworkTypeUtil.dart';
 import 'package:my_first_flutter_app/utils/RefreshRateUtil.dart';
+import 'package:my_first_flutter_app/utils/StringUtil.dart';
 import 'package:my_first_flutter_app/widgets/SmoothLinearProgressIndicator.dart';
 import 'package:my_first_flutter_app/widgets/MarqueeText.dart';
 import '../../utils/AppDesignTokens.dart';
@@ -430,26 +431,50 @@ class _ChartPlayPageState extends State<ChartPlayPage>
     return SimaiGameplaySettings(
       noteSpeed: controller.speed,
       touchSpeed: controller.touchSpeed,
+      slideDisplayTiming: controller.slideDisplayTiming,
       musicOffsetMs: controller.musicOffsetMs,
+      hitSoundOffsetMs: controller.hitSoundOffsetMs,
       musicVolume: controller.musicVolume,
       hitSoundVolume: controller.hitSoundVolume,
       judgementSoundEnabled: controller.judgementSoundEnabled,
       judgementSoundVolumes: controller.judgementSoundVolumes,
       customJudgementSounds: controller.customJudgementSounds,
+      customHitSoundPath: controller.customHitSoundPath,
       mirrorMode: controller.mirrorMode,
       backgroundMode: controller.backgroundMode,
       backgroundOpacity: controller.backgroundOpacity,
       noteStyle: controller.noteStyle,
       holdStyle: controller.holdStyle,
       slideStyle: controller.slideStyle,
+      customNoteSkin: controller.customNoteSkin,
+      rotateSlideStar: controller.rotateSlideStar,
+      pinkSlideStar: controller.pinkSlideStar,
+      standardBreakSlide: controller.standardBreakSlide,
+      hideSlideTrack: controller.hideSlideTrack,
+      highlightExNotes: controller.highlightExNotes,
       judgementDisplayMode: controller.judgementDisplayMode,
       centerDisplayMode: SimaiGameplayCenterDisplayMode.fromNameOrLegacy(
         controller.centerDisplayMode.name,
+      ),
+      topRightDisplayMode: SimaiGameplayCenterDisplayMode.fromNameOrLegacy(
+        controller.topRightDisplayMode.name,
       ),
       showApproachLine: controller.showApproachLine,
       showHitEffects: controller.showHitEffects,
       hitEffectStyle: controller.hitEffectStyle,
     ).normalized();
+  }
+
+  (String?, Color?) _resolveDifficultyMeta() {
+    return switch (widget.selectedInote?.trim()) {
+      '2' => ('BASIC', const Color(0xFF22BB5B)),
+      '3' => ('ADVANCED', const Color(0xFFFB9C2D)),
+      '4' => ('EXPERT', const Color(0xFFF64861)),
+      '5' => ('MASTER', const Color(0xFF9E45E2)),
+      '6' => ('Re:MASTER', const Color(0xFFBA67F8)),
+      '7' => ('宴', const Color(0xFFE84A70)),
+      _ => (null, null),
+    };
   }
 
   /// 建游玩控制器：统一套用持久化/继承设置并挂上变更监听，避免主流程与回退流程漏接。
@@ -459,6 +484,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
     SimaiPlayerController controller,
   ) {
     final initialSettings = _resolveInitialGameplaySettings(controller);
+    final (diffLabel, diffColor) = _resolveDifficultyMeta();
     _lastObservedGameplaySettings = initialSettings;
     final gameplayController = SimaiGameplayController(
       chart: chart,
@@ -466,6 +492,9 @@ class _ChartPlayPageState extends State<ChartPlayPage>
       backgroundImageProvider: _bgImageProvider,
       initialChartTime: -_chartOffset,
       title: widget.songTitle,
+      difficultyLabel: diffLabel,
+      difficultyColor: diffColor,
+      chartTypeLabel: StringUtil.formatSongType(widget.songType),
       settings: initialSettings,
     );
     gameplayController.addListener(_onGameplayControllerChanged);

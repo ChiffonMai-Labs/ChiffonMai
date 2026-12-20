@@ -155,18 +155,14 @@ class GameplayHudComponent extends PositionComponent
       SimaiGameplayCenterDisplayMode.overSSS => 'SSS BORDER',
       SimaiGameplayCenterDisplayMode.none => '',
     };
-    final valueSize = (dimension * 0.065).clamp(22.0, 42.0).toDouble();
+    final double baseDim = game.chartRadius > 0
+        ? game.chartRadius * 2.0
+        : min(size.x, size.y);
+    final valueSize = (baseDim * 0.068).clamp(20.0, 42.0).toDouble();
     final bool sizeChanged = valueSize != _lastCenterValueSize;
     if (sizeChanged || value != _lastCenterValueText || _centerValuePainter == null) {
       _centerValuePainter?.dispose();
-      _centerValuePainter = _text(
-        value,
-        _hudStyle.copyWith(
-          fontSize: valueSize,
-          color: Colors.white.withValues(alpha: 0.88),
-          letterSpacing: -0.5,
-        ),
-      );
+      _centerValuePainter = _buildCenterValuePainter(value, valueSize);
       _lastCenterValueText = value;
     }
     if (sizeChanged || label != _lastCenterLabelText || _centerLabelPainter == null) {
@@ -174,14 +170,42 @@ class GameplayHudComponent extends PositionComponent
       _centerLabelPainter = _text(
         label,
         _hudStyle.copyWith(
-          fontSize: (valueSize * 0.34).clamp(9.0, 13.0).toDouble(),
-          color: Colors.white.withValues(alpha: 0.62),
+          fontSize: (valueSize * 0.33).clamp(9.0, 13.0).toDouble(),
+          color: Colors.white.withValues(alpha: 0.68),
           letterSpacing: 1.2,
         ),
       );
       _lastCenterLabelText = label;
     }
     _lastCenterValueSize = valueSize;
+  }
+
+  TextPainter _buildCenterValuePainter(String value, double valueSize) {
+    final baseStyle = _hudStyle.copyWith(
+      fontSize: valueSize,
+      color: Colors.white.withValues(alpha: 0.90),
+      letterSpacing: -0.5,
+    );
+    final dotIndex = value.indexOf('.');
+    if (dotIndex > 0 && value.endsWith('%')) {
+      return TextPainter(
+        text: TextSpan(
+          style: baseStyle,
+          children: [
+            TextSpan(text: value.substring(0, dotIndex)),
+            TextSpan(
+              text: value.substring(dotIndex),
+              style: baseStyle.copyWith(
+                fontSize: valueSize * 0.82,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+    }
+    return _text(value, baseStyle);
   }
 
   /// 构建游玩态右上角 11 模式统计文本。
@@ -283,12 +307,15 @@ class GameplayHudComponent extends PositionComponent
     final value = _centerValuePainter;
     final label = _centerLabelPainter;
     if (value == null || label == null) return;
+    final center = game.chartCenter != Offset.zero
+        ? game.chartCenter
+        : Offset(size.x / 2, size.y / 2);
     final valueOffset = Offset(
-      (size.x - value.width) / 2,
-      (size.y - value.height) / 2,
+      center.dx - value.width / 2,
+      center.dy - value.height / 2,
     );
     final labelOffset = Offset(
-      (size.x - label.width) / 2,
+      center.dx - label.width / 2,
       valueOffset.dy - label.height - max(2.0, value.height * 0.05),
     );
     label.paint(canvas, labelOffset);

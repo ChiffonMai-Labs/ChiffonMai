@@ -12,6 +12,9 @@ class SimaiGameplayController extends ChangeNotifier {
     this.backgroundImageProvider,
     this.initialChartTime = 0.0,
     this.title,
+    this.difficultyLabel,
+    this.difficultyColor,
+    this.chartTypeLabel,
     SimaiGameplaySettings settings = const SimaiGameplaySettings(),
   }) : assert(
          audioAsset == null || audioFilePath == null,
@@ -25,6 +28,9 @@ class SimaiGameplayController extends ChangeNotifier {
   final ImageProvider? backgroundImageProvider;
   final double initialChartTime;
   final String? title;
+  final String? difficultyLabel;
+  final Color? difficultyColor;
+  final String? chartTypeLabel;
 
   // 延迟到首次读取 chartSummary 时再构建统计，避免进预览页时提前构造废弃的 SimaiGameplaySession。
   SimaiGameplayChartSummary? _summary;
