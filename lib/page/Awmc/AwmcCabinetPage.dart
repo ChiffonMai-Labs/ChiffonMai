@@ -399,7 +399,7 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
       actions: [
         IconButton(
           tooltip: l10n.communityTitle,
-          icon: const Icon(Icons.groups_outlined),
+          icon: const Icon(Icons.groups_outlined, size: 20),
           onPressed: _busy ? null : () => Navigator.push(
             context, MaterialPageRoute(builder: (_) => const AwmcCommunityPage())),
         ),
@@ -414,18 +414,6 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
               padding: const EdgeInsets.fromLTRB(
                   AppDesignTokens.gutter, 4, AppDesignTokens.gutter, 24),
               children: [
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.badge_outlined),
-                  title: Text(l10n.cabinetDataTitle),
-                  subtitle: Text('${l10n.cabinetDataCards} · ${l10n.cabinetDataTickets} · ${l10n.cabinetDataFavorites}'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: _busy ? null : () {
-                    FocusManager.instance.primaryFocus?.unfocus();
-                    Navigator.push(context, MaterialPageRoute(builder: (_) =>
-                        const AwmcPersonalPage(initial: CabinetSection.cards)));
-                  },
-                ),
                 AnimatedChoiceBar<_Mode>(
                   values: _Mode.values,
                   value: _mode,
@@ -500,6 +488,59 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
                           ),
                         ),
                       ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppDesignTokens.cardGap),
+                AppCard(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  onTap: _busy
+                      ? null
+                      : () {
+                          FocusManager.instance.primaryFocus?.unfocus();
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const AwmcPersonalPage(
+                                initial: CabinetSection.cards,
+                              ),
+                            ),
+                          );
+                        },
+                  child: Row(
+                    children: [
+                      const AwmcIconBadge(icon: Icons.badge_outlined),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.cabinetDataTitle,
+                              style: TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${l10n.cabinetDataCards} · ${l10n.cabinetDataTickets} · ${l10n.cabinetDataFavorites}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ],
                   ),
                 ),

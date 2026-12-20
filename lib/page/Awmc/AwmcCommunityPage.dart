@@ -7,9 +7,11 @@ import '../../service/AWMC/AwmcQuickIdentityStore.dart';
 import '../../service/AWMC/AwmcStore.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppTaskActivity.dart';
+import '../../utils/AppTheme.dart';
 import '../../widgets/AnimatedChoiceBar.dart';
+import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
-import '../../widgets/SmoothLinearProgressIndicator.dart';
+import '../../widgets/NoRipple.dart';
 import 'AwmcUi.dart';
 
 class AwmcCommunityPage extends StatefulWidget {
@@ -81,6 +83,14 @@ class _AwmcCommunityPageState extends State<AwmcCommunityPage> {
       CommunityQuery.game => l.communityGame,
     };
   }
+
+  IconData _queryIcon(CommunityQuery query) => switch (query) {
+        CommunityQuery.circle => Icons.groups_outlined,
+        CommunityQuery.points => Icons.leaderboard_outlined,
+        CommunityQuery.ranking => Icons.emoji_events_outlined,
+        CommunityQuery.festa => Icons.celebration_outlined,
+        CommunityQuery.game => Icons.flag_outlined,
+      };
 
   bool _current() {
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) return false;
@@ -159,8 +169,9 @@ class _AwmcCommunityPageState extends State<AwmcCommunityPage> {
         _results[query] = (data: data, time: DateTime.now());
       });
     } catch (_) {
-      if (mounted && revision == _revision)
+      if (mounted && revision == _revision) {
         setState(() => _error = l.communityFailed);
+      }
     } finally {
       finish();
       if (mounted && revision == _revision) setState(() => _busy = null);
@@ -172,44 +183,309 @@ class _AwmcCommunityPageState extends State<AwmcCommunityPage> {
 
   Widget _overview(Map data) {
     final l = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
     final name = data['name'] ?? data['circleName'] ?? data['festaName'];
     final rank = data['rank'] ?? data['ranking'];
     final points = data['points'] ?? data['point'] ?? data['totalPoint'];
+    final memberCount = data['memberCount'];
     final reward = data['received'] is bool
         ? (data['received'] == true ? l.communityReceived : l.communityPending)
         : data['reward'];
-    final fields = <String, Object?>{
-      'ID': _id(data),
-      l.fullSyncPoints: points,
-      l.fullSyncRank: rank,
-      l.communityMembers: data['memberCount'],
-      l.communityReward: reward,
-      l.communityStart: data['start'],
-      l.communityEnd: data['end'],
-    };
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      if (name != null)
-        Text('$name', style: Theme.of(context).textTheme.titleLarge),
-      for (final e in fields.entries)
-        if (e.value != null)
-          Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Row(children: [
-                Expanded(child: Text(e.key)),
-                Flexible(
-                    flex: 2,
-                    child: Text('${e.value}', textAlign: TextAlign.end)),
-              ])),
-    ]);
+    final receivedBool = data['received'] is bool ? data['received'] as bool : null;
+
+    final stats = <(String, String)>[
+      if (points != null) (l.fullSyncPoints, '$points'),
+      if (rank != null) (l.fullSyncRank, '#$rank'),
+      if (memberCount != null) (l.communityMembers, '$memberCount'),
+    ];
+    final details = <(String, Object?, bool)>[
+      if (_id(data) != null) ('ID', _id(data), false),
+      if (reward != null) (l.communityReward, reward, true),
+      if (data['start'] != null) (l.communityStart, data['start'], false),
+      if (data['end'] != null) (l.communityEnd, data['end'], false),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (name != null) ...[
+          Text(
+            '$name',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: scheme.onSurface,
+            ),
+          ),
+          if (stats.isNotEmpty || details.isNotEmpty)
+            const SizedBox(height: 10),
+        ],
+        if (stats.isNotEmpty)
+          Row(
+            children: [
+              for (final (i, item) in stats.indexed) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: AppSurfaces.inset(context),
+                      borderRadius:
+                          BorderRadius.circular(AppDesignTokens.radiusSmall),
+                    ),
+                    child: StatTile(
+                      label: item.$1,
+                      value: item.$2,
+                      valueSize: 16,
+                      centered: true,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        if (details.isNotEmpty) ...[
+          if (stats.isNotEmpty) const SizedBox(height: 10),
+          for (final (i, entry) in details.indexed)
+            Padding(
+              padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
+              child: Row(
+                children: [
+                  Text(
+                    entry.$1,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  if (entry.$3)
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: AwmcStatusPill(
+                          label: '${entry.$2}',
+                          positive: receivedBool == true,
+                          showDot: receivedBool != null,
+                        ),
+                      ),
+                    )
+                  else
+                    Expanded(
+                      child: Text(
+                        '${entry.$2}',
+                        textAlign: TextAlign.end,
+                        style: entry.$1 == 'ID'
+                            ? AppTheme.number(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: scheme.onSurface,
+                              )
+                            : TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: scheme.onSurface,
+                              ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+
+  Widget _queryTile(
+    BuildContext context, {
+    required CommunityQuery query,
+    required bool isSelected,
+  }) {
+    final l = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final enabled =
+        !_loading && _busy == null && (!query.needsCircle || _circleId != null);
+    final cachedResult = _results[query];
+    final hasResult = cachedResult != null;
+    final borderColor = isSelected
+        ? scheme.primary.withValues(alpha: 0.55)
+        : Colors.transparent;
+
+    return NoRipple(
+      child: PressScale(
+        scale: enabled ? 0.98 : 1.0,
+        child: Opacity(
+          opacity: enabled ? 1.0 : 0.55,
+          child: Material(
+            color: AppSurfaces.inset(context),
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+              side: BorderSide(color: borderColor, width: 1.2),
+            ),
+            child: InkWell(
+              splashFactory: NoSplash.splashFactory,
+              highlightColor: Colors.transparent,
+              onTap: !enabled
+                  ? null
+                  : () {
+                      if (!hasResult) {
+                        _query(query);
+                      } else {
+                        setState(() {
+                          _selected[_festa] = query;
+                          _error = null;
+                        });
+                      }
+                    },
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+                child: Row(
+                  children: [
+                    AwmcIconBadge(
+                      icon: _queryIcon(query),
+                      color: isSelected
+                          ? scheme.primary
+                          : scheme.onSurfaceVariant,
+                      size: 38,
+                      iconSize: 19,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _label(query),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                              color: scheme.onSurface,
+                            ),
+                          ),
+                          if (hasResult) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              _time(cachedResult.time),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    if (!hasResult)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: AppSurfaces.card(context),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Icon(
+                          Icons.qr_code_scanner_rounded,
+                          size: 16,
+                          color: scheme.primary,
+                        ),
+                      )
+                    else
+                      IconButton(
+                        tooltip: l.flowEnterCabinetQRCode,
+                        style: IconButton.styleFrom(
+                          backgroundColor: AppSurfaces.card(context),
+                          minimumSize: const Size(36, 36),
+                          padding: EdgeInsets.zero,
+                        ),
+                        onPressed: _busy != null ? null : () => _query(query),
+                        icon: Icon(
+                          Icons.qr_code_scanner_rounded,
+                          size: 17,
+                          color: scheme.primary,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _rankRow(BuildContext context, Map row) {
+    final l = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final rank = row['rank'];
+    final rankNum = rank is num ? rank.toInt() : int.tryParse('$rank');
+    final isTop = rankNum != null && rankNum >= 1 && rankNum <= 3;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          children: [
+            if (rank != null) ...[
+              Container(
+                constraints: const BoxConstraints(minWidth: 36),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: isTop
+                      ? scheme.primary.withValues(alpha: 0.14)
+                      : AppSurfaces.inset(context),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '#$rank',
+                  style: AppTheme.number(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: isTop ? scheme.primary : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+              child: Text(
+                row['name']?.toString() ?? '—',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurface,
+                ),
+              ),
+            ),
+            if (row['points'] != null) ...[
+              const SizedBox(width: 8),
+              Text(
+                '${row['points']} ${l.fullSyncPoints}',
+                style: AppTheme.number(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: scheme.primary,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final hint = theme.textTheme.bodySmall
-        ?.copyWith(color: scheme.onSurfaceVariant, height: 1.5);
+    final scheme = Theme.of(context).colorScheme;
     final summary = _summaries[_festa];
     final selected = _selected[_festa];
     final result = _results[selected];
@@ -221,101 +497,142 @@ class _AwmcCommunityPageState extends State<AwmcCommunityPage> {
             CommunityQuery.points,
             CommunityQuery.ranking
           ];
+    final bottomPadding = 24 + MediaQuery.paddingOf(context).bottom;
+
     return BackgroundPageScaffold(
       title: l.communityTitle,
-      child: ListView.builder(
-        padding: EdgeInsets.fromLTRB(AppDesignTokens.gutter, 4,
-            AppDesignTokens.gutter, 24 + MediaQuery.paddingOf(context).bottom),
-        itemCount: 1 + (list is List ? list.length : 0),
-        itemBuilder: (context, index) {
-          if (index > 0) {
-            final row = list[index - 1] as Map;
-            return ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: row['rank'] == null ? null : Text('#${row['rank']}'),
-              title: Text(row['name']?.toString() ?? '—'),
-              trailing: row['points'] == null
-                  ? null
-                  : Text('${row['points']} ${l.fullSyncPoints}'),
-            );
-          }
-          return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                AnimatedChoiceBar<bool>(
-                  values: const [false, true],
-                  value: _festa,
-                  label: (v) => v ? 'Festa' : l.fullSyncCircle,
-                  onChanged: _busy != null
-                      ? null
-                      : (v) => setState(() {
-                            if (v == _festa) return;
-                            _festa = v;
-                            _error = null;
-                          }),
-                ),
-                const SizedBox(height: 16),
-                if (summary != null) ...[
-                  Text(l.communitySummary, style: theme.textTheme.titleSmall),
-                  Text(
-                      _time(DateTime.fromMillisecondsSinceEpoch(
-                          summary.updatedAtMs)),
-                      style: hint),
-                  const SizedBox(height: 8),
-                  _overview(summary.data as Map),
-                  Divider(height: 32, color: scheme.outlineVariant),
-                ],
-                Text(l.communityNotice, style: hint),
-                if (!_festa && !_loading && _circleId == null)
-                  Text(l.communityNeedId, style: hint),
-                if (!_festa &&
-                    _circleId != null &&
-                    _circleId !=
-                        (summary?.data as Map?)?['circleId']?.toString())
-                  Text('ID · $_circleId', style: hint),
-                for (final q in queries)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(_label(q)),
-                    selected: selected == q,
-                    subtitle: _results[q] == null
+      contentPadding: EdgeInsets.zero,
+      child: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              AppDesignTokens.gutter,
+              4,
+              AppDesignTokens.gutter,
+              AppDesignTokens.cardGap,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AnimatedChoiceBar<bool>(
+                    values: const [false, true],
+                    value: _festa,
+                    label: (v) => v ? 'Festa' : l.fullSyncCircle,
+                    onChanged: _busy != null
                         ? null
-                        : Text(_time(_results[q]!.time)),
-                    trailing: _results[q] == null
-                        ? const Icon(Icons.qr_code_scanner_rounded)
-                        : IconButton(
-                            tooltip: l.flowEnterCabinetQRCode,
-                            onPressed: _busy != null ? null : () => _query(q),
-                            icon: const Icon(Icons.qr_code_scanner_rounded),
-                          ),
-                    enabled: !_loading &&
-                        _busy == null &&
-                        (!q.needsCircle || _circleId != null),
-                    onTap: () {
-                      if (!_results.containsKey(q)) {
-                        _query(q);
-                      } else {
-                        setState(() {
-                          _selected[_festa] = q;
-                          _error = null;
-                        });
-                      }
-                    },
+                        : (v) => setState(() {
+                              if (v == _festa) return;
+                              _festa = v;
+                              _error = null;
+                            }),
                   ),
-                if (_busy != null || _loading)
-                  const SmoothLinearProgressIndicator(minHeight: 4),
-                if (_error != null)
-                  Text(_error!, style: TextStyle(color: scheme.error)),
-                if (result != null) ...[
-                  Divider(height: 28, color: scheme.outlineVariant),
-                  Text('${l.communityResult} · ${_label(selected!)}',
-                      style: theme.textTheme.titleMedium),
-                  Text(_time(result.time), style: hint),
-                  const SizedBox(height: 8),
-                  _overview(result.data),
+                  if (summary != null) ...[
+                    const SizedBox(height: AppDesignTokens.cardGap),
+                    AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          AppSectionHeader(
+                            title: l.communitySummary,
+                            subtitle: _time(DateTime.fromMillisecondsSinceEpoch(
+                                summary.updatedAtMs)),
+                            padding: const EdgeInsets.only(bottom: 10),
+                          ),
+                          _overview(summary.data as Map),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: AppDesignTokens.cardGap),
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        AppSectionHeader(
+                          title: _festa ? 'Festa' : l.fullSyncCircle,
+                          trailing: !_festa &&
+                                  _circleId != null &&
+                                  _circleId !=
+                                      (summary?.data as Map?)?['circleId']
+                                          ?.toString()
+                              ? AppBadge(
+                                  text: 'ID · $_circleId',
+                                  background: AppSurfaces.inset(context),
+                                  foreground: scheme.onSurfaceVariant,
+                                  fontSize: 11,
+                                )
+                              : null,
+                          padding: const EdgeInsets.only(bottom: 10),
+                        ),
+                        AwmcNoticeBanner(text: l.communityNotice),
+                        if (!_festa && !_loading && _circleId == null) ...[
+                          const SizedBox(height: 8),
+                          AwmcNoticeBanner(
+                            icon: Icons.info_outline_rounded,
+                            text: l.communityNeedId,
+                            color: scheme.primary,
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                        for (final (i, q) in queries.indexed) ...[
+                          if (i > 0) const SizedBox(height: 8),
+                          _queryTile(
+                            context,
+                            query: q,
+                            isSelected: selected == q,
+                          ),
+                        ],
+                        if (_busy != null || _loading) ...[
+                          const SizedBox(height: 12),
+                          const AwmcProgressBar(),
+                        ],
+                        if (_error != null) ...[
+                          const SizedBox(height: 12),
+                          AwmcErrorBanner(_error!),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (result != null) ...[
+                    const SizedBox(height: AppDesignTokens.cardGap),
+                    AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          AppSectionHeader(
+                            title: '${l.communityResult} · ${_label(selected!)}',
+                            subtitle: _time(result.time),
+                            padding: const EdgeInsets.only(bottom: 10),
+                          ),
+                          _overview(result.data),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
-              ]);
-        },
+              ),
+            ),
+          ),
+          if (list is List && list.isNotEmpty)
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                AppDesignTokens.gutter,
+                0,
+                AppDesignTokens.gutter,
+                bottomPadding,
+              ),
+              sliver: SliverList.builder(
+                itemCount: list.length,
+                itemBuilder: (context, index) =>
+                    _rankRow(context, list[index] as Map),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: EdgeInsets.only(bottom: bottomPadding),
+            ),
+        ],
       ),
     );
   }

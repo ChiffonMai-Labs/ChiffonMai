@@ -8,24 +8,17 @@ import '../../service/AWMC/AwmcStore.dart';
 import '../../service/AWMC/CabinetSection.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppTaskActivity.dart';
+import '../../utils/AppTheme.dart';
+import '../../widgets/AnimatedChoiceBar.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
-import '../../widgets/SmoothLinearProgressIndicator.dart';
+import '../../widgets/EmptyState.dart';
 import 'AwmcUi.dart';
 
 String _time(int ms) => DateTime.fromMillisecondsSinceEpoch(ms)
     .toLocal()
     .toString()
     .substring(0, 16);
-
-EdgeInsets _padding(BuildContext context) => EdgeInsets.fromLTRB(
-      AppDesignTokens.gutter,
-      4,
-      AppDesignTokens.gutter,
-      24 +
-          MediaQuery.paddingOf(context).bottom +
-          MediaQuery.viewInsetsOf(context).bottom,
-    );
 
 class AwmcOfficialPage extends StatefulWidget {
   const AwmcOfficialPage({super.key}) : knowledge = false;
@@ -65,11 +58,12 @@ class _AwmcOfficialPageState extends State<AwmcOfficialPage> {
   }
 
   void _reset() {
-    if (mounted)
+    if (mounted) {
       setState(() {
         _results.clear();
         _error = context.l10n.fullSyncChanged;
       });
+    }
   }
 
   String _label(OfficialQuery query) {
@@ -182,31 +176,206 @@ class _AwmcOfficialPageState extends State<AwmcOfficialPage> {
         _pages[_offset] = page;
       }
     } catch (_) {
-      if (current())
+      if (current()) {
         _error = search ? l.featureOperationFailed : l.communityFailed;
+      }
     } finally {
       finish();
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  Widget _item(Map row) {
+  Widget _item(BuildContext context, Map row) {
     final l = context.l10n;
-    final name = row['name'];
-    final details = [
-      if (row['category'] != null) row['category'],
-      if (row['id'] != null) '#${row['id']}',
-      if (row['rank'] != null) '${l.fullSyncRank} ${row['rank']}',
+    final scheme = Theme.of(context).colorScheme;
+    final category = row['category']?.toString();
+    final name = row['name']?.toString();
+    final id = row['id'];
+    final rank = row['rank'];
+    final rankNum = rank is num ? rank.toInt() : int.tryParse('$rank');
+    final isTop = rankNum != null && rankNum >= 1 && rankNum <= 3;
+    final extraParts = [
       if (row['score'] != null) '${l.officialTotal} ${row['score']}',
       if (row['status'] != null) '${l.cabinetDataStatus} ${row['status']}',
       if (row['start'] != null) '${l.communityStart} ${row['start']}',
       if (row['end'] != null) '${l.communityEnd} ${row['end']}',
     ];
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(name ?? details.join(' · ')),
-      subtitle:
-          name == null || details.isEmpty ? null : Text(details.join(' · ')),
+
+    if (category != null) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: AppCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              AppBadge(
+                text: category,
+                background: scheme.primary.withValues(alpha: 0.12),
+                foreground: scheme.primary,
+                numeric: false,
+                fontSize: 11,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  name ?? (id != null ? '#$id' : '—'),
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ),
+              if (id != null && name != null) ...[
+                const SizedBox(width: 8),
+                AppBadge(
+                  text: '#$id',
+                  background: AppSurfaces.inset(context),
+                  foreground: scheme.onSurfaceVariant,
+                  fontSize: 11,
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            if (rank != null) ...[
+              Container(
+                constraints: const BoxConstraints(minWidth: 38),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: isTop
+                      ? scheme.primary.withValues(alpha: 0.14)
+                      : AppSurfaces.inset(context),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '#$rank',
+                  style: AppTheme.number(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: isTop ? scheme.primary : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name ?? (id != null ? '#$id' : extraParts.join(' · ')),
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  if (extraParts.isNotEmpty || (name != null && id != null)) ...[
+                    const SizedBox(height: 5),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (name != null && id != null)
+                          AppBadge(
+                            text: '#$id',
+                            background: AppSurfaces.inset(context),
+                            foreground: scheme.onSurfaceVariant,
+                            fontSize: 10.5,
+                          ),
+                        if (row['score'] != null)
+                          AppBadge(
+                            text: '${l.officialTotal} ${row['score']}',
+                            background:
+                                scheme.primary.withValues(alpha: 0.10),
+                            foreground: scheme.primary,
+                            fontSize: 11,
+                          ),
+                        if (row['status'] != null)
+                          AppBadge(
+                            text: '${l.cabinetDataStatus} ${row['status']}',
+                            background: AppSurfaces.inset(context),
+                            foreground: scheme.onSurfaceVariant,
+                            numeric: false,
+                            fontSize: 11,
+                          ),
+                        if (row['start'] != null || row['end'] != null)
+                          Text(
+                            [
+                              if (row['start'] != null)
+                                '${l.communityStart} ${row['start']}',
+                              if (row['end'] != null)
+                                '${l.communityEnd} ${row['end']}',
+                            ].join(' · '),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _pager(BuildContext context, _Result page) {
+    final l = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppSurfaces.card(context),
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: l.flowPrevious,
+            onPressed: _busy || _previous.isEmpty
+                ? null
+                : () => _move(_previous.last, back: true),
+            icon: const Icon(Icons.chevron_left_rounded),
+          ),
+          Expanded(
+            child: Text(
+              '${_previous.length + 1}',
+              textAlign: TextAlign.center,
+              style: AppTheme.number(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurface,
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: l.flowNext,
+            onPressed:
+                _busy || page.next == null ? null : () => _run(next: page.next),
+            icon: const Icon(Icons.chevron_right_rounded),
+          ),
+        ],
+      ),
     );
   }
 
@@ -220,67 +389,79 @@ class _AwmcOfficialPageState extends State<AwmcOfficialPage> {
         : _results[(_mode, text)];
     final rows = page?.rows ?? const <Map>[];
     final scheme = Theme.of(context).colorScheme;
-    final hint = Theme.of(context)
-        .textTheme
-        .bodySmall
-        ?.copyWith(color: scheme.onSurfaceVariant, height: 1.5);
+    final hintStyle = TextStyle(
+      fontSize: 12,
+      color: scheme.onSurfaceVariant,
+      height: 1.45,
+    );
+    final bottomPadding = 24 +
+        MediaQuery.paddingOf(context).bottom +
+        MediaQuery.viewInsetsOf(context).bottom;
+
     return BackgroundPageScaffold(
       title: search ? l.officialKnowledge : l.officialTitle,
+      contentPadding: EdgeInsets.zero,
       actions: [
         IconButton(
-            tooltip: l.officialGateway,
-            icon: const Icon(Icons.monitor_heart_outlined),
-            onPressed: _busy
-                ? null
-                : () {
-                    FocusManager.instance.primaryFocus?.unfocus();
-                    Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const AwmcStatusPage()));
-                  })
+          tooltip: l.officialGateway,
+          icon: const Icon(Icons.monitor_heart_outlined, size: 20),
+          onPressed: _busy
+              ? null
+              : () {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const AwmcStatusPage()));
+                },
+        ),
       ],
-      child: ListView.builder(
+      child: CustomScrollView(
         controller: _scroll,
-        padding: _padding(context),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        itemCount: rows.length + 1,
-        itemBuilder: (context, index) {
-          if (index > 0) return _item(rows[index - 1]);
-          return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                AppCard(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              AppDesignTokens.gutter,
+              4,
+              AppDesignTokens.gutter,
+              AppDesignTokens.cardGap,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!search) ...[
+                    AnimatedChoiceBar<OfficialQuery>(
+                      values: OfficialQuery.values,
+                      value: _mode,
+                      label: _label,
+                      onChanged: _busy
+                          ? null
+                          : (v) {
+                              if (v == _mode) return;
+                              FocusManager.instance.primaryFocus?.unfocus();
+                              setState(() {
+                                _params[_mode] = text;
+                                _mode = v;
+                                _input.text = _params[v] ?? '';
+                                _error = null;
+                              });
+                            },
+                    ),
+                    const SizedBox(height: AppDesignTokens.cardGap),
+                  ],
+                  AppCard(
                     child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                      if (!search) ...[
-                        DropdownButton<OfficialQuery>(
-                            value: _mode,
-                            isExpanded: true,
-                            items: [
-                              for (final v in OfficialQuery.values)
-                                DropdownMenuItem(
-                                    value: v, child: Text(_label(v)))
-                            ],
-                            onChanged: _busy
-                                ? null
-                                : (v) {
-                                    if (v == null || v == _mode) return;
-                                    FocusManager.instance.primaryFocus
-                                        ?.unfocus();
-                                    setState(() {
-                                      _params[_mode] = text;
-                                      _mode = v;
-                                      _input.text = _params[v] ?? '';
-                                      _error = null;
-                                    });
-                                  }),
-                        Text(l.officialHint, style: hint),
-                      ],
-                      if (search || _mode != OfficialQuery.events) ...[
-                        const SizedBox(height: 12),
-                        TextField(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        AppSectionHeader(
+                          title: search ? l.officialKnowledge : _label(_mode),
+                          subtitle: search ? null : l.officialHint,
+                          padding: const EdgeInsets.only(bottom: 12),
+                        ),
+                        if (search || _mode != OfficialQuery.events) ...[
+                          TextField(
                             controller: _input,
                             enabled: !_busy,
                             keyboardType: search
@@ -300,64 +481,147 @@ class _AwmcOfficialPageState extends State<AwmcOfficialPage> {
                                       ? l.officialCompetitionId
                                       : l.officialType,
                               counterText: '',
+                              filled: true,
+                              fillColor: AppSurfaces.inset(context),
+                              prefixIcon: Icon(
+                                search
+                                    ? Icons.search_rounded
+                                    : Icons.tag_rounded,
+                                size: 20,
+                              ),
+                              suffixIcon: _input.text.isNotEmpty && !_busy
+                                  ? IconButton(
+                                      icon: const Icon(Icons.clear_rounded,
+                                          size: 18),
+                                      onPressed: () => setState(() {
+                                        _input.clear();
+                                        _error = null;
+                                      }),
+                                    )
+                                  : null,
                             ).insetLabel(context),
                             onChanged: (_) => setState(() => _error = null),
                             onSubmitted: (_) {
-                              if (search)
+                              if (search) {
                                 _run();
-                              else
+                              } else {
                                 FocusManager.instance.primaryFocus?.unfocus();
-                            }),
-                        const SizedBox(height: 6),
-                        Text(
+                              }
+                            },
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
                             search
                                 ? l.officialSearchHint
                                 : _mode == OfficialQuery.competition
                                     ? l.officialParams
                                     : l.officialUnknown,
-                            style: hint),
-                      ],
-                      if (!search) Text(l.communityNotice, style: hint),
-                      const SizedBox(height: 12),
-                      FilledButton.icon(
-                          onPressed: _busy ? null : () => _run(),
-                          icon: Icon(search
+                            style: hintStyle,
+                          ),
+                        ],
+                        if (!search) ...[
+                          if (_mode != OfficialQuery.events)
+                            const SizedBox(height: 10),
+                          AwmcNoticeBanner(text: l.communityNotice),
+                        ],
+                        const SizedBox(height: 12),
+                        AwmcPrimaryButton(
+                          icon: search
                               ? Icons.search_rounded
-                              : Icons.qr_code_scanner_rounded),
-                          label: Text(search
+                              : Icons.qr_code_scanner_rounded,
+                          label: search
                               ? l.officialSearchAction
-                              : l.flowEnterCabinetQRCode)),
-                      if (_busy)
-                        const SmoothLinearProgressIndicator(minHeight: 4),
-                      if (_error != null)
-                        Text(_error!, style: TextStyle(color: scheme.error)),
-                    ])),
-                if (page != null) ...[
-                  const SizedBox(height: AppDesignTokens.cardGap),
-                  Text(l.awmcLastFetchedTime(_time(page.time)), style: hint),
-                  if (search && (_previous.isNotEmpty || page.next != null))
-                    Row(children: [
-                      TextButton(
-                          onPressed: _busy || _previous.isEmpty
-                              ? null
-                              : () => _move(_previous.last, back: true),
-                          child: Text(l.flowPrevious)),
-                      Expanded(
-                          child:
-                              Center(child: Text('${_previous.length + 1}'))),
-                      TextButton(
-                          onPressed: _busy || page.next == null
-                              ? null
-                              : () => _run(next: page.next),
-                          child: Text(l.flowNext)),
-                    ]),
-                  if (rows.isEmpty)
+                              : l.flowEnterCabinetQRCode,
+                          onPressed: _busy ? null : () => _run(),
+                        ),
+                        if (_busy) ...[
+                          const SizedBox(height: 12),
+                          const AwmcProgressBar(),
+                        ],
+                        if (_error != null) ...[
+                          const SizedBox(height: 12),
+                          AwmcErrorBanner(_error!),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (page != null) ...[
+                    const SizedBox(height: AppDesignTokens.cardGap),
                     Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Center(child: Text(l.flowNoData))),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              l.awmcLastFetchedTime(_time(page.time)),
+                              style: hintStyle,
+                            ),
+                          ),
+                          AppBadge(
+                            text: '${rows.length}',
+                            background: AppSurfaces.card(context),
+                            foreground: scheme.onSurfaceVariant,
+                            fontSize: 11,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
-              ]);
-        },
+              ),
+            ),
+          ),
+          if (page != null && rows.isEmpty)
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                AppDesignTokens.gutter,
+                0,
+                AppDesignTokens.gutter,
+                bottomPadding,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: AppCard(
+                  child: EmptyState(
+                    icon: search
+                        ? Icons.search_off_rounded
+                        : Icons.inbox_outlined,
+                    message: l.flowNoData,
+                  ),
+                ),
+              ),
+            )
+          else if (rows.isNotEmpty) ...[
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                AppDesignTokens.gutter,
+                0,
+                AppDesignTokens.gutter,
+                search && (_previous.isNotEmpty || page?.next != null)
+                    ? 4
+                    : bottomPadding,
+              ),
+              sliver: SliverList.builder(
+                itemCount: rows.length,
+                itemBuilder: (context, index) => _item(context, rows[index]),
+              ),
+            ),
+            if (search && page != null && (_previous.isNotEmpty || page.next != null))
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  AppDesignTokens.gutter,
+                  4,
+                  AppDesignTokens.gutter,
+                  bottomPadding,
+                ),
+                sliver: SliverToBoxAdapter(
+                  child: _pager(context, page),
+                ),
+              ),
+          ] else
+            SliverPadding(
+              padding: EdgeInsets.only(bottom: bottomPadding),
+            ),
+        ],
       ),
     );
   }
@@ -390,34 +654,124 @@ class _AwmcStatusPageState extends State<AwmcStatusPage> {
     }
   }
 
-  Widget _rate(String title, Object? data) {
+  Widget _rateCard(BuildContext context, String title, Object? data) {
     final l = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     if (data is! Map ||
         data['calls'] is! int ||
         data['business'] is! int ||
         data['server'] is! int) {
-      return ListTile(
-          title: Text(title), subtitle: Text(l.flowStatisticsUnavailable));
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppSurfaces.inset(context),
+          borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onSurface,
+                ),
+              ),
+            ),
+            Text(
+              l.flowStatisticsUnavailable,
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+      );
     }
     final int calls = data['calls'];
     final int business = data['business'];
     final int server = data['server'];
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(title),
-      subtitle: Text(calls == 0
-          ? l.officialNoSamples
-          : '${l.officialCalls} $calls · ${l.officialBusiness} $business · ${l.officialServer} $server'),
-      trailing: calls == 0
-          ? null
-          : Text('${((business + server) * 100 / calls).toStringAsFixed(2)}%',
-              style: Theme.of(context).textTheme.titleMedium),
+    final rate = calls == 0 ? null : (business + server) * 100 / calls;
+    final Color rateColor = rate == null
+        ? scheme.onSurfaceVariant
+        : rate < 5
+            ? AwmcUi.okColor(context)
+            : rate < 20
+                ? AppColors.warningOrange(theme.brightness)
+                : scheme.error;
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppSurfaces.inset(context),
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ),
+              Text(
+                rate == null ? '—' : '${rate.toStringAsFixed(2)}%',
+                style: AppTheme.number(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: rateColor,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (calls == 0)
+            Text(
+              l.officialNoSamples,
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            )
+          else
+            Row(
+              children: [
+                Expanded(
+                  child: StatTile(
+                    label: l.officialCalls,
+                    value: '$calls',
+                    valueSize: 14,
+                  ),
+                ),
+                Expanded(
+                  child: StatTile(
+                    label: l.officialBusiness,
+                    value: '$business',
+                    valueSize: 14,
+                  ),
+                ),
+                Expanded(
+                  child: StatTile(
+                    label: l.officialServer,
+                    value: '$server',
+                    valueSize: 14,
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
     final response = _status;
     final data = response?.ok == true && response?.businessData is Map
         ? response!.businessData as Map
@@ -425,6 +779,7 @@ class _AwmcStatusPageState extends State<AwmcStatusPage> {
     final stats = data['global'];
     final online = data['connected'] == true;
     final features = data['features'];
+    final versionText = data['version']?.toString().trim() ?? '';
     final labels = {
       'account': l.fullSyncTitle,
       'competition': l.officialCompetition,
@@ -441,62 +796,176 @@ class _AwmcStatusPageState extends State<AwmcStatusPage> {
       '/v1/game/music-score': l.cabinetBenchmark,
     };
     final hold = !online || data['paused'] == true;
+    final enabledCount = features is Map
+        ? labels.keys
+            .where((k) => features[k] == true && (!hold || k == 'knowledge'))
+            .length
+        : 0;
+    final entries = labels.entries.toList(growable: false);
+
     return BackgroundPageScaffold(
-        title: l.officialGateway,
-        actions: [
-          IconButton(
-              tooltip: l.flowRefresh,
-              onPressed: _busy ? null : _refresh,
-              icon: const Icon(Icons.refresh))
-        ],
-        child: ListView(padding: _padding(context), children: [
-          if (_busy) const SmoothLinearProgressIndicator(minHeight: 4),
+      title: l.officialGateway,
+      contentPadding: EdgeInsets.zero,
+      actions: [
+        IconButton(
+          tooltip: l.flowRefresh,
+          onPressed: _busy ? null : _refresh,
+          icon: const Icon(Icons.refresh_rounded, size: 20),
+        ),
+      ],
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(
+          AppDesignTokens.gutter,
+          4,
+          AppDesignTokens.gutter,
+          24 + MediaQuery.paddingOf(context).bottom,
+        ),
+        children: [
+          if (_busy) ...[
+            const AwmcProgressBar(),
+            const SizedBox(height: AppDesignTokens.cardGap),
+          ],
           if (response != null) ...[
             AppCard(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
                     children: [
+                      AwmcIconBadge(
+                        icon: online
+                            ? Icons.cloud_done_outlined
+                            : Icons.cloud_off_outlined,
+                        color: online ? AwmcUi.okColor(context) : scheme.error,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              online ? l.officialUp : l.officialDown,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                            if (data['checkedAt'] is int) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                l.awmcLastFetchedTime(_time(data['checkedAt'])),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      if (versionText.isNotEmpty) ...[
+                        const SizedBox(width: 8),
+                        AppBadge(
+                          text: versionText,
+                          background: AppSurfaces.inset(context),
+                          foreground: scheme.onSurface,
+                          fontSize: 11.5,
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (response.maintenance) ...[
+                    const SizedBox(height: 12),
+                    AwmcErrorBanner(response.displayMessage),
+                  ],
+                  const SizedBox(height: 12),
+                  AwmcNoticeBanner(
+                    icon: hold
+                        ? Icons.pause_circle_outline_rounded
+                        : Icons.verified_user_outlined,
+                    text: hold ? l.officialHold : l.officialScanNote,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppDesignTokens.cardGap),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   AppSectionHeader(
-                      title: online ? l.officialUp : l.officialDown,
-                      subtitle: data['checkedAt'] is int
-                          ? l.awmcLastFetchedTime(_time(data['checkedAt']))
-                          : null,
-                      trailing: Text(data['version']?.toString() ?? '')),
-                  if (response.maintenance) Text(response.displayMessage),
-                  Text(hold ? l.officialHold : l.officialScanNote),
-                ])),
+                    title: l.officialStats,
+                    subtitle: stats is Map && stats['until'] is int
+                        ? '${l.officialAsOf} ${_time(stats['until'])}'
+                        : null,
+                    padding: const EdgeInsets.only(bottom: 10),
+                  ),
+                  if (stats is Map) ...[
+                    _rateCard(context, l.officialHour, stats['hour']),
+                    const SizedBox(height: 8),
+                    _rateCard(context, l.officialWeek, stats['week']),
+                  ] else
+                    AwmcNoticeBanner(text: l.flowStatisticsUnavailable),
+                ],
+              ),
+            ),
             if (features is Map) ...[
               const SizedBox(height: AppDesignTokens.cardGap),
               AppCard(
-                  child: Column(children: [
-                const AppSectionHeader(title: 'DX 2027'),
-                for (final e in labels.entries)
-                  ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(e.value),
-                      trailing: Text(features[e.key] == true &&
-                              (!hold || e.key == 'knowledge')
-                          ? l.officialEnabled
-                          : l.officialDisabled)),
-              ])),
-            ],
-            const SizedBox(height: AppDesignTokens.cardGap),
-            AppCard(
                 child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                  AppSectionHeader(
-                      title: l.officialStats,
-                      subtitle: stats is Map && stats['until'] is int
-                          ? '${l.officialAsOf} ${_time(stats['until'])}'
-                          : null),
-                  if (stats is Map) ...[
-                    _rate(l.officialHour, stats['hour']),
-                    _rate(l.officialWeek, stats['week']),
-                  ] else
-                    Text(l.flowStatisticsUnavailable),
-                ])),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AppSectionHeader(
+                      title: 'DX 2027',
+                      trailing: AppBadge(
+                        text: '$enabledCount / ${labels.length}',
+                        background: AppSurfaces.inset(context),
+                        foreground: scheme.onSurfaceVariant,
+                        fontSize: 11,
+                      ),
+                      padding: const EdgeInsets.only(bottom: 6),
+                    ),
+                    for (final (i, e) in entries.indexed) ...[
+                      if (i > 0)
+                        Divider(
+                          height: 1,
+                          color: scheme.outlineVariant.withValues(alpha: 0.5),
+                        ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                e.value,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: scheme.onSurface,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            AwmcStatusPill(
+                              label: features[e.key] == true &&
+                                      (!hold || e.key == 'knowledge')
+                                  ? l.officialEnabled
+                                  : l.officialDisabled,
+                              positive: features[e.key] == true &&
+                                  (!hold || e.key == 'knowledge'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ],
-        ]));
+        ],
+      ),
+    );
   }
 }

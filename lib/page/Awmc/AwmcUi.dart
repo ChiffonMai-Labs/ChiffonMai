@@ -6,9 +6,11 @@ import '../../service/AWMC/AwmcStore.dart';
 import '../../widgets/AppHeader.dart';
 import '../../widgets/QrQuickFillButtons.dart';
 import '../../utils/AppDesignTokens.dart';
+import '../../utils/AppTheme.dart';
 import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/AppUi.dart';
+import '../../widgets/SmoothLinearProgressIndicator.dart';
 
 /// AWMC 控制台的公共 UI 组件（结果展示 / 凭据输入 / 写入二次确认）。
 ///
@@ -599,7 +601,6 @@ class AwmcUi {
     );
   }
 }
-
 /// 敏感信息输入对话框（令牌 / 二维码 / 第三方密钥）。
 ///
 /// 独立成 StatefulWidget 是为了让 [TextEditingController] 的生命周期
@@ -700,7 +701,6 @@ class _AwmcSecretDialogState extends State<_AwmcSecretDialog> {
     );
   }
 }
-
 /// 完整数据查看页。
 ///
 /// 上游的 `businessData` 可能有好几 MB（例如整个账号的成绩列表），
@@ -758,6 +758,238 @@ class _AwmcRawDataPage extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+// ==================== 公共视觉小组件 ====================
+
+/// 圆角图标底块，统一 AWMC 各页面的列表与卡片前导图标观感。
+class AwmcIconBadge extends StatelessWidget {
+  final IconData icon;
+  final Color? color;
+  final double size;
+  final double iconSize;
+
+  const AwmcIconBadge({
+    super.key,
+    required this.icon,
+    this.color,
+    this.size = 40,
+    this.iconSize = 20,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = color ?? Theme.of(context).colorScheme.primary;
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+      ),
+      child: Icon(icon, size: iconSize, color: tint),
+    );
+  }
+}
+
+/// 统一错误提示条，与「机台足迹与道具」「资源候选」保持一致。
+class AwmcErrorBanner extends StatelessWidget {
+  final String message;
+
+  const AwmcErrorBanner(this.message, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: scheme.errorContainer.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.error_outline_rounded, size: 18, color: scheme.error),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(fontSize: 13, color: scheme.error, height: 1.4),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 柔和说明提示条，放在卡内凹槽底上承载计费、隐私或操作前提提示。
+class AwmcNoticeBanner extends StatelessWidget {
+  final String text;
+  final IconData icon;
+  final Color? color;
+
+  const AwmcNoticeBanner({
+    super.key,
+    required this.text,
+    this.icon = Icons.info_outline_rounded,
+    this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final tint = color ?? scheme.onSurfaceVariant;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: color == null
+            ? AppSurfaces.inset(context)
+            : color!.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1.5),
+            child: Icon(icon, size: 16, color: tint),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(fontSize: 12.5, color: tint, height: 1.45),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 圆角平滑进度条，统一 AWMC 异步查询时的加载反馈。
+class AwmcProgressBar extends StatelessWidget {
+  const AwmcProgressBar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const ClipRRect(
+      borderRadius: BorderRadius.all(Radius.circular(4)),
+      child: SmoothLinearProgressIndicator(minHeight: 5),
+    );
+  }
+}
+
+/// 全宽主/次操作按钮，对齐 B 方案 44px 高度与 medium 圆角。
+class AwmcPrimaryButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+  final bool tonal;
+
+  const AwmcPrimaryButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.tonal = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+    );
+    final button = tonal
+        ? FilledButton.tonalIcon(
+            style: FilledButton.styleFrom(shape: shape),
+            onPressed: onPressed,
+            icon: Icon(icon, size: 18),
+            label: Text(label),
+          )
+        : FilledButton.icon(
+            style: FilledButton.styleFrom(shape: shape),
+            onPressed: onPressed,
+            icon: Icon(icon, size: 18),
+            label: Text(label),
+          );
+    return SizedBox(height: 44, width: double.infinity, child: button);
+  }
+}
+
+/// 圆角状态胶囊，支持可选状态圆点与自定义语义色。
+class AwmcStatusPill extends StatelessWidget {
+  final String label;
+  final bool positive;
+  final bool showDot;
+  final Color? color;
+  final bool numeric;
+
+  const AwmcStatusPill({
+    super.key,
+    required this.label,
+    this.positive = false,
+    this.showDot = true,
+    this.color,
+    this.numeric = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final hasCustomColor = color != null;
+    final Color background;
+    final Color foreground;
+    if (hasCustomColor) {
+      background = color!.withValues(alpha: 0.14);
+      foreground = color!;
+    } else if (positive) {
+      final ok = AwmcUi.okColor(context);
+      background = ok.withValues(alpha: 0.14);
+      foreground = ok;
+    } else {
+      background = AppSurfaces.inset(context);
+      foreground = scheme.onSurfaceVariant;
+    }
+    final textStyle = numeric
+        ? AppTheme.number(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            color: foreground,
+          )
+        : TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            color: foreground,
+          );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (showDot) ...[
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: foreground,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 5),
+          ],
+          Text(label, maxLines: 1, style: textStyle),
         ],
       ),
     );

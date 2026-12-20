@@ -18,9 +18,9 @@ import '../widgets/AppDialogs.dart';
 import 'AccountAuthorizationDialog.dart';
 import 'AccountBindingManager.dart' show StatusChip;
 import 'AnimatedReveal.dart';
-import 'AppUi.dart' hide AnimatedReveal;
 import 'DivingFishAuthorizationDialog.dart';
 import 'ErrorMessageDialog.dart';
+import 'NoRipple.dart';
 import 'PostSyncRefreshOptions.dart';
 import 'QuickSyncOption.dart';
 import 'AppSwitch.dart';
@@ -612,16 +612,78 @@ class _MultiScoreSyncDialogState extends State<MultiScoreSyncDialog> {
                       credentialRevision: _credentialRevision,
                       onChanged: _setQuickUpdate,
                     ),
-                    if (!_quickUpdate)
-                      AppSwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(context.l10n.fullSyncTitle),
-                        subtitle: Text(context.l10n.fullSyncDescription),
-                        value: _fullAccount,
-                        onChanged: _loading || _submitting
-                            ? null
-                            : (value) => setState(() => _fullAccount = value),
+                    AnimatedReveal(
+                      visible: !_quickUpdate,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: NoRipple(
+                          child: Material(
+                            color: AppSurfaces.card(context),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                  AppDesignTokens.radiusSmall),
+                              side: BorderSide(
+                                color: _fullAccount && !_loading && !_submitting
+                                    ? scheme.primary.withValues(alpha: 0.55)
+                                    : scheme.outlineVariant,
+                              ),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: _loading || _submitting
+                                  ? null
+                                  : () => setState(
+                                      () => _fullAccount = !_fullAccount),
+                              splashFactory: NoSplash.splashFactory,
+                              highlightColor: Colors.transparent,
+                              hoverColor: Colors.transparent,
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(12, 10, 8, 10),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            context.l10n.fullSyncTitle,
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                              color: scheme.onSurface,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            context.l10n.fullSyncDescription,
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              height: 1.35,
+                                              color: scheme.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    AppSwitch(
+                                      value: _fullAccount,
+                                      onChanged: _loading || _submitting
+                                          ? null
+                                          : (value) => setState(
+                                              () => _fullAccount = value),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
+                    ),
                     AnimatedReveal(
                       visible: !_quickUpdate && !_fullAccount,
                       child: Padding(

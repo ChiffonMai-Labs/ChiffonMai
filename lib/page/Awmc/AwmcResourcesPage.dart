@@ -163,7 +163,7 @@ class _AwmcResourcesPageState extends State<AwmcResourcesPage> {
       actions: [
         IconButton(
           tooltip: l10n.officialKnowledge,
-          icon: const Icon(Icons.manage_search_rounded),
+          icon: const Icon(Icons.manage_search_rounded, size: 20),
           onPressed: _busy ? null : () {
             FocusManager.instance.primaryFocus?.unfocus();
             Navigator.push(context, MaterialPageRoute(
@@ -172,7 +172,7 @@ class _AwmcResourcesPageState extends State<AwmcResourcesPage> {
         ),
         IconButton(
           tooltip: l10n.awmcCabinetTitle,
-          icon: const Icon(Icons.point_of_sale_outlined),
+          icon: const Icon(Icons.point_of_sale_outlined, size: 20),
           onPressed: () {
             FocusManager.instance.primaryFocus?.unfocus();
             Navigator.push(
