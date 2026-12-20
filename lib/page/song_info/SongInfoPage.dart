@@ -1,3 +1,4 @@
+import '../Awmc/AwmcComparisonPage.dart';
 import 'package:my_first_flutter_app/l10n/FeatureLocalizations.dart';
 import '../../l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
@@ -66,7 +67,9 @@ import 'package:my_first_flutter_app/service/SongInfo/ChartNoteService.dart';
 import 'package:my_first_flutter_app/entity/SongInfo/ChartNote.dart';
 import 'package:my_first_flutter_app/manager/DivingFish/UnionManager.dart';
 import 'package:my_first_flutter_app/entity/DXRating/DXDataEntity.dart';
+import 'package:my_first_flutter_app/entity/DXRating/MaiTagsModel.dart';
 import 'package:my_first_flutter_app/manager/DXRating/DXDataManager.dart';
+import 'package:my_first_flutter_app/manager/DXRating/MaiTagsManager.dart';
 import 'package:my_first_flutter_app/page/Calculator/CalculatorPage.dart';
 import 'package:my_first_flutter_app/service/AWMC/AwmcPlayCountStore.dart';
 import '../../service/AWMC/AwmcNetSongService.dart';
@@ -248,6 +251,9 @@ class _SongInfoPageState extends State<_SongInfoView> {
   Map<String, dynamic>? _userData;
   String? _awmcTagChartKey;
   Map<String, List<Map<String, String>>>? _awmcChartTags;
+  SongDetailTagSource _tagSource = SongDetailPreferences.instance.tagSource;
+  MaiTagsEntity? _dxRatingTagsEntity;
+  bool _dxRatingTagsLoading = false;
   String? _awmcDetailChartKey;
   Map<String, dynamic>? _awmcAnalysis;
   Map<String, dynamic>? _awmcCommunity;
@@ -419,6 +425,16 @@ class _SongInfoPageState extends State<_SongInfoView> {
         .catalogRevision
         .addListener(_onHistoryCatalogChanged);
     unawaited(ChartConstantHistoryManager().loadRegionPreference());
+    unawaited(SongDetailPreferences.instance.load().then((_) {
+      if (!mounted) return;
+      final savedSource = SongDetailPreferences.instance.tagSource;
+      if (_tagSource != savedSource) {
+        setState(() => _tagSource = savedSource);
+      }
+      if (savedSource == SongDetailTagSource.dxrating) {
+        unawaited(_loadDxRatingTags());
+      }
+    }));
     CurrentDataSourceNotifier.instance.addListener(_refreshAwmcUtageScore);
     AccountStore.revision.addListener(_refreshAwmcUtageScore);
     AppRemoteConfigService.instance.dx2027ApRatingBonus

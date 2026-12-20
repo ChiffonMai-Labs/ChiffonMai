@@ -19,6 +19,8 @@ import '../../utils/AppDesignTokens.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/ProgressUi.dart';
 import '../../widgets/AppDialogs.dart';
+import '../../widgets/Best50Ui.dart'
+    show ChartTagSelection, ChartTagSource, showChartTagSelectionDialog;
 import 'package:my_first_flutter_app/service/System/BackgroundExportService.dart';
 import 'package:my_first_flutter_app/widgets/AppToast.dart';
 
@@ -57,6 +59,11 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
   // 流派相关
   Map<String, int>? _genreCounts;
   String? _selectedGenre;
+
+  // 谱面标签相关
+  int? _selectedTagId;
+  ChartTagSource? _selectedTagSource;
+  String? _selectedTagName;
 
   String? _selectedLevel;
   String? _selectedTitleType;
@@ -148,10 +155,16 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
 
       // 设置保存的模式
       final savedMode = savedOptions['mode'] as String;
-      _mode =
-          ['level', 'charter', 'version', 'artist', 'genre'].contains(savedMode)
-              ? savedMode
-              : 'level';
+      _mode = [
+        'level',
+        'charter',
+        'version',
+        'artist',
+        'genre',
+        'tag',
+      ].contains(savedMode)
+          ? savedMode
+          : 'level';
 
       // 设置保存的谱师（如果谱师存在）
       final savedCharter = savedOptions['charter'] as String;
@@ -195,6 +208,18 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
         _selectedGenre = _genreCounts!.keys.first;
       }
 
+      // 恢复保存的谱面标签
+      _selectedTagId = savedOptions['tagId'] as int?;
+      final savedTagSource = savedOptions['tagSource'] as String;
+      _selectedTagSource = switch (savedTagSource) {
+        'dxrating' => ChartTagSource.dxrating,
+        'custom' => ChartTagSource.custom,
+        'awmc' => ChartTagSource.awmc,
+        _ => _selectedTagId != null ? ChartTagSource.awmc : null,
+      };
+      final savedTagName = savedOptions['tagName'] as String;
+      _selectedTagName = savedTagName.isNotEmpty ? savedTagName : null;
+
       // 设置保存的显示模式
       _showListMode = savedOptions['showListMode'] as bool;
       _useLevelDisplay = savedOptions['useLevelDisplay'] as bool;
@@ -223,6 +248,9 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
       version: _selectedVersion,
       artist: _selectedArtist,
       genre: _selectedGenre,
+      tagId: _selectedTagId,
+      tagSource: _selectedTagSource?.name,
+      tagName: _selectedTagName,
     );
   }
 
@@ -304,6 +332,14 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
           _selectedGenre!,
           _selectedTitleType!,
           _selectedDifficulty!,
+        );
+      } else if (_mode == 'tag') {
+        if (_selectedTagId == null || _selectedTagSource == null) return;
+        result = await _service.getSongsByTag(
+          tagId: _selectedTagId!,
+          source: _selectedTagSource!,
+          titleType: _selectedTitleType!,
+          difficulty: _selectedDifficulty!,
         );
       } else {
         // 谱师模式
@@ -456,14 +492,16 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
                                   ? context.l10n.flowVersion
                                   : _mode == 'genre'
                                       ? context.l10n.flowGenre
-                                      : context.l10n.flowArtist,
+                                      : _mode == 'tag'
+                                          ? context.l10n.flowChartTag
+                                          : context.l10n.flowArtist,
                       onTap: () => _showModeDialog(),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
-              // 选择等级/谱师/版本/曲师/流派
+              // 选择等级/谱师/版本/曲师/流派/谱面标签
               Expanded(
                 flex: 3,
                 child: Column(
@@ -478,7 +516,9 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
                                   ? context.l10n.flowVersion
                                   : _mode == 'genre'
                                       ? context.l10n.flowGenre
-                                      : context.l10n.flowArtist,
+                                      : _mode == 'tag'
+                                          ? context.l10n.flowChartTag
+                                          : context.l10n.flowArtist,
                     ),
                     ProgressPickerField(
                       value: _mode == 'level'
@@ -498,9 +538,13 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
                                       ? (_selectedGenre != null
                                           ? _selectedGenre!
                                           : context.l10n.flowSelectAGenre)
-                                      : (_selectedArtist != null
-                                          ? _selectedArtist!
-                                          : context.l10n.flowChooseAnArtist),
+                                      : _mode == 'tag'
+                                          ? (_selectedTagName ??
+                                              context.l10n.flowSelectTag)
+                                          : (_selectedArtist != null
+                                              ? _selectedArtist!
+                                              : context
+                                                  .l10n.flowChooseAnArtist),
                       onTap: () {
                         if (_mode == 'level') {
                           _showLevelDialog();
@@ -510,6 +554,8 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
                           _showVersionDialog();
                         } else if (_mode == 'genre') {
                           _showGenreDialog();
+                        } else if (_mode == 'tag') {
+                          _showTagDialog();
                         } else {
                           _showArtistDialog();
                         }
@@ -686,12 +732,53 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
                     await _loadSongsWithStatus();
                   },
                 ),
+                ListTile(
+                  title: Center(child: Text(context.l10n.flowChartTag)),
+                  selected: _mode == 'tag',
+                  onTap: () async {
+                    Navigator.of(context).pop();
+                    setState(() {
+                      _mode = 'tag';
+                      _isSongsLoading =
+                          _selectedTagId != null && _selectedTagSource != null;
+                    });
+                    if (_selectedTagId == null || _selectedTagSource == null) {
+                      _saveOptions();
+                      await _showTagDialog();
+                    } else {
+                      _saveOptions();
+                      await _loadSongsWithStatus();
+                    }
+                  },
+                ),
               ],
             ),
           ),
         );
       },
     );
+  }
+
+  // 显示谱面标签选择对话框（AWMC / DXRating 双区）
+  Future<void> _showTagDialog() async {
+    final ChartTagSelection? picked = await showChartTagSelectionDialog(
+      context,
+      selectedTagId: _selectedTagId,
+      selectedSource: _selectedTagSource,
+    );
+    if (!mounted || picked == null) return;
+    setState(() {
+      _selectedTagId = picked.id;
+      _selectedTagSource = picked.source;
+      _selectedTagName = switch (picked.source) {
+        ChartTagSource.custom => context.l10n.customTagMarked(picked.rawName),
+        ChartTagSource.dxrating => '${picked.rawName} (DXRating)',
+        ChartTagSource.awmc => picked.rawName,
+      };
+      _isSongsLoading = true;
+    });
+    _saveOptions();
+    await _loadSongsWithStatus();
   }
 
   // 显示谱师选择对话框
@@ -965,7 +1052,9 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
               ? context.l10n.flowNoSongsMatchThisVersion
               : _mode == 'genre'
                   ? context.l10n.flowNoSongsMatchThisGenre
-                  : context.l10n.flowNoSongsMatchThisComposer;
+                  : _mode == 'tag'
+                      ? context.l10n.flowNoSongsMatchThisTag
+                      : context.l10n.flowNoSongsMatchThisComposer;
 
   /// 统计和展示切换。加载中也留在原位，数字才能滚动变化。
   Widget _buildSummarySection() {
@@ -1036,6 +1125,11 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
     } else if (_mode == 'genre') {
       title = context.l10n.flowGenreP0P1P2TitleStatistics(
           (_selectedGenre).toString(),
+          (difficultyName).toString(),
+          (_selectedTitleType).toString());
+    } else if (_mode == 'tag') {
+      title = context.l10n.flowTagP0P1P2TitleStatistics(
+          (_selectedTagName ?? '').toString(),
           (difficultyName).toString(),
           (_selectedTitleType).toString());
     } else {
@@ -1258,6 +1352,7 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
           selectedVersion: _selectedVersion,
           selectedArtist: _selectedArtist,
           selectedGenre: _selectedGenre,
+          selectedTagName: _selectedTagName,
           mode: _mode,
           selectedTitleType: _selectedTitleType,
           selectedDifficulty: _selectedDifficulty,
@@ -1280,6 +1375,7 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
           selectedVersion: _selectedVersion,
           selectedArtist: _selectedArtist,
           selectedGenre: _selectedGenre,
+          selectedTagName: _selectedTagName,
           mode: _mode,
           selectedTitleType: _selectedTitleType,
           selectedDifficulty: _selectedDifficulty,

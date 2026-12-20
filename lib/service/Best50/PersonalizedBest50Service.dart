@@ -2,10 +2,13 @@ import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
 import 'package:flutter/foundation.dart';
 import 'package:my_first_flutter_app/manager/DivingFish/UserPlayDataManager.dart';
 import 'package:my_first_flutter_app/manager/DivingFish/MaimaiMusicDataManager.dart';
+import 'package:my_first_flutter_app/manager/DXRating/MaiTagsManager.dart';
 import 'package:my_first_flutter_app/service/AWMC/AwmcChartTagService.dart';
 import 'package:my_first_flutter_app/service/AWMC/AwmcPlayCountStore.dart';
+import 'package:my_first_flutter_app/service/Library/CustomTagStore.dart';
 import 'package:my_first_flutter_app/service/Score/PersonalizedScoreService.dart';
 import 'package:my_first_flutter_app/utils/SongFilterUtil.dart';
+import 'package:my_first_flutter_app/widgets/Best50Ui.dart' show ChartTagSource;
 import '../../entity/DivingFish/Song.dart';
 import '../../utils/Best50Order.dart';
 import '../../utils/Best50Tie.dart';
@@ -1109,8 +1112,11 @@ class PersonalizedBest50Service {
     }
   }
 
-  // 获取标签50数据
-  Future<Map<String, dynamic>?> getTag50Data(int tagId) async {
+  // 获取标签50数据（按数据源区分 AWMC / DXRating / 自定义标签）
+  Future<Map<String, dynamic>?> getTag50Data(
+    int tagId, {
+    ChartTagSource source = ChartTagSource.awmc,
+  }) async {
     try {
       // 获取用户游玩数据
       final userPlayData = await UserPlayDataManager().getCachedUserPlayData();
@@ -1127,32 +1133,54 @@ class PersonalizedBest50Service {
       // 构建歌曲ID到歌曲信息的映射
       final songMap = {for (var song in allSongs) song.id: song};
 
-      // 获取标签-歌曲映射
-      final songIdToTagIdsMap =
-          await AwmcChartTagService.getSongIdToTagIdsMap();
-
-      // 难度索引 → 难度字符串映射（需与标签API中的格式一致：全小写）
+      // 难度索引 → 难度字符串映射（需与 DXRating 标签API中的格式一致：全小写）
       const diffNames = ChartDifficulty.apiNames;
+
+      final isCustom =
+          source == ChartTagSource.custom || CustomTagStore.instance.isCustomTagId(tagId);
+      Set<String> customChartKeys = const {};
+      Map<String, List<int>> awmcChartKeyToTagIds = const {};
+      Map<String, List<int>> dxSongKeyToTagIds = const {};
+      if (isCustom && source != ChartTagSource.dxrating) {
+        await CustomTagStore.instance.ensureLoaded();
+        final customTag = CustomTagStore.instance.byId(tagId);
+        customChartKeys = {
+          for (final chart in customTag?.charts ?? const []) chart.uniqueKey,
+        };
+      } else if (source == ChartTagSource.dxrating) {
+        dxSongKeyToTagIds = await MaiTagsManager().getSongIdToTagIdsMap();
+      } else {
+        awmcChartKeyToTagIds = await AwmcChartTagService.getChartKeyToTagIdsMap();
+      }
 
       // 过滤出具有指定标签的记录
       final tagRecords = records.where((record) {
         if (record is Map<String, dynamic>) {
           final songId = record['song_id']?.toString() ?? '';
-          final levelIndex = record['level_index'] ?? 0;
+          final levelIndex = (record['level_index'] as num?)?.toInt() ?? 0;
           final song = songMap[songId];
 
           if (song != null) {
-            // tags API 中 song_id 是歌曲名称（如"弱虫モンブラン"），不是数字ID
-            // sheetType 需与标签API中的格式一致：dx / std / utage（全小写）
-            final String sheetType;
-            if (song.basicInfo.genre == '宴会场') {
-              sheetType = 'utage';
-            } else {
-              sheetType = song.type == 'DX' ? 'dx' : 'std';
+            if (isCustom && source != ChartTagSource.dxrating) {
+              return customChartKeys.contains('${songId}_$levelIndex');
             }
-            final sheetDifficulty = diffNames[(levelIndex as int).clamp(0, 4)];
-            final songKey = '${song.title}#$sheetType#$sheetDifficulty';
-            final tagIds = songIdToTagIdsMap[songKey] ?? [];
+            if (source == ChartTagSource.dxrating) {
+              // DXRating API 中 song_id 是曲名，sheetType 为 dx / std / utage。
+              final String sheetType;
+              if (song.basicInfo.genre == '宴会场') {
+                sheetType = 'utage';
+              } else {
+                sheetType = song.type == 'DX' ? 'dx' : 'std';
+              }
+              final sheetDifficulty = diffNames[levelIndex.clamp(0, 4)];
+              final songKey = '${song.title}#$sheetType#$sheetDifficulty';
+              final tagIds = dxSongKeyToTagIds[songKey] ?? const [];
+              return tagIds.contains(tagId);
+            }
+            final awmcKey = AwmcChartTagService.chartKey(songId, levelIndex);
+            final tagIds = awmcKey == null
+                ? const <int>[]
+                : (awmcChartKeyToTagIds[awmcKey] ?? const <int>[]);
             return tagIds.contains(tagId);
           }
         }

@@ -29,6 +29,7 @@ class PersonalizedScoreConvertToImg {
     required String? selectedVersion,
     required String? selectedArtist,
     required String? selectedGenre,
+    String? selectedTagName,
     required String mode,
     required String? selectedTitleType,
     required int? selectedDifficulty,
@@ -72,6 +73,7 @@ class PersonalizedScoreConvertToImg {
           selectedVersion: selectedVersion,
           selectedArtist: selectedArtist,
           selectedGenre: selectedGenre,
+          selectedTagName: selectedTagName,
           mode: mode,
           selectedTitleType: selectedTitleType,
           selectedDifficulty: selectedDifficulty,
@@ -276,6 +278,7 @@ class PersonalizedScoreConvertToImg {
     required String? selectedVersion,
     required String? selectedArtist,
     required String? selectedGenre,
+    String? selectedTagName,
     required String mode,
     required String? selectedTitleType,
     required int? selectedDifficulty,
@@ -294,6 +297,7 @@ class PersonalizedScoreConvertToImg {
         selectedVersion: selectedVersion,
         selectedArtist: selectedArtist,
         selectedGenre: selectedGenre,
+        selectedTagName: selectedTagName,
         mode: mode,
         selectedTitleType: selectedTitleType,
         selectedDifficulty: selectedDifficulty,
@@ -314,6 +318,7 @@ class PersonalizedScoreConvertToImg {
     required String? selectedVersion,
     required String? selectedArtist,
     required String? selectedGenre,
+    String? selectedTagName,
     required String mode,
     required String? selectedTitleType,
     required int? selectedDifficulty,
@@ -457,8 +462,13 @@ class PersonalizedScoreConvertToImg {
                                   : mode == 'genre'
                                       ? context.l10n.flowGenreP0(
                                           (selectedGenre ?? '').toString())
-                                      : context.l10n.flowComposerP0(
-                                          (selectedArtist ?? '').toString()))
+                                      : mode == 'tag'
+                                          ? context.l10n.flowTagP0(
+                                              (selectedTagName ?? '')
+                                                  .toString())
+                                          : context.l10n.flowComposerP0(
+                                              (selectedArtist ?? '')
+                                                  .toString()))
                       .toString(),
                   (selectedTitleType ?? '').toString(),
                   (getDifficultyName(selectedDifficulty ?? -1)).toString()),

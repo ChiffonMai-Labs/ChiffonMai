@@ -86,6 +86,8 @@ class ApiUrls {
 
   /// union 歌曲元数据（含 cn/jp 可游玩地区、releaseDate 等）
   static const String UnionApi = 'https://union.godserver.cn//api/union/uni';
+  /// DXRating 谱面标签数据（由生产环境定时拉取并托管为公共快照，客户端不直连上游）
+  static const String TagDataApi = '$PublicDataUrl/dxrating-tags';
   static const String SongAliasApi =
       'https://www.yuzuchan.moe/api/maimaidx/maimaidxalias';
   static const String AwmcCommunityAliasesApi =

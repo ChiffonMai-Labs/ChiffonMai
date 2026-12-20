@@ -3,11 +3,14 @@ import 'package:flutter/foundation.dart';
 import '../../manager/DivingFish/UserPlayDataManager.dart';
 import '../../manager/DivingFish/DiffMusicDataManager.dart';
 import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
+import '../../manager/DXRating/MaiTagsManager.dart';
 import '../AWMC/AwmcChartTagService.dart';
 import '../Library/CustomTagStore.dart';
 import '../../utils/Best50Tie.dart';
 import '../../utils/Best50Order.dart';
+import '../../utils/ChartDifficulty.dart';
 import '../../utils/RatingFormula.dart';
+import '../../widgets/Best50Ui.dart' show ChartTagSource;
 
 class PersonalizedDiffBest50Service {
   // 单例模式
@@ -84,8 +87,11 @@ class PersonalizedDiffBest50Service {
         apBonusEnabled: apBonusEnabled,
       );
 
-  // 获取标签对应的个性化拟合Best50数据
-  Future<Map<String, dynamic>?> getTagDiffBest50Data(int tagId) async {
+  // 获取标签对应的个性化拟合Best50数据（按数据源区分 AWMC / DXRating / 自定义标签）
+  Future<Map<String, dynamic>?> getTagDiffBest50Data(
+    int tagId, {
+    ChartTagSource source = ChartTagSource.awmc,
+  }) async {
     try {
       // 加载拟合难度数据
       final songDiffData = await loadSongDiffData();
@@ -110,16 +116,21 @@ class PersonalizedDiffBest50Service {
       // 构建歌曲ID到歌曲信息的映射
       final songMap = { for (var song in allSongs) song.id: song };
 
-      // 获取 AWMC 标签或自定义标签映射
-      final isCustomTag = CustomTagStore.instance.isCustomTagId(tagId);
+      // 获取 AWMC / DXRating 或自定义标签映射
+      final isCustomTag = source == ChartTagSource.custom ||
+          (source != ChartTagSource.dxrating &&
+              CustomTagStore.instance.isCustomTagId(tagId));
       Set<String> customChartKeys = const {};
       Map<String, List<int>> chartKeyToTagIdsMap = const {};
+      Map<String, List<int>> dxSongKeyToTagIdsMap = const {};
       if (isCustomTag) {
         await CustomTagStore.instance.ensureLoaded();
         final customTag = CustomTagStore.instance.byId(tagId);
         customChartKeys = {
           for (final chart in customTag?.charts ?? const []) chart.uniqueKey,
         };
+      } else if (source == ChartTagSource.dxrating) {
+        dxSongKeyToTagIdsMap = await MaiTagsManager().getSongIdToTagIdsMap();
       } else {
         chartKeyToTagIdsMap = await AwmcChartTagService.getChartKeyToTagIdsMap();
       }
@@ -138,9 +149,21 @@ class PersonalizedDiffBest50Service {
 
         if (song == null) continue;
 
-        // 检查该谱面是否有指定标签（AWMC 按精确 chartKey 匹配，自定义标签按 songId_levelIndex 匹配）
+        // 检查该谱面是否有指定标签
         if (isCustomTag) {
           if (!customChartKeys.contains('${songId}_$levelIndex')) continue;
+        } else if (source == ChartTagSource.dxrating) {
+          final String sheetType;
+          if (song.basicInfo.genre == '宴会场') {
+            sheetType = 'utage';
+          } else {
+            sheetType = song.type == 'DX' ? 'dx' : 'std';
+          }
+          final sheetDifficulty =
+              ChartDifficulty.apiNameOf(levelIndex.clamp(0, 4));
+          final songKey = '${song.title}#$sheetType#$sheetDifficulty';
+          final tagIds = dxSongKeyToTagIdsMap[songKey] ?? const <int>[];
+          if (!tagIds.contains(tagId)) continue;
         } else {
           final awmcKey = AwmcChartTagService.chartKey(songId, levelIndex);
           final tagIds =

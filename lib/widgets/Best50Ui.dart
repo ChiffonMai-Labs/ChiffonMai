@@ -9,7 +9,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constant/CacheKeyConstant.dart';
 import '../entity/DXRating/MaiTagsModel.dart';
+import '../manager/DXRating/MaiTagsManager.dart';
 import '../service/AWMC/AwmcChartTagService.dart';
+import '../service/Library/CustomTagStore.dart';
 import '../utils/AppDesignTokens.dart';
 import '../utils/AppTheme.dart';
 import '../utils/RatingFormula.dart';
@@ -18,6 +20,7 @@ import '../utils/ColorUtil.dart';
 import '../utils/CoverUtil.dart';
 import '../utils/RatingSegmentPreferences.dart';
 import '../utils/StringUtil.dart';
+import 'AnimatedChoiceBar.dart';
 import 'AppUi.dart';
 import 'AppDialogs.dart';
 import 'AppToast.dart';
@@ -1866,6 +1869,8 @@ Future<void> showBest50OpportunityDialog(
                     height: 1, color: AppSurfaces.hairline(dialogContext)),
                 itemBuilder: (_, index) {
                   final tier = tiers[index];
+                  final hideAchievement = tier.comboLabel != null &&
+                      (tier.achievement - 100.5).abs() < 1e-6;
                   return SizedBox(
                     height: rowHeight - 1,
                     child: Row(
@@ -1882,18 +1887,20 @@ Future<void> showBest50OpportunityDialog(
                                   const SizedBox(width: 4),
                                   ComboLabelBadge(
                                     raw: tier.comboLabel!,
-                                    fontSize: 10.5,
+                                    fontSize: 12,
                                   ),
                                 ],
-                                const SizedBox(width: 8),
-                                Text(
-                                  '${tier.achievement.toStringAsFixed(4)}%',
-                                  style: AppTheme.number(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: scheme.onSurface,
+                                if (!hideAchievement) ...[
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    '${tier.achievement.toStringAsFixed(4)}%',
+                                    style: AppTheme.number(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: scheme.onSurface,
+                                    ),
                                   ),
-                                ),
+                                ],
                               ],
                             ),
                           ),
@@ -2394,21 +2401,43 @@ class Best50ExportTieSection extends StatelessWidget {
   }
 }
 
-/// 谱面标签选择对话框：先立即展示弹窗，再在内部异步拉取并分组展示标签列表。
-Future<TagItem?> showChartTagSelectionDialog(
+/// 谱面标签数据源：AWMC 社区标签 / DXRating 标签 / 用户自定义标签。
+enum ChartTagSource { awmc, dxrating, custom }
+
+/// 双源标签选择对话框返回结果。
+class ChartTagSelection {
+  final ChartTagSource source;
+  final TagItem tag;
+
+  const ChartTagSelection({required this.source, required this.tag});
+
+  int get id => tag.id;
+  String get rawName => tag.localizedName.zhHans;
+}
+
+/// 谱面标签选择对话框：将 AWMC 与 DXRating 分开为两个独立标签区，并行异步加载。
+Future<ChartTagSelection?> showChartTagSelectionDialog(
   BuildContext context, {
   int? selectedTagId,
+  ChartTagSource? selectedSource,
 }) {
-  return showDialog<TagItem>(
+  return showDialog<ChartTagSelection>(
     context: context,
-    builder: (_) => _ChartTagSelectionDialog(selectedTagId: selectedTagId),
+    builder: (_) => _ChartTagSelectionDialog(
+      selectedTagId: selectedTagId,
+      selectedSource: selectedSource,
+    ),
   );
 }
 
 class _ChartTagSelectionDialog extends StatefulWidget {
   final int? selectedTagId;
+  final ChartTagSource? selectedSource;
 
-  const _ChartTagSelectionDialog({this.selectedTagId});
+  const _ChartTagSelectionDialog({
+    this.selectedTagId,
+    this.selectedSource,
+  });
 
   @override
   State<_ChartTagSelectionDialog> createState() =>
@@ -2416,137 +2445,239 @@ class _ChartTagSelectionDialog extends StatefulWidget {
 }
 
 class _ChartTagSelectionDialogState extends State<_ChartTagSelectionDialog> {
-  bool _loading = true;
-  bool _failed = false;
-  Map<String, List<TagItem>> _groupedTags = const {};
+  // 默认展示 AWMC 区；若上次选中的是 DXRating，则直接切到 DXRating 区。
+  late ChartTagSource _activeSource =
+      widget.selectedSource == ChartTagSource.dxrating
+          ? ChartTagSource.dxrating
+          : ChartTagSource.awmc;
+
+  bool _awmcLoading = true;
+  bool _awmcFailed = false;
+  Map<String, List<TagItem>> _awmcGrouped = const {};
+
+  bool _dxLoading = true;
+  bool _dxFailed = false;
+  Map<String, List<TagItem>> _dxGrouped = const {};
 
   @override
   void initState() {
     super.initState();
-    _loadTags(fromInit: true);
+    _loadAwmcTags(fromInit: true);
+    _loadDxTags(fromInit: true);
   }
 
-  Future<void> _loadTags({bool fromInit = false}) async {
+  Map<String, List<TagItem>> _groupTags(MaiTagsEntity? tagsEntity) {
+    if (tagsEntity == null || tagsEntity.tags.isEmpty) {
+      return const {};
+    }
+    final groupIdToName = <int, String>{
+      for (final group in tagsEntity.tagGroups)
+        group.id: group.localizedName.zhHans,
+    };
+    final grouped = <String, List<TagItem>>{};
+    for (final tag in tagsEntity.tags) {
+      final groupName = groupIdToName[tag.groupId] ?? '其他';
+      grouped.putIfAbsent(groupName, () => []).add(tag);
+    }
+    return grouped;
+  }
+
+  Future<void> _loadAwmcTags({bool fromInit = false}) async {
     if (!fromInit) {
       setState(() {
-        _loading = true;
-        _failed = false;
+        _awmcLoading = true;
+        _awmcFailed = false;
       });
     }
     try {
       final tagsEntity = await AwmcChartTagService.getTagsEntity();
       if (!mounted) return;
-      if (tagsEntity == null || tagsEntity.tags.isEmpty) {
-        setState(() {
-          _groupedTags = const {};
-          _loading = false;
-        });
-        return;
-      }
-      final groupIdToName = <int, String>{
-        for (final group in tagsEntity.tagGroups)
-          group.id: group.localizedName.zhHans,
-      };
-      final grouped = <String, List<TagItem>>{};
-      for (final tag in tagsEntity.tags) {
-        final groupName = groupIdToName[tag.groupId] ?? '其他';
-        grouped.putIfAbsent(groupName, () => []).add(tag);
-      }
       setState(() {
-        _groupedTags = grouped;
-        _loading = false;
+        _awmcGrouped = _groupTags(tagsEntity);
+        _awmcLoading = false;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _failed = true;
-        _loading = false;
+        _awmcFailed = true;
+        _awmcLoading = false;
       });
     }
+  }
+
+  Future<void> _loadDxTags({bool fromInit = false}) async {
+    if (!fromInit) {
+      setState(() {
+        _dxLoading = true;
+        _dxFailed = false;
+      });
+    }
+    try {
+      final tagsEntity = await MaiTagsManager().getServerTags();
+      if (!mounted) return;
+      setState(() {
+        _dxGrouped = _groupTags(tagsEntity);
+        _dxLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _dxFailed = true;
+        _dxLoading = false;
+      });
+    }
+  }
+
+  bool _isTagSelected(ChartTagSource source, TagItem tag) {
+    if (widget.selectedTagId != tag.id) return false;
+    final selected = widget.selectedSource;
+    if (selected == null) {
+      return source == ChartTagSource.awmc || source == ChartTagSource.custom;
+    }
+    return selected == source;
+  }
+
+  Widget _buildTagList(
+    BuildContext context, {
+    required bool loading,
+    required bool failed,
+    required Map<String, List<TagItem>> groupedTags,
+    required ChartTagSource tabSource,
+  }) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    if (loading) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ExpressiveLoadingIndicator.contained(size: 40),
+            const SizedBox(height: 12),
+            Text(
+              l10n.flowLoading2,
+              style: TextStyle(
+                fontSize: 13,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    if (failed) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        child: Text(
+          l10n.flowNoTagDataFound,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: scheme.error),
+        ),
+      );
+    }
+    if (groupedTags.isEmpty) {
+      return AppDialogEmpty(
+        icon: Icons.label_off_outlined,
+        message: l10n.flowNoTagDataFound,
+      );
+    }
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: groupedTags.entries.map((entry) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8.0),
+                child: Text(
+                  entry.key,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: scheme.primary,
+                  ),
+                ),
+              ),
+              ...entry.value.map((tag) {
+                final itemSource = tabSource == ChartTagSource.awmc &&
+                        CustomTagStore.instance.isCustomTagId(tag.id)
+                    ? ChartTagSource.custom
+                    : tabSource;
+                final desc = tag.localizedDescription.zhHans.trim();
+                return ListTile(
+                  title: Text(tag.localizedName.zhHans),
+                  subtitle: desc.isNotEmpty ? Text(desc) : null,
+                  dense: true,
+                  selected: _isTagSelected(itemSource, tag),
+                  onTap: () => Navigator.of(context).pop(
+                    ChartTagSelection(source: itemSource, tag: tag),
+                  ),
+                );
+              }),
+            ],
+          );
+        }).toList(),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final scheme = Theme.of(context).colorScheme;
+    final isDx = _activeSource == ChartTagSource.dxrating;
+    final loading = isDx ? _dxLoading : _awmcLoading;
+    final failed = isDx ? _dxFailed : _awmcFailed;
+    final groupedTags = isDx ? _dxGrouped : _awmcGrouped;
+
     return AppAlertDialog(
       title: Text(l10n.flowSelectTag),
-      content: _loading
-          ? Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const ExpressiveLoadingIndicator.contained(size: 40),
-                  const SizedBox(height: 12),
-                  Text(
-                    l10n.flowLoading2,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: scheme.onSurfaceVariant,
-                    ),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AnimatedChoiceBar<ChartTagSource>(
+              compact: true,
+              values: const [ChartTagSource.awmc, ChartTagSource.dxrating],
+              value: _activeSource,
+              label: (source) =>
+                  source == ChartTagSource.dxrating ? 'DXRating' : 'AWMC',
+              onChanged: (next) {
+                if (next == _activeSource) return;
+                setState(() => _activeSource = next);
+              },
+            ),
+            const SizedBox(height: 12),
+            Flexible(
+              child: AnimatedSwitcher(
+                duration: AppDesignTokens.motion(
+                    context, AppDesignTokens.fastMotion),
+                child: KeyedSubtree(
+                  key: ValueKey(_activeSource),
+                  child: _buildTagList(
+                    context,
+                    loading: loading,
+                    failed: failed,
+                    groupedTags: groupedTags,
+                    tabSource: _activeSource,
                   ),
-                ],
+                ),
               ),
-            )
-          : _failed
-              ? Text(
-                  l10n.flowNoTagDataFound,
-                  style: TextStyle(color: scheme.error),
-                )
-              : _groupedTags.isEmpty
-                  ? AppDialogEmpty(
-                      icon: Icons.label_off_outlined,
-                      message: l10n.flowNoTagDataFound,
-                    )
-                  : SizedBox(
-                      width: double.maxFinite,
-                      child: SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: _groupedTags.entries.map((entry) {
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 8.0),
-                                  child: Text(
-                                    entry.key,
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                      color: scheme.primary,
-                                    ),
-                                  ),
-                                ),
-                                ...entry.value.map((tag) {
-                                  final desc =
-                                      tag.localizedDescription.zhHans.trim();
-                                  return ListTile(
-                                    title: Text(tag.localizedName.zhHans),
-                                    subtitle:
-                                        desc.isNotEmpty ? Text(desc) : null,
-                                    dense: true,
-                                    selected: widget.selectedTagId == tag.id,
-                                    onTap: () => Navigator.of(context).pop(tag),
-                                  );
-                                }),
-                              ],
-                            );
-                          }).toList(),
-                        ),
-                      ),
-                    ),
+            ),
+          ],
+        ),
+      ),
       actions: [
-        if (_failed)
+        if (failed)
           TextButton(
-            onPressed: _loadTags,
+            onPressed: isDx ? _loadDxTags : _loadAwmcTags,
             child: Text(l10n.flowRetry),
           ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(_groupedTags.isEmpty && !_loading && !_failed
+          child: Text(groupedTags.isEmpty && !loading && !failed
               ? l10n.featureOK
               : l10n.featureCancel),
         ),

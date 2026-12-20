@@ -355,6 +355,33 @@ extension _SongInfoLoaders on _SongInfoPageState {
     _updateCoalesced(() => _awmcChartTags = groups);
   }
 
+  /// 按需加载纯 DXRating 标签数据（内存缓存，跨切歌不重复读取）。
+  Future<void> _loadDxRatingTags() async {
+    if (_dxRatingTagsEntity != null || _dxRatingTagsLoading) return;
+    _update(() => _dxRatingTagsLoading = true);
+    try {
+      final entity = await MaiTagsManager().getServerTags();
+      if (!mounted) return;
+      _update(() {
+        _dxRatingTagsEntity = entity;
+        _dxRatingTagsLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      _update(() => _dxRatingTagsLoading = false);
+    }
+  }
+
+  /// 切换歌曲详情页谱面标签数据源，并持久化记忆用户偏好。
+  void _switchTagSource(SongDetailTagSource next) {
+    if (next == _tagSource) return;
+    _update(() => _tagSource = next);
+    unawaited(SongDetailPreferences.instance.setTagSource(next));
+    if (next == SongDetailTagSource.dxrating && _dxRatingTagsEntity == null) {
+      unawaited(_loadDxRatingTags());
+    }
+  }
+
   /// 加载 AWMC 谱面分析与社区统计补充信息（静默失败，不占错误态）。
   Future<void> _loadAwmcChartSupplements() async {
     final key = AwmcChartTagService.chartKey(widget.songId, _currentDiffIndex);
@@ -1636,8 +1663,55 @@ extension _SongInfoLoaders on _SongInfoPageState {
     }
   }
 
-  // 获取 AWMC 标签分组（自定义标签在下方单独展示）
+  // 获取当前选定数据源的谱面标签分组（自定义标签在下方单独展示）
   Map<String, List<dynamic>> _getTagsByGroup() {
+    if (_tagSource == SongDetailTagSource.dxrating) {
+      final grouped = <String, List<dynamic>>{
+        '配置': [],
+        '评价': [],
+        '难度': [],
+      };
+      final entity = _dxRatingTagsEntity;
+      final data = _songData;
+      if (entity == null || data == null) return grouped;
+      final basicInfo = data['basic_info'];
+      final songTitle =
+          (basicInfo is Map ? basicInfo['title']?.toString() : null) ?? '';
+      final songType = data['type']?.toString() ?? '';
+      final sheetType = ChartDifficulty.isUtageSong(
+        widget.songId,
+        type: songType,
+      )
+          ? 'utage'
+          : (songType == 'DX' ? 'dx' : 'std');
+      final sheetDifficulty =
+          ChartDifficulty.apiNameOf(_currentDiffIndex, fallback: 'master');
+      final tagById = {for (final tag in entity.tags) tag.id: tag};
+      final seen = <int>{};
+      for (final item in entity.tagSongs) {
+        if (item.songId != songTitle ||
+            item.sheetType != sheetType ||
+            item.sheetDifficulty != sheetDifficulty) {
+          continue;
+        }
+        if (!seen.add(item.tagId)) continue;
+        final tag = tagById[item.tagId];
+        if (tag == null) continue;
+        final groupName = switch (tag.groupId) {
+          2 => '难度',
+          3 => '评价',
+          _ => '配置',
+        };
+        grouped[groupName]!.add({
+          'id': tag.id,
+          'name': tag.localizedName.zhHans,
+          'description': tag.localizedDescription.zhHans,
+          'source': 'https://dxrating.net/',
+        });
+      }
+      return grouped;
+    }
+
     final awmc = _awmcChartTags;
     if (awmc != null &&
         awmc.isNotEmpty &&

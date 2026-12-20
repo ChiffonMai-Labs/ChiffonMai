@@ -1934,7 +1934,17 @@ extension _SongInfoLayout on _SongInfoPageState {
     final awmcStats = _awmcCommunity?['stats'] as Map?;
     final awmcCount = (awmcStats?['submissionCount'] as num?)?.toInt() ?? 0;
     final awmcAvg = awmcStats?['averageAchievement'] as num?;
+    final cabinetId = int.tryParse(widget.songId);
     return [
+      if (cabinetId != null && cabinetId > 0 && cabinetId < 100000 &&
+          ChartDifficulty.isStandard(_currentDiffIndex) &&
+          !ChartDifficulty.isUtageSong(widget.songId, type: _songData?['type']?.toString()))
+        CabinetBenchmark(
+          key: ValueKey((cabinetId, _currentDiffIndex)),
+          musicId: cabinetId,
+          level: _currentDiffIndex,
+          mine: _getUserBestRecord(),
+        ),
       // 评级分布
       if (hasRating) ...[
         AppCard(
@@ -2160,42 +2170,88 @@ extension _SongInfoLayout on _SongInfoPageState {
     }
   }
 
-  /// 谱面标签(仅供参考)：常驻展开，点标签弹出说明。
+  /// 谱面标签(仅供参考)：常驻展开，右上支持切换 AWMC / DXRating（记忆化），点标签弹出说明。
   Widget _buildTagsSection(Color accentColor) {
     final brightness = Theme.of(context).brightness;
+    final scheme = Theme.of(context).colorScheme;
     final groupedTags = _getTagsByGroup();
+    final isLoadingDx = _tagSource == SongDetailTagSource.dxrating &&
+        _dxRatingTagsLoading &&
+        _dxRatingTagsEntity == null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: EdgeInsets.symmetric(vertical: 8),
-          child: Text(
-            context.l10n.flowChartTagsReferenceOnly,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-            ),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  context.l10n.flowChartTagsReferenceOnly,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 152,
+                child: AnimatedChoiceBar<SongDetailTagSource>(
+                  compact: true,
+                  values: SongDetailTagSource.values,
+                  value: _tagSource,
+                  label: (source) => source == SongDetailTagSource.awmc
+                      ? 'AWMC'
+                      : 'DXRating',
+                  onChanged: _switchTagSource,
+                ),
+              ),
+            ],
           ),
         ),
         // 不分行显示分类，所有标签按顺序铺开，满了换行
-        if (groupedTags.values.every((tags) => tags.isEmpty))
-          Text(
-            context.l10n.flowNoTagsYet,
-            style: TextStyle(
-              fontSize: 12,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          )
-        else
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final group in groupedTags.entries)
-                for (final tag in group.value)
-                  _buildTagChip(tag, group.key, brightness),
-            ],
-          ),
+        FadeSwitcher(
+          value: (_tagSource, isLoadingDx, _currentDiffIndex),
+          child: isLoadingDx
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ExpressiveLoadingIndicator(
+                        size: 16,
+                        color: scheme.primary,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        context.l10n.flowLoading2,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : groupedTags.values.every((tags) => tags.isEmpty)
+                  ? Text(
+                      context.l10n.flowNoTagsYet,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    )
+                  : Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final group in groupedTags.entries)
+                          for (final tag in group.value)
+                            _buildTagChip(tag, group.key, brightness),
+                      ],
+                    ),
+        ),
         const SizedBox(height: 12),
         _buildCustomTagsRow(),
       ],

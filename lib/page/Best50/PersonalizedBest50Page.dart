@@ -107,6 +107,7 @@ class _PersonalizedBest50PageState extends State<PersonalizedBest50Page> {
 
   String? _selectedStar; // 选中的星数
   int? _selectedTagId; // 选中的标签ID
+  ChartTagSource? _selectedTagSource; // 选中的标签数据源
   String? _selectedTagName; // 选中的标签名称
   int?
       _selectedDifficultyLevel; // 难度50 选中的难度（0=BASIC ... 4=Re:MASTER，UTAGE 走独立流程）
@@ -285,7 +286,9 @@ class _PersonalizedBest50PageState extends State<PersonalizedBest50Page> {
         'version_50' => 'p50_version_${_selectedVersion ?? ''}',
         'genre_50' => 'p50_genre_${_selectedGenre ?? ''}',
         'star_50' => 'p50_star_${_selectedStar ?? ''}',
-        'tag_50' => 'p50_tag_${_selectedTagId ?? ''}',
+        'tag_50' => _selectedTagSource == ChartTagSource.dxrating
+            ? 'p50_tag_dxrating_${_selectedTagId ?? ''}'
+            : 'p50_tag_${_selectedTagId ?? ''}',
         'difficulty_50' => 'p50_diff_${_selectedDifficultyLevel ?? ''}',
         'level_50' => 'p50_level_${_selectedLevel ?? ''}',
         'best_n' => 'p50_bestn_$_selectedN',
@@ -459,7 +462,10 @@ class _PersonalizedBest50PageState extends State<PersonalizedBest50Page> {
           break;
         case 'tag_50':
           if (_selectedTagId != null) {
-            data = await service.getTag50Data(_selectedTagId!);
+            data = await service.getTag50Data(
+              _selectedTagId!,
+              source: _selectedTagSource ?? ChartTagSource.awmc,
+            );
           }
           break;
         case 'random_50':
@@ -1283,21 +1289,29 @@ class _PersonalizedBest50PageState extends State<PersonalizedBest50Page> {
     );
   }
 
-  // 显示标签选择对话框：先立即弹出对话框再在框内加载标签。
+  // 显示标签选择对话框：先立即弹出对话框再在框内并行加载 AWMC 与 DXRating 标签。
   Future<void> _showTagSelectionDialog() async {
-    final tag = await showChartTagSelectionDialog(
+    final picked = await showChartTagSelectionDialog(
       context,
       selectedTagId: _selectedTagId,
+      selectedSource: _selectedTagSource,
     );
-    if (!mounted || tag == null) return;
-    if (_selectedType == 'tag_50' && _selectedTagId == tag.id) return;
+    if (!mounted || picked == null) return;
+    if (_selectedType == 'tag_50' &&
+        _selectedTagId == picked.id &&
+        _selectedTagSource == picked.source) {
+      return;
+    }
     setState(() {
       _selectedType = 'tag_50';
-      _selectedTagId = tag.id;
-      // 自定义标签可能与 AWMC 标签同名，显示时加标记区分。
-      _selectedTagName = CustomTagStore.instance.isCustomTagId(tag.id)
-          ? context.l10n.customTagMarked(tag.localizedName.zhHans)
-          : tag.localizedName.zhHans;
+      _selectedTagId = picked.id;
+      _selectedTagSource = picked.source;
+      // 自定义标签可能与 AWMC 标签同名，DXRating 标签加来源后缀区分。
+      _selectedTagName = switch (picked.source) {
+        ChartTagSource.custom => context.l10n.customTagMarked(picked.rawName),
+        ChartTagSource.dxrating => '${picked.rawName} (DXRating)',
+        ChartTagSource.awmc => picked.rawName,
+      };
     });
     _fetchPersonalizedData();
   }

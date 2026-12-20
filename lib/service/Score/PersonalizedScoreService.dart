@@ -3,7 +3,11 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:my_first_flutter_app/manager/DivingFish/MaimaiMusicDataManager.dart';
 import 'package:my_first_flutter_app/manager/DivingFish/UserPlayDataManager.dart';
+import 'package:my_first_flutter_app/manager/DXRating/MaiTagsManager.dart';
+import 'package:my_first_flutter_app/service/AWMC/AwmcChartTagService.dart';
+import 'package:my_first_flutter_app/service/Library/CustomTagStore.dart';
 import 'package:my_first_flutter_app/entity/DivingFish/Song.dart';
+import 'package:my_first_flutter_app/widgets/Best50Ui.dart' show ChartTagSource;
 
 class PersonalizedScoreService {
   // 单例模式
@@ -408,6 +412,9 @@ class PersonalizedScoreService {
   static const String _keyVersion = 'level_score_version';
   static const String _keyArtist = 'level_score_artist';
   static const String _keyGenre = 'level_score_genre';
+  static const String _keyTagId = 'level_score_tag_id';
+  static const String _keyTagSource = 'level_score_tag_source';
+  static const String _keyTagName = 'level_score_tag_name';
   static const String _keyUseLevelDisplay = 'level_score_use_level_display';
 
   // 保存用户选择的选项
@@ -422,6 +429,9 @@ class PersonalizedScoreService {
     String? version,
     String? artist,
     String? genre,
+    int? tagId,
+    String? tagSource,
+    String? tagName,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_keyLevel, level ?? '');
@@ -434,6 +444,13 @@ class PersonalizedScoreService {
     await prefs.setString(_keyVersion, version ?? '');
     await prefs.setString(_keyArtist, artist ?? '');
     await prefs.setString(_keyGenre, genre ?? '');
+    if (tagId != null) {
+      await prefs.setInt(_keyTagId, tagId);
+    } else {
+      await prefs.remove(_keyTagId);
+    }
+    await prefs.setString(_keyTagSource, tagSource ?? '');
+    await prefs.setString(_keyTagName, tagName ?? '');
   }
 
   // 获取保存的用户选项
@@ -450,6 +467,9 @@ class PersonalizedScoreService {
       'version': prefs.getString(_keyVersion) ?? '',
       'artist': prefs.getString(_keyArtist) ?? '',
       'genre': prefs.getString(_keyGenre) ?? '',
+      'tagId': prefs.getInt(_keyTagId),
+      'tagSource': prefs.getString(_keyTagSource) ?? '',
+      'tagName': prefs.getString(_keyTagName) ?? '',
     };
   }
 
@@ -684,6 +704,106 @@ class PersonalizedScoreService {
       } else {
         if (difficulty < song.ds.length) {
           final completed = await isSongCompleted(int.parse(song.id), difficulty, titleType);
+          result.add({
+            'song': song,
+            'completed': completed,
+            'difficulty': difficulty,
+          });
+        }
+      }
+    }
+
+    result.sort((a, b) {
+      final songA = a['song'] as Song;
+      final songB = b['song'] as Song;
+      final diffA = a['difficulty'] as int;
+      final diffB = b['difficulty'] as int;
+      double dsA = songA.ds.length > diffA ? songA.ds[diffA] : -1;
+      double dsB = songB.ds.length > diffB ? songB.ds[diffB] : -1;
+      return dsB.compareTo(dsA);
+    });
+
+    return result;
+  }
+
+  /// 根据谱面标签（支持 AWMC / DXRating / 用户自定义标签）获取歌曲及其完成状态。
+  Future<List<Map<String, dynamic>>> getSongsByTag({
+    required int tagId,
+    required ChartTagSource source,
+    required String titleType,
+    required int difficulty,
+  }) async {
+    await _initRecordsCache();
+
+    final songs = await getAllSongs();
+    if (songs == null) {
+      return [];
+    }
+
+    final isCustom = source == ChartTagSource.custom ||
+        (source != ChartTagSource.dxrating &&
+            CustomTagStore.instance.isCustomTagId(tagId));
+    Set<String> customChartKeys = const {};
+    Map<String, List<int>> awmcChartKeyToTagIds = const {};
+    Map<String, List<int>> dxSongKeyToTagIds = const {};
+    if (isCustom) {
+      await CustomTagStore.instance.ensureLoaded();
+      final customTag = CustomTagStore.instance.byId(tagId);
+      customChartKeys = {
+        for (final chart in customTag?.charts ?? const []) chart.uniqueKey,
+      };
+    } else if (source == ChartTagSource.dxrating) {
+      dxSongKeyToTagIds = await MaiTagsManager().getSongIdToTagIdsMap();
+    } else {
+      awmcChartKeyToTagIds = await AwmcChartTagService.getChartKeyToTagIdsMap();
+    }
+
+    bool matches(Song song, int diffIndex) {
+      if (isCustom) {
+        return customChartKeys.contains('${song.id}_$diffIndex');
+      }
+      if (source == ChartTagSource.dxrating) {
+        final sheetType = song.type == 'DX' ? 'dx' : 'std';
+        final sheetDifficulty =
+            ChartDifficulty.apiNameOf(diffIndex.clamp(0, 4));
+        final songKey = '${song.title}#$sheetType#$sheetDifficulty';
+        final tagIds = dxSongKeyToTagIds[songKey] ?? const [];
+        return tagIds.contains(tagId);
+      }
+      final awmcKey = AwmcChartTagService.chartKey(song.id, diffIndex);
+      final tagIds = awmcKey == null
+          ? const <int>[]
+          : (awmcChartKeyToTagIds[awmcKey] ?? const <int>[]);
+      return tagIds.contains(tagId);
+    }
+
+    final result = <Map<String, dynamic>>[];
+
+    for (final song in songs) {
+      await _yieldToUi();
+      if (song.id.length == 6 && int.tryParse(song.id) != null) {
+        continue;
+      }
+      if (_isMaidataSong(song)) {
+        continue;
+      }
+
+      if (difficulty == -1) {
+        for (int i = 0; i < song.ds.length; i++) {
+          if (matches(song, i)) {
+            final completed =
+                isSongCompletedSync(int.parse(song.id), i, titleType);
+            result.add({
+              'song': song,
+              'completed': completed,
+              'difficulty': i,
+            });
+          }
+        }
+      } else {
+        if (difficulty < song.ds.length && matches(song, difficulty)) {
+          final completed =
+              await isSongCompleted(int.parse(song.id), difficulty, titleType);
           result.add({
             'song': song,
             'completed': completed,

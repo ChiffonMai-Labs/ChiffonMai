@@ -78,6 +78,18 @@ class CacheSourceRegistry {
       groupKey: 'diff',
     ),
 
+    // ── 标签数据 ─────────────────────────────────────────────
+    CacheSourceInfo(
+      id: 'tags',
+      displayName: '标签数据',
+      description: 'DXRating 谱面标签（生产快照）',
+      apiUrl: ApiUrls.TagDataApi,
+      cacheKey: CacheKeyConstant.maiTagsCache,
+      timestampKey: CacheKeyConstant.maiTagsCacheTimestamp,
+      ttlDays: -1, // 由生产快照定时更新，客户端按 6 小时做 ETag 校验
+      groupKey: 'tags',
+    ),
+
     // ── 别名 ────────────────────────────────────────────────
     CacheSourceInfo(
       id: 'alias_yuzuchan',

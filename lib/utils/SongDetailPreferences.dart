@@ -9,14 +9,19 @@ import 'ChartDifficulty.dart';
 
 typedef RememberedSongDifficulty = ({String title, String type, int index});
 
-/// 保存歌曲详情的默认难度和各歌曲上次浏览的难度。
+/// 歌曲详情页谱面标签数据源。
+enum SongDetailTagSource { awmc, dxrating }
+
+/// 保存歌曲详情的默认难度、标签数据源和各歌曲上次浏览的难度。
 class SongDetailPreferences extends ChangeNotifier {
   SongDetailPreferences._();
   static final instance = SongDetailPreferences._();
   static const _key = 'song_detail_default_difficulty';
   static const _memoryKey = 'song_detail_difficulty_memory';
+  static const _tagSourceKey = 'song_detail_tag_source';
 
   int _difficulty = ChartDifficulty.master;
+  SongDetailTagSource _tagSource = SongDetailTagSource.awmc;
   bool _loaded = false;
   Future<void>? _loading;
   Future<void> _writes = Future.value();
@@ -27,6 +32,7 @@ class SongDetailPreferences extends ChangeNotifier {
   final _remembered = <String, RememberedSongDifficulty>{};
 
   int get difficulty => _difficulty;
+  SongDetailTagSource get tagSource => _tagSource;
   bool get loaded => _loaded;
   String? get error => _error;
   bool get rememberEnabled => _rememberEnabled;
@@ -42,6 +48,7 @@ class SongDetailPreferences extends ChangeNotifier {
     _loaded = false;
     _loading = null;
     _difficulty = ChartDifficulty.master;
+    _tagSource = SongDetailTagSource.awmc;
     _error = null;
     _rememberEnabled = false;
     _memorySaveFailed = false;
@@ -58,6 +65,10 @@ class SongDetailPreferences extends ChangeNotifier {
       if (value != null &&
           value >= ChartDifficulty.basic &&
           value <= ChartDifficulty.master) _difficulty = value;
+      final savedTagSource = prefs.getString(_tagSourceKey);
+      _tagSource = savedTagSource == 'dxrating'
+          ? SongDetailTagSource.dxrating
+          : SongDetailTagSource.awmc;
       final raw = prefs.getString(_memoryKey);
       if (raw != null) {
         final memory = jsonDecode(raw);
@@ -111,6 +122,25 @@ class SongDetailPreferences extends ChangeNotifier {
     if (_rememberEnabled == enabled && !_memorySaveFailed) return;
     _rememberEnabled = enabled;
     await _saveDifficultyMemory();
+  }
+
+  /// 更新并记忆化歌曲详情页谱面标签数据源。
+  Future<void> setTagSource(SongDetailTagSource source) async {
+    if (_tagSource == source && _loaded) return;
+    _tagSource = source;
+    notifyListeners();
+    _writes = _writes.then((_) async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(
+          _tagSourceKey,
+          source == SongDetailTagSource.dxrating ? 'dxrating' : 'awmc',
+        );
+      } catch (_) {
+        // 写盘失败保留当前内存选择，不打断界面切换。
+      }
+    });
+    await _writes;
   }
 
   Future<void> rememberDifficulty(

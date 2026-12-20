@@ -23,6 +23,7 @@ import '../manager/DivingFish/UserPlayDataManager.dart';
 import '../manager/LuoXue/CollectionsManager.dart';
 import '../manager/LuoXue/LuoXueUserPlayDataManager.dart';
 import '../manager/LuoXue/LuoXueOAuthManager.dart';
+import '../manager/DXRating/MaiTagsManager.dart';
 import '../manager/Song/SongAliasManager.dart';
 import '../service/History/ChartHistoryStore.dart';
 import '../service/Account/AccountSwitchService.dart';
@@ -35,6 +36,8 @@ import '../service/Score/PersonalizedScoreService.dart';
 import '../service/Recommend/RecommendByTagsService.dart';
 import '../service/RankingList/SongRankingService.dart';
 import '../service/RankingList/RankingUploadGuard.dart';
+import '../service/System/AppRemoteConfigService.dart';
+import '../utils/SongFilterUtil.dart';
 import '../service/SongInfo/SongInfoService.dart';
 import '../utils/ApiClient.dart';
 import '../utils/AppError.dart';
@@ -415,10 +418,20 @@ class SharedRefreshData {
         !force('songs') && force('maidata') ? 'maidata' : 'songs_water_fish',
         appL10n.flowSongDataRefreshed,
         onComplete,
-        () => MaimaiMusicDataManager().refreshDataWithSmartMaidata(
-          forceNetwork: force('songs'),
-          forceMaidataRefresh: force('maidata'),
-        ),
+        () async {
+          final manager = MaimaiMusicDataManager();
+          final cached = force('songs') ? null : await manager.getCachedSongs();
+          // 旧版曲库可能仍在缓存有效期内，换代后首次刷新必须重新拉取。
+          final (updated, _) = await (
+            manager.refreshDataWithSmartMaidata(
+              forceNetwork:
+                  cached == null || !SongFilterUtil.hasDx2027Catalog(cached),
+              forceMaidataRefresh: force('maidata'),
+            ),
+            AppRemoteConfigService.instance.refresh(),
+          ).wait;
+          return updated;
+        },
       ),
       _refresh(
           'diff',
@@ -433,6 +446,13 @@ class SharedRefreshData {
           () => CollectionsManager()
               .refreshAllCollections(forceNetwork: force('collections'))),
       _refresh(
+          'tags',
+          appL10n.flowTagDataRefreshed,
+          onComplete,
+          () => force('tags')
+              ? MaiTagsManager().refreshCache()
+              : MaiTagsManager().initializeTags()),
+      _refresh(
           'alias_yuzuchan',
           appL10n.flowAliasDataRefreshed,
           onComplete,
@@ -444,7 +464,7 @@ class SharedRefreshData {
     return _tasks = tasks;
   }
 
-  int get pendingTaskCount => _tasks == null ? 5 : 0;
+  int get pendingTaskCount => _tasks == null ? 6 : 0;
 
   Future<void> _refresh(String sourceId, String doneLabel,
       void Function(String) onComplete, Future<dynamic> Function() task) async {

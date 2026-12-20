@@ -48,6 +48,7 @@ class _PersonalizedDiffBest50PageState
   int _resultVersion = 0; // 每换一批结果加一，新结果重新入场
   Future<void>? _activeLoad;
   int? _selectedTagId;
+  ChartTagSource? _selectedTagSource;
   String? _selectedTagName;
   String _accountKey = '';
   Best50TiePool<Map<String, dynamic>>? _tiePool;
@@ -71,19 +72,29 @@ class _PersonalizedDiffBest50PageState
       if (!mounted || _selectedTagId != null) return;
       final tags = tagsEntity?.tags;
       if (tags == null || tags.isEmpty) return;
-      _selectTag(tags.first);
+      final firstTag = tags.first;
+      _selectTag(ChartTagSelection(
+        source: CustomTagStore.instance.isCustomTagId(firstTag.id)
+            ? ChartTagSource.custom
+            : ChartTagSource.awmc,
+        tag: firstTag,
+      ));
     } catch (e) {
       debugPrint('Error selecting default tag: $e');
     }
   }
 
-  /// 选中标签并加载对应数据。自定义标签可能与 AWMC 标签同名，显示时加标记区分。
-  void _selectTag(TagItem tag) {
+  /// 选中标签并加载对应数据。自定义标签加标记，DXRating 标签加来源后缀区分。
+  void _selectTag(ChartTagSelection selection) {
     setState(() {
-      _selectedTagId = tag.id;
-      _selectedTagName = CustomTagStore.instance.isCustomTagId(tag.id)
-          ? context.l10n.customTagMarked(tag.localizedName.zhHans)
-          : tag.localizedName.zhHans;
+      _selectedTagId = selection.id;
+      _selectedTagSource = selection.source;
+      _selectedTagName = switch (selection.source) {
+        ChartTagSource.custom =>
+          context.l10n.customTagMarked(selection.rawName),
+        ChartTagSource.dxrating => '${selection.rawName} (DXRating)',
+        ChartTagSource.awmc => selection.rawName,
+      };
     });
     _activeLoad = _loadDiffBest50Data();
   }
@@ -137,6 +148,10 @@ class _PersonalizedDiffBest50PageState
   Future<void> _loadDiffBest50Data() async {
     final tagId = _selectedTagId;
     if (tagId == null) return;
+    final tagSource = _selectedTagSource ?? ChartTagSource.awmc;
+    final tieScopeKey = tagSource == ChartTagSource.dxrating
+        ? 'pdiff_dxrating_$tagId'
+        : 'pdiff_$tagId';
 
     final generation = ++_loadGeneration;
     setState(() {
@@ -145,14 +160,14 @@ class _PersonalizedDiffBest50PageState
 
     try {
       final service = PersonalizedDiffBest50Service();
-      final data = await service.getTagDiffBest50Data(tagId);
+      final data = await service.getTagDiffBest50Data(tagId, source: tagSource);
       if (!mounted || generation != _loadGeneration) return;
 
       final accountKey = _accountKey.isNotEmpty
           ? _accountKey
           : await AccountStore.accountKey();
       final saved =
-          await Best50TieSelectionStore.load(accountKey, 'pdiff_$tagId');
+          await Best50TieSelectionStore.load(accountKey, tieScopeKey);
       if (!mounted || generation != _loadGeneration) return;
 
       final dataMap =
@@ -223,9 +238,12 @@ class _PersonalizedDiffBest50PageState
     final updated = pool.withSelection(chosen);
     final accountKey =
         _accountKey.isNotEmpty ? _accountKey : await AccountStore.accountKey();
+    final tieScopeKey = _selectedTagSource == ChartTagSource.dxrating
+        ? 'pdiff_dxrating_$tagId'
+        : 'pdiff_$tagId';
     await Best50TieSelectionStore.saveOrClear(
       accountKey,
-      'pdiff_$tagId',
+      tieScopeKey,
       updated,
     );
     if (!mounted) return;
@@ -239,14 +257,19 @@ class _PersonalizedDiffBest50PageState
     });
   }
 
-  // 显示标签选择对话框：先立即弹出对话框再在框内加载标签。
+  // 显示标签选择对话框：先立即弹出对话框再在框内并行加载 AWMC 与 DXRating 标签。
   Future<void> _showTagSelectionDialog() async {
-    final tag = await showChartTagSelectionDialog(
+    final picked = await showChartTagSelectionDialog(
       context,
       selectedTagId: _selectedTagId,
+      selectedSource: _selectedTagSource,
     );
-    if (!mounted || tag == null || _selectedTagId == tag.id) return;
-    _selectTag(tag);
+    if (!mounted ||
+        picked == null ||
+        (_selectedTagId == picked.id && _selectedTagSource == picked.source)) {
+      return;
+    }
+    _selectTag(picked);
   }
 
   // 请求存储权限
@@ -589,9 +612,6 @@ class _PersonalizedDiffBest50PageState
             onPressed: _showTagSelectionDialog,
             icon: const Icon(Icons.swap_horiz, size: 16),
             label: Text(context.l10n.flowChangeTag),
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.linkBlue(Theme.of(context).brightness),
-            ),
           ),
         ],
       ),
