@@ -54,7 +54,7 @@ class RecordItem {
     final songId = json['song_id'] ?? 0;
     return RecordItem(
       achievements: json['achievements'] ?? 0,
-      ds: json['ds'] ?? 0.0,
+      ds: (json['ds'] as num?)?.toDouble() ?? 0.0,
       dxScore: json['dxScore'] ?? 0,
       fc: json['fc'] ?? '',
       fs: json['fs'] ?? '',

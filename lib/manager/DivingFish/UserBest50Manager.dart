@@ -7,6 +7,8 @@ import 'package:my_first_flutter_app/entity/DivingFish/Song.dart';
 import '../../constant/CacheKeyConstant.dart';
 import '../../utils/Best50Order.dart';
 import '../../utils/LargeCacheStore.dart';
+import '../../utils/RatingFormula.dart';
+import '../../utils/SongFilterUtil.dart';
 import 'UserPlayDataManager.dart';
 import 'MaimaiMusicDataManager.dart';
 
@@ -15,7 +17,7 @@ class UserBest50Manager {
   factory UserBest50Manager() => _instance;
   UserBest50Manager._internal();
 
-  static const _orderVersion = 1;
+  static const _orderVersion = 2;
 
   /// 成绩或 Best50 缓存写入后递增，常驻的页面（成绩 Hub）靠它刷新。
   static final ValueNotifier<int> dataRevision = ValueNotifier<int>(0);
@@ -24,6 +26,7 @@ class UserBest50Manager {
     int dataRevision,
     int playStoreRevision,
     int songsRevision,
+    bool apBonus,
     Map<String, dynamic>? value,
   })? _displayCache;
 
@@ -78,7 +81,8 @@ class UserBest50Manager {
       final cachedData = prefs.getString(cacheKey);
       if (cachedData == null) return null;
       final cached = json.decode(cachedData) as Map<String, dynamic>;
-      if (cached['order_version'] == _orderVersion) return cached;
+      if (cached['order_version'] == _orderVersion &&
+          cached['ap_bonus'] == RatingFormula.apBonusEnabled) return cached;
 
       // 旧榜单在截断时可能漏掉新的优先项，先尝试用完整成绩重新选曲。
       final playData = await UserPlayDataManager().getCachedUserPlayData();
@@ -120,10 +124,12 @@ class UserBest50Manager {
     final rev = dataRevision.value;
     final playRev = LargeCacheStore.revisionOf(CacheKeyConstant.userPlayData);
     final songsRev = MaimaiMusicDataManager().cacheRevision;
+    final apBonus = RatingFormula.apBonusEnabled;
     final hit = _displayCache;
     if (hit != null &&
         hit.dataRevision == rev &&
         hit.playStoreRevision == playRev &&
+        hit.apBonus == apBonus &&
         hit.songsRevision == songsRev) {
       return hit.value;
     }
@@ -133,6 +139,7 @@ class UserBest50Manager {
         dataRevision: rev,
         playStoreRevision: playRev,
         songsRevision: songsRev,
+        apBonus: apBonus,
         value: cached,
       );
       return cached;
@@ -147,6 +154,7 @@ class UserBest50Manager {
         dataRevision: rev,
         playStoreRevision: playRev,
         songsRevision: songsRev,
+        apBonus: apBonus,
         value: computed,
       );
       return computed;
@@ -164,6 +172,7 @@ class UserBest50Manager {
     );
     return {
       'order_version': _orderVersion,
+      'ap_bonus': RatingFormula.apBonusEnabled,
       'rating': [...best35, ...best15].fold<int>(0, (sum, r) => sum + r.ra),
       'additional_rating':
           (playData['additional_rating'] as num?)?.toInt() ?? 0,
@@ -176,16 +185,33 @@ class UserBest50Manager {
 
   static ({List<RecordItem> best35, List<RecordItem> best15}) selectCharts(
       List<RecordItem> records, List<Song> songs) {
-    final newSongIds = {
-      for (final song in songs)
-        if (song.basicInfo.isNew) song.id
-    };
+    final byId = {for (final song in songs) song.id: song};
+    final recalculate = SongFilterUtil.hasDx2027Catalog(songs);
+    final apBonus = RatingFormula.apBonusEnabled;
     final order = Best50Order.fromSongs(songs);
     final oldSongs = <RecordItem>[];
     final newSongs = <RecordItem>[];
     for (final record in records) {
-      (newSongIds.contains('${record.songId}') ? newSongs : oldSongs)
-          .add(record);
+      final song = byId['${record.songId}'];
+      if (SongFilterUtil.isArchivedRankingSong(record.songId,
+          hasDirectSong: song != null)) continue;
+      var selected = record;
+      if (recalculate) {
+        // 仅从当前正式曲库选曲；先按新定数重算再排序，避免给上游已有的 AP 分重复加分。
+        final index = record.levelIndex;
+        if (song == null || SongFilterUtil.isExtra(song) ||
+            index < 0 || index >= song.ds.length) continue;
+        final ds = song.ds[index];
+        final ra = RatingFormula.singleChartRa(ds, record.achievements.toDouble(),
+            fc: record.fc, apBonusEnabled: apBonus);
+        final level = index < song.level.length ? song.level[index] : record.level;
+        if (ds != record.ds || ra != record.ra || level != record.level) {
+          selected = RecordItem.fromJson({
+            ...record.toJson(), 'ds': ds, 'ra': ra, 'level': level,
+          });
+        }
+      }
+      (song?.basicInfo.isNew == true ? newSongs : oldSongs).add(selected);
     }
     oldSongs.sort(order.compareRecords);
     newSongs.sort(order.compareRecords);

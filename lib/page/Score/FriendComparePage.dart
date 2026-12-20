@@ -1,3 +1,4 @@
+import '../Awmc/AwmcPersonalPage.dart';
 import 'package:my_first_flutter_app/l10n/FeatureLocalizations.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
@@ -266,6 +267,7 @@ class _FriendComparePageState extends State<FriendComparePage> {
     return BackgroundPageScaffold(
       title: context.l10n.featureFriendComparison,
       actions: [
+        if (!_isLoading) const CabinetDataAction(CabinetSection.friends),
         if (result != null)
           IconButton(
             tooltip: context.l10n.flowExport,

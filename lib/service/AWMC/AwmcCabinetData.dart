@@ -1,12 +1,18 @@
 import 'dart:collection';
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
+import 'AwmcQuickIdentityStore.dart';
+import 'CabinetSection.dart';
+import '../../l10n/AppMessages.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/ApiUrls.dart';
 import '../../constant/CacheKeyConstant.dart';
 import '../../utils/ApiClient.dart';
+import '../../utils/SecureCredentialStore.dart';
 
 typedef AwmcOwnedItem = ({String id, String kind, String name, String? slug});
 typedef AwmcPlayRegion = ({String name, int? count});
@@ -648,6 +654,8 @@ class AwmcCabinetData {
 
   /// 持久化保存已拥有道具查询结果（无过期时间），成功时返回写入时间戳。
   static Future<int?> saveCachedOwnedItems(Object? data) async {
+    // 查询结果为空或未能解析时，保留已有收藏品和更新时间。
+    if (ownedItems(data).isEmpty) return null;
     final savedAt =
         await _saveCabinetCache(CacheKeyConstant.awmcCabinetItemsCache, data);
     if (savedAt != null) {
@@ -656,16 +664,98 @@ class AwmcCabinetData {
     return savedAt;
   }
 
+  static Future<({Object? data, int updatedAtMs})?> loadCommunitySummary(
+          {required bool festa}) =>
+      _loadCabinetCache(festa ? 'awmc_account_festa_v1' : 'awmc_account_circle_v1',
+          requireOwner: true);
+
+  static Future<({Object? data, int updatedAtMs})?> loadPersonal(
+          CabinetSection section) =>
+      _loadCabinetCache(section.cacheKey, requireOwner: true, secure: section.contacts);
+
+  static String _owner(int id) => sha256.convert(utf8.encode('cabinet:$id')).toString();
+
+  // 全面同步只保存白名单字段。各模块独立更新，空或无法解析的内容不替换已有缓存。
+  static Future<String> saveAccount(int id, Map account) async {
+    final messages = <String>[];
+    var missing = false;
+    final sections = {
+      'profile': appL10n.fullSyncProfile,
+      'items': appL10n.fullSyncItems,
+      'regions': appL10n.fullSyncRegions,
+      'circle': appL10n.fullSyncCircle,
+      'festa': 'Festa',
+    };
+    for (final entry in sections.entries) {
+      final key = entry.key;
+      final value = account[key];
+      String? result;
+      try {
+        if (key == 'items' || key == 'regions') {
+          final items = key == 'items';
+          final count = items ? ownedItems(value).length : regions(value).length;
+          if (value is List && count > 0 && count == value.length) {
+            final saved = await _saveCabinetCache(
+              items ? CacheKeyConstant.awmcCabinetItemsCache : CacheKeyConstant.awmcCabinetRegionsCache,
+              value, owner: _owner(id));
+            if (saved != null) {
+              if (items) ownedItemsRevision.value++;
+              result = '$count';
+            }
+          }
+        } else if (value is Map && value.isNotEmpty) {
+          final saved = await _saveCabinetCache('awmc_account_${key}_v1', value, owner: _owner(id));
+          if (saved != null) {
+            final name = value['userName'] ?? value['nickname'] ??
+                value['circleName'] ?? value['festaName'] ?? value['name'];
+            final rating = value['playerRating'] ?? value['rating'];
+            final points = value['point'] ?? value['points'] ?? value['totalPoint'];
+            final rank = value['rank'] ?? value['ranking'];
+            result = [
+              if (name != null) '$name',
+              if (value['circleId'] != null) 'ID ${value['circleId']}',
+              if (rating != null) 'Rating $rating',
+              if (value['playCount'] != null) '${appL10n.fullSyncPlays} ${value['playCount']}',
+              if (points != null) '${appL10n.fullSyncPoints} $points',
+              if (rank != null) '${appL10n.fullSyncRank} $rank',
+            ].join(' · ');
+          }
+        }
+      } catch (_) {
+        // 附加数据写入失败不影响其他模块和已读取的成绩。
+      }
+      if (result == null) missing = true;
+      messages.add('${entry.value} · ${result ?? appL10n.fullSyncMissing}');
+    }
+    // 同一批次共用时间戳，避免把上次保留的推荐当作本次共同推荐。
+    final batchTime = DateTime.now().millisecondsSinceEpoch;
+    for (final section in CabinetSection.values) {
+      final rows = account[section.name];
+      final saved = rows is List && (rows.isNotEmpty || section.contacts) && section.validRows(rows)
+          ? await _saveCabinetCache(section.cacheKey, rows,
+              owner: _owner(id), updatedAtMs: batchTime, secure: section.contacts)
+          : null;
+      if (saved == null) missing = true;
+      messages.add('${section.label(appL10n)} · ${saved == null ? appL10n.fullSyncMissing : (rows as List).length}');
+    }
+    if (missing) messages.add(appL10n.fullSyncKept);
+    return messages.join('\n');
+  }
+
   /// 读取机台查询本地缓存，不设过期时间，解析异常时安全回退为空。
   static Future<({Object? data, int updatedAtMs})?> _loadCabinetCache(
-      String key) async {
+      String key, {bool requireOwner = false, bool secure = false}) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(key);
+      final raw = secure ? await SecureCredentialStore.read(key)
+          : (await SharedPreferences.getInstance()).getString(key);
       if (raw == null || raw.isEmpty) return null;
       final decoded = jsonDecode(raw);
       if (decoded is! Map) return null;
       if (decoded['version'] != 1) return null;
+      if (requireOwner || decoded.containsKey('owner')) {
+        final id = await AwmcQuickIdentityStore.readForTaskRecovery();
+        if (id == null || decoded['owner'] != _owner(id)) return null;
+      }
       final rawUpdatedAt = decoded['updatedAtMs'];
       final updatedAtMs = rawUpdatedAt is int
           ? rawUpdatedAt
@@ -681,14 +771,20 @@ class AwmcCabinetData {
   }
 
   /// 将机台查询结果序列化写入本地缓存（无过期时间），异常时安全返回 null。
-  static Future<int?> _saveCabinetCache(String key, Object? data) async {
+  static Future<int?> _saveCabinetCache(String key, Object? data,
+      {String? owner, int? updatedAtMs, bool secure = false}) async {
     try {
-      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      final nowMs = updatedAtMs ?? DateTime.now().millisecondsSinceEpoch;
       final payload = jsonEncode(<String, Object?>{
         'version': 1,
+        if (owner != null) 'owner': owner,
         'updatedAtMs': nowMs,
         'data': data,
       });
+      if (secure) {
+        await SecureCredentialStore.write(key, payload);
+        return nowMs;
+      }
       final prefs = await SharedPreferences.getInstance();
       final saved = await prefs.setString(key, payload);
       return saved ? nowMs : null;

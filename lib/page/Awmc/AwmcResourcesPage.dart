@@ -11,6 +11,7 @@ import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 import '../song_info/SongInfoPage.dart';
 import 'AwmcCabinetPage.dart';
+import 'AwmcOfficialPage.dart';
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 enum _Resource { music, rival }
@@ -160,6 +161,15 @@ class _AwmcResourcesPageState extends State<AwmcResourcesPage> {
     return BackgroundPageScaffold(
       title: 'AWMC · ${l10n.awmcUnlockCandidates}',
       actions: [
+        IconButton(
+          tooltip: l10n.officialKnowledge,
+          icon: const Icon(Icons.manage_search_rounded),
+          onPressed: _busy ? null : () {
+            FocusManager.instance.primaryFocus?.unfocus();
+            Navigator.push(context, MaterialPageRoute(
+                builder: (_) => const AwmcOfficialPage.search()));
+          },
+        ),
         IconButton(
           tooltip: l10n.awmcCabinetTitle,
           icon: const Icon(Icons.point_of_sale_outlined),

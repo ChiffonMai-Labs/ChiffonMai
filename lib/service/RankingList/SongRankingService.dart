@@ -9,6 +9,7 @@ import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
 import '../../utils/CurrentDataSourceNotifier.dart';
 import '../../utils/CommunityProfileUtil.dart';
 import '../../utils/JsonIsolate.dart';
+import '../../utils/SongFilterUtil.dart';
 import '../Community/PlayerExperienceService.dart';
 import 'RankingUploadGuard.dart';
 
@@ -497,6 +498,8 @@ class SongRankingService {
   }) {
     try {
       final song = songById?[songId];
+      if (SongFilterUtil.isArchivedRankingSong(int.tryParse(songId) ?? 0,
+          hasDirectSong: song != null)) return false;
       if (song == null && !_isUtageSong(songId, null)) return true;
 
       final isUtage = _isUtageSong(songId, song);

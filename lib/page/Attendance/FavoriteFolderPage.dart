@@ -1,3 +1,4 @@
+import '../Awmc/AwmcPersonalPage.dart';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
@@ -301,6 +302,7 @@ class _FavoriteFolderPageState extends State<FavoriteFolderPage> {
     return BackgroundPageScaffold(
       title: context.l10n.featureFavoriteFolders,
       actions: [
+        const CabinetDataAction(CabinetSection.favoriteSongs),
         IconButton(
           icon: Icon(
             _isReorderMode ? Icons.check_rounded : Icons.swap_vert_rounded,

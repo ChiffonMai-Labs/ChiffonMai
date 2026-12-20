@@ -25,6 +25,8 @@ import '../Collection/CollectionInfoPage.dart';
 import '../KaleidXScope/KaleidXScopeGatePage.dart';
 import '../song_info/SongInfoPage.dart';
 import 'AwmcUi.dart';
+import 'AwmcCommunityPage.dart';
+import 'AwmcPersonalPage.dart';
 
 enum _Mode { regions, items }
 
@@ -244,6 +246,10 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
           _Mode.regions => AwmcCabinetData.saveCachedRegions(data),
         };
         if (!mounted) return;
+        if (mode == _Mode.items && savedAt == null) {
+          setState(() => _error = context.l10n.awmcChartUnavailable);
+          return;
+        }
         final updatedAtMs = savedAt ?? DateTime.now().millisecondsSinceEpoch;
         setState(() {
           _error = null;
@@ -390,6 +396,14 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
 
     return BackgroundPageScaffold(
       title: context.featureText('机台足迹与道具'),
+      actions: [
+        IconButton(
+          tooltip: l10n.communityTitle,
+          icon: const Icon(Icons.groups_outlined),
+          onPressed: _busy ? null : () => Navigator.push(
+            context, MaterialPageRoute(builder: (_) => const AwmcCommunityPage())),
+        ),
+      ],
       contentPadding: EdgeInsets.only(
         bottom: MediaQuery.paddingOf(context).bottom,
       ),
@@ -400,6 +414,18 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
               padding: const EdgeInsets.fromLTRB(
                   AppDesignTokens.gutter, 4, AppDesignTokens.gutter, 24),
               children: [
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.badge_outlined),
+                  title: Text(l10n.cabinetDataTitle),
+                  subtitle: Text('${l10n.cabinetDataCards} · ${l10n.cabinetDataTickets} · ${l10n.cabinetDataFavorites}'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: _busy ? null : () {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    Navigator.push(context, MaterialPageRoute(builder: (_) =>
+                        const AwmcPersonalPage(initial: CabinetSection.cards)));
+                  },
+                ),
                 AnimatedChoiceBar<_Mode>(
                   values: _Mode.values,
                   value: _mode,

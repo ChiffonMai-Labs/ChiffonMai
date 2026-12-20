@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../api/ApiUrls.dart';
 import '../../utils/ApiClient.dart';
+import 'CabinetSection.dart';
 import '../../utils/SensitiveRedactor.dart';
 
 /// AWMC 网关代理客户端。
@@ -42,6 +43,11 @@ class AwmcApiService {
     '/v1/user/preview': 1,
     '/v1/user/data': 2,
     '/v1/user/region': 2,
+    '/v1/user/circle': 2,
+    '/v1/user/circle-point': 2,
+    '/v1/user/circle-ranking': 2,
+    '/v1/user/festa': 2,
+    '/v1/game/festa': 2,
     '/v1/user/music': 4,
     // 服务端专门给游玩次数功能开的入口，内部只转发一次 /v1/user/music。
     '/play-count': 4,
@@ -50,9 +56,19 @@ class AwmcApiService {
     '/v1/select/music': 1,
     '/v1/select/music-unlock-plan': 1,
     '/v1/user/charge': 2,
+    '/v1/user/favorite-item': 2,
+    '/v1/user/friends': 2,
+    '/v1/user/favorite-rivals': 2,
+    '/v1/game/music-score': 2,
+    '/v1/user/recommend-rating': 2,
+    '/v1/user/recommend-select': 2,
+    '/v1/user/card': 2,
     '/v1/user/item-list': 2,
     '/v1/user/kaleidx-scope': 2,
     '/v1/user/game-event': 2,
+    '/v1/user/score-ranking': 2,
+    '/v1/game/ranking': 2,
+    '/v1/select/knowledge': 1,
     '/v1/update-lx': 5,
     '/v1/update-fish': 5,
   };
@@ -140,6 +156,62 @@ class AwmcApiService {
     return int.tryParse(v.toString());
   }
 
+  static Future<AwmcCallResult> gatewayStatus() =>
+      _call('GET', '/v1/gateway-status', token: '',
+          timeoutOverride: const Duration(seconds: 22));
+
+  static Future<AwmcCallResult> searchKnowledge(String query, int offset) =>
+      _call('POST', '/v1/select/knowledge', token: '',
+          body: {'query': query, 'offset': offset},
+          timeoutOverride: const Duration(seconds: 80));
+
+  static Future<AwmcCallResult> officialStatus(OfficialQuery query) =>
+      _call('GET', '${query.path}/status', token: '',
+          timeoutOverride: const Duration(seconds: 22));
+
+  static Future<AwmcCallResult> readOfficial(
+          OfficialQuery query, String qr, int? parameter) =>
+      _call('POST', query.path, token: '',
+          timeoutOverride: const Duration(seconds: 110),
+          body: {
+            'qrcode': qr,
+            if (query == OfficialQuery.competition) 'competitionId': parameter ?? 0,
+            if (query == OfficialQuery.gameRanking) 'type': parameter,
+          });
+
+  static Future<AwmcCallResult> benchmarkStatus() =>
+      _call('GET', '/v1/game/music-score/status', token: '',
+          timeoutOverride: const Duration(seconds: 20));
+
+  static Future<AwmcCallResult> benchmark(int musicId, int level, String qr) =>
+      _call('POST', '/v1/game/music-score', token: '',
+          timeoutOverride: const Duration(seconds: 85),
+          body: {'musicId': musicId, 'level': level, 'qrcode': qr});
+
+  static Future<AwmcCallResult> personalStatus(CabinetSection section) =>
+      _call('GET', '${section.path!}/status', token: '',
+          timeoutOverride: const Duration(seconds: 20));
+
+  static Future<AwmcCallResult> readPersonal(CabinetSection section, String qr) =>
+      _call('POST', section.path!, token: '',
+          timeoutOverride: const Duration(seconds: 85), body: {'qrcode': qr});
+
+  static Future<AwmcCallResult> communityStatus(CommunityQuery query) =>
+      _call('GET', '${query.path}/status', token: '',
+          timeoutOverride: const Duration(seconds: 20));
+
+  static Future<AwmcCallResult> readCommunity(
+    CommunityQuery query,
+    String qr, {
+    String? circleId,
+  }) =>
+      _call('POST', query.path, token: '',
+          timeoutOverride: const Duration(seconds: 85),
+          body: {
+            'qrcode': qr,
+            if (query.needsCircle) 'circleId': circleId,
+          });
+
   // ==================== 底层请求 ====================
   static Future<AwmcCallResult> _call(
     String method,
@@ -162,6 +234,7 @@ class AwmcApiService {
     final headers = <String, String>{
       'Accept': 'application/json',
       if (body != null) 'Content-Type': 'application/json',
+      if (path == '/v1/rival/music') 'X-AWMC-Badge-Merge': '1',
     };
     final payload = body == null ? null : json.encode(body);
     final Duration timeout = timeoutOverride ?? readTimeout;
@@ -281,7 +354,7 @@ class AwmcApiService {
       _call('POST', '/v1/select/music-unlock-plan', token: '', body: {'category': 'music'});
 
   static Future<AwmcCallResult> selectMusic(String query) =>
-      _call('POST', '/v1/select/music', token: '', body: {'query': query, 'limit': 50});
+      _call('POST', '/v1/select/music', token: '', body: {'query': query, 'limit': 20});
 
   static Future<AwmcCallResult> rivalData(int rivalId) =>
       _call('POST', '/v1/rival/data', token: '', body: {'rivalId': rivalId});
@@ -490,4 +563,26 @@ class AwmcCallResult {
     final text = businessDataText();
     return text.length <= maxChars ? text : '${text.substring(0, maxChars)}…';
   }
+}
+
+/// 仅开放上游只读查询。社团编号始终按字符串传输。
+enum CommunityQuery {
+  circle('/v1/user/circle'),
+  points('/v1/user/circle-point'),
+  ranking('/v1/user/circle-ranking'),
+  festa('/v1/user/festa'),
+  game('/v1/game/festa');
+
+  const CommunityQuery(this.path);
+  final String path;
+  bool get needsCircle => this == points || this == ranking;
+}
+
+enum OfficialQuery {
+  competition('/v1/user/score-ranking'),
+  gameRanking('/v1/game/ranking'),
+  events('/v1/user/game-event');
+
+  const OfficialQuery(this.path);
+  final String path;
 }

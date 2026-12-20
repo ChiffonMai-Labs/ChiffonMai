@@ -223,7 +223,7 @@ class _QuickSyncOptionState extends State<QuickSyncOption> {
             child: Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                context.l10n.flowUpdatesAchievementAndDXScoresComboAnd,
+                '${context.l10n.flowUpdatesAchievementAndDXScoresComboAnd}\n${context.l10n.fullSyncApHint}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),

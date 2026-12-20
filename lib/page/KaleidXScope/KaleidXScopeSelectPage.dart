@@ -1,3 +1,4 @@
+import '../Awmc/AwmcPersonalPage.dart';
 import 'package:my_first_flutter_app/l10n/FeatureLocalizations.dart';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
@@ -110,6 +111,7 @@ class _KaleidXScopeSelectPageState extends State<KaleidXScopeSelectPage> {
     return BackgroundPageScaffold(
       title: 'KALEIDXSCOPE',
       actions: [
+        const CabinetDataAction(CabinetSection.gates),
                 IconButton(
                   tooltip: context.l10n.flowExport,
                   icon: const Icon(Icons.ios_share, size: 20),

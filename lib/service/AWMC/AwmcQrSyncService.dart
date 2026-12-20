@@ -17,11 +17,14 @@ import '../../utils/AppTaskActivity.dart';
 import '../../utils/ChartDifficulty.dart';
 import '../../utils/QuotaRetryHint.dart';
 import '../../utils/SecureCredentialStore.dart';
+import '../../utils/SongFilterUtil.dart';
 import '../Account/AccountAuthorizationStore.dart';
 import '../Account/AccountStore.dart';
 import '../Sync/SyncStatsService.dart';
 import 'AwmcApiService.dart';
+import 'AwmcCabinetData.dart';
 import 'AwmcQuickIdentityStore.dart';
+import 'AwmcQuickSyncCore.dart';
 import 'AwmcStore.dart';
 
 /// 服务端 `/api/awmc/qr-sync` 解析出的单条标准谱面机台成绩。
@@ -147,6 +150,7 @@ class AwmcQrSyncResponse {
   final AppError? error;
   final int? expectedUserId;
   final int? actualUserId;
+  final String? accountReport;
 
   const AwmcQrSyncResponse({
     required this.ok,
@@ -164,6 +168,7 @@ class AwmcQrSyncResponse {
     this.error,
     this.expectedUserId,
     this.actualUserId,
+    this.accountReport,
   });
 
   bool get fishConsentRequired =>
@@ -307,9 +312,27 @@ class AwmcQrSyncService {
     return key.isNotEmpty;
   }
 
-  /// 通过服务端单次调用 AWMC `/v1/user/music`（4 Token），并按请求写入水鱼 / AWMC NET / 返回落雪成绩。
+  static const _accountEndpoint = '${ApiUrls.BackendBaseUrl}/api/awmc/account-sync';
+
+  /// 仅探测能力，不提交二维码。旧后端、维护中或无法确认时均停在扫码之前。
+  static Future<String?> checkAccountSync() async {
+    try {
+      final response = await ApiClient.get(Uri.parse('$_accountEndpoint/status'),
+          timeout: const Duration(seconds: 20));
+      final data = jsonDecode(utf8.decode(response.bodyBytes));
+      if (response.statusCode == 200 && data['ok'] == true &&
+          data['available'] == true) return null;
+      if (response.statusCode == 423 && data['message'] is String) {
+        return data['message'] as String;
+      }
+    } catch (_) {}
+    return appL10n.fullSyncUnavailable;
+  }
+
+  /// 仅从机台读取一次，成绩分发给所选查分器，附加资料仅在本地保存。
   static Future<AwmcQrSyncResponse> syncByQr({
     required String qrCode,
+    bool fullAccount = false,
     String? fishQq,
     String? awmcQq,
     bool includeLx = false,
@@ -318,7 +341,9 @@ class AwmcQrSyncService {
   }) =>
       AppTaskActivity.run(() async {
         final qr = qrCode.trim();
-        final uri = Uri.parse(_qrSyncEndpoint);
+        final uri = Uri.parse(fullAccount ? _accountEndpoint : _qrSyncEndpoint);
+        final path = fullAccount ? '/account-sync' : '/qr-sync';
+        final timeout = fullAccount ? const Duration(seconds: 310) : _syncTimeout;
         if (uri.host != Uri.parse(ApiUrls.BackendBaseUrl).host) {
           return AwmcQrSyncResponse(
             ok: false,
@@ -345,8 +370,13 @@ class AwmcQrSyncService {
         if (resolvedExpectedUserId == null && checkBoundIdentity) {
           try {
             resolvedExpectedUserId = await AwmcQuickIdentityStore.read();
-          } catch (_) {}
+          } catch (_) {
+            if (fullAccount) {
+              return AwmcQrSyncResponse(ok: false, errorMessage: appL10n.fullSyncChanged);
+            }
+          }
         }
+        final revision = AwmcQuickIdentityStore.revision;
 
         final awmcAuthHeaders = await _awmcAuthHeaders(awmcQq);
         final sw = Stopwatch()..start();
@@ -356,6 +386,7 @@ class AwmcQrSyncService {
             headers: {
               'Accept': 'application/json',
               'Content-Type': 'application/json',
+              if (includeLx) 'X-AWMC-Badge-Merge': '1',
               ...awmcAuthHeaders,
             },
             body: json.encode({
@@ -364,7 +395,7 @@ class AwmcQrSyncService {
               if (resolvedExpectedUserId != null)
                 'expectedUserId': resolvedExpectedUserId,
             }),
-            timeout: _syncTimeout,
+            timeout: timeout,
           );
           final elapsed = sw.elapsedMilliseconds;
           Map<String, dynamic>? decoded;
@@ -379,7 +410,9 @@ class AwmcQrSyncService {
           final code = decoded?['code']?.toString();
 
           if (!ok) {
-            final msg = _formatError(response, decoded, code);
+            final msg = fullAccount && response.statusCode == 504
+                ? appL10n.fullSyncTimeout
+                : _formatError(response, decoded, code);
             final parsedError = ApiClient.parseError(
               response,
               title: appL10n.featureSyncFailed,
@@ -390,14 +423,14 @@ class AwmcQrSyncService {
             unawaited(AwmcAuditLog.record(
               AwmcCallResult(
                 method: 'POST',
-                path: '/qr-sync',
+                path: path,
                 httpStatus: response.statusCode,
                 returnCode: (decoded?['returnCode'] as num?)?.toInt(),
                 code: null,
                 msg: msg,
                 businessData: null,
                 ok: false,
-                costTokens: 4,
+                costTokens: fullAccount ? 0 : 4,
                 elapsedMs: elapsed,
                 errorMessage: msg,
               ),
@@ -417,7 +450,23 @@ class AwmcQrSyncService {
           }
 
           final userId = (decoded!['userId'] as num?)?.toInt();
-          if (userId != null &&
+          String? report;
+          if (fullAccount) {
+            if (userId == null || (resolvedExpectedUserId != null && resolvedExpectedUserId != userId)) {
+              return AwmcQrSyncResponse(ok: false, errorMessage: appL10n.fullSyncChanged);
+            }
+            try {
+              final account = decoded['account'];
+              report = await AwmcQuickIdentityStore.applyFullSync(
+                revision, userId,
+                () => AwmcCabinetData.saveAccount(
+                    userId, account is Map ? account : const {}),
+              );
+            } catch (_) {}
+            if (report == null) {
+              return AwmcQrSyncResponse(ok: false, errorMessage: appL10n.fullSyncChanged);
+            }
+          } else if (userId != null &&
               userId > 0 &&
               userId <= 0xFFFFFFFF &&
               (resolvedExpectedUserId == null ||
@@ -452,14 +501,14 @@ class AwmcQrSyncService {
           unawaited(AwmcAuditLog.record(
             AwmcCallResult(
               method: 'POST',
-              path: '/qr-sync',
+              path: path,
               httpStatus: response.statusCode,
               returnCode: 1,
               code: 0,
               msg: null,
               businessData: null,
               ok: true,
-              costTokens: 4,
+              costTokens: fullAccount ? 6 : 4,
               elapsedMs: elapsed,
             ),
             note: '通过 AWMC 网关单码同步 (${targets.keys.join('+')})',
@@ -475,11 +524,12 @@ class AwmcQrSyncService {
             fish: fishRes,
             awmc: awmcRes,
             lxScores: lxList,
+            accountReport: report,
           );
         } on TimeoutException catch (e, stack) {
           final elapsed = sw.elapsedMilliseconds;
           final msg =
-              appL10n.flowRequestTimedOutP0S(_syncTimeout.inSeconds.toString());
+              fullAccount ? appL10n.fullSyncTimeout : appL10n.flowRequestTimedOutP0S(timeout.inSeconds.toString());
           final mapped = AppErrorMapper.from(
             e,
             stack: stack,
@@ -489,7 +539,7 @@ class AwmcQrSyncService {
           unawaited(AwmcAuditLog.record(
             AwmcCallResult.failure(
               method: 'POST',
-              path: '/qr-sync',
+              path: path,
               message: msg,
               elapsedMs: elapsed,
             ),
@@ -517,7 +567,7 @@ class AwmcQrSyncService {
           unawaited(AwmcAuditLog.record(
             AwmcCallResult.failure(
               method: 'POST',
-              path: '/qr-sync',
+              path: path,
               message: msg,
               elapsedMs: elapsed,
             ),
@@ -575,6 +625,7 @@ class AwmcQrSyncService {
             headers: {
               'Accept': 'application/json',
               'Content-Type': 'application/json',
+              if (includeLx) 'X-AWMC-Badge-Merge': '1',
               ...awmcAuthHeaders,
             },
             body: json.encode({'userId': userId, 'targets': targets}),
@@ -922,6 +973,83 @@ class AwmcQrSyncService {
     return (submitted: 0, skipped: skipped);
   }
 
+  /// 普通扫码、全面同步、快速同步及反向迁移都要求读取当前落雪账号的完整标记。
+  static List<dynamic> parseLxTarget(http.Response response) {
+    if (response.statusCode != 200) {
+      throw AppError(
+        code: 'SRV-LXNS-READ-SCORES',
+        userMessage: appL10n.svcCouldNotReadExistingP0ScoresSo(
+            (appLocalizeLabel(SyncPlatform.luoXue.label)).toString()),
+        stage: '读取目标已有成绩',
+        source: 'luoxue',
+        httpStatus: response.statusCode,
+        requestId: ApiClient.requestIdOf(response),
+      ).asStateError();
+    }
+    dynamic data;
+    try {
+      data = jsonDecode(utf8.decode(response.bodyBytes));
+    } catch (_) {}
+    final counts = <int?>[];
+    for (var i = 0; i < 4 && data is Map; i++) {
+      if (data['success'] == false ||
+          data['partial'] == true ||
+          data['hasMore'] == true ||
+          data['has_more'] == true ||
+          '${data['nextIndex'] ?? data['next_index'] ?? 0}' != '0') break;
+      for (final key in ['totalCount', 'total_count', 'record_count']) {
+        if (data[key] != null) counts.add(int.tryParse('${data[key]}'));
+      }
+      data = data['records'] ?? data['data'] ?? data['scores'];
+    }
+    if (data is! List || counts.any((count) => count != data.length)) {
+      throw AppError(
+        code: 'SRV-LXNS-INVALID-SCORES',
+        userMessage: appL10n.svcP0ReturnedScoresInAnInvalidFormat(
+            (appLocalizeLabel(SyncPlatform.luoXue.label)).toString()),
+        stage: '解析目标已有成绩',
+        source: 'luoxue',
+      ).asStateError();
+    }
+    // 兼容上传接口会把省略的标记视为空，不能把缺字段的异常响应当作“从未达成”。
+    for (final record in data) {
+      if (record is! Map ||
+          int.tryParse('${record['id']}') == null ||
+          int.tryParse('${record['level_index']}') == null ||
+          !const {'standard', 'sd', 'st', 'dx', 'utage', 'utage2p'}
+              .contains('${record['type']}'.trim().toLowerCase()) ||
+          !record.containsKey('fc') ||
+          !record.containsKey('fs')) {
+        throw AppError(
+          code: 'SRV-LXNS-INCOMPLETE-SCORES',
+          userMessage: appL10n.svcP0ScoresAreMissingChartOrCombo(
+              (appLocalizeLabel(SyncPlatform.luoXue.label)).toString()),
+          stage: '校验目标已有成绩字段',
+          source: 'luoxue',
+        ).asStateError();
+      }
+    }
+    return data.whereType<Map>().map((record) {
+      final id = int.tryParse('${record['id']}');
+      final rawType = '${record['type']}'.trim().toLowerCase();
+      final isUtage = rawType == 'utage' ||
+          rawType == 'utage2p' ||
+          (id != null && id >= 100000);
+      final dx = rawType == 'dx';
+      return {
+        'song_id': id == null
+            ? null
+            : (isUtage ? id : (dx && id < 10000 ? id + 10000 : id)),
+        'level_index': record['level_index'],
+        'type': isUtage ? 'UTAGE' : (dx ? 'DX' : 'SD'),
+        'fc': record['fc'],
+        'fs': record['fs'],
+        'achievements': record['achievements'],
+        'dxScore': record['dx_score'] ?? record['dxScore'],
+      };
+    }).toList();
+  }
+
   /// 直接把解析好的机台成绩推送到落雪：OAuth (`write_player`) Bearer 优先，无 OAuth 时回退个人 API 密钥。
   static Future<({int submitted, int skipped})> uploadLxScores(
     List<AwmcParsedScore> scores, {
@@ -941,10 +1069,55 @@ class AwmcQrSyncService {
             appL10n.flowCheckingChartsSupportedByP02(
                 appLocalizeLabel(SyncPlatform.luoXue.label)));
         final supportedCharts = await _fetchLuoXueCharts();
+        var oauthToken = await LuoXueOAuthManager().getAccessToken();
+        String? apiKey;
+        var usingOAuth = oauthToken != null && oauthToken.isNotEmpty;
+        if (!usingOAuth) {
+          apiKey = (await SecureCredentialStore.read(
+                  CacheKeyConstant.probeLxnsImportToken))
+              ?.trim();
+          if (apiKey == null || apiKey.isEmpty) {
+            throw AppError(
+              code: 'AUTH-LXNS-NOT-AUTHORIZED',
+              userMessage: appL10n.svcYourLXNSAccountIsNotAuthorizedComplete,
+              stage: '校验落雪同步授权',
+              source: 'luoxue',
+              suggestion: appL10n.errSuggestionReauth,
+              retryable: false,
+            ).asStateError();
+          }
+        }
+
+        Future<http.Response> readTarget() => ApiClient.get(
+              Uri.parse(ApiUrls.LuoXuePlayerScoresApi),
+              headers: {
+                if (usingOAuth)
+                  'Authorization': 'Bearer $oauthToken'
+                else
+                  'X-User-Token': apiKey!,
+              },
+              timeout: const Duration(seconds: 45),
+            );
+        var response = await readTarget();
+        if (usingOAuth && response.statusCode == 401) {
+          final refreshed = await LuoXueOAuthManager().refreshToken();
+          if (refreshed != null && refreshed.accessToken.isNotEmpty) {
+            oauthToken = refreshed.accessToken;
+            response = await readTarget();
+          }
+        }
+        final merged = AwmcQuickScore.backfill(
+          scores.map((s) => AwmcQuickScore(
+              s.songId, s.levelIndex, s.achievement, s.dxScore,
+              fc: s.fc, fs: s.fs)).toList(),
+          parseLxTarget(response),
+        );
         final payload = <Map<String, dynamic>>[];
         var skipped = 0;
-        for (final score in scores) {
-          if (!score.isUtage && !supportedCharts.contains(score.key)) {
+        for (final score in merged) {
+          if (SongFilterUtil.isArchivedRankingSong(score.songId,
+                  hasDirectSong: supportedCharts.contains(score.key)) ||
+              (!score.isUtage && !supportedCharts.contains(score.key))) {
             skipped++;
             continue;
           }
@@ -968,25 +1141,6 @@ class AwmcQrSyncService {
             stage: '匹配落雪曲库',
             source: 'luoxue',
           ).asStateError();
-        }
-
-        var oauthToken = await LuoXueOAuthManager().getAccessToken();
-        String? apiKey;
-        var usingOAuth = oauthToken != null && oauthToken.isNotEmpty;
-        if (!usingOAuth) {
-          apiKey = (await SecureCredentialStore.read(
-                  CacheKeyConstant.probeLxnsImportToken))
-              ?.trim();
-          if (apiKey == null || apiKey.isEmpty) {
-            throw AppError(
-              code: 'AUTH-LXNS-NOT-AUTHORIZED',
-              userMessage: appL10n.svcYourLXNSAccountIsNotAuthorizedComplete,
-              stage: '校验落雪同步授权',
-              source: 'luoxue',
-              suggestion: appL10n.errSuggestionReauth,
-              retryable: false,
-            ).asStateError();
-          }
         }
 
         var retriedAuth = false;
@@ -1109,6 +1263,7 @@ class AwmcQrSyncService {
     }
     final charts = <String>{};
     for (final song in data.whereType<Map>()) {
+      if (song['disabled'] == true) continue;
       final id = int.tryParse('${song['id']}');
       if (id == null || id <= 0) continue;
       final difficulties = song['difficulties'];
@@ -1404,6 +1559,14 @@ class AwmcQrSyncService {
           try {
             decoded = json.decode(utf8.decode(res.bodyBytes));
           } catch (_) {}
+          // 旧版查分与反向迁移共用地址。维护期间不把受保护的查分结果当作空档案。
+          if (decoded is Map && decoded['migrationPaused'] == true) {
+            return const AwmcProfileMigrationResult(
+              ok: false,
+              code: 'DX_MAINTENANCE',
+              message: '迁移至落雪暂时停用，已有成绩仍可正常查询。',
+            );
+          }
           final rawList = decoded is Map
               ? (decoded['records'] ?? decoded['data'])
               : decoded;

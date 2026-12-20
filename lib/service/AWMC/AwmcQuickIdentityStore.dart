@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../../constant/CacheKeyConstant.dart';
+import 'CabinetSection.dart';
 import '../../utils/SecureCredentialStore.dart';
 import '../Sync/AutoSyncService.dart';
 import '../Sync/SyncStatsService.dart';
@@ -13,7 +14,9 @@ class AwmcQuickIdentityStore {
   static Future<void> _writes = Future.value();
   static final ValueNotifier<bool> _linked = ValueNotifier(false);
   static ValueListenable<bool> get linked => _linked;
-  static int _revision = 0;
+  static final _revisionSignal = ValueNotifier<int>(0);
+  static ValueListenable<int> get changes => _revisionSignal;
+  static int get _revision => _revisionSignal.value;
 
   static Future<T> _serialized<T>(Future<T> Function() action) {
     final next = _writes.then((_) => action());
@@ -39,7 +42,7 @@ class AwmcQuickIdentityStore {
   static Future<void> _save(int userId) async {
     await SecureCredentialStore.write(CacheKeyConstant.awmcQuickIdentities,
         jsonEncode({'version': 2, 'userId': userId}));
-    _revision++;
+    _revisionSignal.value++;
     _linked.value = true;
   }
 
@@ -77,6 +80,19 @@ class AwmcQuickIdentityStore {
     return id;
   }
 
+  // 全面同步请求可能持续数分钟。换号或解除绑定后，旧响应不得重新绑定或写缓存。
+  static int get revision => _revision;
+
+  static Future<T?> applyFullSync<T>(int revision, int userId,
+          Future<T> Function() save) =>
+      _serialized(() async {
+        final current = _idFrom(await _read());
+        if (revision != _revision || _validId(userId) == null ||
+            (current != null && current != userId)) return null;
+        if (current == null) await _save(userId);
+        return save();
+      });
+
   static Future<void> write(int userId) {
     if (_validId(userId) == null) throw const FormatException('无效的同步凭据');
     return _serialized(() => _save(userId));
@@ -87,9 +103,12 @@ class AwmcQuickIdentityStore {
         for (final platform in SyncPlatform.values) {
           await AutoSyncService.instance.disable(platform);
         }
+        for (final section in CabinetSection.values.where((s) => s.contacts)) {
+          await SecureCredentialStore.delete(section.cacheKey);
+        }
         await SecureCredentialStore.delete(
             CacheKeyConstant.awmcQuickIdentities);
-        _revision++;
+        _revisionSignal.value++;
         _linked.value = false;
       });
 
@@ -106,7 +125,7 @@ class AwmcQuickIdentityStore {
           await SecureCredentialStore.write(
               CacheKeyConstant.awmcQuickIdentities, jsonEncode(data));
         }
-        _revision++;
+        _revisionSignal.value++;
         _linked.value = false;
       });
 }

@@ -193,6 +193,10 @@ class FeatureRegistry {
             '拉取成绩并更新数据',
             '刷新机台游玩次数',
             cabinetAppearanceTitle,
+            '官方赛事与活动',
+            '跨分类资源搜索',
+            'AWMC 网关状态',
+            '社团与 Festa',
             '机台足迹与道具',
           ]),
       FeatureSection(
@@ -494,6 +498,22 @@ class FeatureRegistry {
           icon: Icons.checkroom_outlined,
           title: cabinetAppearanceTitle,
           subtitle: cabinetAppearanceSubtitle),
+      '官方赛事与活动': const ButtonItem(
+          icon: Icons.emoji_events_outlined,
+          title: '官方赛事与活动',
+          subtitle: '赛事成绩 · 游戏内排行榜 · 游戏活动'),
+      '跨分类资源搜索': const ButtonItem(
+          icon: Icons.manage_search_rounded,
+          title: '跨分类资源搜索',
+          subtitle: '按名称搜索 AWMC 资源'),
+      'AWMC 网关状态': const ButtonItem(
+          icon: Icons.monitor_heart_outlined,
+          title: 'AWMC 网关状态',
+          subtitle: '连接状态 · DX 2027 功能 · 全站失败率'),
+      '社团与 Festa': const ButtonItem(
+          icon: Icons.groups_outlined,
+          title: '社团与 Festa',
+          subtitle: '成员积分 · 上月排名 · 活动战况'),
       '机台足迹与道具': const ButtonItem(
           icon: Icons.point_of_sale_outlined,
           title: '机台足迹与道具',

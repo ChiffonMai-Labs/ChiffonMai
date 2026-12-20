@@ -534,7 +534,7 @@ class AwmcQuickSyncService {
               .02,
               appL10n.flowReadingComboAndSyncMarkersFromP0(
                   appLocalizeLabel(platform.label)));
-          final targetRecords = await _targetRecords(platform, account);
+          final targetRecords = await _targetRecords(account);
           final songs = await MaimaiMusicDataManager().getCachedSongs();
           if (songs == null || songs.isEmpty) {
             throw AppError(
@@ -720,17 +720,7 @@ class AwmcQuickSyncService {
       }
       for (final score in AwmcQuickScore.parse(result.businessData)) {
         final old = incoming[score.key];
-        incoming[score.key] = old == null
-            ? score
-            : AwmcQuickScore(
-                score.songId,
-                score.levelIndex,
-                old.achievement > score.achievement
-                    ? old.achievement
-                    : score.achievement,
-                old.dxScore > score.dxScore ? old.dxScore : score.dxScore,
-                fc: score.fc ?? old.fc,
-                fs: score.fs ?? old.fs);
+        incoming[score.key] = old?.merge(score) ?? score;
       }
       final data = result.businessData;
       final next =
@@ -862,7 +852,7 @@ class AwmcQuickSyncService {
 
   /// 从落雪读取最新标记；读取失败直接停止，不用其它源或旧缓存猜测。
   static Future<List<dynamic>> _targetRecords(
-      SyncPlatform platform, AwmcQuickAccount account) async {
+      AwmcQuickAccount account) async {
     final uri = Uri.parse(ApiUrls.LuoXuePlayerScoresApi);
     var headers = await _lxAuthHeaders(account);
     var response = await ApiClient.get(uri,
@@ -872,67 +862,7 @@ class AwmcQuickSyncService {
       response = await ApiClient.get(uri,
           headers: headers, timeout: const Duration(seconds: 45));
     }
-    if (response.statusCode != 200) {
-      throw AppError(
-        code: 'SRV-LXNS-READ-SCORES',
-        userMessage: appL10n.svcCouldNotReadExistingP0ScoresSo(
-            (appLocalizeLabel(platform.label)).toString()),
-        stage: '读取目标已有成绩',
-        source: 'luoxue',
-        httpStatus: response.statusCode,
-        requestId: ApiClient.requestIdOf(response),
-      ).asStateError();
-    }
-    dynamic data;
-    try {
-      data = jsonDecode(utf8.decode(response.bodyBytes));
-    } catch (_) {}
-    for (var i = 0; i < 4 && data is Map; i++) {
-      if (data['success'] == false) break;
-      data = data['records'] ?? data['data'] ?? data['scores'];
-    }
-    if (data is! List) {
-      throw AppError(
-        code: 'SRV-LXNS-INVALID-SCORES',
-        userMessage: appL10n.svcP0ReturnedScoresInAnInvalidFormat(
-            (appLocalizeLabel(platform.label)).toString()),
-        stage: '解析目标已有成绩',
-        source: 'luoxue',
-      ).asStateError();
-    }
-    // 兼容上传接口会把省略的标记视为空，不能把缺字段的异常响应当作“从未达成”。
-    for (final record in data) {
-      if (record is! Map ||
-          int.tryParse('${record['id']}') == null ||
-          int.tryParse('${record['level_index']}') == null ||
-          !record.containsKey('fc') ||
-          !record.containsKey('fs')) {
-        throw AppError(
-          code: 'SRV-LXNS-INCOMPLETE-SCORES',
-          userMessage: appL10n.svcP0ScoresAreMissingChartOrCombo(
-              (appLocalizeLabel(platform.label)).toString()),
-          stage: '校验目标已有成绩字段',
-          source: 'luoxue',
-        ).asStateError();
-      }
-    }
-    return data.whereType<Map>().map((record) {
-      final id = int.tryParse('${record['id']}');
-      final rawType = '${record['type']}'.toLowerCase();
-      final isUtage = rawType == 'utage' || (id != null && id >= 100000);
-      final dx = rawType == 'dx';
-      return {
-        'song_id': id == null
-            ? null
-            : (isUtage ? id : (dx && id < 10000 ? id + 10000 : id)),
-        'level_index': record['level_index'],
-        'type': isUtage ? 'UTAGE' : (dx ? 'DX' : 'SD'),
-        'fc': record['fc'],
-        'fs': record['fs'],
-        'achievements': record['achievements'],
-        'dxScore': record['dx_score'] ?? record['dxScore'],
-      };
-    }).toList();
+    return AwmcQrSyncService.parseLxTarget(response);
   }
 
   static Future<({int submitted, int skipped})> _upload(

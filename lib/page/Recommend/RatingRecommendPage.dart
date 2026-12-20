@@ -1,3 +1,4 @@
+import '../Awmc/AwmcPersonalPage.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -103,6 +104,7 @@ class _RatingRecommendPageState extends State<RatingRecommendPage> {
 
     return BackgroundPageScaffold(
       title: context.l10n.featureTargetRatingRecommendations,
+      actions: const [CabinetDataAction(CabinetSection.ratingSongs)],
       resizeToAvoidBottomInset: false,
       contentPadding: EdgeInsets.only(
         bottom: MediaQuery.paddingOf(context).bottom,

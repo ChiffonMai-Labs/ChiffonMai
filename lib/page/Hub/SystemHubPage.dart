@@ -1,4 +1,6 @@
 import '../Awmc/AwmcCabinetPage.dart';
+import '../Awmc/AwmcCommunityPage.dart';
+import '../Awmc/AwmcOfficialPage.dart';
 import '../../widgets/AccountAuthorizationDialog.dart';
 import '../../widgets/AccountAuthorizationStatus.dart';
 import '../../widgets/AccountBindingManager.dart';
@@ -1291,6 +1293,55 @@ class SystemHubPageState extends State<SystemHubPage>
           disabled: anyBusy && _cabinetAppearanceProgress == null,
         ),
         HubActionTile(
+          title: '官方赛事与活动',
+          subtitle: '赛事成绩 · 游戏内排行榜 · 游戏活动',
+          icon: Icons.emoji_events_outlined,
+          isFavorited: _isFavorited('官方赛事与活动'),
+          onToggleFavorite: () => _toggleFavorite('官方赛事与活动'),
+          onTap: () {
+            FocusManager.instance.primaryFocus?.unfocus();
+            _open(ctx, const AwmcOfficialPage());
+          },
+          disabled: anyBusy,
+          disabledReason: _busyReason,
+        ),
+        HubActionTile(
+          title: '跨分类资源搜索',
+          subtitle: '按名称搜索 AWMC 资源',
+          icon: Icons.manage_search_rounded,
+          isFavorited: _isFavorited('跨分类资源搜索'),
+          onToggleFavorite: () => _toggleFavorite('跨分类资源搜索'),
+          onTap: () {
+            FocusManager.instance.primaryFocus?.unfocus();
+            _open(ctx, const AwmcOfficialPage.search());
+          },
+          disabled: anyBusy,
+          disabledReason: _busyReason,
+        ),
+        HubActionTile(
+          title: 'AWMC 网关状态',
+          subtitle: '连接状态 · DX 2027 功能 · 全站失败率',
+          icon: Icons.monitor_heart_outlined,
+          isFavorited: _isFavorited('AWMC 网关状态'),
+          onToggleFavorite: () => _toggleFavorite('AWMC 网关状态'),
+          onTap: () {
+            FocusManager.instance.primaryFocus?.unfocus();
+            _open(ctx, const AwmcStatusPage());
+          },
+          disabled: anyBusy,
+          disabledReason: _busyReason,
+        ),
+        HubActionTile(
+          title: '社团与 Festa',
+          subtitle: '成员积分 · 上月排名 · 活动战况',
+          icon: Icons.groups_outlined,
+          isFavorited: _isFavorited('社团与 Festa'),
+          onToggleFavorite: () => _toggleFavorite('社团与 Festa'),
+          onTap: () => _open(ctx, const AwmcCommunityPage()),
+          disabled: anyBusy,
+          disabledReason: _busyReason,
+        ),
+        HubActionTile(
           title: '机台足迹与道具',
           subtitle: '游玩地区 · 已拥有道具',
           icon: Icons.point_of_sale_outlined,
@@ -1989,6 +2040,31 @@ class SystemHubPageState extends State<SystemHubPage>
                   FocusManager.instance.primaryFocus?.unfocus();
                   _open(context, const AwmcCabinetPage());
                 },
+              ),
+              LinkPill(
+                label: context.l10n.officialTitle,
+                onTap: anyBusy ? null : () {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  _open(context, const AwmcOfficialPage());
+                },
+              ),
+              LinkPill(
+                label: context.l10n.officialKnowledge,
+                onTap: anyBusy ? null : () {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  _open(context, const AwmcOfficialPage.search());
+                },
+              ),
+              LinkPill(
+                label: context.l10n.officialGateway,
+                onTap: anyBusy ? null : () {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  _open(context, const AwmcStatusPage());
+                },
+              ),
+              LinkPill(
+                label: context.l10n.communityTitle,
+                onTap: anyBusy ? null : () => _open(context, const AwmcCommunityPage()),
               ),
               LinkPill(
                 label: context.featureText('数据备份'),

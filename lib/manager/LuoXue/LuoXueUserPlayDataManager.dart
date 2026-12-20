@@ -1,4 +1,3 @@
-import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
 import 'dart:convert';
 import 'dart:async';
 import '../../service/Community/PlayerExperienceService.dart';
@@ -115,18 +114,24 @@ class LuoXueUserPlayDataManager {
 
       final resolvedSongs =
           songs ?? await MaimaiMusicDataManager().getCachedSongs();
+      final songById = <String, Song>{};
       final songByTitleAndType = <String, Song>{};
       for (final song in resolvedSongs ?? const <Song>[]) {
-        songByTitleAndType['${song.basicInfo.title}|${song.type}'] = song;
+        songById.putIfAbsent(song.id, () => song);
+        songByTitleAndType.putIfAbsent(
+            '${song.basicInfo.title}|${song.type}', () => song);
       }
 
       final recordItems = <RecordItem>[];
       for (final score in luoxueScores) {
-        final type = _getTypeLabel(score.type);
         recordItems.add(
           LuoXueToDivingFishUtil.toRecordItem(
             score,
-            song: songByTitleAndType['${score.songName}|$type'],
+            song: LuoXueToDivingFishUtil.findSongForScore(
+              score,
+              songById: songById,
+              songByTitleAndType: songByTitleAndType,
+            ),
           ),
         );
       }
@@ -140,19 +145,6 @@ class LuoXueUserPlayDataManager {
     } catch (e) {
       print('获取并转换玩家成绩异常: $e');
       return null;
-    }
-  }
-
-  String _getTypeLabel(String type) {
-    switch (type.toLowerCase()) {
-      case 'standard':
-        return 'SD';
-      case 'dx':
-        return 'DX';
-      case 'utage':
-        return ChartDifficulty.utageLabel;
-      default:
-        return type;
     }
   }
 

@@ -66,6 +66,20 @@ class SongFilterUtil {
   /// （当成常规曲会污染「最大 id = 最新曲」这类判定）。
   static bool isUtageSong(String songId) => songId.length >= 6;
 
+  // DX 2027 排行榜归档编号，与服务端 song-catalog.js 同步。重新收录时逐曲复核。
+  static const _archivedRankingIds = <int>{
+    11197, 11218,
+    510, 11150, 11321, 11322, 11323, 11347, 11348, 11370, 11396,
+    11407, 11408, 11420, 11421, 11430, 11431, 11484, 11497, 11879,
+    100259, 100326, 100339, 100775, 111222, 111516,
+  };
+
+  /// 旧版落雪成绩可能使用 DX 基础编号。优先保留同编号的有效 ST 谱面。
+  static bool isArchivedRankingSong(int id, {required bool hasDirectSong}) =>
+      _archivedRankingIds.contains(id) ||
+      (!hasDirectSong && id > 0 && id < 10000 &&
+          _archivedRankingIds.contains(id + 10000));
+
   /// 理论 Rating 计算要强制排除的曲目 id 白名单。
   ///
   /// 背景：#11879 在部分数据源里被当成常规曲收录，但它的定数异常偏高，

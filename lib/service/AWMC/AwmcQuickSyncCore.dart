@@ -49,7 +49,10 @@ class AwmcQuickScore {
             dx != null &&
             dx >= 0) {
           result.add(AwmcQuickScore(id, level, achievement, dx,
-              fc: _badge(value['fc'], false), fs: _badge(value['fs'], true)));
+              fc: _best(value['fc'],
+                  value['comboStatus'] ?? value['combo_status'], false),
+              fs: _best(value['fs'],
+                  value['syncStatus'] ?? value['sync_status'], true)));
         }
         for (final entry in value.entries) {
           if (entry.value is List || entry.value is Map) visit(entry.value, id);
@@ -61,15 +64,43 @@ class AwmcQuickScore {
     return result;
   }
 
+  static const _combo = ['fc', 'fcp', 'ap', 'app'];
+  static const _sync = ['sync', 'fs', 'fsp', 'fsd', 'fsdp'];
+
   static String? _badge(dynamic value, bool sync) {
-    if (value is! String || value.trim().isEmpty) return null;
-    final normalized = value.trim().toLowerCase().replaceAll('+', 'p');
-    return (sync
-                ? const ['fs', 'fsp', 'fsd', 'fsdp', 'sync']
-                : const ['fc', 'fcp', 'ap', 'app'])
-            .contains(normalized)
-        ? normalized
-        : null;
+    if (value == null) return null;
+    final text = value.toString().trim().toLowerCase().replaceAll('+', 'p');
+    if (value is String || value is int) {
+      if (text.isEmpty || text == 'none' || text == '0') return null;
+      if ((sync ? _sync : _combo).contains(text)) return text;
+      // 机台数字 5 是 SYNC，不代表最高等级。
+      final codes = sync ? const ['fs', 'fsp', 'fsd', 'fsdp', 'sync'] : _combo;
+      final number = int.tryParse(text);
+      if (number != null && number > 0 && number <= codes.length) {
+        return codes[number - 1];
+      }
+    }
+    throw const FormatException('成绩标记无法识别，已停止同步');
+  }
+
+  static String? _best(dynamic a, dynamic b, bool sync) {
+    final order = sync ? _sync : _combo;
+    final left = _badge(a, sync);
+    final right = _badge(b, sync);
+    if (left == null) return right;
+    if (right == null) return left;
+    return order.indexOf(left) >= order.indexOf(right) ? left : right;
+  }
+
+  AwmcQuickScore merge(AwmcQuickScore other) {
+    if (key != other.key) throw const FormatException('谱面不一致');
+    return AwmcQuickScore(
+        songId,
+        levelIndex,
+        achievement > other.achievement ? achievement : other.achievement,
+        dxScore > other.dxScore ? dxScore : other.dxScore,
+        fc: _best(fc, other.fc, false),
+        fs: _best(fs, other.fs, true));
   }
 
   static num? _number(dynamic value) {
@@ -124,7 +155,31 @@ class AwmcQuickScore {
       final type = isUtage
           ? 'UTAGE'
           : (rawType.isNotEmpty ? rawType : (id >= 10000 ? 'DX' : 'SD'));
-      result['$id/$level/$type'] = raw;
+      final key = '$id/$level/$type';
+      final prev = result[key];
+      final percent = _number(raw['achievements']);
+      final dx = _number(raw['dxScore'] ?? raw['dx_score']);
+      final oldPercent = _number(prev?['achievements']);
+      final oldDx = _number(prev?['dxScore']);
+      final scaled =
+          percent != null && percent >= 0 && percent <= (isUtage ? 202 : 101)
+              ? (percent * 10000).round() / 10000
+              : null;
+      result[key] = {
+        ...raw,
+        'achievements':
+            scaled != null && (oldPercent == null || scaled > oldPercent)
+                ? scaled
+                : oldPercent,
+        'dxScore': dx != null &&
+                dx >= 0 &&
+                dx == dx.round() &&
+                (oldDx == null || dx > oldDx)
+            ? dx
+            : oldDx,
+        'fc': _best(prev?['fc'], raw['fc'], false),
+        'fs': _best(prev?['fs'], raw['fs'], true),
+      };
     }
     return result;
   }
@@ -136,7 +191,11 @@ class AwmcQuickScore {
   static List<AwmcQuickScore> backfill(
       List<AwmcQuickScore> incoming, List<dynamic> targetRecords) {
     final badges = indexTargets(targetRecords);
-    return incoming.map((score) {
+    final unique = <String, AwmcQuickScore>{};
+    for (final score in incoming) {
+      unique[score.key] = unique[score.key]?.merge(score) ?? score;
+    }
+    return unique.values.map((score) {
       final old = badges[score.key];
       var achievement = score.achievement;
       var dxScore = score.dxScore;
@@ -153,9 +212,10 @@ class AwmcQuickScore {
           if (oldDxInt > dxScore) dxScore = oldDxInt;
         }
       }
-      return AwmcQuickScore(score.songId, score.levelIndex, achievement, dxScore,
-          fc: score.fc ?? _badge(old?['fc'], false),
-          fs: score.fs ?? _badge(old?['fs'], true));
+      return AwmcQuickScore(
+          score.songId, score.levelIndex, achievement, dxScore,
+          fc: _best(score.fc, old?['fc'], false),
+          fs: _best(score.fs, old?['fs'], true));
     }).toList();
   }
 }

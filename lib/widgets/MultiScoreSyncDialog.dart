@@ -23,6 +23,7 @@ import 'DivingFishAuthorizationDialog.dart';
 import 'ErrorMessageDialog.dart';
 import 'PostSyncRefreshOptions.dart';
 import 'QuickSyncOption.dart';
+import 'AppSwitch.dart';
 import 'RefreshDataDialog.dart' show RefreshDataRequest, RefreshDataSource;
 import 'SyncDialogUi.dart';
 
@@ -31,6 +32,7 @@ import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 class MultiScoreSyncInput {
   final String qrCode;
   final bool quickUpdate;
+  final bool fullAccount;
   final Set<SyncPlatform> platforms;
   final Map<SyncPlatform, RefreshDataRequest> refreshRequests;
   final String awmcQq;
@@ -44,6 +46,7 @@ class MultiScoreSyncInput {
   MultiScoreSyncInput({
     required this.qrCode,
     this.quickUpdate = false,
+    this.fullAccount = false,
     required Set<SyncPlatform> platforms,
     Map<SyncPlatform, int> routes = const {},
     Map<SyncPlatform, RefreshDataRequest> refreshRequests = const {},
@@ -94,12 +97,14 @@ class _MultiScoreSyncDialogState extends State<MultiScoreSyncDialog> {
   bool _submitting = false;
   final _refreshKey = GlobalKey<PostSyncRefreshOptionsState>();
   bool _quickUpdate = false;
+  bool _fullAccount = false;
   int _credentialRevision = 0;
 
   void _setQuickUpdate(bool enabled) {
     if (_quickUpdate == enabled) return;
     setState(() {
       _quickUpdate = enabled;
+      if (enabled) _fullAccount = false;
       _selected.removeWhere((p) => !_ready(p));
     });
   }
@@ -280,6 +285,7 @@ class _MultiScoreSyncDialogState extends State<MultiScoreSyncDialog> {
         MultiScoreSyncInput(
           qrCode: '',
           quickUpdate: _quickUpdate,
+          fullAccount: !_quickUpdate && _fullAccount,
           platforms: targets,
           awmcQq: _qq,
           fishQq: _dfQq,
@@ -606,8 +612,18 @@ class _MultiScoreSyncDialogState extends State<MultiScoreSyncDialog> {
                       credentialRevision: _credentialRevision,
                       onChanged: _setQuickUpdate,
                     ),
+                    if (!_quickUpdate)
+                      AppSwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(context.l10n.fullSyncTitle),
+                        subtitle: Text(context.l10n.fullSyncDescription),
+                        value: _fullAccount,
+                        onChanged: _loading || _submitting
+                            ? null
+                            : (value) => setState(() => _fullAccount = value),
+                      ),
                     AnimatedReveal(
-                      visible: !_quickUpdate,
+                      visible: !_quickUpdate && !_fullAccount,
                       child: Padding(
                         padding: const EdgeInsets.only(top: 10),
                         child: SyncNoticeCard(

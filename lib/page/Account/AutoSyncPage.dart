@@ -525,7 +525,7 @@ class _AutoSyncPageState extends State<AutoSyncPage>
                           ?.copyWith(color: scheme.onSurfaceVariant))),
             ]),
             const SizedBox(height: 5),
-            Text(context.l10n.flowChinaTimeUTC8OnceDailyQuick,
+            Text('${context.l10n.flowChinaTimeUTC8OnceDailyQuick}\n${context.l10n.fullSyncApHint}',
                 style: theme.textTheme.bodySmall
                     ?.copyWith(color: scheme.onSurfaceVariant)),
           ]),

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constant/CacheKeyConstant.dart';
+import '../service/AWMC/CabinetSection.dart';
 
 /// 保存会话令牌和导入密钥。旧版本使用 SharedPreferences，首次启动时会自动迁移。
 class SecureCredentialStore {
@@ -13,7 +14,9 @@ class SecureCredentialStore {
     iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
   );
 
-  static const _keys = <String>{
+  static final _keys = <String>{
+    CabinetSection.friends.cacheKey,
+    CabinetSection.favoriteRivals.cacheKey,
     CacheKeyConstant.accountCredentialsVault,
     CacheKeyConstant.autoSyncTasks,
     CacheKeyConstant.awmcQuickIdentities,

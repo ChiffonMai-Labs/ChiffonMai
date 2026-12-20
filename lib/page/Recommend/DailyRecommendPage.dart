@@ -1,3 +1,4 @@
+import '../Awmc/AwmcPersonalPage.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
 import 'package:flutter/material.dart';
@@ -212,6 +213,7 @@ class _DailyRecommendPageState extends State<DailyRecommendPage> {
     return BackgroundPageScaffold(
       title: context.l10n.featureDailyRecommendations,
       actions: [
+        const CabinetDataAction(CabinetSection.selectSongs),
         if (!_isLoading && _songs.isNotEmpty)
           IconButton(
             tooltip: context.l10n.flowExport,

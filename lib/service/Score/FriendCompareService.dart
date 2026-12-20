@@ -10,7 +10,6 @@ import '../../manager/DivingFish/UserPlayDataManager.dart';
 import '../../manager/LuoXue/LuoXueUserPlayDataManager.dart';
 import '../../utils/ApiClient.dart';
 import '../../utils/AppError.dart';
-import '../../utils/ChartDifficulty.dart';
 import '../../utils/CurrentDataSourceNotifier.dart';
 import '../../utils/LuoXueToDivingFishUtil.dart';
 import '../../utils/StringUtil.dart';
@@ -219,21 +218,19 @@ class FriendCompareService {
   Future<Map<String, dynamic>> _fetchAwmcFriend(String friendQQ) =>
       AwmcNetUserPlayDataManager().fetchUserPlayData(friendQQ);
 
-  /// 落雪成绩按「曲名 + 类型」对应到本地曲库，曲目 ID 和定数都以曲库为准。
-  Future<Map<String, Song>> _songsByTitleAndType() async {
+  /// 落雪成绩优先按精确 ID 对应到本地曲库，未命中时再按「曲名 + 类型」回退，曲目 ID 和定数都以曲库为准。
+  Future<({Map<String, Song> byId, Map<String, Song> byTitleAndType})>
+      _songLookupTables() async {
     final songs = await MaimaiMusicDataManager().getCachedSongs();
-    return {
-      for (final song in songs ?? const <Song>[])
-        '${song.basicInfo.title}|${song.type}': song,
-    };
+    final byId = <String, Song>{};
+    final byTitleAndType = <String, Song>{};
+    for (final song in songs ?? const <Song>[]) {
+      byId.putIfAbsent(song.id, () => song);
+      byTitleAndType.putIfAbsent(
+          '${song.basicInfo.title}|${song.type}', () => song);
+    }
+    return (byId: byId, byTitleAndType: byTitleAndType);
   }
-
-  static String _lxTypeLabel(String? type) => switch (type?.toLowerCase()) {
-        'standard' => 'SD',
-        'dx' => 'DX',
-        'utage' => ChartDifficulty.utageLabel,
-        _ => type ?? '',
-      };
 
   Future<Map<String, dynamic>> _fetchLuoXueMine() async {
     final manager = LuoXueUserPlayDataManager();
@@ -256,8 +253,8 @@ class FriendCompareService {
         source: 'luoxue',
       );
     }
-    final songs = await _songsByTitleAndType();
-    if (songs.isEmpty) {
+    final lookup = await _songLookupTables();
+    if (lookup.byId.isEmpty) {
       throw AppError(
         code: 'DATA-COMPARE-LOCAL-EMPTY',
         userMessage: appL10n.svcTheSongLibraryHasNotLoadedYet,
@@ -270,7 +267,11 @@ class FriendCompareService {
       'records': [
         for (final score in scores)
           // 对不上曲库的成绩只有落雪自己的 ID，可能撞上另一首歌，不参与对比
-          if (songs['${score.songName}|${_lxTypeLabel(score.type)}']
+          if (LuoXueToDivingFishUtil.findSongForScore(
+            score,
+            songById: lookup.byId,
+            songByTitleAndType: lookup.byTitleAndType,
+          )
               case final song?)
             LuoXueToDivingFishUtil.toRecordItem(score, song: song).toJson(),
       ],

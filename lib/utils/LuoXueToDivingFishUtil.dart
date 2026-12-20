@@ -130,6 +130,29 @@ class LuoXueToDivingFishUtil {
     }
   }
 
+  /// 将落雪曲目 ID 换算为水鱼曲库 ID（DX 谱 +10000，宴谱与标准谱保持原 ID）。
+  static String resolveDivingFishSongId(LuoXueScore score) {
+    int songId = score.id.toInt();
+    if (score.type.toLowerCase() == 'dx' && songId > 0 && songId < 10000) {
+      songId += 10000;
+    }
+    return songId.toString();
+  }
+
+  /// 优先按精确水鱼 ID 查找本地曲库歌曲，查不到时再回退曲名+类型（避免同名歌曲相互覆盖）。
+  static Song? findSongForScore(
+    LuoXueScore score, {
+    required Map<String, Song> songById,
+    required Map<String, Song> songByTitleAndType,
+  }) {
+    if (score.id > 0) {
+      final byId = songById[resolveDivingFishSongId(score)];
+      if (byId != null) return byId;
+    }
+    final type = _getTypeLabel(score.type);
+    return songByTitleAndType['${score.songName}|$type'];
+  }
+
   // 转换 LuoXueScore 到 RecordItem 对象（同步版本，需要提前获取歌曲缓存）
   static RecordItem toRecordItem(LuoXueScore score, {Song? song}) {
     // 根据 levelIndex 生成难度标签
@@ -182,7 +205,17 @@ class LuoXueToDivingFishUtil {
     try {
       final songs = await MaimaiMusicDataManager().getCachedSongs();
       if (songs != null && songs.isNotEmpty) {
-        song = songs.firstWhere(
+        final expectedId =
+            score.id > 0 ? resolveDivingFishSongId(score) : null;
+        if (expectedId != null) {
+          for (final s in songs) {
+            if (s.id == expectedId) {
+              song = s;
+              break;
+            }
+          }
+        }
+        song ??= songs.firstWhere(
           (s) =>
               s.basicInfo.title == score.songName &&
               s.type == _getTypeLabel(score.type),

@@ -410,6 +410,7 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
       final sharedLx =
           input.platforms.contains(SyncPlatform.luoXue) && !input.quickUpdate;
 
+      String? accountReport;
       Future<AwmcQrSyncResponse>? sharedQrFuture;
       Future<AwmcQrSyncResponse> loadSharedQrSync() {
         return sharedQrFuture ??= () async {
@@ -418,35 +419,44 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
             if (sharedFish) appLocalizeLabel(SyncPlatform.divingFish.label),
             if (sharedLx) appLocalizeLabel(SyncPlatform.luoXue.label),
           ].join(' / ');
-          final qrCode = await takeQr(labels, appL10n.flowRoute1);
+          _updateSyncState(multiText: appL10n.flowCheckingAWMCGateway);
+          if (input.fullAccount) {
+            final reason = await AwmcQrSyncService.checkAccountSync();
+            if (reason != null) throw SyncFlowException(reason);
+          } else {
+            final probeTimeout = await AwmcGatewaySettings.loadProbeTimeout();
+            final health =
+                await AwmcApiService.health(token: '', timeout: probeTimeout);
+            await AwmcAuditLog.record(health, note: '多端同步前的网关探活');
+            if (!health.ok) {
+              final msg =
+                  health.displayMessage.replaceAll(RegExp(r'\s+'), ' ').trim();
+              final short = msg.length <= 40 ? msg : '${msg.substring(0, 40)}…';
+              throw SyncFlowException(
+                  health.maintenance
+                      ? health.displayMessage
+                      : appL10n.flowAWMCGatewayUnavailableP0SyncCancelledNo(short));
+            }
+          }
+          if (!mounted) throw SyncFlowException(appL10n.svcQRCodeEntryCancelled);
+          final qrCode = await takeQr(labels, input.fullAccount ? appL10n.fullSyncTitle : appL10n.flowRoute1);
           if (qrCode == null) {
             throw SyncFlowException(appL10n.svcQRCodeEntryCancelled);
           }
           if (!qrCode.startsWith('SGWCMAID')) {
             throw SyncFlowException(appL10n.flowInvalidCabinetLoginQRCode);
           }
-          _updateSyncState(multiText: appL10n.flowCheckingAWMCGateway);
-          final probeTimeout = await AwmcGatewaySettings.loadProbeTimeout();
-          final health =
-              await AwmcApiService.health(token: '', timeout: probeTimeout);
-          await AwmcAuditLog.record(health, note: '多端同步前的网关探活');
-          if (!health.ok) {
-            final msg =
-                health.displayMessage.replaceAll(RegExp(r'\s+'), ' ').trim();
-            final short = msg.length <= 40 ? msg : '${msg.substring(0, 40)}…';
-            throw SyncFlowException(
-                health.maintenance
-                    ? health.displayMessage
-                    : appL10n.flowAWMCGatewayUnavailableP0SyncCancelledNo(short));
-          }
           _updateSyncState(
               multiText: appL10n.flowSyncingToP0ThroughAWMCGateway(labels));
-          return AwmcQrSyncService.syncByQr(
+          final response = await AwmcQrSyncService.syncByQr(
+            fullAccount: input.fullAccount,
             qrCode: qrCode,
             fishQq: sharedFish ? input.fishQq : null,
             awmcQq: sharedAwmc ? input.awmcQq : null,
             includeLx: sharedLx,
           );
+          accountReport = response.accountReport;
+          return response;
         }();
       }
 
@@ -574,7 +584,20 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
       }
       if (!mounted) return;
       if (anySynchronized) ConfettiEffect.show(context);
-      if (failures.isEmpty && refreshFailures.isEmpty) {
+      if (accountReport != null) {
+        await showAppNoticeDialog(
+          context,
+          title: context.l10n.fullSyncTitle,
+          message: [
+            ...successes,
+            if (failures.isNotEmpty) context.l10n.flowSyncFailedP02(failures.join('\n')),
+            if (refreshFailures.isNotEmpty)
+              context.l10n.flowSyncSucceededButRefreshFailedP0(refreshFailures.join('\n')),
+            '',
+            accountReport!,
+          ].join('\n'),
+        );
+      } else if (failures.isEmpty && refreshFailures.isEmpty) {
         AppToast.show(
           context.l10n
               .flowMultiPlatformSyncCompleteP0((successes.join('、')).toString()),
