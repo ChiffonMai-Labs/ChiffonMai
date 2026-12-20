@@ -3693,6 +3693,93 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowNoTagData => '暂无标签数据';
 
   @override
+  String get charterNew => '提交谱师提案';
+
+  @override
+  String get charterEmpty => '暂无匹配的谱师提案';
+
+  @override
+  String get charterProfile => '谱师档案';
+
+  @override
+  String get charterAlias => '马甲';
+
+  @override
+  String get charterNickname => '玩家俗称';
+
+  @override
+  String get charterKeyword => '搜索词';
+
+  @override
+  String get charterCredit => '原署名';
+
+  @override
+  String get charterHistory => '历史署名';
+
+  @override
+  String get charterPartners => '合作谱师';
+
+  @override
+  String get charterWorks => '参与谱面';
+
+  @override
+  String get charterSources => '归属依据';
+
+  @override
+  String get charterOfficial => '官方公开';
+
+  @override
+  String get charterCommunity => '社区资料收录';
+
+  @override
+  String get charterCommunityHint => '依据公开作品表整理，尚未核实官方声明。';
+
+  @override
+  String get charterListed => '按原署名整理';
+
+  @override
+  String get charterPending => '归属待核实';
+
+  @override
+  String get charterPendingHint => '暂未关联到个人档案，不计入个人作品。';
+
+  @override
+  String get charterHistoryHint => '按原署名筛选，可查看对应谱面和归属依据。';
+
+  @override
+  String get charterSearchOnly => '俗称和搜索词仅用于检索，不作为谱面署名。';
+
+  @override
+  String get charterSeeAll => '查看全部成员';
+
+  @override
+  String get charterEntry => '查看谱师档案';
+
+  @override
+  String get charterData => '当前曲库署名';
+
+  @override
+  String get charterSolo => '独作';
+
+  @override
+  String get charterCollaboration => '合作';
+
+  @override
+  String get charterExact => '仅主名署名';
+
+  @override
+  String get charterContribute => '谱师资料纠错与投票';
+
+  @override
+  String get charterProposalTitle => '谱师名与建议改动';
+
+  @override
+  String get charterEvidence => '请写明原署名、曲名、谱面类型、难度及可核对的出处。';
+
+  @override
+  String get charterReview => '提案将公开展示。玩家可投票和补充证据，管理员核实后更新资料。请只使用公开署名。';
+
+  @override
   String get flowCharterFilter => '谱师筛选';
 
   @override
@@ -20722,6 +20809,93 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flowNoTagData => '暫無標籤數據';
+
+  @override
+  String get charterNew => '提交譜師提案';
+
+  @override
+  String get charterEmpty => '暫無符合的譜師提案';
+
+  @override
+  String get charterProfile => '譜師檔案';
+
+  @override
+  String get charterAlias => '別名義';
+
+  @override
+  String get charterNickname => '玩家俗稱';
+
+  @override
+  String get charterKeyword => '搜尋詞';
+
+  @override
+  String get charterCredit => '原署名';
+
+  @override
+  String get charterHistory => '歷史署名';
+
+  @override
+  String get charterPartners => '合作譜師';
+
+  @override
+  String get charterWorks => '參與譜面';
+
+  @override
+  String get charterSources => '歸屬依據';
+
+  @override
+  String get charterOfficial => '官方公開';
+
+  @override
+  String get charterCommunity => '社群資料收錄';
+
+  @override
+  String get charterCommunityHint => '依公開作品表整理，尚未核實官方聲明。';
+
+  @override
+  String get charterListed => '依原署名整理';
+
+  @override
+  String get charterPending => '歸屬待核實';
+
+  @override
+  String get charterPendingHint => '暫未關聯至個人檔案，不計入個人作品。';
+
+  @override
+  String get charterHistoryHint => '依原署名篩選，可查看對應譜面及歸屬依據。';
+
+  @override
+  String get charterSearchOnly => '俗稱和搜尋詞僅供檢索，不作為譜面署名。';
+
+  @override
+  String get charterSeeAll => '檢視全部成員';
+
+  @override
+  String get charterEntry => '檢視譜師檔案';
+
+  @override
+  String get charterData => '目前曲庫署名';
+
+  @override
+  String get charterSolo => '獨作';
+
+  @override
+  String get charterCollaboration => '合作';
+
+  @override
+  String get charterExact => '僅主名署名';
+
+  @override
+  String get charterContribute => '譜師資料勘誤與投票';
+
+  @override
+  String get charterProposalTitle => '譜師名與建議改動';
+
+  @override
+  String get charterEvidence => '請寫明原署名、曲名、譜面類型、難度及可核對的出處。';
+
+  @override
+  String get charterReview => '提案將公開顯示。玩家可投票和補充證據，管理員核實後更新資料。請只使用公開署名。';
 
   @override
   String get flowCharterFilter => '譜師篩選';

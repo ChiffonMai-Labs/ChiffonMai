@@ -6792,6 +6792,180 @@ abstract class AppLocalizations {
   /// **'暂无标签数据'**
   String get flowNoTagData;
 
+  /// No description provided for @charterNew.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交谱师提案'**
+  String get charterNew;
+
+  /// No description provided for @charterEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无匹配的谱师提案'**
+  String get charterEmpty;
+
+  /// No description provided for @charterProfile.
+  ///
+  /// In zh, this message translates to:
+  /// **'谱师档案'**
+  String get charterProfile;
+
+  /// No description provided for @charterAlias.
+  ///
+  /// In zh, this message translates to:
+  /// **'马甲'**
+  String get charterAlias;
+
+  /// No description provided for @charterNickname.
+  ///
+  /// In zh, this message translates to:
+  /// **'玩家俗称'**
+  String get charterNickname;
+
+  /// No description provided for @charterKeyword.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索词'**
+  String get charterKeyword;
+
+  /// No description provided for @charterCredit.
+  ///
+  /// In zh, this message translates to:
+  /// **'原署名'**
+  String get charterCredit;
+
+  /// No description provided for @charterHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'历史署名'**
+  String get charterHistory;
+
+  /// No description provided for @charterPartners.
+  ///
+  /// In zh, this message translates to:
+  /// **'合作谱师'**
+  String get charterPartners;
+
+  /// No description provided for @charterWorks.
+  ///
+  /// In zh, this message translates to:
+  /// **'参与谱面'**
+  String get charterWorks;
+
+  /// No description provided for @charterSources.
+  ///
+  /// In zh, this message translates to:
+  /// **'归属依据'**
+  String get charterSources;
+
+  /// No description provided for @charterOfficial.
+  ///
+  /// In zh, this message translates to:
+  /// **'官方公开'**
+  String get charterOfficial;
+
+  /// No description provided for @charterCommunity.
+  ///
+  /// In zh, this message translates to:
+  /// **'社区资料收录'**
+  String get charterCommunity;
+
+  /// No description provided for @charterCommunityHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'依据公开作品表整理，尚未核实官方声明。'**
+  String get charterCommunityHint;
+
+  /// No description provided for @charterListed.
+  ///
+  /// In zh, this message translates to:
+  /// **'按原署名整理'**
+  String get charterListed;
+
+  /// No description provided for @charterPending.
+  ///
+  /// In zh, this message translates to:
+  /// **'归属待核实'**
+  String get charterPending;
+
+  /// No description provided for @charterPendingHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂未关联到个人档案，不计入个人作品。'**
+  String get charterPendingHint;
+
+  /// No description provided for @charterHistoryHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'按原署名筛选，可查看对应谱面和归属依据。'**
+  String get charterHistoryHint;
+
+  /// No description provided for @charterSearchOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'俗称和搜索词仅用于检索，不作为谱面署名。'**
+  String get charterSearchOnly;
+
+  /// No description provided for @charterSeeAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看全部成员'**
+  String get charterSeeAll;
+
+  /// No description provided for @charterEntry.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看谱师档案'**
+  String get charterEntry;
+
+  /// No description provided for @charterData.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前曲库署名'**
+  String get charterData;
+
+  /// No description provided for @charterSolo.
+  ///
+  /// In zh, this message translates to:
+  /// **'独作'**
+  String get charterSolo;
+
+  /// No description provided for @charterCollaboration.
+  ///
+  /// In zh, this message translates to:
+  /// **'合作'**
+  String get charterCollaboration;
+
+  /// No description provided for @charterExact.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅主名署名'**
+  String get charterExact;
+
+  /// No description provided for @charterContribute.
+  ///
+  /// In zh, this message translates to:
+  /// **'谱师资料纠错与投票'**
+  String get charterContribute;
+
+  /// No description provided for @charterProposalTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'谱师名与建议改动'**
+  String get charterProposalTitle;
+
+  /// No description provided for @charterEvidence.
+  ///
+  /// In zh, this message translates to:
+  /// **'请写明原署名、曲名、谱面类型、难度及可核对的出处。'**
+  String get charterEvidence;
+
+  /// No description provided for @charterReview.
+  ///
+  /// In zh, this message translates to:
+  /// **'提案将公开展示。玩家可投票和补充证据，管理员核实后更新资料。请只使用公开署名。'**
+  String get charterReview;
+
   /// No description provided for @flowCharterFilter.
   ///
   /// In zh, this message translates to:

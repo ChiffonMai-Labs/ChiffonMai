@@ -3759,6 +3759,94 @@ class AppLocalizationsJa extends AppLocalizations {
   String get flowNoTagData => 'タグデータがありません';
 
   @override
+  String get charterNew => '修正を提案';
+
+  @override
+  String get charterEmpty => '該当する提案はありません';
+
+  @override
+  String get charterProfile => '譜面制作者プロフィール';
+
+  @override
+  String get charterAlias => '別名義';
+
+  @override
+  String get charterNickname => '通称';
+
+  @override
+  String get charterKeyword => '検索語';
+
+  @override
+  String get charterCredit => '元の名義';
+
+  @override
+  String get charterHistory => '使用名義';
+
+  @override
+  String get charterPartners => '合作相手';
+
+  @override
+  String get charterWorks => '担当譜面';
+
+  @override
+  String get charterSources => '帰属の根拠';
+
+  @override
+  String get charterOfficial => '公式情報';
+
+  @override
+  String get charterCommunity => 'コミュニティ資料';
+
+  @override
+  String get charterCommunityHint => '公開の譜面一覧に基づく情報です。公式発表は未確認です。';
+
+  @override
+  String get charterListed => '名義に基づく情報';
+
+  @override
+  String get charterPending => '担当者未確認';
+
+  @override
+  String get charterPendingHint => '担当者が未確認のため、個人の作品には含めません。';
+
+  @override
+  String get charterHistoryHint => '名義を選ぶと、対象譜面と帰属の根拠を確認できます。';
+
+  @override
+  String get charterSearchOnly => '通称と検索語は検索専用です。譜面の名義には含めません。';
+
+  @override
+  String get charterSeeAll => '全員を表示';
+
+  @override
+  String get charterEntry => 'プロフィールを見る';
+
+  @override
+  String get charterData => '曲データの名義';
+
+  @override
+  String get charterSolo => '個人';
+
+  @override
+  String get charterCollaboration => '合作';
+
+  @override
+  String get charterExact => '代表名義のみ';
+
+  @override
+  String get charterContribute => '譜面制作者情報の修正・投票';
+
+  @override
+  String get charterProposalTitle => '制作者名と修正案';
+
+  @override
+  String get charterEvidence => '元の名義、曲名、譜面タイプ、難易度、確認できる出典を記入してください。';
+
+  @override
+  String get charterReview =>
+      '提案は公開されます。プレイヤーは投票や情報提供ができ、管理者の確認後に反映されます。公開名義のみ使用してください。';
+
+  @override
   String get flowCharterFilter => '譜面制作者フィルター';
 
   @override

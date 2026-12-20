@@ -3950,6 +3950,99 @@ class AppLocalizationsEn extends AppLocalizations {
   String get flowNoTagData => 'No tag data';
 
   @override
+  String get charterNew => 'Suggest a correction';
+
+  @override
+  String get charterEmpty => 'No matching proposals';
+
+  @override
+  String get charterProfile => 'Designer profile';
+
+  @override
+  String get charterAlias => 'Alias';
+
+  @override
+  String get charterNickname => 'Nickname';
+
+  @override
+  String get charterKeyword => 'Search term';
+
+  @override
+  String get charterCredit => 'Original credit';
+
+  @override
+  String get charterHistory => 'Credit history';
+
+  @override
+  String get charterPartners => 'Collaborators';
+
+  @override
+  String get charterWorks => 'Charts';
+
+  @override
+  String get charterSources => 'Attribution sources';
+
+  @override
+  String get charterOfficial => 'Official source';
+
+  @override
+  String get charterCommunity => 'Community records';
+
+  @override
+  String get charterCommunityHint =>
+      'Based on public chart lists. Official confirmation has not been verified.';
+
+  @override
+  String get charterListed => 'Based on the credit';
+
+  @override
+  String get charterPending => 'Unverified credit';
+
+  @override
+  String get charterPendingHint =>
+      'No designer has been identified. This chart is excluded from individual profiles.';
+
+  @override
+  String get charterHistoryHint =>
+      'Select a credit to see its charts and sources.';
+
+  @override
+  String get charterSearchOnly =>
+      'Nicknames and search terms are for lookup only.';
+
+  @override
+  String get charterSeeAll => 'View all members';
+
+  @override
+  String get charterEntry => 'View designer profile';
+
+  @override
+  String get charterData => 'Library credit';
+
+  @override
+  String get charterSolo => 'Solo';
+
+  @override
+  String get charterCollaboration => 'Collabs';
+
+  @override
+  String get charterExact => 'Main credit only';
+
+  @override
+  String get charterContribute => 'Designer corrections and votes';
+
+  @override
+  String get charterProposalTitle => 'Designer and proposed change';
+
+  @override
+  String get charterEvidence =>
+      'Include the original credit, song, chart type, difficulty and a verifiable source.';
+
+  @override
+  String get charterReview =>
+      'Proposals are public. Players can vote and add evidence. Admins verify changes before publication. Use public credits only.';
+
+  @override
   String get flowCharterFilter => 'Charter filter';
 
   @override
