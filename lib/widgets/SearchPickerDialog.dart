@@ -1,3 +1,5 @@
+import 'CharterWidgets.dart';
+import 'package:my_first_flutter_app/utils/CharterCatalog.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:flutter/material.dart';
 import '../widgets/AppDialogs.dart';
@@ -26,6 +28,7 @@ Future<String?> showSearchPickerDialog(
   required List<MapEntry<String, int>> entries,
   required String countSuffix,
   String? selected,
+  bool isCharter = false,
 }) {
   return showDialog<String>(
     context: context,
@@ -36,6 +39,7 @@ Future<String?> showSearchPickerDialog(
       entries: entries,
       countSuffix: countSuffix,
       selected: selected,
+      isCharter: isCharter,
     ),
   );
 }
@@ -48,6 +52,7 @@ class _SearchPickerDialog extends StatefulWidget {
     required this.entries,
     required this.countSuffix,
     required this.selected,
+    required this.isCharter,
   });
 
   final String title;
@@ -62,6 +67,7 @@ class _SearchPickerDialog extends StatefulWidget {
 
   /// 当前选中项（用于高亮），可为 null。
   final String? selected;
+  final bool isCharter;
 
   @override
   State<_SearchPickerDialog> createState() => _SearchPickerDialogState();
@@ -87,7 +93,10 @@ class _SearchPickerDialogState extends State<_SearchPickerDialog> {
           ? widget.entries
           : [
               for (var i = 0; i < _searchKeys.length; i++)
-                if (_searchKeys[i].contains(keyword)) widget.entries[i],
+                if (widget.isCharter
+                    ? CharterCatalog.current.matchesOption(widget.entries[i].key, keyword)
+                    : _searchKeys[i].contains(keyword))
+                  widget.entries[i],
             ];
     });
   }
@@ -154,6 +163,19 @@ class _SearchPickerDialogState extends State<_SearchPickerDialog> {
               itemCount: _filtered.length,
               itemBuilder: (context, index) {
                 final entry = _filtered[index];
+                final profile = widget.isCharter
+                    ? CharterCatalog.current.profile(entry.key)
+                    : null;
+                if (widget.isCharter) {
+                  return CharterPickerOptionTile(
+                    name: entry.key,
+                    profile: profile,
+                    countLabel: '${entry.value}${widget.countSuffix}',
+                    selected: widget.selected == entry.key,
+                    highlightQuery: _keyword,
+                    onTap: () => Navigator.of(context).pop(entry.key),
+                  );
+                }
                 return ListTile(
                   title: Text(
                     '${entry.key} (${entry.value}${widget.countSuffix})',
@@ -162,6 +184,58 @@ class _SearchPickerDialogState extends State<_SearchPickerDialog> {
                   onTap: () => Navigator.of(context).pop(entry.key),
                 );
               },
+            ),
+          if (widget.isCharter)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Material(
+                  color: AppSurfaces.inset(context),
+                  borderRadius:
+                      BorderRadius.circular(AppDesignTokens.radiusSmall),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => openCharterProposals(context, popFirst: true),
+                    splashFactory: NoSplash.splashFactory,
+                    highlightColor: Colors.transparent,
+                    hoverColor: Colors.transparent,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.how_to_vote_outlined,
+                            size: 17,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              context.l10n.charterContribute,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: Theme.of(context).colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
         ],
       ),

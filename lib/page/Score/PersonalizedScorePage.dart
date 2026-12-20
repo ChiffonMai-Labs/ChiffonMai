@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/utils/CharterCatalog.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
@@ -137,7 +138,9 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
       _allLevelOptionsCache = await _service.getAllLevelOptions();
 
       // 获取谱师列表
-      _charterCounts = await _service.getCharterCounts();
+      _charterCounts = await _service.getCharterCounts(
+        previous: savedOptions['charter'] as String,
+      );
 
       // 获取曲师列表
       _artistCounts = await _service.getArtistCounts();
@@ -167,7 +170,7 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
           : 'level';
 
       // 设置保存的谱师（如果谱师存在）
-      final savedCharter = savedOptions['charter'] as String;
+      final savedCharter = CharterCatalog.current.restore(savedOptions['charter'] as String);
       if (savedCharter.isNotEmpty &&
           _charterCounts != null &&
           _charterCounts!.containsKey(savedCharter)) {
@@ -244,7 +247,9 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
       showListMode: _showListMode,
       useLevelDisplay: _useLevelDisplay,
       mode: _mode,
-      charter: _selectedCharter,
+      charter: _selectedCharter == null
+          ? null
+          : CharterCatalog.current.savedKey(_selectedCharter!),
       version: _selectedVersion,
       artist: _selectedArtist,
       genre: _selectedGenre,
@@ -803,6 +808,7 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
       hintText: context.l10n.flowSearchCharters,
       emptyText: context.l10n.flowNoMatchingChartDesigners2,
       entries: sortedCharters,
+      isCharter: true,
       countSuffix: context.l10n.detailChartBpm,
       selected: _selectedCharter,
     );

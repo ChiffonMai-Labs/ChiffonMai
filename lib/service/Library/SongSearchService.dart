@@ -1,3 +1,5 @@
+import 'package:my_first_flutter_app/utils/CharterCatalog.dart';
+import 'package:my_first_flutter_app/service/Library/CharterCatalogService.dart';
 import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
@@ -93,6 +95,7 @@ class SongSearchService {
       await SongAliasManager.instance.init(refreshFromNetwork: false);
     }
 
+    await CharterCatalogService.load();
     final entries = _ensurePreparedEntries(allSongs);
     final aliasMap = resolvedScope == SongSearchScope.titleOnly
         ? const <String, List<String>>{}
@@ -117,6 +120,7 @@ class SongSearchService {
     try {
       final allSongs = await loadAllSongs();
       if (allSongs == null) return [];
+      await CharterCatalogService.load();
       _ensureFilterListsRef(allSongs);
       final cached = _charterListCache[extraOnly];
       if (cached != null) return cached;
@@ -124,11 +128,8 @@ class SongSearchService {
       final Set<String> charters = {};
       for (final song in allSongs) {
         if (!_includeInFilterList(song, extraOnly)) continue;
-        for (final chart in song.charts) {
-          final charter = chart.charter.trim();
-          if (charter.isNotEmpty) {
-            charters.add(charter);
-          }
+        for (var i = 0; i < song.charts.length; i++) {
+          charters.addAll(CharterCatalog.current.authors(song, i));
         }
       }
       return _charterListCache[extraOnly] = charters.toList()..sort();

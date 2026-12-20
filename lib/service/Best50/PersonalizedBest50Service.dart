@@ -1,3 +1,5 @@
+import 'package:my_first_flutter_app/utils/CharterCatalog.dart';
+import 'package:my_first_flutter_app/service/Library/CharterCatalogService.dart';
 import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
 import 'package:flutter/foundation.dart';
 import 'package:my_first_flutter_app/manager/DivingFish/UserPlayDataManager.dart';
@@ -451,6 +453,7 @@ class PersonalizedBest50Service {
 
   // 获取charter出现次数
   Future<Map<String, int>> getCharterCounts() async {
+    await CharterCatalogService.load();
     try {
       // 获取所有歌曲数据
       final allSongs = await MaimaiMusicDataManager().getCachedSongs();
@@ -460,12 +463,7 @@ class PersonalizedBest50Service {
       Map<String, int> charterCounts = {};
       for (var song in allSongs) {
         if (SongFilterUtil.isExtra(song)) continue;
-        for (var chart in song.charts) {
-          if (chart.charter.isNotEmpty) {
-            String charter = chart.charter;
-            charterCounts[charter] = (charterCounts[charter] ?? 0) + 1;
-          }
-        }
+        CharterCatalog.current.count(song, charterCounts);
       }
 
       // 返回所有charter，不再按谱面数量筛选
@@ -478,6 +476,7 @@ class PersonalizedBest50Service {
 
   // 获取特定charter的top50记录
   Future<Map<String, dynamic>?> getCharter50Data(String charter) async {
+    await CharterCatalogService.load();
     try {
       // 获取用户游玩数据
       final userPlayData = await UserPlayDataManager().getCachedUserPlayData();
@@ -504,7 +503,7 @@ class PersonalizedBest50Service {
           if (song != null &&
               levelIndex >= 0 &&
               levelIndex < song.charts.length) {
-            return song.charts[levelIndex].charter == charter &&
+            return CharterCatalog.current.matches(song, levelIndex, charter) &&
                 !SongFilterUtil.isExtra(song);
           }
         }

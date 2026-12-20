@@ -14,6 +14,7 @@ import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
+import '../../widgets/CharterWidgets.dart';
 import '../../widgets/EmptyState.dart';
 import '../../widgets/ExpressiveLoadingIndicator.dart';
 import '../../widgets/RefreshDataDialog.dart' show launchUrlFallback;
@@ -23,7 +24,9 @@ import 'IssueUiWidgets.dart';
 
 /// 仿 GitHub Issues 的问题上报、功能许愿与实时处理进度看板。
 class IssuesBoardPage extends StatefulWidget {
-  const IssuesBoardPage({super.key});
+  const IssuesBoardPage({super.key, this.charterProposals = false});
+
+  final bool charterProposals;
 
   @override
   State<IssuesBoardPage> createState() => _IssuesBoardPageState();
@@ -89,7 +92,9 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
       final page = await IssuesService.instance.fetchIssues(
         status: _statusFilter,
         type: _typeFilter,
-        query: _searchController.text.trim(),
+        query: widget.charterProposals
+            ? IssueCreatePage.charterPrefix
+            : _searchController.text.trim(),
         sort: _sort,
         mineOnly: _mineOnly,
         includeHidden: _isAdmin,
@@ -200,7 +205,9 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
   Future<void> _openCreate() async {
     FocusManager.instance.primaryFocus?.unfocus();
     final created = await Navigator.of(context).push<AppIssueDetail?>(
-      MaterialPageRoute(builder: (_) => const IssueCreatePage()),
+      MaterialPageRoute(
+        builder: (_) => IssueCreatePage(charterProposal: widget.charterProposals),
+      ),
     );
     if (!mounted || created == null) return;
     await _load(append: false);
@@ -269,7 +276,7 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
     final safeBottom = MediaQuery.paddingOf(context).bottom;
 
     return BackgroundPageScaffold(
-      title: l10n.featureReportAnIssue,
+      title: widget.charterProposals ? l10n.charterContribute : l10n.featureReportAnIssue,
       resizeToAvoidBottomInset: false,
       actions: [
         IconButton(
@@ -335,7 +342,10 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _buildProgressOverviewCard(context),
+                    if (widget.charterProposals)
+                      CharterProposalNoticeCard(message: l10n.charterReview)
+                    else
+                      _buildProgressOverviewCard(context),
                     if (_isAdmin) ...[
                       const SizedBox(height: 8),
                       AppCard(
@@ -371,7 +381,7 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
                     ],
                     const SizedBox(height: 10),
                     // 搜索与筛选固定在列表外，防止键盘弹出与列表回收丢焦点（§ 22.13）。
-                    TextField(
+                    if (!widget.charterProposals) TextField(
                       controller: _searchController,
                       onChanged: _onSearchChanged,
                       maxLines: 1,
@@ -463,7 +473,10 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        Expanded(
+                        if (widget.charterProposals)
+                          const Spacer()
+                        else
+                          Expanded(
                           child: SingleChildScrollView(
                             scrollDirection: Axis.horizontal,
                             child: Row(
@@ -560,8 +573,8 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
                             : Center(
                                 child: EmptyState(
                                   icon: Icons.inbox_outlined,
-                                  title: l10n.issueEmptyTitle,
-                                  message: l10n.issueEmptySubtitle,
+                                  title: widget.charterProposals ? l10n.charterEmpty : l10n.issueEmptyTitle,
+                                  message: widget.charterProposals ? l10n.charterEvidence : l10n.issueEmptySubtitle,
                                 ),
                               )
                     : RefreshIndicator(
@@ -621,7 +634,7 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
                 highlightElevation: 2,
                 icon: const Icon(Icons.edit_outlined),
                 label: Text(
-                  l10n.issueNewButton,
+                  widget.charterProposals ? l10n.charterNew : l10n.issueNewButton,
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),

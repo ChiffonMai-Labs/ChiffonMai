@@ -1,3 +1,6 @@
+import 'package:my_first_flutter_app/utils/CharterCatalog.dart';
+import 'package:my_first_flutter_app/service/Library/CharterCatalogService.dart';
+import '../../widgets/CharterWidgets.dart';
 import '../Awmc/AwmcComparisonPage.dart';
 import 'package:my_first_flutter_app/l10n/FeatureLocalizations.dart';
 import '../../l10n/AppMessages.dart';
@@ -439,6 +442,11 @@ class _SongInfoPageState extends State<_SongInfoView> {
     AccountStore.revision.addListener(_refreshAwmcUtageScore);
     AppRemoteConfigService.instance.dx2027ApRatingBonus
         .addListener(_loadBest50Opportunity);
+    if (CharterCatalog.current.version == 0) {
+      unawaited(CharterCatalogService.load().then((_) {
+        if (mounted && !_difficultyRememberedOnPop) setState(() {});
+      }));
+    }
     _startSongLoaders();
   }
 

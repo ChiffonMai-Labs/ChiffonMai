@@ -10,12 +10,16 @@ import '../../widgets/AnimatedChoiceBar.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
+import '../../widgets/CharterWidgets.dart';
 import '../../widgets/ExpressiveLoadingIndicator.dart';
 import 'IssueUiWidgets.dart';
 
 /// 提交新问题反馈或功能许愿页面。
 class IssueCreatePage extends StatefulWidget {
-  const IssueCreatePage({super.key});
+  const IssueCreatePage({super.key, this.charterProposal = false});
+
+  final bool charterProposal;
+  static const charterPrefix = '[Charter]';
 
   @override
   State<IssueCreatePage> createState() => _IssueCreatePageState();
@@ -40,6 +44,10 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
   @override
   void initState() {
     super.initState();
+    if (widget.charterProposal) {
+      _type = IssueType.other;
+      _includeEnvironment = false;
+    }
     _loadContextInfo();
   }
 
@@ -108,9 +116,12 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
     FocusManager.instance.primaryFocus?.unfocus();
 
     final l10n = context.l10n;
-    final title = _titleController.text.trim();
+    final summary = _titleController.text.trim();
+    final title = widget.charterProposal
+        ? '${IssueCreatePage.charterPrefix} $summary'
+        : summary;
     final body = _bodyController.text.trim();
-    if (title.characters.length < 3) {
+    if (summary.characters.length < 3) {
       AppToast.show(l10n.issueTitleTooShort, tone: AppToastTone.warning);
       return;
     }
@@ -176,7 +187,7 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
                 stage: '提交反馈',
                 source: 'chiffonmai',
               ),
-        title: l10n.issueCreateTitle,
+        title: widget.charterProposal ? l10n.charterNew : l10n.issueCreateTitle,
       );
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -190,14 +201,14 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final safeBottom = MediaQuery.paddingOf(context).bottom;
 
-    final bodyHint = switch (_type) {
+    final bodyHint = widget.charterProposal ? l10n.charterEvidence : switch (_type) {
       IssueType.bug => l10n.issueBodyHintBug,
       IssueType.feature => l10n.issueBodyHintFeature,
       IssueType.other => l10n.issueBodyHintOther,
     };
 
     return BackgroundPageScaffold(
-      title: l10n.issueCreateTitle,
+      title: widget.charterProposal ? l10n.charterNew : l10n.issueCreateTitle,
       resizeToAvoidBottomInset: false,
       child: Padding(
         padding: EdgeInsets.only(bottom: bottomInset),
@@ -212,13 +223,16 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AnimatedChoiceBar<IssueType>(
-                values: IssueType.values,
-                value: _type,
-                label: (t) => issueTypeLabel(context, t),
-                onChanged:
-                    _submitting ? null : (t) => setState(() => _type = t),
-              ),
+              if (widget.charterProposal)
+                CharterProposalNoticeCard(message: l10n.charterReview)
+              else
+                AnimatedChoiceBar<IssueType>(
+                  values: IssueType.values,
+                  value: _type,
+                  label: (t) => issueTypeLabel(context, t),
+                  onChanged:
+                      _submitting ? null : (t) => setState(() => _type = t),
+                ),
               const SizedBox(height: AppDesignTokens.cardGap),
               AppCard(
                 child: Column(
@@ -228,14 +242,14 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
                       controller: _titleController,
                       enabled: !_submitting,
                       maxLines: 1,
-                      maxLength: 120,
+                      maxLength: widget.charterProposal ? 120 - IssueCreatePage.charterPrefix.length - 1 : 120,
                       scrollPadding: const EdgeInsets.only(bottom: 96),
                       textInputAction: TextInputAction.next,
                       decoration: const InputDecoration()
                           .insetLabel(context)
                           .copyWith(
                             labelText: l10n.issueTitleLabel,
-                            hintText: l10n.issueTitleHint,
+                            hintText: widget.charterProposal ? l10n.charterProposalTitle : l10n.issueTitleHint,
                             hintMaxLines: 1,
                           ),
                     ),

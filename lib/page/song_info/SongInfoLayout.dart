@@ -1750,6 +1750,14 @@ extension _SongInfoLayout on _SongInfoPageState {
   List<Widget> _buildChartInfo(
       dynamic basicInfo, dynamic currentChart, Color accentColor) {
     final scheme = Theme.of(context).colorScheme;
+    final rawCharter = currentChart['charter']?.toString().trim() ?? '';
+    final credit = rawCharter.isEmpty || rawCharter == '-' ||
+            CharterCatalog.current.version == 0
+        ? null
+        : CharterCatalog.current.credit(
+            rawCharter,
+            chartKey: "${widget.songId}:${_songData!['type']}:$_currentDiffIndex",
+          );
     final noteCounts = _getNoteCounts(currentChart);
     final totalNotes = noteCounts.fold<int>(0, (sum, n) => sum + n);
     final hasDxHistory = _hasAnyConstantHistory;
@@ -1812,11 +1820,23 @@ extension _SongInfoLayout on _SongInfoPageState {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildStatItem(context.l10n.flowCharter,
-                    currentChart['charter']?.toString() ?? '-'),
+                _buildStatItem(
+                  context.l10n.flowCharter,
+                  rawCharter.isEmpty ? '-' : rawCharter,
+                  onTap: credit == null
+                      ? null
+                      : () {
+                          if (credit.names.length == 1) {
+                            openCharterProfile(context, credit.names.first);
+                          } else {
+                            showCharterCredit(context, credit);
+                          }
+                        },
+                ),
                 _buildNoteDensityStat(currentChart),
               ],
             ),
+            if (credit != null) CharterCreditLine(credit),
             const SizedBox(height: 12),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1936,15 +1956,6 @@ extension _SongInfoLayout on _SongInfoPageState {
     final awmcAvg = awmcStats?['averageAchievement'] as num?;
     final cabinetId = int.tryParse(widget.songId);
     return [
-      if (cabinetId != null && cabinetId > 0 && cabinetId < 100000 &&
-          ChartDifficulty.isStandard(_currentDiffIndex) &&
-          !ChartDifficulty.isUtageSong(widget.songId, type: _songData?['type']?.toString()))
-        CabinetBenchmark(
-          key: ValueKey((cabinetId, _currentDiffIndex)),
-          musicId: cabinetId,
-          level: _currentDiffIndex,
-          mine: _getUserBestRecord(),
-        ),
       // 评级分布
       if (hasRating) ...[
         AppCard(
@@ -1992,6 +2003,20 @@ extension _SongInfoLayout on _SongInfoPageState {
               ),
             ],
           ),
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (cabinetId != null &&
+          cabinetId > 0 &&
+          cabinetId < 100000 &&
+          ChartDifficulty.isStandard(_currentDiffIndex) &&
+          !ChartDifficulty.isUtageSong(widget.songId,
+              type: _songData?['type']?.toString())) ...[
+        CabinetBenchmark(
+          key: ValueKey((cabinetId, _currentDiffIndex)),
+          musicId: cabinetId,
+          level: _currentDiffIndex,
+          mine: _getUserBestRecord(),
         ),
         const SizedBox(height: 12),
       ],

@@ -1,3 +1,5 @@
+import 'package:my_first_flutter_app/widgets/SearchPickerDialog.dart';
+import 'package:my_first_flutter_app/utils/CharterCatalog.dart';
 import 'package:my_first_flutter_app/l10n/FeatureLocalizations.dart';
 import 'package:my_first_flutter_app/service/Library/CustomTagStore.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
@@ -282,7 +284,7 @@ class _PersonalizedBest50PageState extends State<PersonalizedBest50Page> {
   }
 
   String _tieScopeKey(String type) => switch (type) {
-        'charter_50' => 'p50_charter_${_selectedCharter ?? ''}',
+        'charter_50' => 'p50_charter_${CharterCatalog.current.version}_${_selectedCharter ?? ''}',
         'version_50' => 'p50_version_${_selectedVersion ?? ''}',
         'genre_50' => 'p50_genre_${_selectedGenre ?? ''}',
         'star_50' => 'p50_star_${_selectedStar ?? ''}',
@@ -1317,7 +1319,7 @@ class _PersonalizedBest50PageState extends State<PersonalizedBest50Page> {
   }
 
   // 显示charter选择对话框
-  void _showCharterSelectionDialog() {
+  Future<void> _showCharterSelectionDialog() async {
     if (_charterCounts == null || _charterCounts!.isEmpty) {
       // 没有charter数据
       showAppNoticeDialog(context,
@@ -1331,46 +1333,23 @@ class _PersonalizedBest50PageState extends State<PersonalizedBest50Page> {
         .toList()
       ..sort((a, b) => b.value.compareTo(a.value));
 
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AppAlertDialog(
-          title: Text(context.l10n.flowSelectCharter),
-          content: SingleChildScrollView(
-            child: ListBody(
-              children: sortedCharters.map((entry) {
-                return ListTile(
-                  title: Text(context.l10n.flowP0P1Charts(
-                      (entry.key).toString(), (entry.value).toString())),
-                  selected: _selectedCharter == entry.key,
-                  onTap: () {
-                    if (_selectedType == 'charter_50' &&
-                        _selectedCharter == entry.key) {
-                      Navigator.of(context).pop();
-                      return;
-                    }
-                    setState(() {
-                      _selectedType = 'charter_50';
-                      _selectedCharter = entry.key;
-                    });
-                    Navigator.of(context).pop();
-                    _fetchPersonalizedData();
-                  },
-                );
-              }).toList(),
-            ),
-          ),
-          actions: [
-            TextButton(
-              child: Text(context.l10n.featureCancel),
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-            ),
-          ],
-        );
-      },
+    final picked = await showSearchPickerDialog(
+      context,
+      title: context.l10n.flowSelectCharter,
+      hintText: context.l10n.flowSearchCharters,
+      emptyText: context.l10n.flowNoMatchingChartDesigners2,
+      entries: sortedCharters,
+      countSuffix: context.l10n.detailChartBpm,
+      selected: _selectedCharter,
+      isCharter: true,
     );
+    if (!mounted || picked == null ||
+        (_selectedType == 'charter_50' && _selectedCharter == picked)) return;
+    setState(() {
+      _selectedType = 'charter_50';
+      _selectedCharter = picked;
+    });
+    _fetchPersonalizedData();
   }
 
   // 构建统计区域

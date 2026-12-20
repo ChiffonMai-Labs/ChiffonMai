@@ -11,6 +11,7 @@
  * 匹配字段（与乐曲查询页逐条对齐）：id 精确 / 曲名 / 艺术家 / BPM 精确 /
  * 谱师 / 流派 / 版本 / 别名，任一命中即算匹配；全部大小写不敏感。
  */
+import 'package:my_first_flutter_app/utils/CharterCatalog.dart';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -98,8 +99,10 @@ bool matchesDivingFishSongQuery(
       // BPM（精确匹配）
       if (song.basicInfo.bpm.toString() == normalizedQuery) return true;
       // 谱师
-      for (final chart in song.charts) {
-        if (chart.charter.toLowerCase().contains(normalizedQuery)) return true;
+      for (var i = 0; i < song.charts.length; i++) {
+        if (CharterCatalog.current.searchText(song, i).contains(normalizedQuery)) {
+          return true;
+        }
       }
       // 流派
       if (song.basicInfo.genre.toLowerCase().contains(normalizedQuery)) {
@@ -187,7 +190,8 @@ class PreparedSongSearchEntry {
         artistLower = song.basicInfo.artist.toLowerCase(),
         bpmString = song.basicInfo.bpm.toString(),
         chartersLower = [
-          for (final chart in song.charts) chart.charter.toLowerCase(),
+          for (var i = 0; i < song.charts.length; i++)
+            CharterCatalog.current.searchText(song, i),
         ],
         genreLower = song.basicInfo.genre.toLowerCase(),
         versionCode = extractSongVersionCode(song.basicInfo.from),

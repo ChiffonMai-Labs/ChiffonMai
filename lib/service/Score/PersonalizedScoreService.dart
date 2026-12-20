@@ -1,3 +1,5 @@
+import 'package:my_first_flutter_app/utils/CharterCatalog.dart';
+import 'package:my_first_flutter_app/service/Library/CharterCatalogService.dart';
 import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -301,11 +303,16 @@ class PersonalizedScoreService {
   }
 
   // 获取所有谱师
-  Future<Map<String, int>> getCharterCounts() async {
+  Future<Map<String, int>> getCharterCounts({String? previous}) async {
+    await CharterCatalogService.load();
     try {
       final songs = await getAllSongs();
       if (songs == null) return {};
 
+      // 旧版可能保存了完整合作署名，保留该选择，避免静默切换到另一位谱师。
+      final legacy = CharterCatalog.current.restore(previous ?? '');
+      final keepRaw = CharterCatalog.current.isGroupCredit(legacy);
+      var exactCount = 0;
       Map<String, int> charterCounts = {};
       for (final song in songs) {
         // 排除id为6位数的谱面和从maidata追加的歌曲（cids全为0）
@@ -315,14 +322,13 @@ class PersonalizedScoreService {
         if (_isMaidataSong(song)) {
           continue;
         }
-        for (final chart in song.charts) {
-          if (chart.charter.isNotEmpty) {
-            String charter = chart.charter;
-            charterCounts[charter] = (charterCounts[charter] ?? 0) + 1;
-          }
+        CharterCatalog.current.count(song, charterCounts);
+        if (keepRaw) {
+          exactCount += song.charts.where((c) => c.charter.trim() == legacy).length;
         }
       }
 
+      if (exactCount > 0) charterCounts.putIfAbsent(legacy, () => exactCount);
       return charterCounts;
     } catch (e) {
       debugPrint('获取谱师列表时出错: $e');
@@ -336,6 +342,7 @@ class PersonalizedScoreService {
     String titleType,
     int difficulty,
   ) async {
+    await CharterCatalogService.load();
     await _initRecordsCache();
 
     final songs = await getAllSongs();
@@ -358,7 +365,7 @@ class PersonalizedScoreService {
       // ALL模式：为每个符合条件的难度生成独立条目
       if (difficulty == -1) {
         for (int i = 0; i < song.charts.length; i++) {
-          if (song.charts[i].charter == charter) {
+          if (CharterCatalog.current.matches(song, i, charter)) {
             final completed = isSongCompletedSync(int.parse(song.id), i, titleType);
             result.add({
               'song': song,
@@ -369,7 +376,7 @@ class PersonalizedScoreService {
         }
       } else {
         // 指定难度模式
-        if (difficulty < song.charts.length && song.charts[difficulty].charter == charter) {
+        if (difficulty < song.charts.length && CharterCatalog.current.matches(song, difficulty, charter)) {
           final completed = await isSongCompleted(int.parse(song.id), difficulty, titleType);
           result.add({
             'song': song,

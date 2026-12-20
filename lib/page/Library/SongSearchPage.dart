@@ -1,3 +1,5 @@
+import 'package:my_first_flutter_app/utils/CharterCatalog.dart';
+import '../../widgets/CharterWidgets.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:my_first_flutter_app/service/Library/CustomTagStore.dart';
 import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
@@ -37,6 +39,8 @@ import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 typedef _SearchVersion = ({String name, bool extra});
 
 enum _ConstantFilterMode { anyChart, perDifficulty }
+
+enum _CharterScope { all, solo, collaboration, exact }
 
 class SongSearchPage extends StatefulWidget {
   /// 非国服入口严格按曲库的 isExtra 标记限定搜索范围。
@@ -147,6 +151,18 @@ class _SongSearchPageState extends State<SongSearchPage> {
   List<String> _selectedDifficulties = [];
   bool _showDifficultyFilter = false;
   String? _selectedCharter;
+  _CharterScope _charterScope = _CharterScope.all;
+
+  bool _matchesCharter(Song song, int index) {
+    final authors = CharterCatalog.current.authors(song, index);
+    if (!authors.contains(_selectedCharter)) return false;
+    return switch (_charterScope) {
+      _CharterScope.all => true,
+      _CharterScope.solo => authors.length == 1,
+      _CharterScope.collaboration => authors.length > 1,
+      _CharterScope.exact => song.charts[index].charter.trim() == _selectedCharter,
+    };
+  }
   String? _selectedArtist;
 
   static const List<String> _difficultyOptions = ChartDifficulty.labels;
@@ -342,6 +358,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
       _selectedTagIds.clear();
       _selectedDifficulties.clear();
       _selectedCharter = null;
+      _charterScope = _CharterScope.all;
       _selectedArtist = null;
       _selectedChartTypes.clear();
       _showChartTypeFilter = false;
@@ -769,7 +786,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
         filteredResults = filteredResults.where((song) {
           return _selectedDifficultyIndices(song).any((index) =>
               index < song.charts.length &&
-              song.charts[index].charter == _selectedCharter);
+              _matchesCharter(song, index));
         }).toList();
       }
 
@@ -2039,7 +2056,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
 
   // 构建谱师筛选组件（点击弹出对话框，单选，支持搜索）
   Widget _buildCharterFilter(double screenWidth, double screenHeight) {
-    return _buildDialogFilterRow(
+    final picker = _buildDialogFilterRow(
       screenWidth: screenWidth,
       label: context.l10n.flowCharterFilter,
       displayValue: _selectedCharter,
@@ -2049,13 +2066,100 @@ class _SongSearchPageState extends State<SongSearchPage> {
       dialogSearchHint: context.l10n.flowFilterByCharterName,
       optionsListenable: _charterOptions,
       onSelected: (value) {
-        setState(() => _selectedCharter = value);
+        setState(() {
+          if (_selectedCharter != value) _charterScope = _CharterScope.all;
+          _selectedCharter = value;
+        });
         _debouncedFilter();
       },
       onClear: () {
-        setState(() => _selectedCharter = null);
+        setState(() {
+          _selectedCharter = null;
+          _charterScope = _CharterScope.all;
+        });
         _debouncedFilter();
       },
+    );
+    final l10n = context.l10n;
+    final hasSelectedProfile = _selectedCharter != null &&
+        CharterCatalog.current.profile(_selectedCharter!) != null;
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        picker,
+        if (hasSelectedProfile) ...[
+          const SizedBox(height: 6),
+          AnimatedChoiceBar<_CharterScope>(
+            compact: true,
+            values: _CharterScope.values,
+            value: _charterScope,
+            label: (scope) => switch (scope) {
+              _CharterScope.all => l10n.flowAll,
+              _CharterScope.solo => l10n.charterSolo,
+              _CharterScope.collaboration => l10n.charterCollaboration,
+              _CharterScope.exact => l10n.charterExact,
+            },
+            onChanged: (scope) {
+              setState(() => _charterScope = scope);
+              _debouncedFilter();
+            },
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: PressScale(
+              scale: 0.96,
+              child: Material(
+                color: AppSurfaces.inset(context),
+                shape: StadiumBorder(
+                  side: BorderSide(
+                    color: scheme.outlineVariant.withValues(alpha: 0.45),
+                  ),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => openCharterProfile(context, _selectedCharter!),
+                  splashFactory: NoSplash.splashFactory,
+                  highlightColor: Colors.transparent,
+                  hoverColor: Colors.transparent,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.person_outline_rounded,
+                          size: 14.5,
+                          color: scheme.primary,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          l10n.charterEntry,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: scheme.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 15,
+                          color: scheme.primary,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -2168,6 +2272,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
     showDialog<void>(
       context: context,
       builder: (_) => _SingleSelectSearchDialog(
+        isCharter: identical(optionsListenable, _charterOptions),
         title: title,
         searchHint: searchHint,
         selectedValue: selectedValue,
@@ -3020,7 +3125,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
       for (final index in _selectedDifficultyIndices(song)) {
         if (index >= song.charts.length) continue;
         final chart = song.charts[index];
-        if (chart.charter == _selectedCharter) {
+        if (_matchesCharter(song, index)) {
           matchInfos.add({
             'type': context.l10n.flowCharter,
             'value':
@@ -3092,7 +3197,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
       for (final index in _selectedDifficultyIndices(song)) {
         if (index >= song.charts.length) continue;
         final chart = song.charts[index];
-        if (chart.charter.toLowerCase().contains(query)) {
+        if (CharterCatalog.current.searchText(song, index).contains(query)) {
           matchInfos.add({
             'type': context.l10n.flowCharter,
             'value':
@@ -3178,7 +3283,10 @@ class _SingleSelectSearchDialog extends StatefulWidget {
   final ValueChanged<String?> onSelected;
   final VoidCallback onClear;
 
+  final bool isCharter;
+
   const _SingleSelectSearchDialog({
+    required this.isCharter,
     required this.title,
     required this.searchHint,
     required this.selectedValue,
@@ -3242,20 +3350,37 @@ class _SingleSelectSearchDialogState extends State<_SingleSelectSearchDialog> {
                       ),
                     );
                   }
-                  final query = _filterQuery.toLowerCase();
+                  final query = _filterQuery.trim().toLowerCase();
                   final filtered = query.isEmpty
                       ? state.items
                       : state.items
-                          .where((e) => e.toLowerCase().contains(query))
+                          .where((e) => widget.isCharter
+                              ? CharterCatalog.current.matchesOption(e, query)
+                              : e.toLowerCase().contains(query))
                           .toList();
                   return Material(
                     type: MaterialType.transparency,
                     child: ListView.builder(
-                      shrinkWrap: true,
+                      padding: EdgeInsets.zero,
                       itemCount: filtered.length,
                       itemBuilder: (_, i) {
                         final item = filtered[i];
                         final isSelected = item == widget.selectedValue;
+                        final profile = widget.isCharter
+                            ? CharterCatalog.current.profile(item)
+                            : null;
+                        if (widget.isCharter) {
+                          return CharterPickerOptionTile(
+                            name: item,
+                            profile: profile,
+                            selected: isSelected,
+                            highlightQuery: query,
+                            onTap: () {
+                              widget.onSelected(item);
+                              Navigator.pop(context);
+                            },
+                          );
+                        }
                         return ListTile(
                           title: Text(
                             item,
@@ -3266,6 +3391,7 @@ class _SingleSelectSearchDialogState extends State<_SingleSelectSearchDialog> {
                               fontWeight: isSelected ? FontWeight.bold : null,
                             ),
                           ),
+                          selected: isSelected,
                           trailing: isSelected
                               ? Icon(Icons.check,
                                   color: AppColors.linkBlue(brightness))
@@ -3281,6 +3407,54 @@ class _SingleSelectSearchDialogState extends State<_SingleSelectSearchDialog> {
                 },
               ),
             ),
+            if (widget.isCharter) ...[
+              const SizedBox(height: 8),
+              Material(
+                color: AppSurfaces.inset(context),
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusSmall),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => openCharterProposals(context, popFirst: true),
+                  splashFactory: NoSplash.splashFactory,
+                  highlightColor: Colors.transparent,
+                  hoverColor: Colors.transparent,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.how_to_vote_outlined,
+                          size: 17,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            l10n.charterContribute,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 18,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
             if (widget.selectedValue != null) ...[
               const SizedBox(height: 8),
               SizedBox(
