@@ -278,15 +278,15 @@ class _CollectionProgressPageState extends State<CollectionProgressPage> {
   Widget _buildSearchField() {
     final scheme = Theme.of(context).colorScheme;
     final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppDesignTokens.radiusPill),
-      borderSide: BorderSide(color: scheme.outlineVariant),
+      borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+      borderSide: BorderSide.none,
     );
     return TextField(
       controller: _searchController,
-      style: TextStyle(color: scheme.onSurface),
+      textInputAction: TextInputAction.search,
       decoration: InputDecoration(
         hintText: context.l10n.collectibleProgressSearchHint,
-        hintStyle: TextStyle(color: scheme.onSurfaceVariant),
+        isDense: true,
         filled: true,
         fillColor: AppSurfaces.card(context),
         prefixIcon:

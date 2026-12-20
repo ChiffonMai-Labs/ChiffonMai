@@ -52,71 +52,144 @@ class _SimaiPlayerControlsState extends State<SimaiPlayerControls> {
   @override
   Widget build(BuildContext context) {
     final controller = widget.controller;
-    Widget sideButton(IconData icon, String tooltip, VoidCallback? onPressed) {
-      return Flexible(
+    final hostTheme = Theme.of(context);
+    final darkScheme = hostTheme.brightness == Brightness.dark
+        ? hostTheme.colorScheme
+        : ColorScheme.fromSeed(
+            seedColor: hostTheme.colorScheme.primary,
+            brightness: Brightness.dark,
+          );
+
+    Widget circleButton({
+      required IconData icon,
+      required String tooltip,
+      required VoidCallback? onPressed,
+      double size = 36,
+      double iconSize = 19,
+      Color? iconColor,
+    }) {
+      return SizedBox(
+        width: size,
+        height: size,
         child: IconButton(
-          icon: Icon(icon, color: Colors.white),
+          icon: Icon(icon, size: iconSize),
           tooltip: tooltip,
-          style: IconButton.styleFrom(padding: EdgeInsets.zero),
           onPressed: onPressed,
+          padding: EdgeInsets.zero,
+          style: IconButton.styleFrom(
+            backgroundColor: Colors.white.withValues(alpha: 0.08),
+            foregroundColor: iconColor ?? Colors.white.withValues(alpha: 0.90),
+            disabledForegroundColor: Colors.white.withValues(alpha: 0.30),
+            minimumSize: Size(size, size),
+            shape: const CircleBorder(),
+            splashFactory: NoSplash.splashFactory,
+            overlayColor: Colors.transparent,
+          ),
         ),
       );
     }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (widget.beforeTimeline != null) widget.beforeTimeline!,
-          _SimaiTimeline(controller: controller, height: 140),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              sideButton(
-                Icons.skip_previous,
-                'Previous Measure',
-                controller.previousMeasure,
-              ),
-              sideButton(
-                Icons.navigate_before,
-                'Previous Note',
-                controller.previousNote,
-              ),
-              IconButton(
-                style: IconButton.styleFrom(
-                  backgroundColor: Colors.blue,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.all(12),
-                ),
-                iconSize: 32,
-                icon: Icon(
-                  controller.isPlaying ? Icons.pause : Icons.play_arrow,
-                ),
-                onPressed: controller.togglePlayPause,
-              ),
-              sideButton(Icons.navigate_next, 'Next Note', controller.nextNote),
-              sideButton(
-                Icons.skip_next,
-                'Next Measure',
-                controller.nextMeasure,
-              ),
-              sideButton(
-                Icons.replay,
-                'Replay Measure',
-                controller.replayMeasure,
-              ),
-              sideButton(
-                controller.isFullScreen
-                    ? Icons.fullscreen_exit
-                    : Icons.fullscreen,
-                controller.isFullScreen ? 'Exit Full Screen' : 'Full Screen',
-                controller.onToggleFullScreen,
+    // 收紧外壳与间距，确保额外垂直占用不超过原版单排控制栏，保留原稿播放区比例。
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.045),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.beforeTimeline != null) ...[
+              widget.beforeTimeline!,
+              Container(
+                height: 1,
+                margin: const EdgeInsets.only(bottom: 2),
+                color: Colors.white.withValues(alpha: 0.06),
               ),
             ],
-          ),
-        ],
+            _SimaiTimeline(controller: controller, height: 140),
+            const SizedBox(height: 6),
+            // 紧凑单排 7 键播控栏，保留微调后的圆底质感与宿主主题主按钮。
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                circleButton(
+                  icon: Icons.skip_previous_rounded,
+                  tooltip: '上一小节',
+                  onPressed: controller.previousMeasure,
+                ),
+                circleButton(
+                  icon: Icons.chevron_left_rounded,
+                  tooltip: '上一音符',
+                  iconSize: 22,
+                  onPressed: controller.previousNote,
+                ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: darkScheme.primary.withValues(alpha: 0.24),
+                        blurRadius: 12,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: IconButton(
+                      tooltip: controller.isPlaying ? '暂停' : '播放',
+                      style: IconButton.styleFrom(
+                        backgroundColor: darkScheme.primary,
+                        foregroundColor: darkScheme.onPrimary,
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(48, 48),
+                        shape: const CircleBorder(),
+                        splashFactory: NoSplash.splashFactory,
+                        overlayColor: Colors.transparent,
+                      ),
+                      iconSize: 28,
+                      icon: Icon(
+                        controller.isPlaying
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                      ),
+                      onPressed: controller.togglePlayPause,
+                    ),
+                  ),
+                ),
+                circleButton(
+                  icon: Icons.chevron_right_rounded,
+                  tooltip: '下一音符',
+                  iconSize: 22,
+                  onPressed: controller.nextNote,
+                ),
+                circleButton(
+                  icon: Icons.skip_next_rounded,
+                  tooltip: '下一小节',
+                  onPressed: controller.nextMeasure,
+                ),
+                circleButton(
+                  icon: Icons.replay_rounded,
+                  tooltip: '重播小节',
+                  iconSize: 18,
+                  onPressed: controller.replayMeasure,
+                ),
+                circleButton(
+                  icon: controller.isFullScreen
+                      ? Icons.fullscreen_exit_rounded
+                      : Icons.fullscreen_rounded,
+                  tooltip: controller.isFullScreen ? '退出全屏' : '全屏',
+                  onPressed: controller.onToggleFullScreen,
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

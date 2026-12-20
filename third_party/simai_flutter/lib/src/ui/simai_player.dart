@@ -1721,6 +1721,8 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
   bool _videoExportAvailable = false;
   bool _videoExportSupportChecking = false;
   bool _videoExportInProgress = false;
+  bool _drawerVisualExpanded = false;
+  bool _drawerAudioExpanded = false;
   int _videoSupportGeneration = 0;
   SimaiGameplayController? _ownedGameplayController;
   late final GlobalKey<_SimaiPlayerState> _playerKey;
@@ -2086,19 +2088,22 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
 
   Widget _buildSettingsDrawer(BuildContext context) {
     final controller = widget.controller;
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: Colors.blue,
-      brightness: Brightness.dark,
-    );
     final hostTheme = Theme.of(context);
+    final colorScheme = hostTheme.brightness == Brightness.dark
+        ? hostTheme.colorScheme
+        : ColorScheme.fromSeed(
+            seedColor: hostTheme.colorScheme.primary,
+            brightness: Brightness.dark,
+          );
 
     return Theme(
       data: ThemeData.dark(useMaterial3: true).copyWith(
         colorScheme: colorScheme,
         switchTheme: hostTheme.switchTheme,
-        splashFactory: hostTheme.splashFactory,
-        splashColor: hostTheme.splashColor,
-        highlightColor: hostTheme.highlightColor,
+        splashFactory: NoSplash.splashFactory,
+        splashColor: Colors.transparent,
+        highlightColor: Colors.transparent,
+        hoverColor: Colors.transparent,
         textTheme: hostTheme.textTheme.apply(
           bodyColor: colorScheme.onSurface,
           displayColor: colorScheme.onSurface,
@@ -2110,33 +2115,68 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
           final colorScheme = theme.colorScheme;
 
           return Drawer(
-            backgroundColor: colorScheme.surface,
+            width: 312,
+            backgroundColor: const Color(0xFF0C0E12),
             child: SafeArea(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // 精简头部：标题 + 曲名 + 关闭小圆钮
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(28, 16, 16, 10),
-                    child: Text(
-                      '设置',
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: colorScheme.onSurface,
-                      ),
+                    padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '播放设置',
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: colorScheme.onSurface,
+                                ),
+                              ),
+                              if (controller.title != null &&
+                                  controller.title!.trim().isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  controller.title!,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 34,
+                          height: 34,
+                          child: IconButton(
+                            tooltip: '关闭',
+                            padding: EdgeInsets.zero,
+                            iconSize: 18,
+                            style: IconButton.styleFrom(
+                              backgroundColor: Colors.white.withValues(
+                                alpha: 0.08,
+                              ),
+                              foregroundColor: colorScheme.onSurface,
+                              minimumSize: const Size(34, 34),
+                              shape: const CircleBorder(),
+                              splashFactory: NoSplash.splashFactory,
+                              overlayColor: Colors.transparent,
+                            ),
+                            onPressed: () => Navigator.of(context).pop(),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  if (controller.title != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(28, 0, 16, 20),
-                      child: Text(
-                        controller.title!,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
                   Expanded(
                     child: PageStorage(
                       bucket: _settingsDrawerStorageBucket,
@@ -2144,691 +2184,784 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
                         key: const PageStorageKey<String>(
                           'simai_settings_drawer_list',
                         ),
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                      children: [
-                        _buildSectionHeader(context, '功能'),
-                        ListTile(
-                          leading: const Icon(Icons.sports_esports),
-                          title: const Text('谱面游玩'),
-                          subtitle: Text(
-                            widget.gameplayController == null
-                                ? '使用当前谱面和播放器设置开始挑战'
-                                : '进入游玩设置并开始挑战',
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => _openGameplayFromDrawer(context),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(28),
-                          ),
-                        ),
-                        if (widget.videoExportMetadata != null)
-                          ListTile(
-                            leading: _videoExportInProgress
-                                ? const SimaiExpressiveLoadingIndicator(
-                                    size: 24,
-                                  )
-                                : const Icon(Icons.video_file_outlined),
-                            title: const Text('视频导出'),
-                            subtitle: Text(
-                              _videoExportSupportChecking
-                                  ? '正在检查设备导出能力'
-                                  : _videoExportAvailable
-                                  ? '配置并导出谱面预览视频'
-                                  : '当前设备暂不支持视频导出',
-                            ),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap:
-                                _videoExportAvailable && !_videoExportInProgress
-                                ? () => _openVideoExportFromDrawer(context)
-                                : null,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(28),
-                            ),
-                          ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 16.0),
-                          child: Divider(),
-                        ),
-                        _buildSectionHeader(context, '显示设置'),
-                        _buildSegmentedSetting<SimaiMirrorMode>(
-                          context,
-                          label: '镜像',
-                          icon: Icons.flip,
-                          value: controller.mirrorMode,
-                          segments: const [
-                            ButtonSegment(
-                              value: SimaiMirrorMode.none,
-                              label: Text('无'),
-                            ),
-                            ButtonSegment(
-                              value: SimaiMirrorMode.horizontal,
-                              label: Text('左右'),
-                            ),
-                            ButtonSegment(
-                              value: SimaiMirrorMode.vertical,
-                              label: Text('上下'),
-                            ),
-                            ButtonSegment(
-                              value: SimaiMirrorMode.full,
-                              label: Text('全反'),
-                            ),
-                          ],
-                          onChanged: (v) => controller.mirrorMode = v,
-                        ),
-                        const SizedBox(height: 16),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8.0),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.style_outlined,
-                                    size: 20,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant,
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+                        children: [
+                          // 双列快捷功能卡
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _buildDrawerActionCard(
+                                  context,
+                                  leading: const Icon(
+                                    Icons.sports_esports_rounded,
+                                    size: 18,
                                   ),
-                                  const SizedBox(width: 12),
-                                  Text(
-                                    'TAP 样式',
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.bodyLarge,
+                                  title: '谱面游玩',
+                                  subtitle: widget.gameplayController == null
+                                      ? '开始挑战'
+                                      : '游玩与设置',
+                                  onTap: () => _openGameplayFromDrawer(context),
+                                ),
+                              ),
+                              if (widget.videoExportMetadata != null) ...[
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: _buildDrawerActionCard(
+                                    context,
+                                    leading: _videoExportInProgress
+                                        ? const SimaiExpressiveLoadingIndicator(
+                                            size: 18,
+                                          )
+                                        : const Icon(
+                                            Icons.videocam_outlined,
+                                            size: 18,
+                                          ),
+                                    title: '视频导出',
+                                    subtitle: _videoExportSupportChecking
+                                        ? '正在检查设备'
+                                        : _videoExportAvailable
+                                        ? '预览与导出'
+                                        : '当前暂不支持',
+                                    onTap:
+                                        _videoExportAvailable &&
+                                            !_videoExportInProgress
+                                        ? () => _openVideoExportFromDrawer(
+                                            context,
+                                          )
+                                        : null,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          // 分组 1：速度与倍速（最常用置顶）
+                          _buildDrawerCard(
+                            context,
+                            title: '速度与倍速',
+                            badge: '最常用',
+                            children: [
+                              _buildSliderSetting(
+                                context,
+                                label: 'TAP/HOLD 流速',
+                                icon: Icons.speed_rounded,
+                                value: controller.speed,
+                                min: NoteMotion.minSpeed,
+                                max: NoteMotion.sonicSpeedValue,
+                                divisions: NoteMotion.speedSliderDivisions,
+                                onChanged: (v) => controller.speed = v,
+                                valueSuffix: NoteMotion.formatSpeedLabel(
+                                  controller.speed,
+                                ),
+                              ),
+                              _buildSliderSetting(
+                                context,
+                                label: 'TOUCH 流速',
+                                icon: Icons.touch_app_outlined,
+                                value: controller.touchSpeed,
+                                min: NoteMotion.minSpeed,
+                                max: NoteMotion.sonicSpeedValue,
+                                divisions: NoteMotion.speedSliderDivisions,
+                                onChanged: (v) => controller.touchSpeed = v,
+                                valueSuffix: NoteMotion.formatSpeedLabel(
+                                  controller.touchSpeed,
+                                ),
+                              ),
+                              _buildSliderSetting(
+                                context,
+                                label: 'SLIDE 显示时机',
+                                icon: Icons.schedule_rounded,
+                                value: controller.slideDisplayTiming,
+                                min: NoteMotion.minSlideDisplayTiming,
+                                max: NoteMotion.maxSlideDisplayTiming,
+                                divisions:
+                                    NoteMotion.slideDisplayTimingDivisions,
+                                onChanged: (v) =>
+                                    controller.slideDisplayTiming = v,
+                                valueSuffix:
+                                    NoteMotion.formatSlideDisplayTiming(
+                                      controller.slideDisplayTiming,
+                                    ),
+                              ),
+                              _buildSliderSetting(
+                                context,
+                                label: '播放倍速',
+                                icon: Icons.slow_motion_video_rounded,
+                                value: controller.playbackRate.clamp(0.1, 3.0),
+                                min: 0.1,
+                                max: 3.0,
+                                divisions: 58,
+                                onChanged: (v) => controller.playbackRate = v,
+                                valueSuffix:
+                                    '${controller.playbackRate.toStringAsFixed(2)}x',
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  0,
+                                  16,
+                                  8,
+                                ),
+                                child: Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: [
+                                    for (final rate in const [
+                                      0.5,
+                                      0.75,
+                                      1.0,
+                                      1.5,
+                                      2.0,
+                                      3.0,
+                                    ])
+                                      _buildPlaybackRateChip(
+                                        context,
+                                        rate: rate,
+                                        selected:
+                                            (controller.playbackRate - rate)
+                                                .abs() <
+                                            0.001,
+                                        onTap: () =>
+                                            controller.playbackRate = rate,
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              if (widget.extraDisplaySettings != null) ...[
+                                Divider(
+                                  height: 16,
+                                  indent: 16,
+                                  endIndent: 16,
+                                  color: Colors.white.withValues(alpha: 0.07),
+                                ),
+                                widget.extraDisplaySettings!,
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          // 分组 2：音符与外观
+                          _buildDrawerCard(
+                            context,
+                            title: '音符与外观',
+                            children: [
+                              _buildSegmentedSetting<SimaiMirrorMode>(
+                                context,
+                                label: '镜像',
+                                icon: Icons.flip_rounded,
+                                value: controller.mirrorMode,
+                                segments: const [
+                                  ButtonSegment(
+                                    value: SimaiMirrorMode.none,
+                                    label: Text('无'),
+                                  ),
+                                  ButtonSegment(
+                                    value: SimaiMirrorMode.horizontal,
+                                    label: Text('左右'),
+                                  ),
+                                  ButtonSegment(
+                                    value: SimaiMirrorMode.vertical,
+                                    label: Text('上下'),
+                                  ),
+                                  ButtonSegment(
+                                    value: SimaiMirrorMode.full,
+                                    label: Text('全反'),
                                   ),
                                 ],
+                                onChanged: (v) => controller.mirrorMode = v,
                               ),
+                              const SizedBox(height: 14),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.only(bottom: 8),
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.style_outlined,
+                                            size: 20,
+                                            color: colorScheme.onSurfaceVariant,
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Text(
+                                            'TAP 样式',
+                                            style: theme.textTheme.bodyLarge,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Wrap(
+                                      spacing: 6,
+                                      runSpacing: 6,
+                                      children: [
+                                        for (final style
+                                            in SimaiNoteStyle.tapValues)
+                                          _buildDrawerPillChip(
+                                            context,
+                                            label: style.shortLabel,
+                                            selected:
+                                                controller.noteStyle == style,
+                                            onTap: () =>
+                                                controller.noteStyle = style,
+                                          ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              _buildSegmentedSetting<SimaiNoteStyle>(
+                                context,
+                                label: 'HOLD 样式',
+                                icon: Icons.hexagon_outlined,
+                                value: SimaiNoteStyle.normalizeForHold(
+                                  controller.holdStyle,
+                                ),
+                                segments: [
+                                  for (final style in SimaiNoteStyle.holdValues)
+                                    ButtonSegment<SimaiNoteStyle>(
+                                      value: style,
+                                      label: Text(style.shortLabel),
+                                    ),
+                                ],
+                                onChanged: (v) => controller.holdStyle = v,
+                              ),
+                              const SizedBox(height: 14),
+                              _buildSegmentedSetting<SimaiNoteStyle>(
+                                context,
+                                label: 'SLIDE 头部 TAP 样式',
+                                icon: Icons.star_outline_rounded,
+                                value: SimaiNoteStyle.normalizeForSlide(
+                                  controller.slideStyle,
+                                ),
+                                segments: [
+                                  for (final style
+                                      in SimaiNoteStyle.slideValues)
+                                    ButtonSegment<SimaiNoteStyle>(
+                                      value: style,
+                                      label: Text(style.shortLabel),
+                                    ),
+                                ],
+                                onChanged: (v) => controller.slideStyle = v,
+                              ),
+                              if (widget.customNoteSkinSettingBuilder !=
+                                  null) ...[
+                                const SizedBox(height: 10),
+                                widget.customNoteSkinSettingBuilder!(
+                                  context,
+                                  controller,
+                                  () {},
+                                ),
+                              ],
+                              const SizedBox(height: 12),
+                              _buildDropdownSetting<SimaiBackgroundMode>(
+                                context,
+                                label: '判定线',
+                                icon: Icons.blur_on_rounded,
+                                value: controller.backgroundMode,
+                                items: [
+                                  for (final mode in SimaiBackgroundMode.values)
+                                    DropdownMenuItem<SimaiBackgroundMode>(
+                                      value: mode,
+                                      child: Text(mode.label),
+                                    ),
+                                ],
+                                onChanged: (v) => controller.backgroundMode = v,
+                              ),
+                              const SizedBox(height: 4),
+                              _buildSliderSetting(
+                                context,
+                                label: '背景透明度',
+                                icon: Icons.opacity_rounded,
+                                value: controller.backgroundOpacity,
+                                min: 0.0,
+                                max: 1.0,
+                                divisions: 100,
+                                onChanged: (v) =>
+                                    controller.backgroundOpacity = v,
+                                valueSuffix:
+                                    '${(controller.backgroundOpacity * 100).round()}%',
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          // 折叠分组 3：画面与模拟
+                          _buildDrawerCollapsibleCard(
+                            context,
+                            title: '画面与模拟',
+                            subtitle: '星星 · 特效 · 判定 · 模拟游玩',
+                            expanded: _drawerVisualExpanded,
+                            onToggle: () => setState(
+                              () => _drawerVisualExpanded =
+                                  !_drawerVisualExpanded,
                             ),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                for (final style in SimaiNoteStyle.tapValues)
-                                  ChoiceChip(
-                                    label: Text(style.shortLabel),
-                                    selected: controller.noteStyle == style,
-                                    showCheckmark: false,
-                                    visualDensity: VisualDensity.compact,
-                                    onSelected: (_) =>
-                                        controller.noteStyle = style,
+                            children: [
+                              _buildSwitchSetting(
+                                context,
+                                label: '星星旋转',
+                                icon: Icons.rotate_right_rounded,
+                                value: controller.rotateSlideStar,
+                                onChanged: (v) =>
+                                    controller.rotateSlideStar = v,
+                              ),
+                              _buildSwitchSetting(
+                                context,
+                                label: '粉色星星头',
+                                icon: Icons.star_rounded,
+                                value: controller.pinkSlideStar,
+                                onChanged: (v) => controller.pinkSlideStar = v,
+                              ),
+                              _buildSwitchSetting(
+                                context,
+                                label: '绝赞星星使用普通配色',
+                                subtitle: '开启后，绝赞 SLIDE 头部与滑条改为普通蓝/黄配色，不显示绝赞橙红色',
+                                icon: Icons.star_border_rounded,
+                                value: controller.standardBreakSlide,
+                                onChanged: (v) =>
+                                    controller.standardBreakSlide = v,
+                              ),
+                              _buildSwitchSetting(
+                                context,
+                                label: '隐藏 SLIDE 滑条',
+                                subtitle:
+                                    '开启后隐藏 SLIDE 的滑条轨道与运动中的星星，仅保留作为 TAP 的星星头，便于攻克星星段',
+                                icon: Icons.visibility_off_outlined,
+                                value: controller.hideSlideTrack,
+                                onChanged: (v) => controller.hideSlideTrack = v,
+                              ),
+                              _buildSwitchSetting(
+                                context,
+                                label: '引导线',
+                                icon: Icons.timeline_rounded,
+                                value: controller.showApproachLine,
+                                onChanged: (v) =>
+                                    controller.showApproachLine = v,
+                              ),
+                              _buildSwitchSetting(
+                                context,
+                                label: '打击特效',
+                                icon: Icons.auto_awesome_rounded,
+                                value: controller.showHitEffects,
+                                onChanged: (v) => controller.showHitEffects = v,
+                              ),
+                              if (controller.showHitEffects)
+                                _buildDropdownSetting<SimaiHitEffectStyle>(
+                                  context,
+                                  label: '打击特效样式',
+                                  icon: Icons.flare_rounded,
+                                  value: controller.hitEffectStyle,
+                                  helperText:
+                                      controller.hitEffectStyle.description,
+                                  itemHeight: null,
+                                  selectedItemBuilder: (context) => [
+                                    for (final style
+                                        in SimaiHitEffectStyle.values)
+                                      ConstrainedBox(
+                                        constraints: const BoxConstraints(
+                                          minHeight: kMinInteractiveDimension,
+                                        ),
+                                        child: Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: Text(style.label),
+                                        ),
+                                      ),
+                                  ],
+                                  items: [
+                                    for (final style
+                                        in SimaiHitEffectStyle.values)
+                                      DropdownMenuItem<SimaiHitEffectStyle>(
+                                        value: style,
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 6.0,
+                                          ),
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                style.label,
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                style.description,
+                                                style: theme.textTheme.bodySmall
+                                                    ?.copyWith(
+                                                      color: colorScheme
+                                                          .onSurfaceVariant,
+                                                    ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                  onChanged: (v) =>
+                                      controller.hitEffectStyle = v,
+                                ),
+                              _buildSwitchSetting(
+                                context,
+                                label: '判定表示',
+                                icon: Icons.fact_check_outlined,
+                                value: controller.showJudgementDisplay,
+                                onChanged: (v) =>
+                                    controller.showJudgementDisplay = v,
+                              ),
+                              if (controller.showJudgementDisplay)
+                                _buildDropdownSetting<
+                                  SimaiJudgementDisplayMode
+                                >(
+                                  context,
+                                  label: '判定表示类型',
+                                  icon: Icons.tune_rounded,
+                                  value: controller.judgementDisplayMode,
+                                  helperText: controller
+                                      .judgementDisplayMode
+                                      .description,
+                                  itemHeight: null,
+                                  selectedItemBuilder: (context) => [
+                                    for (final mode
+                                        in SimaiJudgementDisplayMode.values)
+                                      ConstrainedBox(
+                                        constraints: const BoxConstraints(
+                                          minHeight: kMinInteractiveDimension,
+                                        ),
+                                        child: Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: Text(mode.label),
+                                        ),
+                                      ),
+                                  ],
+                                  items: [
+                                    for (final mode
+                                        in SimaiJudgementDisplayMode.values)
+                                      DropdownMenuItem<
+                                        SimaiJudgementDisplayMode
+                                      >(
+                                        value: mode,
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 6.0,
+                                          ),
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                mode.label,
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                mode.description,
+                                                style: theme.textTheme.bodySmall
+                                                    ?.copyWith(
+                                                      color: colorScheme
+                                                          .onSurfaceVariant,
+                                                    ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                  onChanged: (v) =>
+                                      controller.judgementDisplayMode = v,
+                                ),
+                              const SizedBox(height: 6),
+                              _buildDropdownSetting<SimaiAutoPlayMode>(
+                                context,
+                                label: '模拟游玩方式',
+                                icon: Icons.smart_toy_outlined,
+                                value: controller.autoPlayMode,
+                                helperText: controller.autoPlayMode.description,
+                                itemHeight: null,
+                                selectedItemBuilder: (context) => [
+                                  for (final mode in SimaiAutoPlayMode.values)
+                                    ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        minHeight: kMinInteractiveDimension,
+                                      ),
+                                      child: Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: Text(mode.label),
+                                      ),
+                                    ),
+                                ],
+                                items: [
+                                  for (final mode in SimaiAutoPlayMode.values)
+                                    DropdownMenuItem<SimaiAutoPlayMode>(
+                                      value: mode,
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 6.0,
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              mode.label,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              mode.description,
+                                              style: theme.textTheme.bodySmall
+                                                  ?.copyWith(
+                                                    color: colorScheme
+                                                        .onSurfaceVariant,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                                onChanged: (v) => controller.autoPlayMode = v,
+                              ),
+                              if (controller.autoPlayMode.hasRandomDetails) ...[
+                                const SizedBox(height: 8),
+                                _buildAutoPlayRandomPanel(context),
+                              ],
+                              const SizedBox(height: 8),
+                              _buildDropdownSetting<SimaiCenterDisplayMode>(
+                                context,
+                                label: '中央显示',
+                                icon: Icons.swap_vert_rounded,
+                                value: controller.centerDisplayMode,
+                                items: [
+                                  for (final mode
+                                      in SimaiCenterDisplayMode.values)
+                                    DropdownMenuItem<SimaiCenterDisplayMode>(
+                                      value: mode,
+                                      child: Text(mode.label),
+                                    ),
+                                ],
+                                onChanged: (v) =>
+                                    controller.centerDisplayMode = v,
+                              ),
+                              _buildDropdownSetting<SimaiCenterDisplayMode>(
+                                context,
+                                label: '右上角显示',
+                                icon: Icons.north_east_rounded,
+                                value: controller.topRightDisplayMode,
+                                items: [
+                                  for (final mode
+                                      in SimaiCenterDisplayMode.values)
+                                    DropdownMenuItem<SimaiCenterDisplayMode>(
+                                      value: mode,
+                                      child: Text(mode.label),
+                                    ),
+                                ],
+                                onChanged: (v) =>
+                                    controller.topRightDisplayMode = v,
+                              ),
+                              _buildSwitchSetting(
+                                context,
+                                label: '显示达成率',
+                                icon: Icons.percent_rounded,
+                                value: controller.showAchievementRate,
+                                onChanged: (v) =>
+                                    controller.showAchievementRate = v,
+                              ),
+                              _buildSwitchSetting(
+                                context,
+                                label: '高亮保护套',
+                                icon: Icons.brightness_high_rounded,
+                                value: controller.highlightExNotes,
+                                onChanged: (v) =>
+                                    controller.highlightExNotes = v,
+                              ),
+                              _buildSwitchSetting(
+                                context,
+                                label: '四角信息',
+                                icon: Icons.dashboard_customize_outlined,
+                                value: controller.showCornerInfo,
+                                onChanged: (v) => controller.showCornerInfo = v,
+                              ),
+                              _buildSwitchSetting(
+                                context,
+                                label: '详细性能信息',
+                                icon: Icons.monitor_heart_outlined,
+                                value: controller.showDetailedPerformanceInfo,
+                                onChanged: (v) =>
+                                    controller.showDetailedPerformanceInfo = v,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          // 折叠分组 4：音频与偏移
+                          _buildDrawerCollapsibleCard(
+                            context,
+                            title: '音频与偏移',
+                            subtitle: '正解音 · 音量 · 偏移微调',
+                            expanded: _drawerAudioExpanded,
+                            onToggle: () => setState(
+                              () =>
+                                  _drawerAudioExpanded = !_drawerAudioExpanded,
+                            ),
+                            children: [
+                              _buildSwitchSetting(
+                                context,
+                                label: '正解音播放',
+                                icon: Icons.music_note_rounded,
+                                value: controller.hitSoundEnabled,
+                                onChanged: (v) =>
+                                    controller.hitSoundEnabled = v,
+                              ),
+                              if (widget.customHitSoundSettingBuilder != null)
+                                widget.customHitSoundSettingBuilder!(
+                                  context,
+                                  controller,
+                                  () {},
+                                ),
+                              _buildSliderSetting(
+                                context,
+                                label: '音乐音量',
+                                icon: Icons.volume_up_rounded,
+                                value: controller.musicVolume,
+                                min: 0.0,
+                                max: 1.0,
+                                divisions: 100,
+                                onChanged: (v) => controller.musicVolume = v,
+                                valueSuffix:
+                                    '${(controller.musicVolume * 100).toInt()}%',
+                              ),
+                              _buildSliderSetting(
+                                context,
+                                label: '正解音音量',
+                                icon: Icons.graphic_eq_rounded,
+                                value: controller.hitSoundVolume.clamp(
+                                  0.0,
+                                  simaiMaxHitSoundVolume,
+                                ),
+                                min: 0.0,
+                                max: simaiMaxHitSoundVolume,
+                                divisions: 60,
+                                onChanged: (v) => controller.hitSoundVolume = v,
+                                valueSuffix:
+                                    '${(controller.hitSoundVolume * 100).round()}%',
+                              ),
+                              _buildSwitchSetting(
+                                context,
+                                label: '判定音效（绝赞 / EX / 档位）',
+                                icon: Icons.surround_sound_outlined,
+                                value: controller.judgementSoundEnabled,
+                                onChanged: (v) =>
+                                    controller.judgementSoundEnabled = v,
+                              ),
+                              if (controller.judgementSoundEnabled) ...[
+                                SimaiJudgementSoundVolumesPanel(
+                                  volumes: controller.judgementSoundVolumes,
+                                  customSounds:
+                                      controller.customJudgementSounds,
+                                  onVolumeChanged:
+                                      controller.setJudgementSoundVolume,
+                                  onResetAll: () =>
+                                      controller.judgementSoundVolumes =
+                                          SimaiJudgementSoundVolumes.defaults,
+                                ),
+                                if (widget.customJudgementSoundSettingBuilder !=
+                                    null)
+                                  widget.customJudgementSoundSettingBuilder!(
+                                    context,
+                                    controller,
+                                    () {},
                                   ),
                               ],
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        _buildSegmentedSetting<SimaiNoteStyle>(
-                          context,
-                          label: 'HOLD 样式',
-                          icon: Icons.hexagon_outlined,
-                          value: SimaiNoteStyle.normalizeForHold(
-                            controller.holdStyle,
-                          ),
-                          segments: [
-                            for (final style in SimaiNoteStyle.holdValues)
-                              ButtonSegment<SimaiNoteStyle>(
-                                value: style,
-                                label: Text(style.shortLabel),
+                              _buildSliderSetting(
+                                context,
+                                label: '音乐偏移',
+                                icon: Icons.audiotrack_rounded,
+                                value: controller.musicOffsetMs.toDouble(),
+                                min: -2000,
+                                max: 2000,
+                                divisions: 400,
+                                onChanged: (v) =>
+                                    controller.musicOffsetMs = v.toInt(),
+                                valueSuffix: '${controller.musicOffsetMs}ms',
                               ),
-                          ],
-                          onChanged: (v) => controller.holdStyle = v,
-                        ),
-                        const SizedBox(height: 16),
-                        _buildSegmentedSetting<SimaiNoteStyle>(
-                          context,
-                          label: 'SLIDE 头部 TAP 样式',
-                          icon: Icons.star_outline,
-                          value: SimaiNoteStyle.normalizeForSlide(
-                            controller.slideStyle,
-                          ),
-                          segments: [
-                            for (final style in SimaiNoteStyle.slideValues)
-                              ButtonSegment<SimaiNoteStyle>(
-                                value: style,
-                                label: Text(style.shortLabel),
+                              _buildSliderSetting(
+                                context,
+                                label: '正解音偏移',
+                                icon: Icons.timer_rounded,
+                                value: controller.hitSoundOffsetMs.toDouble(),
+                                min: -200,
+                                max: 200,
+                                divisions: 40,
+                                onChanged: (v) =>
+                                    controller.hitSoundOffsetMs = v.toInt(),
+                                valueSuffix: '${controller.hitSoundOffsetMs}ms',
                               ),
-                          ],
-                          onChanged: (v) => controller.slideStyle = v,
-                        ),
-                        if (widget.customNoteSkinSettingBuilder != null) ...[
-                          const SizedBox(height: 12),
-                          widget.customNoteSkinSettingBuilder!(
-                            context,
-                            controller,
-                            () {},
-                          ),
-                        ],
-                        const SizedBox(height: 16),
-                        _buildDropdownSetting<SimaiBackgroundMode>(
-                          context,
-                          label: '判定线',
-                          icon: Icons.blur_on,
-                          value: controller.backgroundMode,
-                          padding: EdgeInsets.zero,
-                          items: [
-                            for (final mode in SimaiBackgroundMode.values)
-                              DropdownMenuItem<SimaiBackgroundMode>(
-                                value: mode,
-                                child: Text(mode.label),
-                              ),
-                          ],
-                          onChanged: (v) => controller.backgroundMode = v,
-                        ),
-                        _buildSliderSetting(
-                          context,
-                          label: '背景透明度',
-                          icon: Icons.opacity,
-                          value: controller.backgroundOpacity,
-                          min: 0.0,
-                          max: 1.0,
-                          divisions: 100,
-                          onChanged: (v) => controller.backgroundOpacity = v,
-                          valueSuffix:
-                              '${(controller.backgroundOpacity * 100).round()}%',
-                        ),
-                        _buildSliderSetting(
-                          context,
-                          label: 'TAP/HOLD 流速',
-                          icon: Icons.speed,
-                          value: controller.speed,
-                          min: NoteMotion.minSpeed,
-                          max: NoteMotion.sonicSpeedValue,
-                          divisions: NoteMotion.speedSliderDivisions,
-                          onChanged: (v) => controller.speed = v,
-                          valueSuffix: NoteMotion.formatSpeedLabel(
-                            controller.speed,
-                          ),
-                        ),
-                        _buildSliderSetting(
-                          context,
-                          label: 'TOUCH 流速',
-                          icon: Icons.touch_app_outlined,
-                          value: controller.touchSpeed,
-                          min: NoteMotion.minSpeed,
-                          max: NoteMotion.sonicSpeedValue,
-                          divisions: NoteMotion.speedSliderDivisions,
-                          onChanged: (v) => controller.touchSpeed = v,
-                          valueSuffix: NoteMotion.formatSpeedLabel(
-                            controller.touchSpeed,
-                          ),
-                        ),
-                        _buildSliderSetting(
-                          context,
-                          label: 'SLIDE 显示时机',
-                          icon: Icons.schedule,
-                          value: controller.slideDisplayTiming,
-                          min: NoteMotion.minSlideDisplayTiming,
-                          max: NoteMotion.maxSlideDisplayTiming,
-                          divisions: NoteMotion.slideDisplayTimingDivisions,
-                          onChanged: (v) => controller.slideDisplayTiming = v,
-                          valueSuffix: NoteMotion.formatSlideDisplayTiming(
-                            controller.slideDisplayTiming,
-                          ),
-                        ),
-                        _buildSliderSetting(
-                          context,
-                          label: '播放倍速',
-                          icon: Icons.slow_motion_video,
-                          value: controller.playbackRate.clamp(0.1, 3.0),
-                          min: 0.1,
-                          max: 3.0,
-                          divisions: 58,
-                          onChanged: (v) => controller.playbackRate = v,
-                          valueSuffix:
-                              '${controller.playbackRate.toStringAsFixed(2)}x',
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                          child: Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: [
-                              for (final rate in const [
-                                0.5,
-                                0.75,
-                                1.0,
-                                1.5,
-                                2.0,
-                                3.0,
-                              ])
-                                _buildPlaybackRateChip(
+                              if (widget.hasPvBackground) ...[
+                                _buildSliderSetting(
                                   context,
-                                  rate: rate,
-                                  selected:
-                                      (controller.playbackRate - rate).abs() <
-                                      0.001,
-                                  onTap: () => controller.playbackRate = rate,
+                                  label: 'PV 延迟',
+                                  icon: Icons.ondemand_video_outlined,
+                                  value: controller.pvOffsetMs.toDouble(),
+                                  min: -2000,
+                                  max: 2000,
+                                  divisions: 400,
+                                  onChanged: (v) =>
+                                      controller.pvOffsetMs = v.round(),
+                                  valueSuffix:
+                                      '${controller.pvOffsetMs > 0 ? '+' : ''}${controller.pvOffsetMs}ms',
                                 ),
-                            ],
-                          ),
-                        ),
-                        if (widget.extraDisplaySettings != null)
-                          widget.extraDisplaySettings!,
-                        const SizedBox(height: 8),
-                        _buildSwitchSetting(
-                          context,
-                          label: '星星旋转',
-                          icon: Icons.rotate_right,
-                          value: controller.rotateSlideStar,
-                          onChanged: (v) => controller.rotateSlideStar = v,
-                        ),
-                        _buildSwitchSetting(
-                          context,
-                          label: '粉色星星头',
-                          icon: Icons.star,
-                          value: controller.pinkSlideStar,
-                          onChanged: (v) => controller.pinkSlideStar = v,
-                        ),
-                        _buildSwitchSetting(
-                          context,
-                          label: '绝赞星星使用普通配色',
-                          subtitle: '开启后，绝赞 SLIDE 头部与滑条改为普通蓝/黄配色，不显示绝赞橙红色',
-                          icon: Icons.star_border,
-                          value: controller.standardBreakSlide,
-                          onChanged: (v) => controller.standardBreakSlide = v,
-                        ),
-                        _buildSwitchSetting(
-                          context,
-                          label: '隐藏 SLIDE 滑条',
-                          subtitle: '开启后隐藏 SLIDE 的滑条轨道与运动中的星星，仅保留作为 TAP 的星星头，便于攻克星星段',
-                          icon: Icons.visibility_off_outlined,
-                          value: controller.hideSlideTrack,
-                          onChanged: (v) => controller.hideSlideTrack = v,
-                        ),
-                        _buildSwitchSetting(
-                          context,
-                          label: '引导线',
-                          icon: Icons.timeline,
-                          value: controller.showApproachLine,
-                          onChanged: (v) => controller.showApproachLine = v,
-                        ),
-                        _buildSwitchSetting(
-                          context,
-                          label: '打击特效',
-                          icon: Icons.auto_awesome,
-                          value: controller.showHitEffects,
-                          onChanged: (v) => controller.showHitEffects = v,
-                        ),
-                        if (controller.showHitEffects)
-                          _buildDropdownSetting<SimaiHitEffectStyle>(
-                            context,
-                            label: '打击特效样式',
-                            icon: Icons.flare,
-                            value: controller.hitEffectStyle,
-                            helperText: controller.hitEffectStyle.description,
-                            itemHeight: null,
-                            selectedItemBuilder: (context) => [
-                              for (final style in SimaiHitEffectStyle.values)
-                                ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    minHeight: kMinInteractiveDimension,
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    0,
+                                    16,
+                                    6,
                                   ),
-                                  child: Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: Text(style.label),
-                                  ),
-                                ),
-                            ],
-                            items: [
-                              for (final style in SimaiHitEffectStyle.values)
-                                DropdownMenuItem<SimaiHitEffectStyle>(
-                                  value: style,
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 6.0,
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          style.label,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          style.description,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .bodySmall
-                                              ?.copyWith(
-                                                color: Theme.of(
-                                                  context,
-                                                ).colorScheme.onSurfaceVariant,
-                                              ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                            ],
-                            onChanged: (v) => controller.hitEffectStyle = v,
-                          ),
-                        _buildSwitchSetting(
-                          context,
-                          label: '判定表示',
-                          icon: Icons.fact_check_outlined,
-                          value: controller.showJudgementDisplay,
-                          onChanged: (v) => controller.showJudgementDisplay = v,
-                        ),
-                        if (controller.showJudgementDisplay)
-                          _buildDropdownSetting<SimaiJudgementDisplayMode>(
-                            context,
-                            label: '判定表示类型',
-                            icon: Icons.tune,
-                            value: controller.judgementDisplayMode,
-                            helperText:
-                                controller.judgementDisplayMode.description,
-                            itemHeight: null,
-                            selectedItemBuilder: (context) => [
-                              for (final mode
-                                  in SimaiJudgementDisplayMode.values)
-                                ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    minHeight: kMinInteractiveDimension,
-                                  ),
-                                  child: Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: Text(mode.label),
-                                  ),
-                                ),
-                            ],
-                            items: [
-                              for (final mode
-                                  in SimaiJudgementDisplayMode.values)
-                                DropdownMenuItem<SimaiJudgementDisplayMode>(
-                                  value: mode,
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 6.0,
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          mode.label,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          mode.description,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .bodySmall
-                                              ?.copyWith(
-                                                color: Theme.of(
-                                                  context,
-                                                ).colorScheme.onSurfaceVariant,
-                                              ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                            ],
-                            onChanged: (v) =>
-                                controller.judgementDisplayMode = v,
-                          ),
-                        const SizedBox(height: 8),
-                        _buildDropdownSetting<SimaiAutoPlayMode>(
-                          context,
-                          label: '模拟游玩方式',
-                          icon: Icons.smart_toy_outlined,
-                          value: controller.autoPlayMode,
-                          helperText: controller.autoPlayMode.description,
-                          itemHeight: null,
-                          selectedItemBuilder: (context) => [
-                            for (final mode in SimaiAutoPlayMode.values)
-                              ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  minHeight: kMinInteractiveDimension,
-                                ),
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(mode.label),
-                                ),
-                              ),
-                          ],
-                          items: [
-                            for (final mode in SimaiAutoPlayMode.values)
-                              DropdownMenuItem<SimaiAutoPlayMode>(
-                                value: mode,
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 6.0,
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
+                                  child: Wrap(
+                                    spacing: 6,
+                                    runSpacing: 6,
                                     children: [
-                                      Text(
-                                        mode.label,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w700,
+                                      for (final delta in const [
+                                        -50,
+                                        -10,
+                                        0,
+                                        10,
+                                        50,
+                                      ])
+                                        _buildOffsetQuickChip(
+                                          context,
+                                          label: delta == 0
+                                              ? '0ms'
+                                              : '${delta > 0 ? '+' : ''}${delta}ms',
+                                          selected:
+                                              delta == 0 &&
+                                              controller.pvOffsetMs == 0,
+                                          onTap: () => controller.pvOffsetMs =
+                                              delta == 0
+                                              ? 0
+                                              : (controller.pvOffsetMs + delta)
+                                                    .clamp(-2000, 2000),
                                         ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        mode.description,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall
-                                            ?.copyWith(
-                                              color: Theme.of(
-                                                context,
-                                              ).colorScheme.onSurfaceVariant,
-                                            ),
-                                      ),
                                     ],
                                   ),
                                 ),
-                              ),
-                          ],
-                          onChanged: (v) => controller.autoPlayMode = v,
-                        ),
-                        if (controller.autoPlayMode.hasRandomDetails) ...[
-                          const SizedBox(height: 8),
-                          _buildAutoPlayRandomPanel(context),
-                        ],
-                        const SizedBox(height: 16),
-                        _buildDropdownSetting<SimaiCenterDisplayMode>(
-                          context,
-                          label: '中央显示',
-                          icon: Icons.swap_vert,
-                          value: controller.centerDisplayMode,
-                          items: [
-                            for (final mode in SimaiCenterDisplayMode.values)
-                              DropdownMenuItem<SimaiCenterDisplayMode>(
-                                value: mode,
-                                child: Text(mode.label),
-                              ),
-                          ],
-                          onChanged: (v) => controller.centerDisplayMode = v,
-                        ),
-                        _buildDropdownSetting<SimaiCenterDisplayMode>(
-                          context,
-                          label: '右上角显示',
-                          icon: Icons.north_east_rounded,
-                          value: controller.topRightDisplayMode,
-                          items: [
-                            for (final mode in SimaiCenterDisplayMode.values)
-                              DropdownMenuItem<SimaiCenterDisplayMode>(
-                                value: mode,
-                                child: Text(mode.label),
-                              ),
-                          ],
-                          onChanged: (v) => controller.topRightDisplayMode = v,
-                        ),
-                        _buildSwitchSetting(
-                          context,
-                          label: '显示达成率',
-                          icon: Icons.percent,
-                          value: controller.showAchievementRate,
-                          onChanged: (v) => controller.showAchievementRate = v,
-                        ),
-                        _buildSwitchSetting(
-                          context,
-                          label: '高亮保护套',
-                          icon: Icons.brightness_high,
-                          value: controller.highlightExNotes,
-                          onChanged: (v) => controller.highlightExNotes = v,
-                        ),
-                        _buildSwitchSetting(
-                          context,
-                          label: '四角信息',
-                          icon: Icons.dashboard_customize_outlined,
-                          value: controller.showCornerInfo,
-                          onChanged: (v) => controller.showCornerInfo = v,
-                        ),
-                        _buildSwitchSetting(
-                          context,
-                          label: '详细性能信息',
-                          icon: Icons.monitor_heart_outlined,
-                          value: controller.showDetailedPerformanceInfo,
-                          onChanged: (v) =>
-                              controller.showDetailedPerformanceInfo = v,
-                        ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 16.0),
-                          child: Divider(),
-                        ),
-                        _buildSectionHeader(context, '音频设置'),
-                        _buildSwitchSetting(
-                          context,
-                          label: '正解音播放',
-                          icon: Icons.music_note,
-                          value: controller.hitSoundEnabled,
-                          onChanged: (v) => controller.hitSoundEnabled = v,
-                        ),
-                        if (widget.customHitSoundSettingBuilder != null)
-                          widget.customHitSoundSettingBuilder!(
-                            context,
-                            controller,
-                            () {},
-                          ),
-                        _buildSliderSetting(
-                          context,
-                          label: '音乐音量',
-                          icon: Icons.volume_up,
-                          value: controller.musicVolume,
-                          min: 0.0,
-                          max: 1.0,
-                          divisions: 100,
-                          onChanged: (v) => controller.musicVolume = v,
-                          valueSuffix:
-                              '${(controller.musicVolume * 100).toInt()}%',
-                        ),
-                        _buildSliderSetting(
-                          context,
-                          label: '正解音音量',
-                          icon: Icons.graphic_eq,
-                          value: controller.hitSoundVolume.clamp(
-                            0.0,
-                            simaiMaxHitSoundVolume,
-                          ),
-                          min: 0.0,
-                          max: simaiMaxHitSoundVolume,
-                          divisions: 60,
-                          onChanged: (v) => controller.hitSoundVolume = v,
-                          valueSuffix:
-                              '${(controller.hitSoundVolume * 100).round()}%',
-                        ),
-                        _buildSwitchSetting(
-                          context,
-                          label: '判定音效（绝赞 / EX / 档位）',
-                          icon: Icons.surround_sound_outlined,
-                          value: controller.judgementSoundEnabled,
-                          onChanged: (v) =>
-                              controller.judgementSoundEnabled = v,
-                        ),
-                        if (controller.judgementSoundEnabled) ...[
-                          SimaiJudgementSoundVolumesPanel(
-                            volumes: controller.judgementSoundVolumes,
-                            customSounds: controller.customJudgementSounds,
-                            onVolumeChanged: controller.setJudgementSoundVolume,
-                            onResetAll: () => controller.judgementSoundVolumes =
-                                SimaiJudgementSoundVolumes.defaults,
-                          ),
-                          if (widget.customJudgementSoundSettingBuilder != null)
-                            widget.customJudgementSoundSettingBuilder!(
-                              context,
-                              controller,
-                              () {},
-                            ),
-                        ],
-                        _buildSliderSetting(
-                          context,
-                          label: '音乐偏移',
-                          icon: Icons.audiotrack,
-                          value: controller.musicOffsetMs.toDouble(),
-                          min: -2000,
-                          max: 2000,
-                          divisions: 400,
-                          onChanged: (v) =>
-                              controller.musicOffsetMs = v.toInt(),
-                          valueSuffix: '${controller.musicOffsetMs}ms',
-                        ),
-                        _buildSliderSetting(
-                          context,
-                          label: '正解音偏移',
-                          icon: Icons.timer,
-                          value: controller.hitSoundOffsetMs.toDouble(),
-                          min: -200,
-                          max: 200,
-                          divisions: 40,
-                          onChanged: (v) =>
-                              controller.hitSoundOffsetMs = v.toInt(),
-                          valueSuffix: '${controller.hitSoundOffsetMs}ms',
-                        ),
-                        if (widget.hasPvBackground) ...[
-                          _buildSliderSetting(
-                            context,
-                            label: 'PV 延迟',
-                            icon: Icons.ondemand_video_outlined,
-                            value: controller.pvOffsetMs.toDouble(),
-                            min: -2000,
-                            max: 2000,
-                            divisions: 400,
-                            onChanged: (v) =>
-                                controller.pvOffsetMs = v.round(),
-                            valueSuffix:
-                                '${controller.pvOffsetMs > 0 ? '+' : ''}${controller.pvOffsetMs}ms',
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                            child: Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: [
-                                for (final delta in const [-50, -10, 0, 10, 50])
-                                  _buildOffsetQuickChip(
-                                    context,
-                                    label: delta == 0
-                                        ? '0ms'
-                                        : '${delta > 0 ? '+' : ''}${delta}ms',
-                                    selected:
-                                        delta == 0 && controller.pvOffsetMs == 0,
-                                    onTap: () => controller.pvOffsetMs =
-                                        delta == 0
-                                        ? 0
-                                        : (controller.pvOffsetMs + delta)
-                                              .clamp(-2000, 2000),
-                                  ),
                               ],
-                            ),
+                            ],
                           ),
                         ],
-                      ],
-                    ),
+                      ),
                     ),
                   ),
                 ],
@@ -2840,16 +2973,213 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
     );
   }
 
-  Widget _buildSectionHeader(BuildContext context, String title) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 8, 0, 12),
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-          color: Theme.of(context).colorScheme.primary,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 1.2,
+  /// 构建抽屉顶部的双列快捷功能卡片。
+  Widget _buildDrawerActionCard(
+    BuildContext context, {
+    required Widget leading,
+    required String title,
+    required String subtitle,
+    required VoidCallback? onTap,
+  }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final enabled = onTap != null;
+    return Opacity(
+      opacity: enabled ? 1.0 : 0.48,
+      child: Material(
+        color: Colors.white.withValues(alpha: 0.055),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
         ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          splashFactory: NoSplash.splashFactory,
+          highlightColor: Colors.transparent,
+          hoverColor: Colors.transparent,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: scheme.primary.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: IconTheme(
+                    data: IconThemeData(color: scheme.primary, size: 18),
+                    child: leading,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: 11.5,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 构建统一的暗色分组卡片，内部控件统一对齐 horizontal: 16。
+  Widget _buildDrawerCard(
+    BuildContext context, {
+    required String title,
+    String? badge,
+    required List<Widget> children,
+  }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: scheme.onSurface,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                if (badge != null)
+                  Text(
+                    badge,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 11,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          ...children,
+        ],
+      ),
+    );
+  }
+
+  /// 构建可展开/收起的暗色分组卡片。
+  Widget _buildDrawerCollapsibleCard(
+    BuildContext context, {
+    required String title,
+    required String subtitle,
+    required bool expanded,
+    required VoidCallback onToggle,
+    required List<Widget> children,
+  }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onToggle,
+              splashFactory: NoSplash.splashFactory,
+              highlightColor: Colors.transparent,
+              hoverColor: Colors.transparent,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: scheme.onSurface,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontSize: 11.5,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    AnimatedRotation(
+                      turns: expanded ? 0.5 : 0.0,
+                      duration: const Duration(milliseconds: 180),
+                      child: Icon(
+                        Icons.expand_more_rounded,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          AnimatedCrossFade(
+            firstChild: const SizedBox(width: double.infinity),
+            secondChild: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Divider(
+                  height: 1,
+                  color: Colors.white.withValues(alpha: 0.07),
+                ),
+                const SizedBox(height: 6),
+                ...children,
+                const SizedBox(height: 8),
+              ],
+            ),
+            crossFadeState: expanded
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
+            duration: const Duration(milliseconds: 200),
+          ),
+        ],
       ),
     );
   }
@@ -2905,35 +3235,154 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
     required List<ButtonSegment<T>> segments,
     required ValueChanged<T> onChanged,
   }) {
+    if (segments.isEmpty) {
+      return const SizedBox.shrink();
+    }
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 240);
+    final selectedIndex = segments.indexWhere((s) => s.value == value);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8.0),
-          child: Row(
-            children: [
-              Icon(icon, size: 20, color: colorScheme.onSurfaceVariant),
-              const SizedBox(width: 12),
-              Text(label, style: theme.textTheme.bodyLarge),
-            ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8.0),
+            child: Row(
+              children: [
+                Icon(icon, size: 20, color: colorScheme.onSurfaceVariant),
+                const SizedBox(width: 12),
+                Expanded(child: Text(label, style: theme.textTheme.bodyLarge)),
+              ],
+            ),
           ),
-        ),
-        SizedBox(
-          width: double.infinity,
-          child: SegmentedButton<T>(
-            segments: segments,
-            selected: {value},
-            onSelectionChanged: (Set<T> newSelection) {
-              onChanged(newSelection.first);
-            },
-            showSelectedIcon: false,
-            style: const ButtonStyle(visualDensity: VisualDensity.compact),
+          RepaintBoundary(
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.40),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final segmentWidth = constraints.maxWidth / segments.length;
+                  final maxIndex = (segments.length - 1).toDouble();
+                  return Stack(
+                    children: [
+                      if (selectedIndex >= 0)
+                        Positioned(
+                          left: 0,
+                          top: 0,
+                          bottom: 0,
+                          width: segmentWidth,
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween<double>(end: selectedIndex.toDouble()),
+                            duration: duration,
+                            curve: Curves.easeOutCubic,
+                            child: RepaintBoundary(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: colorScheme.primary.withValues(
+                                    alpha: 0.22,
+                                  ),
+                                  borderRadius: BorderRadius.circular(9),
+                                  border: Border.all(
+                                    color: colorScheme.primary.withValues(
+                                      alpha: 0.24,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            builder: (context, pos, child) =>
+                                Transform.translate(
+                                  offset: Offset(
+                                    pos.clamp(0.0, maxIndex) * segmentWidth,
+                                    0,
+                                  ),
+                                  child: child,
+                                ),
+                          ),
+                        ),
+                      Row(
+                        children: [
+                          for (final segment in segments)
+                            Expanded(
+                              child: Semantics(
+                                selected: segment.value == value,
+                                button: true,
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(9),
+                                    onTap: segment.enabled
+                                        ? () {
+                                            if (segment.value != value) {
+                                              onChanged(segment.value);
+                                            }
+                                          }
+                                        : null,
+                                    splashFactory: NoSplash.splashFactory,
+                                    highlightColor: Colors.transparent,
+                                    hoverColor: Colors.transparent,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 4,
+                                        vertical: 7,
+                                      ),
+                                      child: TweenAnimationBuilder<Color?>(
+                                        tween: ColorTween(
+                                          end: segment.value == value
+                                              ? colorScheme.primary
+                                              : colorScheme.onSurfaceVariant,
+                                        ),
+                                        duration: duration,
+                                        curve: Curves.easeOutCubic,
+                                        builder: (context, color, _) =>
+                                            DefaultTextStyle.merge(
+                                              maxLines: 1,
+                                              textAlign: TextAlign.center,
+                                              style: theme.textTheme.labelMedium
+                                                  ?.copyWith(
+                                                    color:
+                                                        color ??
+                                                        (segment.value == value
+                                                            ? colorScheme
+                                                                  .primary
+                                                            : colorScheme
+                                                                  .onSurfaceVariant),
+                                                    fontWeight:
+                                                        segment.value == value
+                                                        ? FontWeight.w700
+                                                        : FontWeight.w500,
+                                                  ),
+                                              child: FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                child:
+                                                    segment.label ??
+                                                    const SizedBox.shrink(),
+                                              ),
+                                            ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -3077,6 +3526,7 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
                     style: theme.textTheme.labelLarge?.copyWith(
                       color: colorScheme.primary,
                       fontWeight: FontWeight.bold,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
               ],
@@ -3094,7 +3544,7 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
     );
   }
 
-  Widget _buildOffsetQuickChip(
+  Widget _buildDrawerPillChip(
     BuildContext context, {
     required String label,
     required bool selected,
@@ -3104,13 +3554,9 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
     final colorScheme = theme.colorScheme;
     return Material(
       color: selected
-          ? colorScheme.primaryContainer
-          : colorScheme.onSurface.withValues(alpha: 0.08),
-      shape: StadiumBorder(
-        side: BorderSide(
-          color: selected ? colorScheme.primary : colorScheme.outlineVariant,
-        ),
-      ),
+          ? colorScheme.primary.withValues(alpha: 0.20)
+          : Colors.white.withValues(alpha: 0.06),
+      shape: const StadiumBorder(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -3118,14 +3564,15 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
         highlightColor: Colors.transparent,
         hoverColor: Colors.transparent,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
           child: Text(
             label,
             style: theme.textTheme.labelMedium?.copyWith(
               color: selected
-                  ? colorScheme.onPrimaryContainer
+                  ? colorScheme.primary
                   : colorScheme.onSurfaceVariant,
-              fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ),
@@ -3133,44 +3580,29 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
     );
   }
 
+  Widget _buildOffsetQuickChip(
+    BuildContext context, {
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) => _buildDrawerPillChip(
+    context,
+    label: label,
+    selected: selected,
+    onTap: onTap,
+  );
+
   Widget _buildPlaybackRateChip(
     BuildContext context, {
     required double rate,
     required bool selected,
     required VoidCallback onTap,
-  }) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    return Material(
-      color: selected
-          ? colorScheme.primaryContainer
-          : colorScheme.onSurface.withValues(alpha: 0.08),
-      shape: StadiumBorder(
-        side: BorderSide(
-          color: selected ? colorScheme.primary : colorScheme.outlineVariant,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        splashFactory: NoSplash.splashFactory,
-        highlightColor: Colors.transparent,
-        hoverColor: Colors.transparent,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: Text(
-            '${rate}x',
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: selected
-                  ? colorScheme.onPrimaryContainer
-                  : colorScheme.onSurfaceVariant,
-              fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  }) => _buildDrawerPillChip(
+    context,
+    label: '${rate}x',
+    selected: selected,
+    onTap: onTap,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -3277,30 +3709,72 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
         ],
       );
     } else if (!_isFullScreen) {
+      final barButtonStyle = IconButton.styleFrom(
+        backgroundColor: Colors.white.withValues(alpha: 0.08),
+        foregroundColor: Colors.white,
+        minimumSize: const Size(38, 38),
+        padding: EdgeInsets.zero,
+        shape: const CircleBorder(),
+        splashFactory: NoSplash.splashFactory,
+        overlayColor: Colors.transparent,
+      );
       appBar = AppBar(
         title: widget.previewTitle ??
             Text(widget.title ?? widget.controller.title ?? ''),
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         elevation: 0,
+        leadingWidth: 58,
         leading: Navigator.canPop(context) || widget.onBack != null
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back),
-                onPressed: widget.onBack ?? () => Navigator.of(context).pop(),
+            ? Padding(
+                padding: const EdgeInsets.only(left: 12),
+                child: Center(
+                  child: SizedBox(
+                    width: 38,
+                    height: 38,
+                    child: IconButton(
+                      tooltip: '返回',
+                      style: barButtonStyle,
+                      icon: const Icon(
+                        Icons.arrow_back_ios_new_rounded,
+                        size: 18,
+                      ),
+                      onPressed:
+                          widget.onBack ?? () => Navigator.of(context).pop(),
+                    ),
+                  ),
+                ),
               )
             : null,
         actions: [
-          IconButton(
-            tooltip: 'Simai 源码',
-            icon: const Icon(Icons.lyrics_outlined),
-            onPressed: () => _playerKey.currentState?.toggleSourceOverlay(),
-          ),
-          Builder(
-            builder: (context) => IconButton(
-              icon: const Icon(Icons.settings),
-              onPressed: () => Scaffold.of(context).openEndDrawer(),
+          Center(
+            child: SizedBox(
+              width: 38,
+              height: 38,
+              child: IconButton(
+                tooltip: 'Simai 源码',
+                style: barButtonStyle,
+                icon: const Icon(Icons.code_rounded, size: 20),
+                onPressed: () => _playerKey.currentState?.toggleSourceOverlay(),
+              ),
             ),
           ),
+          const SizedBox(width: 8),
+          Builder(
+            builder: (context) => Center(
+              child: SizedBox(
+                width: 38,
+                height: 38,
+                child: IconButton(
+                  tooltip: '播放设置',
+                  style: barButtonStyle,
+                  icon: const Icon(Icons.tune_rounded, size: 20),
+                  onPressed: () => Scaffold.of(context).openEndDrawer(),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
         ],
       );
 

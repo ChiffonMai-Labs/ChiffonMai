@@ -173,7 +173,22 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
   bool _savedToGallery = false;
   bool _shareSheetOpened = false;
   bool _localFileDeleted = false;
+  bool _visualSectionExpanded = false;
+  bool _audioSectionExpanded = false;
   bool _disposed = false;
+
+  // 与宿主 B 方案一致的表面层级辅助色（纯 ThemeData 派生，不依赖宿主包）。
+  Color _cardColor(ThemeData theme) => theme.brightness == Brightness.dark
+      ? theme.colorScheme.surfaceContainer
+      : theme.colorScheme.surfaceContainerLowest;
+
+  Color _insetColor(ThemeData theme) => theme.brightness == Brightness.dark
+      ? theme.colorScheme.surfaceContainerHigh
+      : theme.colorScheme.surfaceContainer;
+
+  Color _trackColor(ThemeData theme) => theme.brightness == Brightness.dark
+      ? theme.colorScheme.surfaceContainerHighest
+      : theme.colorScheme.surfaceContainerHigh;
 
   bool get _hasAudioSource {
     final settings = _settingsController;
@@ -1629,68 +1644,222 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
     final task = _task;
     final displayMetadata = task?.metadata ?? widget.metadata;
     final theme = Theme.of(context);
-    final appBarForeground =
-        theme.appBarTheme.titleTextStyle?.color ??
-        theme.appBarTheme.foregroundColor ??
-        theme.colorScheme.onSurface;
+    final scheme = theme.colorScheme;
+    final canPop = Navigator.of(context).canPop();
     return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
-      appBar: AppBar(
-        backgroundColor: theme.colorScheme.surface,
-        surfaceTintColor: Colors.transparent,
-        centerTitle: false,
-        titleSpacing: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '视频导出',
-              style:
-                  (theme.appBarTheme.titleTextStyle ??
-                          theme.textTheme.titleMedium)
-                      ?.copyWith(
-                        color: appBarForeground,
-                        fontSize: theme.textTheme.titleMedium?.fontSize,
-                        fontWeight: FontWeight.w700,
+      backgroundColor: scheme.surface,
+      body: Column(
+        children: [
+          // B 方案圆角返回顶栏
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Row(
+                children: [
+                  if (canPop) ...[
+                    SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: IconButton(
+                        tooltip: '返回',
+                        padding: EdgeInsets.zero,
+                        iconSize: 20,
+                        style: IconButton.styleFrom(
+                          backgroundColor: _cardColor(theme),
+                          foregroundColor: scheme.onSurface,
+                          minimumSize: const Size(40, 40),
+                          shape: const CircleBorder(),
+                          splashFactory: NoSplash.splashFactory,
+                          overlayColor: Colors.transparent,
+                        ),
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: const Icon(Icons.arrow_back_rounded),
                       ),
-            ),
-            Text(
-              displayMetadata.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: appBarForeground.withValues(alpha: 0.65),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '视频导出',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: scheme.onSurface,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        Text(
+                          displayMetadata.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
-        bottom: task == null
-            ? TabBar(
-                controller: _tabController,
-                indicatorSize: TabBarIndicatorSize.tab,
-                tabs: const [
-                  Tab(text: '选项'),
-                  Tab(text: '预览'),
-                ],
-              )
-            : null,
+          ),
+          if (task == null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: AnimatedBuilder(
+                animation: _tabController.animation ?? _tabController,
+                builder: (context, _) {
+                  final dark = theme.brightness == Brightness.dark;
+                  final position =
+                      (_tabController.animation?.value ??
+                              _tabController.index.toDouble())
+                          .clamp(0.0, 1.0);
+                  final activeThumbColor = dark
+                      ? scheme.secondaryContainer
+                      : _cardColor(theme);
+                  final activeTextColor = dark
+                      ? scheme.onSecondaryContainer
+                      : scheme.onSurface;
+                  return RepaintBoundary(
+                    child: Container(
+                      height: 42,
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: _trackColor(theme),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final segmentWidth = constraints.maxWidth / 2;
+                          return Stack(
+                            children: [
+                              Positioned(
+                                left: 0,
+                                top: 0,
+                                bottom: 0,
+                                width: segmentWidth,
+                                child: Transform.translate(
+                                  offset: Offset(position * segmentWidth, 0),
+                                  child: RepaintBoundary(
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        color: activeThumbColor,
+                                        borderRadius: BorderRadius.circular(12),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: scheme.shadow.withValues(
+                                              alpha: dark ? 0.14 : 0.08,
+                                            ),
+                                            blurRadius: 4,
+                                            offset: const Offset(0, 1),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Row(
+                                children: [
+                                  for (final entry in const [
+                                    (0, '选项'),
+                                    (1, '预览'),
+                                  ])
+                                    Expanded(
+                                      child: Semantics(
+                                        selected: position.round() == entry.$1,
+                                        button: true,
+                                        child: Material(
+                                          color: Colors.transparent,
+                                          child: InkWell(
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
+                                            onTap: () {
+                                              if (_tabController.index !=
+                                                  entry.$1) {
+                                                _tabController.animateTo(
+                                                  entry.$1,
+                                                );
+                                              }
+                                            },
+                                            splashFactory:
+                                                NoSplash.splashFactory,
+                                            highlightColor: Colors.transparent,
+                                            hoverColor: Colors.transparent,
+                                            child: Center(
+                                              child: Text(
+                                                entry.$2,
+                                                style: theme
+                                                    .textTheme
+                                                    .labelLarge
+                                                    ?.copyWith(
+                                                      fontWeight:
+                                                          position.round() ==
+                                                              entry.$1
+                                                          ? FontWeight.w700
+                                                          : FontWeight.w500,
+                                                      color: Color.lerp(
+                                                        scheme.onSurfaceVariant,
+                                                        activeTextColor,
+                                                        (1.0 -
+                                                                (position -
+                                                                        entry
+                                                                            .$1)
+                                                                    .abs())
+                                                            .clamp(0.0, 1.0),
+                                                      ),
+                                                    ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          Expanded(
+            child: task == null
+                ? TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildOptionsTab(theme),
+                      _buildPreviewTab(theme),
+                    ],
+                  )
+                : _buildProgressView(theme, task),
+          ),
+        ],
       ),
-      body: task == null
-          ? TabBarView(
-              controller: _tabController,
-              children: [_buildOptionsTab(theme), _buildPreviewTab(theme)],
-            )
-          : _buildProgressView(theme, task),
       bottomNavigationBar: _buildBottomBar(theme),
     );
   }
 
   Widget _buildBottomBar(ThemeData theme) {
     final task = _task;
+    final scheme = theme.colorScheme;
     late final VoidCallback? onPressed;
     late final Widget icon;
     late final String label;
+    String? summaryText;
     ButtonStyle? style;
+    final baseShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+    );
     if (task == null) {
       onPressed =
           _startingExport ||
@@ -1700,44 +1869,97 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
               !_selectedQualitySupported
           ? null
           : _startExport;
-      icon = const Icon(Icons.file_upload_outlined);
+      icon = const Icon(Icons.file_upload_outlined, size: 19);
       label = _loadingSupport
           ? '正在检查编码器…'
           : _supportError != null
           ? '无法检测硬件编码器'
           : _selectedQualitySupported
-          ? '导出 ${_quality.labelFor(showHeader: _showHeader)} · ${_frameRate.label} · 约 ${_formatBytes(_estimatedFileSizeBytes)}'
+          ? '开始导出'
           : '当前设备不支持所选规格';
+      summaryText = _selectedQualitySupported && !_loadingSupport
+          ? '${_quality.labelFor(showHeader: _showHeader)} · ${_frameRate.label} · 约 ${_formatBytes(_estimatedFileSizeBytes)}'
+          : null;
+      style = FilledButton.styleFrom(shape: baseShape);
     } else if (task.isRunning) {
       onPressed = task.isCancelling ? null : _confirmCancelExport;
       icon = task.isCancelling
           ? const SimaiExpressiveLoadingIndicator(size: 20)
-          : const Icon(Icons.close);
+          : const Icon(Icons.close_rounded, size: 20);
       label = task.isCancelling ? '正在取消…' : '取消导出';
       style = FilledButton.styleFrom(
-        backgroundColor: theme.colorScheme.error,
-        foregroundColor: theme.colorScheme.onError,
+        shape: baseShape,
+        backgroundColor: scheme.error,
+        foregroundColor: scheme.onError,
       );
     } else {
       onPressed = _closeProgressView;
       icon = Icon(
-        _taskResult != null ? Icons.check_circle_outline : Icons.close,
+        _taskResult != null
+            ? Icons.check_circle_outline_rounded
+            : Icons.close_rounded,
+        size: 20,
       );
       label = _taskResult != null ? '完成' : '关闭';
+      style = FilledButton.styleFrom(shape: baseShape);
     }
     return Material(
-      color: theme.colorScheme.surfaceContainer,
-      child: SafeArea(
-        top: false,
-        minimum: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        child: SizedBox(
-          width: double.infinity,
-          height: 56,
-          child: FilledButton.icon(
-            style: style,
-            onPressed: onPressed,
-            icon: icon,
-            label: Text(label),
+      color: _cardColor(theme),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(
+              color: scheme.outlineVariant.withValues(alpha: 0.4),
+            ),
+          ),
+        ),
+        child: SafeArea(
+          top: false,
+          minimum: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (summaryText != null) ...[
+                Row(
+                  children: [
+                    Text(
+                      '预估输出',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        summaryText,
+                        textAlign: TextAlign.end,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: scheme.onSurface,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+              ],
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: FilledButton.icon(
+                  style: style,
+                  onPressed: onPressed,
+                  icon: icon,
+                  label: Text(
+                    label,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1961,103 +2183,208 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
             for (final rate in visibleFrameRates)
               if (!_isSpecSupported(_quality, rate, _codec)) rate,
           ];
+    final scheme = theme.colorScheme;
+    final hasPvOption =
+        widget.checkCachedPvFilePath != null ||
+        widget.downloadPvFilePath != null;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 24),
       children: [
-        _buildSectionHeader(theme, '导出设置'),
-        _buildSegmentedSetting<SimaiVideoQuality>(
+        // 主卡片 1：导出规格与高频开关（一屏完成常规导出）
+        _buildCard(
           theme,
-          label: '画面规格',
-          icon: Icons.high_quality_outlined,
-          value: _quality,
-          segments: SimaiVideoQuality.values
-              .map(
-                (quality) => ButtonSegment(
-                  value: quality,
-                  label: Text(
-                    quality == SimaiVideoQuality.hd720 ? '720p' : '1080p',
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        _buildSpecBadge(
+                          theme,
+                          _quality.labelFor(showHeader: _showHeader),
+                          accent: true,
+                        ),
+                        _buildSpecBadge(theme, _frameRate.label),
+                        _buildSpecBadge(theme, _codec.shortLabel),
+                      ],
+                    ),
                   ),
-                  enabled: _loadingSupport || _isQualitySupported(quality),
-                ),
-              )
-              .toList(growable: false),
-          onChanged: _loadingSupport
-              ? null
-              : (quality) {
-                  setState(() {
-                    _quality = quality;
-                    _frameRate = _bestFallbackFrameRate(
-                      _quality,
-                      _codec,
-                      _frameRate,
-                    );
-                  });
-                  _notifySettingsChanged();
-                },
-        ),
-        const SizedBox(height: 16),
-        _buildSegmentedSetting<SimaiVideoFrameRate>(
-          theme,
-          label: compactFpsLabels ? '导出帧率 (fps)' : '导出帧率',
-          icon: Icons.speed_outlined,
-          value: _frameRate,
-          segments: visibleFrameRates
-              .map(
-                (rate) => ButtonSegment(
-                  value: rate,
-                  label: Text(compactFpsLabels ? rate.shortLabel : rate.label),
-                  enabled: _loadingSupport || _isSpecSupported(_quality, rate),
-                ),
-              )
-              .toList(growable: false),
-          onChanged: _loadingSupport
-              ? null
-              : (rate) {
-                  setState(() => _frameRate = rate);
-                  _notifySettingsChanged();
-                  _syncPreviewVisualSettingsNow(resetWindow: false);
-                },
-        ),
-        const SizedBox(height: 16),
-        _buildSegmentedSetting<SimaiVideoCodec>(
-          theme,
-          label: '视频编码',
-          icon: Icons.video_settings_outlined,
-          value: _codec,
-          segments: SimaiVideoCodec.values
-              .map(
-                (codec) => ButtonSegment(
-                  value: codec,
-                  label: Text(codec.shortLabel),
-                  enabled:
-                      _loadingSupport ||
-                      _isSpecSupported(_quality, _frameRate, codec),
-                ),
-              )
-              .toList(growable: false),
-          onChanged: _loadingSupport
-              ? null
-              : (codec) {
-                  setState(() => _codec = codec);
-                  _notifySettingsChanged();
-                },
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(32, 10, 0, 0),
-          child: Text(
-            unsupportedVisibleRates.isNotEmpty
-                ? '${_quality.labelFor(showHeader: _showHeader)} · ${_frameRate.label} · ${_codec.shortLabel}/AAC（当前设备硬件编码器不支持所选规格的 ${unsupportedVisibleRates.map((r) => r.label).join('、')}）'
-                : '${_quality.labelFor(showHeader: _showHeader)} · ${_frameRate.label} · ${_codec.shortLabel}/AAC',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+                  const SizedBox(width: 8),
+                  Text(
+                    '约 ${_formatBytes(_estimatedFileSizeBytes)}',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
             ),
+            Divider(
+              height: 1,
+              indent: 16,
+              endIndent: 16,
+              color: scheme.outlineVariant.withValues(alpha: 0.45),
+            ),
+            const SizedBox(height: 14),
+            _buildSegmentedSetting<SimaiVideoQuality>(
+              theme,
+              label: '画面规格',
+              icon: Icons.high_quality_outlined,
+              value: _quality,
+              segments: SimaiVideoQuality.values
+                  .map(
+                    (quality) => ButtonSegment(
+                      value: quality,
+                      label: Text(
+                        quality == SimaiVideoQuality.hd720 ? '720p' : '1080p',
+                      ),
+                      enabled: _loadingSupport || _isQualitySupported(quality),
+                    ),
+                  )
+                  .toList(growable: false),
+              onChanged: _loadingSupport
+                  ? null
+                  : (quality) {
+                      setState(() {
+                        _quality = quality;
+                        _frameRate = _bestFallbackFrameRate(
+                          _quality,
+                          _codec,
+                          _frameRate,
+                        );
+                      });
+                      _notifySettingsChanged();
+                    },
+            ),
+            const SizedBox(height: 14),
+            _buildSegmentedSetting<SimaiVideoFrameRate>(
+              theme,
+              label: compactFpsLabels ? '导出帧率 (fps)' : '导出帧率',
+              icon: Icons.speed_outlined,
+              value: _frameRate,
+              segments: visibleFrameRates
+                  .map(
+                    (rate) => ButtonSegment(
+                      value: rate,
+                      label: Text(
+                        compactFpsLabels ? rate.shortLabel : rate.label,
+                      ),
+                      enabled:
+                          _loadingSupport || _isSpecSupported(_quality, rate),
+                    ),
+                  )
+                  .toList(growable: false),
+              onChanged: _loadingSupport
+                  ? null
+                  : (rate) {
+                      setState(() => _frameRate = rate);
+                      _notifySettingsChanged();
+                      _syncPreviewVisualSettingsNow(resetWindow: false);
+                    },
+            ),
+            const SizedBox(height: 14),
+            _buildSegmentedSetting<SimaiVideoCodec>(
+              theme,
+              label: '视频编码',
+              icon: Icons.video_settings_outlined,
+              value: _codec,
+              segments: SimaiVideoCodec.values
+                  .map(
+                    (codec) => ButtonSegment(
+                      value: codec,
+                      label: Text(codec.shortLabel),
+                      enabled:
+                          _loadingSupport ||
+                          _isSpecSupported(_quality, _frameRate, codec),
+                    ),
+                  )
+                  .toList(growable: false),
+              onChanged: _loadingSupport
+                  ? null
+                  : (codec) {
+                      setState(() => _codec = codec);
+                      _notifySettingsChanged();
+                    },
+            ),
+            if (unsupportedVisibleRates.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _insetColor(theme),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.info_outline_rounded,
+                        size: 16,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '当前设备硬件编码器不支持所选规格的 ${unsupportedVisibleRates.map((r) => r.label).join('、')}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Divider(
+              height: 1,
+              indent: 16,
+              endIndent: 16,
+              color: scheme.outlineVariant.withValues(alpha: 0.45),
+            ),
+            const SizedBox(height: 6),
+            _buildSwitchSetting(
+              theme,
+              label: '顶部曲目信息栏',
+              icon: Icons.view_agenda_outlined,
+              value: _showHeader,
+              onChanged: _setShowHeader,
+            ),
+            if (hasPvOption) _buildPvBackgroundSetting(theme),
+            _buildSwitchSetting(
+              theme,
+              label: '背景音乐（音源）',
+              icon: Icons.library_music_outlined,
+              value: _includeMusic,
+              enabled: !_resolvingAudio,
+              onChanged: _setIncludeMusic,
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        // 折叠卡片 2：画面与谱面样式
+        _buildCollapsibleCard(
+          theme,
+          title: '画面与谱面样式',
+          subtitle: '默认沿用播放器 · 镜像 / 流速 / 特效 / 模拟',
+          expanded: _visualSectionExpanded,
+          onToggle: () => setState(
+            () => _visualSectionExpanded = !_visualSectionExpanded,
           ),
-        ),
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 16),
-          child: Divider(),
-        ),
-        _buildSectionHeader(theme, '显示设置'),
+          children: [
         _buildSegmentedSetting<SimaiMirrorMode>(
           theme,
           label: '镜像',
@@ -2074,40 +2401,43 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
           ),
         ),
         const SizedBox(height: 16),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.style_outlined,
+                      size: 20,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 12),
+                    Text('TAP 样式', style: theme.textTheme.bodyLarge),
+                  ],
+                ),
+              ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  Icon(
-                    Icons.style_outlined,
-                    size: 20,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 12),
-                  Text('TAP 样式', style: theme.textTheme.bodyLarge),
+                  for (final style in SimaiNoteStyle.tapValues)
+                    ChoiceChip(
+                      label: Text(style.shortLabel),
+                      selected: controller.noteStyle == style,
+                      showCheckmark: false,
+                      visualDensity: VisualDensity.compact,
+                      onSelected: (_) => _updateVisualSetting(
+                        (controller) => controller.noteStyle = style,
+                      ),
+                    ),
                 ],
               ),
-            ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final style in SimaiNoteStyle.tapValues)
-                  ChoiceChip(
-                    label: Text(style.shortLabel),
-                    selected: controller.noteStyle == style,
-                    showCheckmark: false,
-                    visualDensity: VisualDensity.compact,
-                    onSelected: (_) => _updateVisualSetting(
-                      (controller) => controller.noteStyle = style,
-                    ),
-                  ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 16),
         _buildSegmentedSetting<SimaiNoteStyle>(
@@ -2186,11 +2516,6 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
             (controller) => controller.backgroundOpacity = value,
           ),
         ),
-        if (widget.checkCachedPvFilePath != null ||
-            widget.downloadPvFilePath != null) ...[
-          const SizedBox(height: 8),
-          _buildPvBackgroundSetting(theme),
-        ],
         _buildSliderSetting(
           theme,
           label: 'TAP/HOLD 流速',
@@ -2720,13 +3045,6 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
         ),
         _buildSwitchSetting(
           theme,
-          label: '顶部曲目信息栏',
-          icon: Icons.view_agenda_outlined,
-          value: _showHeader,
-          onChanged: _setShowHeader,
-        ),
-        _buildSwitchSetting(
-          theme,
           label: '四角信息',
           icon: Icons.dashboard_customize_outlined,
           value: controller.showCornerInfo,
@@ -2739,19 +3057,19 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
           value: controller.showDetailedPerformanceInfo,
           onChanged: _setShowDetailedPerformanceInfo,
         ),
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 16),
-          child: Divider(),
+          ],
         ),
-        _buildSectionHeader(theme, '音频设置'),
-        _buildSwitchSetting(
+        const SizedBox(height: 12),
+        // 折叠卡片 3：音频与同步偏移
+        _buildCollapsibleCard(
           theme,
-          label: '背景音乐（音源）',
-          icon: Icons.library_music_outlined,
-          value: _includeMusic,
-          enabled: !_resolvingAudio,
-          onChanged: _setIncludeMusic,
-        ),
+          title: '音频与同步偏移',
+          subtitle: '默认沿用播放器 · 正解音 / 音量 / 偏移',
+          expanded: _audioSectionExpanded,
+          onToggle: () => setState(
+            () => _audioSectionExpanded = !_audioSectionExpanded,
+          ),
+          children: [
         _buildSwitchSetting(
           theme,
           label: '正解音播放',
@@ -2905,25 +3223,141 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
             ),
           ),
         ],
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 16),
-          child: Divider(),
+          ],
         ),
+        const SizedBox(height: 12),
         const _ExportNotice(),
       ],
     );
   }
 
-  Widget _buildSectionHeader(ThemeData theme, String title) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 8, 0, 12),
+  Widget _buildSpecBadge(
+    ThemeData theme,
+    String text, {
+    bool accent = false,
+  }) {
+    final scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      decoration: BoxDecoration(
+        color: accent
+            ? scheme.primary.withValues(alpha: 0.14)
+            : _insetColor(theme),
+        borderRadius: BorderRadius.circular(999),
+      ),
       child: Text(
-        title,
-        style: theme.textTheme.labelLarge?.copyWith(
-          color: theme.colorScheme.primary,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 1.2,
+        text,
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: accent ? scheme.primary : scheme.onSurface,
+          fontWeight: FontWeight.w700,
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
+      ),
+    );
+  }
+
+  Widget _buildCard(
+    ThemeData theme, {
+    required List<Widget> children,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      decoration: BoxDecoration(
+        color: _cardColor(theme),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    );
+  }
+
+  Widget _buildCollapsibleCard(
+    ThemeData theme, {
+    required String title,
+    required String subtitle,
+    required bool expanded,
+    required VoidCallback onToggle,
+    required List<Widget> children,
+  }) {
+    final scheme = theme.colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: _cardColor(theme),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onToggle,
+              splashFactory: NoSplash.splashFactory,
+              highlightColor: Colors.transparent,
+              hoverColor: Colors.transparent,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: scheme.onSurface,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    AnimatedRotation(
+                      turns: expanded ? 0.5 : 0.0,
+                      duration: const Duration(milliseconds: 180),
+                      child: Icon(
+                        Icons.expand_more_rounded,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          AnimatedCrossFade(
+            firstChild: const SizedBox(width: double.infinity),
+            secondChild: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Divider(
+                  height: 1,
+                  indent: 16,
+                  endIndent: 16,
+                  color: scheme.outlineVariant.withValues(alpha: 0.45),
+                ),
+                const SizedBox(height: 12),
+                ...children,
+                const SizedBox(height: 10),
+              ],
+            ),
+            crossFadeState: expanded
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
+            duration: const Duration(milliseconds: 200),
+          ),
+        ],
       ),
     );
   }
@@ -2936,32 +3370,168 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
     required List<ButtonSegment<T>> segments,
     required ValueChanged<T>? onChanged,
   }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Row(
-            children: [
-              Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant),
-              const SizedBox(width: 12),
-              Text(label, style: theme.textTheme.bodyLarge),
-            ],
+    if (segments.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final scheme = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final selectedIndex = segments.indexWhere((s) => s.value == value);
+    final activeThumbColor = dark
+        ? scheme.secondaryContainer
+        : _cardColor(theme);
+    final activeTextColor = dark ? scheme.onSecondaryContainer : scheme.primary;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                Icon(icon, size: 20, color: scheme.onSurfaceVariant),
+                const SizedBox(width: 12),
+                Expanded(child: Text(label, style: theme.textTheme.bodyLarge)),
+              ],
+            ),
           ),
-        ),
-        SizedBox(
-          width: double.infinity,
-          child: SegmentedButton<T>(
-            segments: segments,
-            selected: {value},
-            showSelectedIcon: false,
-            style: const ButtonStyle(visualDensity: VisualDensity.compact),
-            onSelectionChanged: onChanged == null
-                ? null
-                : (selection) => onChanged(selection.first),
+          RepaintBoundary(
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: _trackColor(theme),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final duration = MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 240);
+                  final segmentWidth = constraints.maxWidth / segments.length;
+                  final maxIndex = (segments.length - 1).toDouble();
+                  return Stack(
+                    children: [
+                      if (selectedIndex >= 0)
+                        Positioned(
+                          left: 0,
+                          top: 0,
+                          bottom: 0,
+                          width: segmentWidth,
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween<double>(end: selectedIndex.toDouble()),
+                            duration: duration,
+                            curve: Curves.easeOutCubic,
+                            child: RepaintBoundary(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: activeThumbColor,
+                                  borderRadius: BorderRadius.circular(10),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: scheme.shadow.withValues(
+                                        alpha: dark ? 0.14 : 0.08,
+                                      ),
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 1),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            builder: (context, pos, child) =>
+                                Transform.translate(
+                                  offset: Offset(
+                                    pos.clamp(0.0, maxIndex) * segmentWidth,
+                                    0,
+                                  ),
+                                  child: child,
+                                ),
+                          ),
+                        ),
+                      Row(
+                        children: [
+                          for (final segment in segments)
+                            Expanded(
+                              child: Opacity(
+                                opacity: segment.enabled ? 1.0 : 0.42,
+                                child: Semantics(
+                                  selected: segment.value == value,
+                                  button: true,
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(10),
+                                      onTap: onChanged != null && segment.enabled
+                                          ? () {
+                                              if (segment.value != value) {
+                                                onChanged(segment.value);
+                                              }
+                                            }
+                                          : null,
+                                      splashFactory: NoSplash.splashFactory,
+                                      highlightColor: Colors.transparent,
+                                      hoverColor: Colors.transparent,
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 4,
+                                          vertical: 7,
+                                        ),
+                                        child: TweenAnimationBuilder<Color?>(
+                                          tween: ColorTween(
+                                            end: segment.value == value
+                                                ? activeTextColor
+                                                : scheme.onSurfaceVariant,
+                                          ),
+                                          duration: duration,
+                                          curve: Curves.easeOutCubic,
+                                          builder: (context, color, _) =>
+                                              DefaultTextStyle.merge(
+                                                maxLines: 1,
+                                                textAlign: TextAlign.center,
+                                                style: theme
+                                                    .textTheme
+                                                    .labelMedium
+                                                    ?.copyWith(
+                                                      color:
+                                                          color ??
+                                                          (segment.value ==
+                                                                  value
+                                                              ? activeTextColor
+                                                              : scheme
+                                                                    .onSurfaceVariant),
+                                                      fontWeight:
+                                                          segment.value == value
+                                                          ? FontWeight.w700
+                                                          : FontWeight.w500,
+                                                      fontFeatures: const [
+                                                        FontFeature.tabularFigures(),
+                                                      ],
+                                                    ),
+                                                child: FittedBox(
+                                                  fit: BoxFit.scaleDown,
+                                                  child:
+                                                      segment.label ??
+                                                      const SizedBox.shrink(),
+                                                ),
+                                              ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -3182,6 +3752,7 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
                           ? theme.colorScheme.primary
                           : theme.disabledColor,
                       fontWeight: FontWeight.bold,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
               ],
@@ -3230,6 +3801,7 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
                   height: previewHeight,
                   decoration: BoxDecoration(
                     color: Colors.black,
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: theme.colorScheme.outlineVariant),
                     boxShadow: [
                       BoxShadow(
@@ -3239,6 +3811,7 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
                       ),
                     ],
                   ),
+                  clipBehavior: Clip.antiAlias,
                   child: _buildPreviewCanvas(previewSize),
                 ),
               ),
@@ -3248,9 +3821,11 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
               child: Container(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF14161D),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: theme.colorScheme.outlineVariant),
+                  color: const Color(0xFF101319),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.09),
+                  ),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -3275,7 +3850,7 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
                           visualDensity: VisualDensity.compact,
                           color: Colors.white70,
                           onPressed: _previewReady ? _restartPreview : null,
-                          icon: const Icon(Icons.replay, size: 20),
+                          icon: const Icon(Icons.replay_rounded, size: 20),
                         ),
                         IconButton(
                           tooltip: '上一小节',
@@ -3284,7 +3859,10 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
                           onPressed: _previewReady
                               ? _previousPreviewMeasure
                               : null,
-                          icon: const Icon(Icons.skip_previous, size: 22),
+                          icon: const Icon(
+                            Icons.skip_previous_rounded,
+                            size: 22,
+                          ),
                         ),
                         IconButton.filled(
                           tooltip: _previewPlaying ? '暂停' : '播放',
@@ -3293,12 +3871,16 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
                             foregroundColor: theme.colorScheme.onPrimary,
                             padding: const EdgeInsets.all(8),
                             minimumSize: const Size(40, 40),
+                            splashFactory: NoSplash.splashFactory,
+                            overlayColor: Colors.transparent,
                           ),
                           onPressed: _previewReady
                               ? () => _setPreviewPlaying(!_previewPlaying)
                               : null,
                           icon: Icon(
-                            _previewPlaying ? Icons.pause : Icons.play_arrow,
+                            _previewPlaying
+                                ? Icons.pause_rounded
+                                : Icons.play_arrow_rounded,
                             size: 22,
                           ),
                         ),
@@ -3307,7 +3889,7 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
                           visualDensity: VisualDensity.compact,
                           color: Colors.white70,
                           onPressed: _previewReady ? _nextPreviewMeasure : null,
-                          icon: const Icon(Icons.skip_next, size: 22),
+                          icon: const Icon(Icons.skip_next_rounded, size: 22),
                         ),
                         const Spacer(),
                         ValueListenableBuilder<double>(

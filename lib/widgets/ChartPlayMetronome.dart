@@ -558,73 +558,111 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
         SizedBox(
           height: AppDesignTokens.minTouchTarget,
           child: Row(children: [
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: Semantics(
-                  selected: enabled,
-                  child: TextButton.icon(
-                    onPressed: available
-                        ? () => widget.onEnabledChanged(!enabled)
-                        : null,
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      backgroundColor: enabled
-                          ? scheme.primary.withValues(alpha: 0.11)
-                          : Colors.transparent,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      foregroundColor:
-                          enabled ? scheme.primary : scheme.onSurfaceVariant,
-                      splashFactory: NoSplash.splashFactory,
-                      overlayColor: Colors.transparent,
-                    ),
-                    icon: Icon(
-                        enabled
-                            ? Icons.graphic_eq_rounded
-                            : Icons.timer_outlined,
-                        size: 19),
-                    label: Text(l10n.chartMetronome),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Semantics(
+                selected: enabled,
+                child: TextButton.icon(
+                  onPressed: available
+                      ? () => widget.onEnabledChanged(!enabled)
+                      : null,
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    backgroundColor: enabled
+                        ? scheme.primary.withValues(alpha: 0.11)
+                        : Colors.transparent,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    foregroundColor:
+                        enabled ? scheme.primary : scheme.onSurfaceVariant,
+                    splashFactory: NoSplash.splashFactory,
+                    overlayColor: Colors.transparent,
                   ),
+                  icon: Icon(
+                      enabled
+                          ? Icons.graphic_eq_rounded
+                          : Icons.timer_outlined,
+                      size: 19),
+                  label: Text(l10n.chartMetronome),
                 ),
               ),
             ),
             if (enabled) ...[
-              if (bpm != null)
-                Flexible(
-                  fit: FlexFit.tight,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text('BPM',
-                            style: TextStyle(
-                              letterSpacing: 1.2,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: scheme.onSurfaceVariant,
-                            )),
-                        const SizedBox(width: 6),
-                        Text(_formatDisplayBpm(bpm),
-                            style: AppTheme.number(
-                              fontSize: 19,
-                              fontWeight: FontWeight.w700,
-                              color: scheme.onSurface,
-                            )),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      if (bpm != null) ...[
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Text('BPM',
+                                style: TextStyle(
+                                  letterSpacing: 1.2,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: scheme.onSurfaceVariant,
+                                )),
+                            const SizedBox(width: 6),
+                            Text(_formatDisplayBpm(bpm),
+                                style: AppTheme.number(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w700,
+                                  color: scheme.onSurface,
+                                )),
+                          ],
+                        ),
                         const SizedBox(width: 10),
-                        Text('×${widget.speed.toStringAsFixed(2)}',
-                            style: AppTheme.number(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: scheme.primary,
-                            )),
                       ],
-                    ),
+                      Tooltip(
+                        message: l10n.chartMetronomeSpeed,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHighest
+                                .withValues(alpha: 0.65),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color:
+                                  scheme.outlineVariant.withValues(alpha: 0.45),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                l10n.chartMetronomeSpeed,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${widget.speed.toStringAsFixed(1)}x',
+                                style: AppTheme.number(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: scheme.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
+              ),
               IconButton(
                 tooltip: _soundUnavailable
                     ? l10n.chartMetronomeSoundUnavailable
