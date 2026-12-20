@@ -10,45 +10,50 @@ import 'package:my_first_flutter_app/utils/ApiClient.dart';
 class MaimaiServerStatusService {
   // 缓存相关
   static MaimaiServerStatusEntity? _cachedStatus;
-  static DateTime? _lastFetchTime;
+  static String? _lastTimestamp;
+  static String? get lastTimestamp => _lastTimestamp;
+  static Future<MaimaiServerStatusEntity?>? _pending;
+
+  // 以监控采样时间为准，重复取到代理缓存不能延长有效期。
+  static Duration remaining(MaimaiServerStatusEntity status) {
+    final time = DateTime.tryParse(status.timestamp);
+    if (time == null) return Duration.zero;
+    final age = DateTime.now().difference(time);
+    final ttl = CacheTimestampConstant.maimaiServerStatusDuration;
+    return age.isNegative || age >= ttl ? Duration.zero : ttl - age;
+  }
 
   // 服务器标题缓存
   static MaimaiServerStatusTitleEntity? _cachedTitleStatus;
   static DateTime? _lastTitleFetchTime;
 
   // 从API获取服务器状态数据
-  static Future<MaimaiServerStatusEntity?> getServerStatus() async {
+  static Future<MaimaiServerStatusEntity?> getServerStatus({bool refresh = false}) {
+    if (_pending != null) return _pending!;
+    final cached = _cachedStatus;
+    if (!refresh && cached != null && remaining(cached) > const Duration(minutes: 1)) {
+      return Future.value(cached);
+    }
+    _cachedStatus = null;
+    return _pending = _fetchStatus().whenComplete(() => _pending = null);
+  }
+
+  static Future<MaimaiServerStatusEntity?> _fetchStatus() async {
     try {
-      // 检查缓存是否有效
-      if (_cachedStatus != null && _lastFetchTime != null) {
-        final timeSinceLastFetch = DateTime.now().difference(_lastFetchTime!);
-        if (timeSinceLastFetch <
-            CacheTimestampConstant.maimaiServerStatusDuration) {
-          return _cachedStatus;
-        }
-      }
-
-      // 从API获取数据
       final response = await ApiClient.get(Uri.parse(ApiUrls.ServerStatusApi));
-
-      if (response.statusCode == 200) {
-        final json = jsonDecode(response.body);
-        final status = MaimaiServerStatusEntity.fromJson(json);
-
-        // 更新缓存
-        _cachedStatus = status;
-        _lastFetchTime = DateTime.now();
-
-        return status;
-      } else {
-        debugPrint('获取服务器状态失败: ${response.statusCode}');
-        // 如果API失败，返回缓存数据（如果有）
-        return _cachedStatus;
+      if (response.statusCode != 200) return null;
+      final json = jsonDecode(response.body);
+      final status = MaimaiServerStatusEntity.fromJson(json);
+      if (status.services.isEmpty || status.status.trim().isEmpty ||
+          status.status == 'unknown' || remaining(status) == Duration.zero) {
+        return null;
       }
+      _lastTimestamp = status.timestamp;
+      _cachedStatus = status;
+      return status;
     } catch (e) {
       debugPrint('获取服务器状态异常: $e');
-      // 如果网络异常，返回缓存数据（如果有）
-      return _cachedStatus;
+      return null;
     }
   }
 
@@ -80,13 +85,11 @@ class MaimaiServerStatusService {
         return titleStatus;
       } else {
         debugPrint('获取服务器状态标题失败: ${response.statusCode}');
-        // 如果API失败，返回缓存数据（如果有）
-        return _cachedTitleStatus;
+        return null;
       }
     } catch (e) {
       debugPrint('获取服务器状态标题异常: $e');
-      // 如果网络异常，返回缓存数据（如果有）
-      return _cachedTitleStatus;
+      return null;
     }
   }
 
@@ -151,7 +154,7 @@ class MaimaiServerStatusService {
   // 清除缓存
   static void clearCache() {
     _cachedStatus = null;
-    _lastFetchTime = null;
+    _lastTimestamp = null;
     _cachedTitleStatus = null;
     _lastTitleFetchTime = null;
   }

@@ -485,30 +485,45 @@ class _HomeServerStatusWidgetState
   MaimaiServerStatusEntity? _status;
   bool _failed = false;
 
+  Timer? _expiry;
+
   @override
-  Duration get interval => const Duration(minutes: 3);
+  Duration get interval => const Duration(minutes: 1);
+
+  @override
+  void dispose() {
+    _expiry?.cancel();
+    super.dispose();
+  }
 
   @override
   Future<void> refresh() async {
-    MaimaiServerStatusEntity? status;
-    try {
-      status = await MaimaiServerStatusService.getServerStatus();
-    } catch (e) {
-      debugPrint('[HomeServerStatusWidget] 加载失败: $e');
-    }
-    if (!mounted) return;
+    final status = await MaimaiServerStatusService.getServerStatus();
+    if (mounted) _showStatus(status);
+  }
+
+  void _showStatus(MaimaiServerStatusEntity? status) {
+    _expiry?.cancel();
     setState(() {
-      // 刷新失败时保留上一次的结果，只有从没成功过才显示失败。
-      if (status != null) _status = status;
+      _status = status;
       _failed = status == null;
     });
-    if (status != null) {
+    if (status == null) {
       unawaited(HomeWidgetService.pushServer(
-        headline: _headlineOf(status),
-        detail: _detailOf(status),
-        tone: status.status == 'normal' ? 'ok' : 'warn',
+        headline: context.l10n.featureStatusUnknown,
+        detail: context.l10n.flowServerStatusIsTemporarilyUnavailable,
+        tone: 'neutral',
       ));
+      return;
     }
+    _expiry = Timer(MaimaiServerStatusService.remaining(status), () {
+      if (mounted) _showStatus(null);
+    });
+    unawaited(HomeWidgetService.pushServer(
+      headline: _headlineOf(status),
+      detail: _detailOf(status),
+      tone: status.status == 'normal' ? 'ok' : 'warn',
+    ));
   }
 
   /// 接口的 `status_text` 只有「好」「坏」一个字，`verdict_text` 才是一句描述。
@@ -547,10 +562,8 @@ class _HomeServerStatusWidgetState
     Color accent;
     if (status == null) {
       headline = _failed ? context.featureText('状态未知') : context.featureText('读取中…');
-      detail = _failed ? context.featureText('暂时读取不到，稍后自动重试') : context.featureText('正在获取服务器状态');
-      accent = _failed
-          ? AppColors.warningOrange(theme.brightness)
-          : scheme.outline;
+      detail = '';
+      accent = scheme.outline;
     } else {
       headline = _headlineOf(status);
       detail = _detailOf(status);

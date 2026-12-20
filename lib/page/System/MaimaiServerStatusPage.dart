@@ -1,4 +1,4 @@
-import 'package:my_first_flutter_app/l10n/AppMessages.dart';
+import 'dart:async';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:flutter/material.dart';
 import 'package:my_first_flutter_app/entity/chongxi/MaimaiServerStatusModel.dart';
@@ -8,7 +8,7 @@ import 'package:my_first_flutter_app/utils/ExternalLaunchUtil.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 import '../../widgets/EmptyState.dart';
 import '../../utils/AppDesignTokens.dart';
-import '../../utils/AppError.dart';
+
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 /// 舞萌服务器状态页面。
@@ -24,9 +24,8 @@ class MaimaiServerStatusPage extends StatefulWidget {
 
 class _MaimaiServerStatusPageState extends State<MaimaiServerStatusPage> {
   MaimaiServerStatusEntity? _serverStatus;
-  bool _isLoading = true;
-  String _errorMessage = '';
-  AppError? _loadError;
+  bool _isLoading = false;
+  Timer? _expiry;
 
   @override
   void initState() {
@@ -34,49 +33,27 @@ class _MaimaiServerStatusPageState extends State<MaimaiServerStatusPage> {
     _loadServerStatus();
   }
 
-  Future<void> _loadServerStatus() async {
-    if (mounted) {
-      setState(() {
-        _isLoading = true;
-        _errorMessage = '';
-        _loadError = null;
-      });
-    }
+  @override
+  void dispose() {
+    _expiry?.cancel();
+    super.dispose();
+  }
 
-    try {
-      final status = await MaimaiServerStatusService.getServerStatus();
-      if (!mounted) return;
-      if (status == null) {
-        final err = AppError(
-          code: 'SRV-STATUS-UNAVAILABLE',
-          userMessage: appL10n.flowServerStatusIsTemporarilyUnavailable,
-          stage: '获取服务器状态',
-          source: 'chongxi',
-        );
-        setState(() {
-          _isLoading = false;
-          _loadError = err;
-          _errorMessage = err.userMessage;
-        });
-        return;
-      }
-      setState(() {
-        _serverStatus = status;
-        _isLoading = false;
-      });
-    } catch (e, stack) {
-      debugPrint('[MaimaiServerStatusPage] 加载失败: $e');
-      if (!mounted) return;
-      final err = AppErrorMapper.from(
-        e,
-        stack: stack,
-        stage: '获取服务器状态',
-        source: 'chongxi',
-      );
-      setState(() {
-        _isLoading = false;
-        _loadError = err;
-        _errorMessage = appL10n.flowCouldNotLoadServerStatus;
+  Future<void> _loadServerStatus() async {
+    if (!mounted || _isLoading) return;
+    setState(() => _isLoading = true);
+    final status = await MaimaiServerStatusService.getServerStatus(refresh: true);
+    if (!mounted) return;
+    _expiry?.cancel();
+    setState(() {
+      _serverStatus = status;
+      _isLoading = false;
+    });
+    if (status != null) {
+      _expiry = Timer(MaimaiServerStatusService.remaining(status), () {
+        if (!mounted) return;
+        setState(() => _serverStatus = null);
+        _loadServerStatus();
       });
     }
   }
@@ -94,7 +71,7 @@ class _MaimaiServerStatusPageState extends State<MaimaiServerStatusPage> {
             : const Duration(milliseconds: 240),
         switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeInCubic,
-        child: _errorMessage.isNotEmpty
+        child: !_isLoading && _serverStatus == null
             ? KeyedSubtree(
                 key: const ValueKey('server-status-error'),
                 child: _buildErrorState(),
@@ -110,16 +87,14 @@ class _MaimaiServerStatusPageState extends State<MaimaiServerStatusPage> {
   }
 
   Widget _buildErrorState() {
+    final last = MaimaiServerStatusService.lastTimestamp;
     return EmptyState(
       icon: Icons.cloud_off_outlined,
-      title: context.l10n.featureServerStatus,
-      message: _errorMessage,
-      error: _loadError ??
-          AppErrorMapper.fromMessage(
-            _errorMessage,
-            stage: '获取服务器状态',
-            source: 'chongxi',
-          ),
+      title: context.l10n.featureStatusUnknown,
+      message: [
+        context.l10n.flowServerStatusIsTemporarilyUnavailable,
+        if (last != null) context.l10n.flowUpdatedP02(last),
+      ].join('\n'),
       actionLabel: context.l10n.flowRetry,
       actionIcon: Icons.refresh_rounded,
       onAction: _loadServerStatus,

@@ -21,7 +21,7 @@ class CacheTimestampConstant {
   static const int maimaiServerStatusCacheDays = 3;
 
   // 单位：分钟
-  static const int maimaiServerStatusCacheMinutes = 5;
+  static const int maimaiServerStatusCacheMinutes = 2;
 
   // 单位：毫秒
   static const int maidataCatalogCacheMillis =
