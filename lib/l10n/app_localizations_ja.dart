@@ -2425,6 +2425,304 @@ class AppLocalizationsJa extends AppLocalizations {
   String get flowScheduledQueueWindow => '定時処理の時間帯';
 
   @override
+  String get officialTitle => '公式大会とイベント';
+
+  @override
+  String get officialCompetition => '自分の大会成績';
+
+  @override
+  String get officialRanking => 'ゲーム内ランキング';
+
+  @override
+  String get officialEvents => 'ゲームイベント';
+
+  @override
+  String get officialCompetitionId => '大会 ID（空欄で既定の大会）';
+
+  @override
+  String get officialType => 'ランキング種別 ID';
+
+  @override
+  String get officialParams => '提供された数値 ID を入力してください。';
+
+  @override
+  String get officialHint => '筐体の公式データはアプリのランキングには反映されません。';
+
+  @override
+  String get officialTotal => '合計スコア';
+
+  @override
+  String get officialKnowledge => 'カテゴリ横断検索';
+
+  @override
+  String get officialSearch => 'リソース名';
+
+  @override
+  String get officialSearchHint =>
+      '名前で検索できます。QR は不要です。検索または次ページの取得ごとに1トークン消費します。';
+
+  @override
+  String get officialSearchAction => '検索';
+
+  @override
+  String get officialInvalid => '有効な名前または ID を入力してください。';
+
+  @override
+  String get officialGateway => 'AWMC ゲートウェイの状態';
+
+  @override
+  String get officialGatewayHint => '接続状態 · DX 2027 機能 · 全体の失敗率';
+
+  @override
+  String get officialUp => 'ゲートウェイに接続済み';
+
+  @override
+  String get officialDown => '接続を確認できません';
+
+  @override
+  String get officialHold => '復旧までスキャンをお待ちください。';
+
+  @override
+  String get officialScanNote => '利用可能と確認された後にスキャンしてください。';
+
+  @override
+  String get officialEnabled => '利用可能';
+
+  @override
+  String get officialDisabled => '現在利用不可';
+
+  @override
+  String get officialStats => 'AWMC 全体の失敗率';
+
+  @override
+  String get officialHour => '直近1時間';
+
+  @override
+  String get officialWeek => '直近7日間';
+
+  @override
+  String get officialCalls => 'リクエスト';
+
+  @override
+  String get officialBusiness => '処理失敗';
+
+  @override
+  String get officialServer => 'サーバーエラー';
+
+  @override
+  String get officialAsOf => '集計終了';
+
+  @override
+  String get officialNoSamples => 'リクエストなし';
+
+  @override
+  String get officialUnknown => '種別 ID の意味は未公開です。既知の ID を指定してください。';
+
+  @override
+  String get cabinetFriends => '筐体のフレンド';
+
+  @override
+  String get cabinetRivals => 'お気に入りのライバル';
+
+  @override
+  String get cabinetPoints => 'フレンドポイント';
+
+  @override
+  String get cabinetBenchmark => '筐体の譜面基準';
+
+  @override
+  String get cabinetMe => '自分';
+
+  @override
+  String get cabinetRival => 'ライバル';
+
+  @override
+  String get cabinetAchievement => '達成率';
+
+  @override
+  String get cabinetGap => '差（自分 − 基準）';
+
+  @override
+  String get cabinetCompareHint =>
+      '現在のデータソースの端末内成績から共通の通常譜面の達成率と DX スコアを比較します。勝敗は達成率で判定します。1ページ4トークン、QR 不要です。';
+
+  @override
+  String get cabinetNext => '次のページ · 4トークン';
+
+  @override
+  String get cabinetPartial => '未取得の成績があります。集計は取得済みのページのみです。';
+
+  @override
+  String get cabinetNoMine => '先に自分の成績を更新してください。';
+
+  @override
+  String get cabinetUnknown => '確認できる基準データがありません。平均や順位は推測しません。';
+
+  @override
+  String get cabinetDataTitle => '筐体の個人データ';
+
+  @override
+  String get cabinetDataGates => 'KALEIDXSCOPE の進捗';
+
+  @override
+  String get cabinetDataFavorites => '筐体のお気に入り楽曲';
+
+  @override
+  String get cabinetDataRating => '公式 Rating おすすめ';
+
+  @override
+  String get cabinetDataSelect => '公式おすすめ楽曲';
+
+  @override
+  String get cabinetDataCards => 'トラベルカード';
+
+  @override
+  String get cabinetDataTickets => '所持チケット';
+
+  @override
+  String get cabinetDataProgress => '進捗';
+
+  @override
+  String get cabinetDataStatus => '状態';
+
+  @override
+  String get cabinetDataCleared => 'クリア済み';
+
+  @override
+  String get cabinetDataNotCleared => '未クリア';
+
+  @override
+  String get cabinetDataCount => '所持数';
+
+  @override
+  String get cabinetDataExpires => '有効期限';
+
+  @override
+  String get cabinetDataGateHint => 'フル同期で個人の進捗を取得します。返されなかった扉の状態は不明です。';
+
+  @override
+  String get cabinetDataLocalHint =>
+      '楽曲を開くと成績を確認できます。難易度を選択すると該当譜面を端末の「筐体のお気に入り楽曲」に追加します。筐体への書き込みはありません。';
+
+  @override
+  String get cabinetDataDirect => '個別照会';
+
+  @override
+  String get cabinetDataBoth => '両方のおすすめに掲載';
+
+  @override
+  String get cabinetDataCopy => '難易度別に端末のお気に入りへコピー';
+
+  @override
+  String get cabinetDataCopied => '追加した譜面';
+
+  @override
+  String get communityTitle => 'サークルと Festa';
+
+  @override
+  String get communityCircle => '自分のサークルとメンバー順位';
+
+  @override
+  String get communityPoints => 'メンバーのポイント詳細';
+
+  @override
+  String get communityRanking => '先月のポイントと順位';
+
+  @override
+  String get communityFesta => 'サークル Festa';
+
+  @override
+  String get communityGame => 'イベントとチーム状況';
+
+  @override
+  String get communitySummary => 'フル同期の概要';
+
+  @override
+  String get communityNotice =>
+      '読み取り専用です。各照会は2トークンで、毎回本人の新しい QR コードが必要です。結果はこのページでのみ表示します。';
+
+  @override
+  String get communityNeedId => '先に自分のサークルを照会してサークル ID を取得してください。';
+
+  @override
+  String get communityOffline => '現在は照会できません。スキャンは不要です。';
+
+  @override
+  String get communityEmpty => '表示できるデータがありません。前回の結果を保持します。';
+
+  @override
+  String get communityMembers => 'メンバー数';
+
+  @override
+  String get communityReward => '報酬の状態';
+
+  @override
+  String get communityReceived => '受取済み';
+
+  @override
+  String get communityPending => '未受取';
+
+  @override
+  String get communityStart => '開始';
+
+  @override
+  String get communityEnd => '終了';
+
+  @override
+  String get communityResult => '照会結果';
+
+  @override
+  String get communityFailed => '照会できませんでした。QR コードを再利用しないでください。';
+
+  @override
+  String get fullSyncTitle => '一括フル同期';
+
+  @override
+  String get fullSyncDescription =>
+      '1回のスキャンで選択先に成績を送信します。プロフィール、アイテム、地域、サークル、Festa、扉の進捗、お気に入り、おすすめ、カード、チケットは取得できた項目のみ端末に保存します。読み取り専用で6トークン、通常は4トークンです。フル同期で受け取ったフレンドとお気に入りのライバルは端末の安全な領域にのみ保存されます。';
+
+  @override
+  String get fullSyncUnavailable => 'フル同期を利用できません。通常の成績同期を選択してください。';
+
+  @override
+  String get fullSyncKept => '更新できなかった項目はキャッシュを保持します。';
+
+  @override
+  String get fullSyncMissing => '未更新';
+
+  @override
+  String get fullSyncProfile => 'プロフィール';
+
+  @override
+  String get fullSyncItems => 'アイテム';
+
+  @override
+  String get fullSyncRegions => '地域';
+
+  @override
+  String get fullSyncCircle => 'サークル';
+
+  @override
+  String get fullSyncPlays => 'プレイ回数';
+
+  @override
+  String get fullSyncPoints => 'ポイント';
+
+  @override
+  String get fullSyncRank => '順位';
+
+  @override
+  String get fullSyncApHint =>
+      'クイック同期では新しい AP を取得できません。DX 2027 Rating に影響するため、QR コードで同期してください。';
+
+  @override
+  String get fullSyncTimeout =>
+      'フル同期がタイムアウトしました。成績を更新して確認し、QR コードは再利用しないでください。';
+
+  @override
+  String get fullSyncChanged => 'アカウントが変わったため、端末への同期を停止しました。';
+
+  @override
   String get flowChinaTimeUTC8OnceDailyQuick => '中国時間（UTC+8）・毎日1回・クイック同期のみ';
 
   @override
@@ -12029,7 +12327,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get flowQuoteCannotBeEmpty => 'メッセージを入力してください';
 
   @override
-  String get flowServerStatusIsTemporarilyUnavailable => '現在サーバー状態を取得できません';
+  String get flowServerStatusIsTemporarilyUnavailable =>
+      '外部の監視データを取得できないため、筐体の状態は不明です。';
 
   @override
   String get flowCouldNotLoadServerStatus => 'サーバー状態を読み込めませんでした';
@@ -17054,4 +17353,20 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get extraBright => 'ムービーの明るさを「明るい」に設定';
+
+  @override
+  String get flowChartTag => '譜面タグ';
+
+  @override
+  String flowTagP0(String p0) {
+    return 'タグ:$p0';
+  }
+
+  @override
+  String get flowNoSongsMatchThisTag => 'このタグに一致する楽曲がありません';
+
+  @override
+  String flowTagP0P1P2TitleStatistics(String p0, String p1, String p2) {
+    return 'タグ「$p0」($p1)の$p2プレート統計';
+  }
 }

@@ -2579,6 +2579,314 @@ class AppLocalizationsEn extends AppLocalizations {
   String get flowScheduledQueueWindow => 'Scheduled queue window';
 
   @override
+  String get officialTitle => 'Official competitions and events';
+
+  @override
+  String get officialCompetition => 'My competition results';
+
+  @override
+  String get officialRanking => 'In-game rankings';
+
+  @override
+  String get officialEvents => 'Game events';
+
+  @override
+  String get officialCompetitionId => 'Competition ID (blank for default)';
+
+  @override
+  String get officialType => 'Ranking type ID';
+
+  @override
+  String get officialParams => 'Use the numeric ID supplied by the gateway.';
+
+  @override
+  String get officialHint =>
+      'Official cabinet data is separate from app rankings.';
+
+  @override
+  String get officialTotal => 'Total score';
+
+  @override
+  String get officialKnowledge => 'Cross-category search';
+
+  @override
+  String get officialSearch => 'Resource name';
+
+  @override
+  String get officialSearchHint =>
+      'Search by name without a QR code. Each search or new page costs 1 token.';
+
+  @override
+  String get officialSearchAction => 'Search';
+
+  @override
+  String get officialInvalid => 'Enter a valid name or ID.';
+
+  @override
+  String get officialGateway => 'AWMC gateway status';
+
+  @override
+  String get officialGatewayHint =>
+      'Connectivity · DX 2027 features · Global failure rate';
+
+  @override
+  String get officialUp => 'Gateway connected';
+
+  @override
+  String get officialDown => 'Gateway connection unconfirmed';
+
+  @override
+  String get officialHold => 'Wait for service to resume before scanning.';
+
+  @override
+  String get officialScanNote =>
+      'Scan only after the availability check passes.';
+
+  @override
+  String get officialEnabled => 'Enabled';
+
+  @override
+  String get officialDisabled => 'Unavailable';
+
+  @override
+  String get officialStats => 'AWMC global failure rate';
+
+  @override
+  String get officialHour => 'Last hour';
+
+  @override
+  String get officialWeek => 'Last 7 days';
+
+  @override
+  String get officialCalls => 'Requests';
+
+  @override
+  String get officialBusiness => 'Business failures';
+
+  @override
+  String get officialServer => 'Server errors';
+
+  @override
+  String get officialAsOf => 'Statistics through';
+
+  @override
+  String get officialNoSamples => 'No requests recorded';
+
+  @override
+  String get officialUnknown =>
+      'Ranking type IDs are undocumented. Use a known ID.';
+
+  @override
+  String get cabinetFriends => 'Cabinet friends';
+
+  @override
+  String get cabinetRivals => 'Favorite rivals';
+
+  @override
+  String get cabinetPoints => 'Friend points';
+
+  @override
+  String get cabinetBenchmark => 'Cabinet chart benchmark';
+
+  @override
+  String get cabinetMe => 'You';
+
+  @override
+  String get cabinetRival => 'Rival';
+
+  @override
+  String get cabinetAchievement => 'Achievement';
+
+  @override
+  String get cabinetGap => 'Difference (you − benchmark)';
+
+  @override
+  String get cabinetCompareHint =>
+      'Compares cached scores from the current source with your rival on shared non-UTAGE charts. Wins use achievement only. Each page costs 4 tokens. No QR needed.';
+
+  @override
+  String get cabinetNext => 'Next page · 4 tokens';
+
+  @override
+  String get cabinetPartial =>
+      'More scores are available. Totals cover only the pages loaded.';
+
+  @override
+  String get cabinetNoMine => 'Refresh your own scores first.';
+
+  @override
+  String get cabinetUnknown =>
+      'No verified benchmark is available. Averages and ranks are not inferred.';
+
+  @override
+  String get cabinetDataTitle => 'Cabinet data';
+
+  @override
+  String get cabinetDataGates => 'KALEIDXSCOPE progress';
+
+  @override
+  String get cabinetDataFavorites => 'Cabinet favorites';
+
+  @override
+  String get cabinetDataRating => 'Official Rating picks';
+
+  @override
+  String get cabinetDataSelect => 'Official song picks';
+
+  @override
+  String get cabinetDataCards => 'Travel cards';
+
+  @override
+  String get cabinetDataTickets => 'Owned tickets';
+
+  @override
+  String get cabinetDataProgress => 'Progress';
+
+  @override
+  String get cabinetDataStatus => 'Status';
+
+  @override
+  String get cabinetDataCleared => 'Cleared';
+
+  @override
+  String get cabinetDataNotCleared => 'Not cleared';
+
+  @override
+  String get cabinetDataCount => 'Quantity';
+
+  @override
+  String get cabinetDataExpires => 'Valid until';
+
+  @override
+  String get cabinetDataGateHint =>
+      'Personal progress comes from full sync. Missing gates have unknown status.';
+
+  @override
+  String get cabinetDataLocalHint =>
+      'Open a song to see scores. Choose a difficulty to merge matching charts into the local “Cabinet favorites” folder. This never changes the cabinet.';
+
+  @override
+  String get cabinetDataDirect => 'One-time lookup';
+
+  @override
+  String get cabinetDataBoth => 'In both lists';
+
+  @override
+  String get cabinetDataCopy => 'Copy by difficulty to local favorites';
+
+  @override
+  String get cabinetDataCopied => 'Charts added';
+
+  @override
+  String get communityTitle => 'Circle and Festa';
+
+  @override
+  String get communityCircle => 'My circle and member standings';
+
+  @override
+  String get communityPoints => 'Member points';
+
+  @override
+  String get communityRanking => 'Last month’s points and rank';
+
+  @override
+  String get communityFesta => 'Circle Festa';
+
+  @override
+  String get communityGame => 'Event and team standings';
+
+  @override
+  String get communitySummary => 'Full sync summary';
+
+  @override
+  String get communityNotice =>
+      'Read-only. Each query costs 2 tokens and needs a fresh QR code from your account. Results stay on this page.';
+
+  @override
+  String get communityNeedId =>
+      'Look up your circle first to obtain the circle ID.';
+
+  @override
+  String get communityOffline => 'This query is unavailable. No scan needed.';
+
+  @override
+  String get communityEmpty => 'No data to display. Previous results are kept.';
+
+  @override
+  String get communityMembers => 'Members';
+
+  @override
+  String get communityReward => 'Reward status';
+
+  @override
+  String get communityReceived => 'Claimed';
+
+  @override
+  String get communityPending => 'Unclaimed';
+
+  @override
+  String get communityStart => 'Start';
+
+  @override
+  String get communityEnd => 'End';
+
+  @override
+  String get communityResult => 'Query result';
+
+  @override
+  String get communityFailed => 'Query incomplete. Do not reuse the QR code.';
+
+  @override
+  String get fullSyncTitle => 'Full sync';
+
+  @override
+  String get fullSyncDescription =>
+      'Scan once to send scores to selected services. Returned profile, items, regions, circle, Festa, gate progress, favorites, recommendations, cards and tickets are saved locally. Read-only, 6 tokens vs. 4 for regular sync. Friends and favorite rivals returned by full sync are saved only in secure storage on this device.';
+
+  @override
+  String get fullSyncUnavailable =>
+      'Full sync is unavailable. Choose regular score sync.';
+
+  @override
+  String get fullSyncKept =>
+      'Existing data is kept for sections that could not be updated.';
+
+  @override
+  String get fullSyncMissing => 'Not updated';
+
+  @override
+  String get fullSyncProfile => 'Profile';
+
+  @override
+  String get fullSyncItems => 'Items';
+
+  @override
+  String get fullSyncRegions => 'Regions';
+
+  @override
+  String get fullSyncCircle => 'Circle';
+
+  @override
+  String get fullSyncPlays => 'Plays';
+
+  @override
+  String get fullSyncPoints => 'Points';
+
+  @override
+  String get fullSyncRank => 'Rank';
+
+  @override
+  String get fullSyncApHint =>
+      'Quick sync misses new APs, which can affect DX 2027 Rating. Scan a QR code to include them.';
+
+  @override
+  String get fullSyncTimeout =>
+      'Full sync timed out. Refresh your scores before trying again. Do not reuse the QR code.';
+
+  @override
+  String get fullSyncChanged => 'Identity changed. Local sync stopped.';
+
+  @override
   String get flowChinaTimeUTC8OnceDailyQuick =>
       'China time (UTC+8) · Once daily · Quick sync only';
 
@@ -12424,7 +12732,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowServerStatusIsTemporarilyUnavailable =>
-      'Server status is temporarily unavailable';
+      'Third-party monitoring data is unavailable. Cabinet status is unknown.';
 
   @override
   String get flowCouldNotLoadServerStatus => 'Could not load server status';
@@ -17707,4 +18015,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get extraBright => 'Set movie brightness to Bright';
+
+  @override
+  String get flowChartTag => 'Chart tag';
+
+  @override
+  String flowTagP0(String p0) {
+    return 'Tag: $p0';
+  }
+
+  @override
+  String get flowNoSongsMatchThisTag => 'No songs match this tag';
+
+  @override
+  String flowTagP0P1P2TitleStatistics(String p0, String p1, String p2) {
+    return 'Tag $p0 ($p1) $p2 title statistics';
+  }
 }

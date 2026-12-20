@@ -4505,6 +4505,588 @@ abstract class AppLocalizations {
   /// **'分时排队窗口'**
   String get flowScheduledQueueWindow;
 
+  /// No description provided for @officialTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'官方赛事与活动'**
+  String get officialTitle;
+
+  /// No description provided for @officialCompetition.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的赛事成绩'**
+  String get officialCompetition;
+
+  /// No description provided for @officialRanking.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏内排行榜'**
+  String get officialRanking;
+
+  /// No description provided for @officialEvents.
+  ///
+  /// In zh, this message translates to:
+  /// **'游戏活动'**
+  String get officialEvents;
+
+  /// No description provided for @officialCompetitionId.
+  ///
+  /// In zh, this message translates to:
+  /// **'赛事编号（留空使用默认赛事）'**
+  String get officialCompetitionId;
+
+  /// No description provided for @officialType.
+  ///
+  /// In zh, this message translates to:
+  /// **'排行榜类型编号'**
+  String get officialType;
+
+  /// No description provided for @officialParams.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入上游提供的数字编号。'**
+  String get officialParams;
+
+  /// No description provided for @officialHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅查看机台返回的官方数据，不参与 App 排行榜。'**
+  String get officialHint;
+
+  /// No description provided for @officialTotal.
+  ///
+  /// In zh, this message translates to:
+  /// **'总分'**
+  String get officialTotal;
+
+  /// No description provided for @officialKnowledge.
+  ///
+  /// In zh, this message translates to:
+  /// **'跨分类资源搜索'**
+  String get officialKnowledge;
+
+  /// No description provided for @officialSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'资源名称'**
+  String get officialSearch;
+
+  /// No description provided for @officialSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'按名称搜索各类资源。无需扫码，每次搜索或读取新一页消耗 1 Token。'**
+  String get officialSearchHint;
+
+  /// No description provided for @officialSearchAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索'**
+  String get officialSearchAction;
+
+  /// No description provided for @officialInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入有效的名称或编号。'**
+  String get officialInvalid;
+
+  /// No description provided for @officialGateway.
+  ///
+  /// In zh, this message translates to:
+  /// **'AWMC 网关状态'**
+  String get officialGateway;
+
+  /// No description provided for @officialGatewayHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接状态 · DX 2027 功能 · 全站失败率'**
+  String get officialGatewayHint;
+
+  /// No description provided for @officialUp.
+  ///
+  /// In zh, this message translates to:
+  /// **'网关连接正常'**
+  String get officialUp;
+
+  /// No description provided for @officialDown.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法确认网关连接'**
+  String get officialDown;
+
+  /// No description provided for @officialHold.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂缓扫码，等待服务恢复。'**
+  String get officialHold;
+
+  /// No description provided for @officialScanNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅在查询通过可用性检查后扫码。'**
+  String get officialScanNote;
+
+  /// No description provided for @officialEnabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已开放'**
+  String get officialEnabled;
+
+  /// No description provided for @officialDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂不可用'**
+  String get officialDisabled;
+
+  /// No description provided for @officialStats.
+  ///
+  /// In zh, this message translates to:
+  /// **'AWMC 全站失败率'**
+  String get officialStats;
+
+  /// No description provided for @officialHour.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近 1 小时'**
+  String get officialHour;
+
+  /// No description provided for @officialWeek.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近 7 天'**
+  String get officialWeek;
+
+  /// No description provided for @officialCalls.
+  ///
+  /// In zh, this message translates to:
+  /// **'请求'**
+  String get officialCalls;
+
+  /// No description provided for @officialBusiness.
+  ///
+  /// In zh, this message translates to:
+  /// **'业务失败'**
+  String get officialBusiness;
+
+  /// No description provided for @officialServer.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务器错误'**
+  String get officialServer;
+
+  /// No description provided for @officialAsOf.
+  ///
+  /// In zh, this message translates to:
+  /// **'统计截至'**
+  String get officialAsOf;
+
+  /// No description provided for @officialNoSamples.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无请求样本'**
+  String get officialNoSamples;
+
+  /// No description provided for @officialUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'上游未公布类型编号含义，请按已知编号查询。'**
+  String get officialUnknown;
+
+  /// No description provided for @cabinetFriends.
+  ///
+  /// In zh, this message translates to:
+  /// **'机台好友'**
+  String get cabinetFriends;
+
+  /// No description provided for @cabinetRivals.
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏对手'**
+  String get cabinetRivals;
+
+  /// No description provided for @cabinetPoints.
+  ///
+  /// In zh, this message translates to:
+  /// **'好友点数'**
+  String get cabinetPoints;
+
+  /// No description provided for @cabinetBenchmark.
+  ///
+  /// In zh, this message translates to:
+  /// **'机台谱面基准'**
+  String get cabinetBenchmark;
+
+  /// No description provided for @cabinetMe.
+  ///
+  /// In zh, this message translates to:
+  /// **'本人'**
+  String get cabinetMe;
+
+  /// No description provided for @cabinetRival.
+  ///
+  /// In zh, this message translates to:
+  /// **'对手'**
+  String get cabinetRival;
+
+  /// No description provided for @cabinetAchievement.
+  ///
+  /// In zh, this message translates to:
+  /// **'达成率'**
+  String get cabinetAchievement;
+
+  /// No description provided for @cabinetGap.
+  ///
+  /// In zh, this message translates to:
+  /// **'差值（本人 − 基准）'**
+  String get cabinetGap;
+
+  /// No description provided for @cabinetCompareHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用当前数据源的本地成绩，仅比较共同普通谱面的达成率和 DX 分。胜负按达成率统计。每页 4 Token，无需扫码。'**
+  String get cabinetCompareHint;
+
+  /// No description provided for @cabinetNext.
+  ///
+  /// In zh, this message translates to:
+  /// **'读取下一页 · 4 Token'**
+  String get cabinetNext;
+
+  /// No description provided for @cabinetPartial.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚有未读取的成绩，当前统计仅包含已读取部分。'**
+  String get cabinetPartial;
+
+  /// No description provided for @cabinetNoMine.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先刷新本人成绩。'**
+  String get cabinetNoMine;
+
+  /// No description provided for @cabinetUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'未取得可确认的基准数据，不推算平均值或排名。'**
+  String get cabinetUnknown;
+
+  /// No description provided for @cabinetDataTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'机台个人数据'**
+  String get cabinetDataTitle;
+
+  /// No description provided for @cabinetDataGates.
+  ///
+  /// In zh, this message translates to:
+  /// **'万花镜个人进度'**
+  String get cabinetDataGates;
+
+  /// No description provided for @cabinetDataFavorites.
+  ///
+  /// In zh, this message translates to:
+  /// **'机台收藏乐曲'**
+  String get cabinetDataFavorites;
+
+  /// No description provided for @cabinetDataRating.
+  ///
+  /// In zh, this message translates to:
+  /// **'官方 Rating 推荐'**
+  String get cabinetDataRating;
+
+  /// No description provided for @cabinetDataSelect.
+  ///
+  /// In zh, this message translates to:
+  /// **'官方推荐选曲'**
+  String get cabinetDataSelect;
+
+  /// No description provided for @cabinetDataCards.
+  ///
+  /// In zh, this message translates to:
+  /// **'旅行卡'**
+  String get cabinetDataCards;
+
+  /// No description provided for @cabinetDataTickets.
+  ///
+  /// In zh, this message translates to:
+  /// **'已持有票券'**
+  String get cabinetDataTickets;
+
+  /// No description provided for @cabinetDataProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'进度'**
+  String get cabinetDataProgress;
+
+  /// No description provided for @cabinetDataStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'状态'**
+  String get cabinetDataStatus;
+
+  /// No description provided for @cabinetDataCleared.
+  ///
+  /// In zh, this message translates to:
+  /// **'已完成'**
+  String get cabinetDataCleared;
+
+  /// No description provided for @cabinetDataNotCleared.
+  ///
+  /// In zh, this message translates to:
+  /// **'未完成'**
+  String get cabinetDataNotCleared;
+
+  /// No description provided for @cabinetDataCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'数量'**
+  String get cabinetDataCount;
+
+  /// No description provided for @cabinetDataExpires.
+  ///
+  /// In zh, this message translates to:
+  /// **'有效期至'**
+  String get cabinetDataExpires;
+
+  /// No description provided for @cabinetDataGateHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'个人进度来自一键全面同步。未返回的门不推断为未完成。'**
+  String get cabinetDataGateHint;
+
+  /// No description provided for @cabinetDataLocalHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'点开歌曲可查看成绩。选择难度后可将匹配的谱面合并至本地「机台收藏乐曲」，不会修改机台。'**
+  String get cabinetDataLocalHint;
+
+  /// No description provided for @cabinetDataDirect.
+  ///
+  /// In zh, this message translates to:
+  /// **'本次单独查询'**
+  String get cabinetDataDirect;
+
+  /// No description provided for @cabinetDataBoth.
+  ///
+  /// In zh, this message translates to:
+  /// **'两项推荐均有'**
+  String get cabinetDataBoth;
+
+  /// No description provided for @cabinetDataCopy.
+  ///
+  /// In zh, this message translates to:
+  /// **'按难度复制到本地收藏夹'**
+  String get cabinetDataCopy;
+
+  /// No description provided for @cabinetDataCopied.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增谱面'**
+  String get cabinetDataCopied;
+
+  /// No description provided for @communityTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'社团与 Festa'**
+  String get communityTitle;
+
+  /// No description provided for @communityCircle.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的社团与成员榜'**
+  String get communityCircle;
+
+  /// No description provided for @communityPoints.
+  ///
+  /// In zh, this message translates to:
+  /// **'成员积分明细'**
+  String get communityPoints;
+
+  /// No description provided for @communityRanking.
+  ///
+  /// In zh, this message translates to:
+  /// **'上月积分与排名'**
+  String get communityRanking;
+
+  /// No description provided for @communityFesta.
+  ///
+  /// In zh, this message translates to:
+  /// **'社团 Festa'**
+  String get communityFesta;
+
+  /// No description provided for @communityGame.
+  ///
+  /// In zh, this message translates to:
+  /// **'活动与阵营战况'**
+  String get communityGame;
+
+  /// No description provided for @communitySummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'全面同步摘要'**
+  String get communitySummary;
+
+  /// No description provided for @communityNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'只读查询，每项 2 Token。每次需使用新的本人二维码，查询结果仅在本页展示。'**
+  String get communityNotice;
+
+  /// No description provided for @communityNeedId.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先查询「我的社团与成员榜」获取社团编号。'**
+  String get communityNeedId;
+
+  /// No description provided for @communityOffline.
+  ///
+  /// In zh, this message translates to:
+  /// **'此查询暂不可用，无需扫码。'**
+  String get communityOffline;
+
+  /// No description provided for @communityEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无可展示的数据，已保留上次结果。'**
+  String get communityEmpty;
+
+  /// No description provided for @communityMembers.
+  ///
+  /// In zh, this message translates to:
+  /// **'成员数'**
+  String get communityMembers;
+
+  /// No description provided for @communityReward.
+  ///
+  /// In zh, this message translates to:
+  /// **'奖励状态'**
+  String get communityReward;
+
+  /// No description provided for @communityReceived.
+  ///
+  /// In zh, this message translates to:
+  /// **'已领取'**
+  String get communityReceived;
+
+  /// No description provided for @communityPending.
+  ///
+  /// In zh, this message translates to:
+  /// **'未领取'**
+  String get communityPending;
+
+  /// No description provided for @communityStart.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始'**
+  String get communityStart;
+
+  /// No description provided for @communityEnd.
+  ///
+  /// In zh, this message translates to:
+  /// **'结束'**
+  String get communityEnd;
+
+  /// No description provided for @communityResult.
+  ///
+  /// In zh, this message translates to:
+  /// **'本次查询'**
+  String get communityResult;
+
+  /// No description provided for @communityFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'查询未完成，请勿重复使用二维码。'**
+  String get communityFailed;
+
+  /// No description provided for @fullSyncTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'一键全面同步'**
+  String get fullSyncTitle;
+
+  /// No description provided for @fullSyncDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'扫码一次，成绩同步到所选平台。资料、道具、地区、社团、Festa、万花镜进度、收藏、推荐、旅行卡和票券按返回内容在本机更新。机台只读，6 Token，普通同步为 4 Token。全面同步返回的好友和收藏对手仅保存在本机安全存储中。'**
+  String get fullSyncDescription;
+
+  /// No description provided for @fullSyncUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'全面同步暂不可用，请改用普通成绩同步。'**
+  String get fullSyncUnavailable;
+
+  /// No description provided for @fullSyncKept.
+  ///
+  /// In zh, this message translates to:
+  /// **'未更新的资料会保留原缓存。'**
+  String get fullSyncKept;
+
+  /// No description provided for @fullSyncMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'未更新'**
+  String get fullSyncMissing;
+
+  /// No description provided for @fullSyncProfile.
+  ///
+  /// In zh, this message translates to:
+  /// **'个人资料'**
+  String get fullSyncProfile;
+
+  /// No description provided for @fullSyncItems.
+  ///
+  /// In zh, this message translates to:
+  /// **'道具'**
+  String get fullSyncItems;
+
+  /// No description provided for @fullSyncRegions.
+  ///
+  /// In zh, this message translates to:
+  /// **'地区'**
+  String get fullSyncRegions;
+
+  /// No description provided for @fullSyncCircle.
+  ///
+  /// In zh, this message translates to:
+  /// **'社团'**
+  String get fullSyncCircle;
+
+  /// No description provided for @fullSyncPlays.
+  ///
+  /// In zh, this message translates to:
+  /// **'游玩次数'**
+  String get fullSyncPlays;
+
+  /// No description provided for @fullSyncPoints.
+  ///
+  /// In zh, this message translates to:
+  /// **'积分'**
+  String get fullSyncPoints;
+
+  /// No description provided for @fullSyncRank.
+  ///
+  /// In zh, this message translates to:
+  /// **'排名'**
+  String get fullSyncRank;
+
+  /// No description provided for @fullSyncApHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'新 AP 可能影响 DX 2027 Rating，请扫码同步，快速同步无法读取新 AP。'**
+  String get fullSyncApHint;
+
+  /// No description provided for @fullSyncTimeout.
+  ///
+  /// In zh, this message translates to:
+  /// **'全面同步超时，结果尚未确认，请先刷新成绩，勿重复提交二维码。'**
+  String get fullSyncTimeout;
+
+  /// No description provided for @fullSyncChanged.
+  ///
+  /// In zh, this message translates to:
+  /// **'身份已变化，已停止本地同步。'**
+  String get fullSyncChanged;
+
   /// No description provided for @flowChinaTimeUTC8OnceDailyQuick.
   ///
   /// In zh, this message translates to:
@@ -20637,7 +21219,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowServerStatusIsTemporarilyUnavailable.
   ///
   /// In zh, this message translates to:
-  /// **'暂时无法获取服务器状态'**
+  /// **'暂时无法获取第三方监控数据，无法判断机台是否正常。'**
   String get flowServerStatusIsTemporarilyUnavailable;
 
   /// No description provided for @flowCouldNotLoadServerStatus.
@@ -28327,7 +28909,7 @@ abstract class AppLocalizations {
   /// No description provided for @ratingApBonusOpportunity.
   ///
   /// In zh, this message translates to:
-  /// **'达成 AP / AP+ 即可{action}{best}'**
+  /// **'达成 AP / AP+ 即可{action} {best}'**
   String ratingApBonusOpportunity(String action, String best);
 
   /// No description provided for @ratingApBonusTableNote.
@@ -29296,6 +29878,30 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'将背景视频亮度调为「亮」'**
   String get extraBright;
+
+  /// No description provided for @flowChartTag.
+  ///
+  /// In zh, this message translates to:
+  /// **'谱面标签'**
+  String get flowChartTag;
+
+  /// No description provided for @flowTagP0.
+  ///
+  /// In zh, this message translates to:
+  /// **'标签:{p0}'**
+  String flowTagP0(String p0);
+
+  /// No description provided for @flowNoSongsMatchThisTag.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前标签没有匹配的歌曲'**
+  String get flowNoSongsMatchThisTag;
+
+  /// No description provided for @flowTagP0P1P2TitleStatistics.
+  ///
+  /// In zh, this message translates to:
+  /// **'标签{p0}({p1})的{p2}称号统计'**
+  String flowTagP0P1P2TitleStatistics(String p0, String p1, String p2);
 }
 
 class _AppLocalizationsDelegate

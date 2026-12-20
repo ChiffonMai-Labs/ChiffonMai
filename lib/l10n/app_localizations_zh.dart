@@ -2382,6 +2382,300 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowScheduledQueueWindow => '分时排队窗口';
 
   @override
+  String get officialTitle => '官方赛事与活动';
+
+  @override
+  String get officialCompetition => '我的赛事成绩';
+
+  @override
+  String get officialRanking => '游戏内排行榜';
+
+  @override
+  String get officialEvents => '游戏活动';
+
+  @override
+  String get officialCompetitionId => '赛事编号（留空使用默认赛事）';
+
+  @override
+  String get officialType => '排行榜类型编号';
+
+  @override
+  String get officialParams => '请输入上游提供的数字编号。';
+
+  @override
+  String get officialHint => '仅查看机台返回的官方数据，不参与 App 排行榜。';
+
+  @override
+  String get officialTotal => '总分';
+
+  @override
+  String get officialKnowledge => '跨分类资源搜索';
+
+  @override
+  String get officialSearch => '资源名称';
+
+  @override
+  String get officialSearchHint => '按名称搜索各类资源。无需扫码，每次搜索或读取新一页消耗 1 Token。';
+
+  @override
+  String get officialSearchAction => '搜索';
+
+  @override
+  String get officialInvalid => '请输入有效的名称或编号。';
+
+  @override
+  String get officialGateway => 'AWMC 网关状态';
+
+  @override
+  String get officialGatewayHint => '连接状态 · DX 2027 功能 · 全站失败率';
+
+  @override
+  String get officialUp => '网关连接正常';
+
+  @override
+  String get officialDown => '暂时无法确认网关连接';
+
+  @override
+  String get officialHold => '暂缓扫码，等待服务恢复。';
+
+  @override
+  String get officialScanNote => '仅在查询通过可用性检查后扫码。';
+
+  @override
+  String get officialEnabled => '已开放';
+
+  @override
+  String get officialDisabled => '暂不可用';
+
+  @override
+  String get officialStats => 'AWMC 全站失败率';
+
+  @override
+  String get officialHour => '最近 1 小时';
+
+  @override
+  String get officialWeek => '最近 7 天';
+
+  @override
+  String get officialCalls => '请求';
+
+  @override
+  String get officialBusiness => '业务失败';
+
+  @override
+  String get officialServer => '服务器错误';
+
+  @override
+  String get officialAsOf => '统计截至';
+
+  @override
+  String get officialNoSamples => '暂无请求样本';
+
+  @override
+  String get officialUnknown => '上游未公布类型编号含义，请按已知编号查询。';
+
+  @override
+  String get cabinetFriends => '机台好友';
+
+  @override
+  String get cabinetRivals => '收藏对手';
+
+  @override
+  String get cabinetPoints => '好友点数';
+
+  @override
+  String get cabinetBenchmark => '机台谱面基准';
+
+  @override
+  String get cabinetMe => '本人';
+
+  @override
+  String get cabinetRival => '对手';
+
+  @override
+  String get cabinetAchievement => '达成率';
+
+  @override
+  String get cabinetGap => '差值（本人 − 基准）';
+
+  @override
+  String get cabinetCompareHint =>
+      '使用当前数据源的本地成绩，仅比较共同普通谱面的达成率和 DX 分。胜负按达成率统计。每页 4 Token，无需扫码。';
+
+  @override
+  String get cabinetNext => '读取下一页 · 4 Token';
+
+  @override
+  String get cabinetPartial => '尚有未读取的成绩，当前统计仅包含已读取部分。';
+
+  @override
+  String get cabinetNoMine => '请先刷新本人成绩。';
+
+  @override
+  String get cabinetUnknown => '未取得可确认的基准数据，不推算平均值或排名。';
+
+  @override
+  String get cabinetDataTitle => '机台个人数据';
+
+  @override
+  String get cabinetDataGates => '万花镜个人进度';
+
+  @override
+  String get cabinetDataFavorites => '机台收藏乐曲';
+
+  @override
+  String get cabinetDataRating => '官方 Rating 推荐';
+
+  @override
+  String get cabinetDataSelect => '官方推荐选曲';
+
+  @override
+  String get cabinetDataCards => '旅行卡';
+
+  @override
+  String get cabinetDataTickets => '已持有票券';
+
+  @override
+  String get cabinetDataProgress => '进度';
+
+  @override
+  String get cabinetDataStatus => '状态';
+
+  @override
+  String get cabinetDataCleared => '已完成';
+
+  @override
+  String get cabinetDataNotCleared => '未完成';
+
+  @override
+  String get cabinetDataCount => '数量';
+
+  @override
+  String get cabinetDataExpires => '有效期至';
+
+  @override
+  String get cabinetDataGateHint => '个人进度来自一键全面同步。未返回的门不推断为未完成。';
+
+  @override
+  String get cabinetDataLocalHint =>
+      '点开歌曲可查看成绩。选择难度后可将匹配的谱面合并至本地「机台收藏乐曲」，不会修改机台。';
+
+  @override
+  String get cabinetDataDirect => '本次单独查询';
+
+  @override
+  String get cabinetDataBoth => '两项推荐均有';
+
+  @override
+  String get cabinetDataCopy => '按难度复制到本地收藏夹';
+
+  @override
+  String get cabinetDataCopied => '新增谱面';
+
+  @override
+  String get communityTitle => '社团与 Festa';
+
+  @override
+  String get communityCircle => '我的社团与成员榜';
+
+  @override
+  String get communityPoints => '成员积分明细';
+
+  @override
+  String get communityRanking => '上月积分与排名';
+
+  @override
+  String get communityFesta => '社团 Festa';
+
+  @override
+  String get communityGame => '活动与阵营战况';
+
+  @override
+  String get communitySummary => '全面同步摘要';
+
+  @override
+  String get communityNotice => '只读查询，每项 2 Token。每次需使用新的本人二维码，查询结果仅在本页展示。';
+
+  @override
+  String get communityNeedId => '请先查询「我的社团与成员榜」获取社团编号。';
+
+  @override
+  String get communityOffline => '此查询暂不可用，无需扫码。';
+
+  @override
+  String get communityEmpty => '暂无可展示的数据，已保留上次结果。';
+
+  @override
+  String get communityMembers => '成员数';
+
+  @override
+  String get communityReward => '奖励状态';
+
+  @override
+  String get communityReceived => '已领取';
+
+  @override
+  String get communityPending => '未领取';
+
+  @override
+  String get communityStart => '开始';
+
+  @override
+  String get communityEnd => '结束';
+
+  @override
+  String get communityResult => '本次查询';
+
+  @override
+  String get communityFailed => '查询未完成，请勿重复使用二维码。';
+
+  @override
+  String get fullSyncTitle => '一键全面同步';
+
+  @override
+  String get fullSyncDescription =>
+      '扫码一次，成绩同步到所选平台。资料、道具、地区、社团、Festa、万花镜进度、收藏、推荐、旅行卡和票券按返回内容在本机更新。机台只读，6 Token，普通同步为 4 Token。全面同步返回的好友和收藏对手仅保存在本机安全存储中。';
+
+  @override
+  String get fullSyncUnavailable => '全面同步暂不可用，请改用普通成绩同步。';
+
+  @override
+  String get fullSyncKept => '未更新的资料会保留原缓存。';
+
+  @override
+  String get fullSyncMissing => '未更新';
+
+  @override
+  String get fullSyncProfile => '个人资料';
+
+  @override
+  String get fullSyncItems => '道具';
+
+  @override
+  String get fullSyncRegions => '地区';
+
+  @override
+  String get fullSyncCircle => '社团';
+
+  @override
+  String get fullSyncPlays => '游玩次数';
+
+  @override
+  String get fullSyncPoints => '积分';
+
+  @override
+  String get fullSyncRank => '排名';
+
+  @override
+  String get fullSyncApHint => '新 AP 可能影响 DX 2027 Rating，请扫码同步，快速同步无法读取新 AP。';
+
+  @override
+  String get fullSyncTimeout => '全面同步超时，结果尚未确认，请先刷新成绩，勿重复提交二维码。';
+
+  @override
+  String get fullSyncChanged => '身份已变化，已停止本地同步。';
+
+  @override
   String get flowChinaTimeUTC8OnceDailyQuick => '北京时间（UTC+8） · 每天一次 · 仅快速同步';
 
   @override
@@ -11863,7 +12157,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowQuoteCannotBeEmpty => '语录内容不能为空';
 
   @override
-  String get flowServerStatusIsTemporarilyUnavailable => '暂时无法获取服务器状态';
+  String get flowServerStatusIsTemporarilyUnavailable =>
+      '暂时无法获取第三方监控数据，无法判断机台是否正常。';
 
   @override
   String get flowCouldNotLoadServerStatus => '加载服务器状态失败';
@@ -16162,7 +16457,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String ratingApBonusOpportunity(String action, String best) {
-    return '达成 AP / AP+ 即可$action$best';
+    return '达成 AP / AP+ 即可$action $best';
   }
 
   @override
@@ -16721,6 +17016,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get extraBright => '将背景视频亮度调为「亮」';
+
+  @override
+  String get flowChartTag => '谱面标签';
+
+  @override
+  String flowTagP0(String p0) {
+    return '标签:$p0';
+  }
+
+  @override
+  String get flowNoSongsMatchThisTag => '当前标签没有匹配的歌曲';
+
+  @override
+  String flowTagP0P1P2TitleStatistics(String p0, String p1, String p2) {
+    return '标签$p0($p1)的$p2称号统计';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -19100,6 +19411,300 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flowScheduledQueueWindow => '分時排隊窗口';
+
+  @override
+  String get officialTitle => '官方賽事與活動';
+
+  @override
+  String get officialCompetition => '我的賽事成績';
+
+  @override
+  String get officialRanking => '遊戲內排行榜';
+
+  @override
+  String get officialEvents => '遊戲活動';
+
+  @override
+  String get officialCompetitionId => '賽事編號（留空使用預設賽事）';
+
+  @override
+  String get officialType => '排行榜類型編號';
+
+  @override
+  String get officialParams => '請輸入上游提供的數字編號。';
+
+  @override
+  String get officialHint => '僅查看機台回傳的官方資料，不參與 App 排行榜。';
+
+  @override
+  String get officialTotal => '總分';
+
+  @override
+  String get officialKnowledge => '跨分類資源搜尋';
+
+  @override
+  String get officialSearch => '資源名稱';
+
+  @override
+  String get officialSearchHint => '按名稱搜尋各類資源。無需掃碼，每次搜尋或讀取新一頁消耗 1 Token。';
+
+  @override
+  String get officialSearchAction => '搜尋';
+
+  @override
+  String get officialInvalid => '請輸入有效的名稱或編號。';
+
+  @override
+  String get officialGateway => 'AWMC 閘道狀態';
+
+  @override
+  String get officialGatewayHint => '連線狀態 · DX 2027 功能 · 全站失敗率';
+
+  @override
+  String get officialUp => '閘道連線正常';
+
+  @override
+  String get officialDown => '暫時無法確認閘道連線';
+
+  @override
+  String get officialHold => '暫緩掃碼，等待服務恢復。';
+
+  @override
+  String get officialScanNote => '僅在查詢通過可用性檢查後掃碼。';
+
+  @override
+  String get officialEnabled => '已開放';
+
+  @override
+  String get officialDisabled => '暫不可用';
+
+  @override
+  String get officialStats => 'AWMC 全站失敗率';
+
+  @override
+  String get officialHour => '最近 1 小時';
+
+  @override
+  String get officialWeek => '最近 7 天';
+
+  @override
+  String get officialCalls => '請求';
+
+  @override
+  String get officialBusiness => '業務失敗';
+
+  @override
+  String get officialServer => '伺服器錯誤';
+
+  @override
+  String get officialAsOf => '統計截至';
+
+  @override
+  String get officialNoSamples => '暫無請求樣本';
+
+  @override
+  String get officialUnknown => '上游未公佈類型編號含義，請按已知編號查詢。';
+
+  @override
+  String get cabinetFriends => '機台好友';
+
+  @override
+  String get cabinetRivals => '收藏對手';
+
+  @override
+  String get cabinetPoints => '好友點數';
+
+  @override
+  String get cabinetBenchmark => '機台譜面基準';
+
+  @override
+  String get cabinetMe => '本人';
+
+  @override
+  String get cabinetRival => '對手';
+
+  @override
+  String get cabinetAchievement => '達成率';
+
+  @override
+  String get cabinetGap => '差值（本人 − 基準）';
+
+  @override
+  String get cabinetCompareHint =>
+      '使用目前資料來源的本機成績，僅比較共同普通譜面的達成率和 DX 分。勝負依達成率統計。每頁 4 Token，無需掃碼。';
+
+  @override
+  String get cabinetNext => '讀取下一頁 · 4 Token';
+
+  @override
+  String get cabinetPartial => '尚有未讀取的成績，目前統計僅包含已讀取部分。';
+
+  @override
+  String get cabinetNoMine => '請先重新整理本人成績。';
+
+  @override
+  String get cabinetUnknown => '未取得可確認的基準資料，不推算平均值或排名。';
+
+  @override
+  String get cabinetDataTitle => '機台個人資料';
+
+  @override
+  String get cabinetDataGates => '萬花鏡個人進度';
+
+  @override
+  String get cabinetDataFavorites => '機台收藏樂曲';
+
+  @override
+  String get cabinetDataRating => '官方 Rating 推薦';
+
+  @override
+  String get cabinetDataSelect => '官方推薦選曲';
+
+  @override
+  String get cabinetDataCards => '旅行卡';
+
+  @override
+  String get cabinetDataTickets => '已持有票券';
+
+  @override
+  String get cabinetDataProgress => '進度';
+
+  @override
+  String get cabinetDataStatus => '狀態';
+
+  @override
+  String get cabinetDataCleared => '已完成';
+
+  @override
+  String get cabinetDataNotCleared => '未完成';
+
+  @override
+  String get cabinetDataCount => '數量';
+
+  @override
+  String get cabinetDataExpires => '有效期限';
+
+  @override
+  String get cabinetDataGateHint => '個人進度來自一鍵全面同步。未回傳的門不推斷為未完成。';
+
+  @override
+  String get cabinetDataLocalHint =>
+      '點開歌曲可查看成績。選擇難度後可將符合的譜面合併至本機「機台收藏樂曲」，不會修改機台。';
+
+  @override
+  String get cabinetDataDirect => '本次單獨查詢';
+
+  @override
+  String get cabinetDataBoth => '兩項推薦皆有';
+
+  @override
+  String get cabinetDataCopy => '依難度複製到本機收藏夾';
+
+  @override
+  String get cabinetDataCopied => '新增譜面';
+
+  @override
+  String get communityTitle => '社團與 Festa';
+
+  @override
+  String get communityCircle => '我的社團與成員榜';
+
+  @override
+  String get communityPoints => '成員積分明細';
+
+  @override
+  String get communityRanking => '上月積分與排名';
+
+  @override
+  String get communityFesta => '社團 Festa';
+
+  @override
+  String get communityGame => '活動與陣營戰況';
+
+  @override
+  String get communitySummary => '全面同步摘要';
+
+  @override
+  String get communityNotice => '唯讀查詢，每項 2 Token。每次需使用新的本人二維碼，查詢結果僅在本頁顯示。';
+
+  @override
+  String get communityNeedId => '請先查詢「我的社團與成員榜」取得社團編號。';
+
+  @override
+  String get communityOffline => '此查詢暫不可用，無需掃碼。';
+
+  @override
+  String get communityEmpty => '暫無可顯示的資料，已保留上次結果。';
+
+  @override
+  String get communityMembers => '成員數';
+
+  @override
+  String get communityReward => '獎勵狀態';
+
+  @override
+  String get communityReceived => '已領取';
+
+  @override
+  String get communityPending => '未領取';
+
+  @override
+  String get communityStart => '開始';
+
+  @override
+  String get communityEnd => '結束';
+
+  @override
+  String get communityResult => '本次查詢';
+
+  @override
+  String get communityFailed => '查詢未完成，請勿重複使用二維碼。';
+
+  @override
+  String get fullSyncTitle => '一鍵全面同步';
+
+  @override
+  String get fullSyncDescription =>
+      '掃碼一次，成績同步至所選平台。資料、道具、地區、社團、Festa、萬花鏡進度、收藏、推薦、旅行卡和票券依回傳內容在本機更新。機台唯讀，6 Token，普通同步為 4 Token。全面同步回傳的好友和收藏對手僅儲存在本機安全儲存空間。';
+
+  @override
+  String get fullSyncUnavailable => '全面同步暫不可用，請改用普通成績同步。';
+
+  @override
+  String get fullSyncKept => '未更新的資料會保留原快取。';
+
+  @override
+  String get fullSyncMissing => '未更新';
+
+  @override
+  String get fullSyncProfile => '個人資料';
+
+  @override
+  String get fullSyncItems => '道具';
+
+  @override
+  String get fullSyncRegions => '地區';
+
+  @override
+  String get fullSyncCircle => '社團';
+
+  @override
+  String get fullSyncPlays => '遊玩次數';
+
+  @override
+  String get fullSyncPoints => '積分';
+
+  @override
+  String get fullSyncRank => '排名';
+
+  @override
+  String get fullSyncApHint => '新 AP 可能影響 DX 2027 Rating，請掃碼同步，快速同步無法讀取新 AP。';
+
+  @override
+  String get fullSyncTimeout => '全面同步逾時，結果尚未確認，請先重新整理成績，勿重複提交二維碼。';
+
+  @override
+  String get fullSyncChanged => '身分已變化，已停止本機同步。';
 
   @override
   String get flowChinaTimeUTC8OnceDailyQuick => '北京時間（UTC+8） · 每天一次 · 僅快速同步';
@@ -28583,7 +29188,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get flowQuoteCannotBeEmpty => '語錄內容不能爲空';
 
   @override
-  String get flowServerStatusIsTemporarilyUnavailable => '暫時無法獲取服務器狀態';
+  String get flowServerStatusIsTemporarilyUnavailable =>
+      '暫時無法取得第三方監控資料，無法判斷機台是否正常。';
 
   @override
   String get flowCouldNotLoadServerStatus => '加載服務器狀態失敗';
@@ -32886,7 +33492,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String ratingApBonusOpportunity(String action, String best) {
-    return '達成 AP / AP+ 即可$action$best';
+    return '達成 AP / AP+ 即可$action $best';
   }
 
   @override
@@ -33445,4 +34051,20 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get extraBright => '將背景影片亮度調為「亮」';
+
+  @override
+  String get flowChartTag => '譜面標籤';
+
+  @override
+  String flowTagP0(String p0) {
+    return '標籤:$p0';
+  }
+
+  @override
+  String get flowNoSongsMatchThisTag => '當前標籤沒有匹配的歌曲';
+
+  @override
+  String flowTagP0P1P2TitleStatistics(String p0, String p1, String p2) {
+    return '標籤$p0($p1)的$p2稱號統計';
+  }
 }

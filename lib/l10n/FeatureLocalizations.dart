@@ -10,6 +10,15 @@ extension FeatureLocalizationsContext on BuildContext {
 
 String localizeFeatureText(AppLocalizations l10n, String source) =>
     switch (source) {
+      "官方赛事与活动" => l10n.officialTitle,
+      "赛事成绩 · 游戏内排行榜 · 游戏活动" => '${l10n.officialCompetition} · ${l10n.officialRanking} · ${l10n.officialEvents}',
+      "跨分类资源搜索" => l10n.officialKnowledge,
+      "按名称搜索 AWMC 资源" => l10n.officialSearchHint,
+      "AWMC 网关状态" => l10n.officialGateway,
+      "连接状态 · DX 2027 功能 · 全站失败率" => l10n.officialGatewayHint,
+      "社团与 Festa" => l10n.communityTitle,
+      "成员积分 · 上月排名 · 活动战况" =>
+        '${l10n.communityPoints} · ${l10n.communityRanking} · ${l10n.communityGame}',
       "AWMC 机台查询" || "机台足迹与道具" => l10n.awmcCabinetTitle,
       "游玩地区 · 已拥有道具" => '${l10n.awmcPlayRegions} · ${l10n.awmcOwnedItems}',
       "账号预览 · 已拥有道具 · 游玩地区" =>
