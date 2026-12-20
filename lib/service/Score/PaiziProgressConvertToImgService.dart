@@ -426,7 +426,9 @@ class PaiziProgressConvertToImg {
             // 统计区域
             ExportCompletionPanel(
               title: context.l10n.flowP0P1P2Statistics(
-                  (selectedFirstChar ?? '').toString(),
+                  selectedTitleType == '霸者'
+                      ? ''
+                      : (selectedFirstChar ?? '').toString(),
                   (selectedTitleType ?? '').toString(),
                   (getDifficultyName(selectedDifficulty ?? -1)).toString()),
               total: totalCount,

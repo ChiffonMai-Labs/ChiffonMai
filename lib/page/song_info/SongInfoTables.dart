@@ -2093,31 +2093,40 @@ extension _SongInfoTables on _SongInfoPageState {
           ],
         ),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 12,
-          runSpacing: 4,
-          children: [
-            _DistributionLegendDot(
-              color: AppColors.rankDistribution(0, brightness),
-              label: 'SSS+',
-              percent: pctText(dist[13]),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _DistributionLegendDot(
+                  color: AppColors.rankDistribution(0, brightness),
+                  label: 'SSS+',
+                  percent: pctText(dist[13]),
+                ),
+                const SizedBox(width: 12),
+                _DistributionLegendDot(
+                  color: AppColors.rankDistribution(1, brightness),
+                  label: 'SSS',
+                  percent: pctText(dist[12]),
+                ),
+                const SizedBox(width: 12),
+                _DistributionLegendDot(
+                  color: AppColors.rankDistribution(2, brightness),
+                  label: 'SS+',
+                  percent: pctText(dist[11]),
+                ),
+                const SizedBox(width: 12),
+                _DistributionLegendDot(
+                  color: AppColors.rankDistribution(3, brightness),
+                  label: 'SS',
+                  percent: pctText(dist[10]),
+                ),
+              ],
             ),
-            _DistributionLegendDot(
-              color: AppColors.rankDistribution(1, brightness),
-              label: 'SSS',
-              percent: pctText(dist[12]),
-            ),
-            _DistributionLegendDot(
-              color: AppColors.rankDistribution(2, brightness),
-              label: 'SS+',
-              percent: pctText(dist[11]),
-            ),
-            _DistributionLegendDot(
-              color: AppColors.rankDistribution(3, brightness),
-              label: 'SS',
-              percent: pctText(dist[10]),
-            ),
-          ],
+          ),
         ),
       ],
     );
@@ -2223,17 +2232,25 @@ extension _SongInfoTables on _SongInfoPageState {
           ],
         ),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 12,
-          runSpacing: 4,
-          children: [
-            for (int i = comboLabels.length - 1; i >= 1; i--)
-              _DistributionLegendDot(
-                color: _comboBarColor(i, brightness),
-                label: comboLabels[i],
-                percent: pctText(fcDist[i]),
-              ),
-          ],
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (int i = comboLabels.length - 1; i >= 1; i--) ...[
+                  if (i < comboLabels.length - 1) const SizedBox(width: 12),
+                  _DistributionLegendDot(
+                    color: _comboBarColor(i, brightness),
+                    label: comboLabels[i],
+                    percent: pctText(fcDist[i]),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
       ],
     );

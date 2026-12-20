@@ -463,8 +463,10 @@ class _UpdateLuoXueScorePageState extends State<UpdateLuoXueScorePage> {
                             ElevatedButton(
                               onPressed: _saveLxnsToken,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.linkBlue(brightness),
-                                foregroundColor: Colors.white,
+                                backgroundColor:
+                                    Theme.of(context).colorScheme.primary,
+                                foregroundColor:
+                                    Theme.of(context).colorScheme.onPrimary,
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 12, vertical: 10),
                               ),
@@ -585,8 +587,8 @@ class _UpdateLuoXueScorePageState extends State<UpdateLuoXueScorePage> {
               icon: const Icon(Icons.send, size: 18),
               label:  Text(context.l10n.flowStartSync),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.linkBlue(brightness),
-                foregroundColor: Colors.white,
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                foregroundColor: Theme.of(context).colorScheme.onPrimary,
               ),
               onPressed: _startSync,
             ),

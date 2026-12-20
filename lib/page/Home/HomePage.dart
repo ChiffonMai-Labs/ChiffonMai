@@ -108,6 +108,8 @@ import '../Recognition/ScoreOcrPage.dart';
 import '../System/DataBackupPage.dart';
 import '../Recommend/DailyRecommendPage.dart';
 import '../Awmc/AwmcCabinetPage.dart';
+import '../Awmc/AwmcCommunityPage.dart';
+import '../Awmc/AwmcOfficialPage.dart';
 import '../GuessChartGame/LocalSongQuizPage.dart';
 import '../Score/ScoreInsightsPage.dart';
 import '../../widgets/RefreshDataDialog.dart'
@@ -1853,14 +1855,21 @@ class HomePageState extends State<HomePage> {
                     ),
                     ElevatedButton.icon(
                       icon: isBinding
-                          ? const ExpressiveLoadingIndicator(size: 16, color: Colors.white)
+                          ? ExpressiveLoadingIndicator(
+                              size: 16,
+                              color: Theme.of(dialogContext)
+                                  .colorScheme
+                                  .onPrimary,
+                            )
                           : const Icon(Icons.link, size: 18),
                       label: Text(isBinding
                           ? dialogContext.l10n.flowLinking
                           : dialogContext.l10n.flowLinkAndSync),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.linkBlue(brightness),
-                        foregroundColor: Colors.white,
+                        backgroundColor:
+                            Theme.of(dialogContext).colorScheme.primary,
+                        foregroundColor:
+                            Theme.of(dialogContext).colorScheme.onPrimary,
                       ),
                       onPressed: isBinding
                           ? null
@@ -1974,8 +1983,10 @@ class HomePageState extends State<HomePage> {
                       icon: const Icon(Icons.send, size: 18),
                       label: Text(dialogContext.l10n.flowStartSync),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.linkBlue(brightness),
-                        foregroundColor: Colors.white,
+                        backgroundColor:
+                            Theme.of(dialogContext).colorScheme.primary,
+                        foregroundColor:
+                            Theme.of(dialogContext).colorScheme.onPrimary,
                       ),
                       onPressed: () async {
                         final qrCode = qrController.text.trim();
@@ -2266,14 +2277,20 @@ class HomePageState extends State<HomePage> {
                 if (!loginSuccess)
                   ElevatedButton.icon(
                     icon: isLoggingIn
-                        ? const ExpressiveLoadingIndicator(size: 16, color: Colors.white)
+                        ? ExpressiveLoadingIndicator(
+                            size: 16,
+                            color:
+                                Theme.of(dialogContext).colorScheme.onPrimary,
+                          )
                         : const Icon(Icons.login, size: 18),
                     label: Text(isLoggingIn
                         ? dialogContext.l10n.flowSigningIn
                         : dialogContext.l10n.flowSignIn),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.linkBlue(brightness),
-                      foregroundColor: Colors.white,
+                      backgroundColor:
+                          Theme.of(dialogContext).colorScheme.primary,
+                      foregroundColor:
+                          Theme.of(dialogContext).colorScheme.onPrimary,
                     ),
                     onPressed: isLoggingIn
                         ? null
@@ -2523,6 +2540,10 @@ class HomePageState extends State<HomePage> {
       '像素曲绘猜歌' => const GuessChartByBlurredCoverPage(pixelated: true),
       '谱面片段猜歌' => const GuessChartByChartPeekPage(),
       '吃分推荐' => const GainRecommendPage(),
+      '官方赛事与活动' => const AwmcOfficialPage(),
+      '跨分类资源搜索' => const AwmcOfficialPage.search(),
+      'AWMC 网关状态' => const AwmcStatusPage(),
+      '社团与 Festa' => const AwmcCommunityPage(),
       '机台足迹与道具' || 'AWMC 机台查询' => const AwmcCabinetPage(),
       '离线挑战' => const LocalSongQuizPage(),
       '成绩分析' => const ScoreInsightsPage(),

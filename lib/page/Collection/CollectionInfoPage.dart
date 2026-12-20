@@ -858,14 +858,7 @@ class _CollectionInfoPageState extends State<CollectionInfoPage> {
       inner = Container(
         key: const ValueKey('owned'),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-            colors: [
-              successColor.withValues(alpha: dark ? 0.18 : 0.11),
-              AppSurfaces.card(context),
-            ],
-          ),
+          color: successColor.withValues(alpha: dark ? 0.20 : 0.12),
           borderRadius: BorderRadius.circular(AppDesignTokens.radiusCard),
           border: Border.all(
             color: successColor.withValues(alpha: dark ? 0.36 : 0.28),

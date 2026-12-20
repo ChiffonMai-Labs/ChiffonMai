@@ -931,11 +931,13 @@ class _PaiziProgressPageState extends State<PaiziProgressPage> {
                 ],
                 // 收藏品名称
                 Text(
-                  _selectedFirstChar == '真' &&
-                          (_selectedTitleType == '将' ||
-                              _selectedTitleType == '大将')
-                      ? '${_selectedFirstChar}${_selectedTitleType}'
-                      : _currentPlate!.name,
+                  _selectedTitleType == '霸者'
+                      ? '霸者'
+                      : _selectedFirstChar == '真' &&
+                              (_selectedTitleType == '将' ||
+                                  _selectedTitleType == '大将')
+                          ? '${_selectedFirstChar}${_selectedTitleType}'
+                          : _currentPlate!.name,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 15,
@@ -954,7 +956,7 @@ class _PaiziProgressPageState extends State<PaiziProgressPage> {
         // 统计区域
         ProgressSummaryCard(
           title: context.l10n.flowP0P1P2Statistics(
-              (_selectedFirstChar).toString(),
+              _selectedTitleType == '霸者' ? '' : (_selectedFirstChar ?? ''),
               (_selectedTitleType).toString(),
               (_getDifficultyName(_selectedDifficulty ?? 3)).toString()),
           total: _summary.total,

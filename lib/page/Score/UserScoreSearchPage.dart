@@ -325,7 +325,7 @@ class _UserScoreSearchPageState extends State<UserScoreSearchPage> {
 
   /// 筛选胶囊上显示的已选内容。
   String? _filterSummary(String key, String Function(String) label) {
-    final values = _filterConditions[key]!;
+    final values = _filterConditions[key] ?? const [];
     return values.isEmpty ? null : values.map(label).join('、');
   }
 
@@ -335,7 +335,7 @@ class _UserScoreSearchPageState extends State<UserScoreSearchPage> {
       context: context,
       builder: (_) => _ChoiceFilterDialog(
         title: context.l10n.flowVersionFilter,
-        initial: _filterConditions[context.l10n.flowVersionFilter]!,
+        initial: _filterConditions['版本筛选'] ?? const [],
         groups: [
           _ChoiceGroup(items: [
             for (final version in _versionList)
@@ -344,7 +344,7 @@ class _UserScoreSearchPageState extends State<UserScoreSearchPage> {
         ],
       ),
     );
-    _applyFilter(context.l10n.flowVersionFilter, result);
+    _applyFilter('版本筛选', result);
   }
 
   // 根据定数计算等级显示（x或x+）
@@ -443,7 +443,7 @@ class _UserScoreSearchPageState extends State<UserScoreSearchPage> {
               }(),
           ];
         },
-        initial: _filterConditions['定数筛选']!,
+        initial: _filterConditions['定数筛选'] ?? const [],
         minHint: '1.0',
         maxHint: '15.0',
         hint: dialogCtx.l10n.flowUpToOneDecimalPlaceLeaveBlank,
@@ -458,7 +458,7 @@ class _UserScoreSearchPageState extends State<UserScoreSearchPage> {
       context: context,
       builder: (_) => _ChoiceFilterDialog(
         title: context.l10n.flowDifficultyFilter,
-        initial: _filterConditions['难度筛选']!,
+        initial: _filterConditions['难度筛选'] ?? const [],
         groups: [
           _ChoiceGroup(items: [
             for (final label in ChartDifficulty.labels)
@@ -485,7 +485,7 @@ class _UserScoreSearchPageState extends State<UserScoreSearchPage> {
       builder: (_) => _RangeFilterDialog(
         title: context.l10n.flowAchievementFilter,
         options: _achievementOptions,
-        initial: _filterConditions['达成率筛选']!,
+        initial: _filterConditions['达成率筛选'] ?? const [],
         minHint: '0',
         maxHint: '101',
         hint: context.l10n.flowUpToFourDecimalPlacesLeaveBlank,
@@ -501,7 +501,7 @@ class _UserScoreSearchPageState extends State<UserScoreSearchPage> {
       builder: (_) => _ChoiceFilterDialog(
         title: context.l10n.flowComboSyncFilter,
         subtitle: context.l10n.flowAnyOptionWithinAGroupMatchesWhen,
-        initial: _filterConditions['连击/同步筛选']!,
+        initial: _filterConditions['连击/同步筛选'] ?? const [],
         groups: [
           _ChoiceGroup(title: context.l10n.flowCombo, items: [
             for (final item in UserScoreSearchService.comboFilterValues.keys)

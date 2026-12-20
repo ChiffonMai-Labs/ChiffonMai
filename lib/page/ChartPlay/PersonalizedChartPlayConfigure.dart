@@ -8,18 +8,18 @@ import 'package:charset/charset.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:my_first_flutter_app/utils/AppTheme.dart';
-import 'package:my_first_flutter_app/utils/CommonWidgetUtil.dart';
 import 'package:my_first_flutter_app/utils/MaidataDecodeUtil.dart';
 import 'package:my_first_flutter_app/service/ChartPlay/ChartPackageHistoryStore.dart';
 import 'package:path_provider/path_provider.dart';
 import 'ChartPlayPage.dart';
 import 'ChartPlaybackPicker.dart';
 import '../../service/ChartPlay/ChartPlaySettingsStore.dart';
-import '../../widgets/AppHeader.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppError.dart';
 import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppToast.dart';
+import '../../widgets/AppUi.dart';
+import '../../widgets/BackgroundPageScaffold.dart';
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 // ─────────────────────────────────────────────────────────
@@ -441,12 +441,8 @@ class _PersonalizedChartPlayConfigureState
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(context.l10n.featureCancel),
           ),
-          ElevatedButton(
+          TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.errorRed(Theme.of(context).brightness),
-              foregroundColor: Colors.white,
-            ),
             child: Text(context.l10n.flowDelete),
           ),
         ],
@@ -602,89 +598,275 @@ class _PersonalizedChartPlayConfigureState
     }
   }
 
-  /// 「最近解析」卡片：列出最近 10 个谱面包，点击即一键重新解析。
-  ///
-  /// 长按可删除单条（会同时删掉它的存档文件）。
-  Widget _buildHistoryCard(Brightness brightness) {
+  /// 兼容 Android/iOS 的 `/` 与 Windows 的 `\` 提取文件名。
+  static String _fileBaseName(String path) =>
+      path.split(RegExp(r'[/\\]')).last;
+
+  bool get _hasAnySelection =>
+      _maidataContent != null || _bgImagePath != null || _audioFilePath != null;
+
+  /// 「使用说明」弹窗（替代旧版页面底部大段说明卡片）。
+  void _showInstructionsDialog() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        final variantStyle = TextStyle(
+          fontSize: 13.5,
+          height: 1.5,
+          color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+        );
+        final lines = [
+          ctx.l10n.flowOption1SelectAnAdxOrZip,
+          ctx.l10n.flowOption2TapARecentlyParsedEntry,
+          ctx.l10n.flowOption3SelectMaidataTxtCoverArt,
+          ctx.l10n.flow1MaidataTxtIsRequiredTheOther,
+          ctx.l10n.flow2DifficultiesAreDetectedAutomatically,
+          ctx.l10n.flow3SelectADifficultyThenStartPlayback,
+        ];
+        return AppAlertDialog(
+          title: Text(ctx.l10n.flowInstructions),
+          scrollable: true,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < lines.length; i++) ...[
+                if (i > 0) const SizedBox(height: 6),
+                Text(lines[i], style: variantStyle),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(ctx.l10n.featureClose),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// 当前已选谱面的就绪状态卡片（含曲绘预览、曲名、三件套徽章与难度徽章）。
+  Widget _buildReadySummaryCard() {
     final scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppSurfaces.inset(context),
-        borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
-      ),
+    final brightness = scheme.brightness;
+    final successColor = AppColors.successGreen(brightness);
+    final extractedTitle = _maidataContent != null
+        ? MaidataDecodeUtil.quickExtractTitle(_maidataContent!)
+        : null;
+    final title = (extractedTitle != null && extractedTitle.trim().isNotEmpty)
+        ? extractedTitle.trim()
+        : context.l10n.flowCustomChart2;
+
+    Widget statusBadge(String label, bool ready) => AppBadge(
+          text: label,
+          numeric: false,
+          centered: true,
+          fontSize: 11,
+          background: ready
+              ? successColor.withValues(alpha: 0.14)
+              : AppSurfaces.inset(context),
+          foreground: ready ? successColor : scheme.onSurfaceVariant,
+        );
+
+    Widget thumbPlaceholder() => Container(
+          width: 56,
+          height: 56,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: scheme.primaryContainer,
+            borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+          ),
+          child: Icon(
+            Icons.music_note_rounded,
+            size: 26,
+            color: scheme.onPrimaryContainer,
+          ),
+        );
+
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.history, color: scheme.onSurfaceVariant),
-              const SizedBox(width: 8),
-              Text(context.l10n.flowRecentlyParsed,
-                  style: TextStyle(
-                      color: scheme.onSurface,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold)),
-              const Spacer(),
-              Text('${_history.length}/${ChartPackageHistoryStore.maxEntries}',
-                  style:
-                      TextStyle(color: scheme.onSurfaceVariant, fontSize: 12)),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(context.l10n.flowTapToParseTheArchivedFilesAgain,
-              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12)),
-          const SizedBox(height: 8),
-          ..._history.map((entry) {
-            final busy = _historyBusyPath == entry.archivedPath;
-            return InkWell(
-              onTap: busy ? null : () => _reparseFromHistory(entry),
-              onLongPress: busy ? null : () => _confirmRemoveHistory(entry),
-              borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-                child: Row(
+              ClipRRect(
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusSmall),
+                child: _bgImagePath != null
+                    ? Image.file(
+                        File(_bgImagePath!),
+                        width: 56,
+                        height: 56,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => thumbPlaceholder(),
+                      )
+                    : thumbPlaceholder(),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: busy
-                          ? ExpressiveLoadingIndicator.contained(size: 48, color: scheme.primary)
-                          : Icon(Icons.folder_zip_outlined,
-                              size: 20, color: scheme.primary),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            entry.displayName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              color: scheme.onSurface,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          Text(
-                            _formatHistoryTime(entry.importedAt),
-                            style: TextStyle(
-                                fontSize: 11, color: scheme.onSurfaceVariant),
-                          ),
-                        ],
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurface,
                       ),
                     ),
-                    Icon(Icons.replay,
-                        size: 18, color: scheme.onSurfaceVariant),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        statusBadge('maidata.txt', _maidataContent != null),
+                        statusBadge(
+                            context.l10n.flowCoverArt, _bgImagePath != null),
+                        statusBadge(
+                            context.l10n.flowAudio, _audioFilePath != null),
+                      ],
+                    ),
                   ],
                 ),
               ),
-            );
-          }),
+            ],
+          ),
+          if (_maidataContent != null && _inoteList.isNotEmpty) ...[
+            Divider(
+              height: 22,
+              thickness: 1,
+              color: AppSurfaces.hairline(context),
+            ),
+            Text(
+              context.l10n.flowParsedDifficulties,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: _inoteList.map((inote) {
+                final difficultyName = inoteDifficultyMap[inote] ?? inote;
+                final inoteColor = Color(inoteColorMap[inote] ?? 0xFF9E9E9E);
+                return AppBadge(
+                  text: difficultyName,
+                  background: inoteColor,
+                  foreground: Colors.white,
+                  numeric: false,
+                  centered: true,
+                  fontSize: 12,
+                );
+              }).toList(),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// 「最近解析」卡片：列出最近 10 个谱面包，点击即一键重新解析，长按可删除。
+  Widget _buildHistoryCard(Brightness brightness) {
+    final scheme = Theme.of(context).colorScheme;
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppSectionHeader(
+            title: context.l10n.flowRecentlyParsed,
+            subtitle: context.l10n.flowTapToParseTheArchivedFilesAgain,
+            padding: const EdgeInsets.only(bottom: 8),
+            trailing: AppBadge(
+              text: '${_history.length}/${ChartPackageHistoryStore.maxEntries}',
+              background: AppSurfaces.inset(context),
+              foreground: scheme.onSurfaceVariant,
+              fontSize: 11,
+            ),
+          ),
+          for (var i = 0; i < _history.length; i++) ...[
+            if (i > 0)
+              Divider(
+                height: 1,
+                indent: 44,
+                color: AppSurfaces.hairline(context),
+              ),
+            Builder(builder: (_) {
+              final entry = _history[i];
+              final busy = _historyBusyPath == entry.archivedPath;
+              return InkWell(
+                onTap: busy ? null : () => _reparseFromHistory(entry),
+                onLongPress: busy ? null : () => _confirmRemoveHistory(entry),
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusSmall),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: scheme.primaryContainer.withValues(alpha: 0.6),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: busy
+                            ? ExpressiveLoadingIndicator(
+                                size: 18,
+                                color: scheme.primary,
+                              )
+                            : Icon(
+                                Icons.folder_zip_outlined,
+                                size: 18,
+                                color: scheme.primary,
+                              ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              entry.displayName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: scheme.onSurface,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              _formatHistoryTime(entry.importedAt),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.replay_rounded,
+                        size: 18,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+          ],
         ],
       ),
     );
@@ -785,294 +967,211 @@ class _PersonalizedChartPlayConfigureState
 
   @override
   Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    final safeBottom = MediaQuery.of(context).padding.bottom;
-    return Scaffold(
+    final scheme = Theme.of(context).colorScheme;
+    final brightness = scheme.brightness;
+    return BackgroundPageScaffold(
+      title: context.l10n.featureCustomChartPlayback,
       resizeToAvoidBottomInset: false,
-      // 不要用 backgroundColor: AppColors.scaffoldBackground(brightness)：
-      // 它在浅色模式返回 Colors.transparent，而本页是被 Navigator.push 出来的
-      // 独立路由，底下没有 AppShell 的背景兜底，于是浅色模式下整页会漏出窗口底色（黑）。
-      //
-      // 同理，这里也不能用 Scaffold.appBar 放标题栏：Scaffold 会把 appBar 排在
-      // body 之外，于是「透明 appBar + 只铺在 body 里的背景」= 标题栏和状态栏那一段
-      // 底下什么都没有，浅色模式下顶栏依旧是黑的。
-      //
-      // 正确做法与全项目其余页面一致：标题栏画在同一个 Stack 里。
-      body: Stack(
+      actions: [
+        IconButton(
+          tooltip: context.l10n.flowInstructions,
+          onPressed: _showInstructionsDialog,
+          icon: const Icon(Icons.help_outline_rounded),
+        ),
+      ],
+      child: Column(
         children: [
-          CommonWidgetUtil.buildCommonBgWidget(),
-          Column(
-            children: [
-              // 标题栏（与 DataBackupPage / SongMaidataPage 同款写法）
-              AppHeader(
-                title: context.l10n.featureCustomChartPlayback,
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                AppDesignTokens.gutter,
+                8,
+                AppDesignTokens.gutter,
+                AppDesignTokens.gutter,
               ),
-
-              // 主内容
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    children: [
-                      Text(
-                        context.l10n.flowCustomChart,
-                        style: TextStyle(
-                            color: Theme.of(context).colorScheme.onSurface,
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 24),
-
-                      // 一键导入：直接从 .adx / .zip 谱面包里解出三件套
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppSurfaces.card(context),
-                          borderRadius:
-                              BorderRadius.circular(AppDesignTokens.radiusCard),
-                        ),
-                        child: Column(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // 顶部主卡片：一键导入 .adx / .zip 谱面包
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              children: [
-                                Icon(Icons.folder_zip_outlined,
-                                    color: AppColors.linkBlue(brightness)),
-                                const SizedBox(width: 8),
-                                Text(context.l10n.flowImportAChartPackage,
+                            Container(
+                              width: 44,
+                              height: 44,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: scheme.primaryContainer,
+                                borderRadius: BorderRadius.circular(
+                                    AppDesignTokens.radiusSmall),
+                              ),
+                              child: Icon(
+                                Icons.folder_zip_outlined,
+                                size: 22,
+                                color: scheme.primary,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    context.l10n.flowImportAChartPackage,
                                     style: TextStyle(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurface,
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold)),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Text(context.l10n.flowSelectAnAdxOrZipPackageTo,
-                                style: TextStyle(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                    fontSize: 12)),
-                            const SizedBox(height: 12),
-                            SizedBox(
-                              width: double.infinity,
-                              child: ElevatedButton.icon(
-                                onPressed:
-                                    _isImporting ? null : _pickChartPackage,
-                                icon: _isImporting
-                                    ? const ExpressiveLoadingIndicator(size: 18, color: Colors.white)
-                                    : const Icon(Icons.unarchive_outlined),
-                                label: Text(_isImporting
-                                    ? context.l10n.flowExtracting
-                                    : context.l10n.flowSelectChartPackage),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor:
-                                      AppColors.linkBlue(brightness),
-                                  foregroundColor: Colors.white,
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 12),
-                                  shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(
-                                          AppDesignTokens.radiusSmall)),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-
-                      if (_history.isNotEmpty) ...[
-                        _buildHistoryCard(brightness),
-                        const SizedBox(height: 24),
-                      ],
-
-                      Text(
-                        context.l10n.flowOrSelectTheThreeFilesSeparately,
-                        style: TextStyle(
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
-                            fontSize: 12),
-                      ),
-                      const SizedBox(height: 12),
-
-                      _buildFileSelector(
-                        title: context.l10n.flowSelectMaidataTxt,
-                        description: context
-                            .l10n.flowRequiredATextFileContainingChartData,
-                        icon: Icons.description,
-                        selectedFile: _maidataContent != null
-                            ? context.l10n.flowMaidataFileSelected
-                            : null,
-                        onPressed: _selectMaidataFile,
-                        required: true,
-                      ),
-                      const SizedBox(height: 16),
-
-                      _buildFileSelector(
-                        title: context.l10n.flowSelectCoverArt,
-                        description:
-                            context.l10n.flowOptionalChartBackgroundImagePNGJPG,
-                        icon: Icons.image,
-                        selectedFile: _bgImagePath?.split('\\').last,
-                        onPressed: _selectBgImage,
-                        required: false,
-                      ),
-                      const SizedBox(height: 16),
-
-                      _buildFileSelector(
-                        title: context.l10n.flowSelectAudio,
-                        description:
-                            context.l10n.flowOptionalChartMusicMP3WAVOGG,
-                        icon: Icons.audio_file,
-                        selectedFile: _audioFilePath?.split('\\').last,
-                        onPressed: _selectAudioFile,
-                        required: false,
-                      ),
-                      const SizedBox(height: 24),
-
-                      if (_maidataContent != null && _inoteList.isNotEmpty)
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: AppSurfaces.card(context),
-                            borderRadius: BorderRadius.circular(
-                                AppDesignTokens.radiusCard),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(context.l10n.flowParsedDifficulties,
-                                  style: TextStyle(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurface,
+                                      color: scheme.onSurface,
                                       fontSize: 16,
-                                      fontWeight: FontWeight.bold)),
-                              const SizedBox(height: 12),
-                              Wrap(
-                                spacing: 8,
-                                children: _inoteList.map((inote) {
-                                  String difficultyName =
-                                      inoteDifficultyMap[inote] ?? inote;
-                                  Color inoteColor =
-                                      Color(inoteColorMap[inote] ?? 0xFF9E9E9E);
-                                  return Chip(
-                                    label: Text(difficultyName),
-                                    backgroundColor: inoteColor,
-                                    labelStyle:
-                                        const TextStyle(color: Colors.white),
-                                  );
-                                }).toList(),
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    context.l10n.flowSelectAnAdxOrZipPackageTo,
+                                    style: TextStyle(
+                                      color: scheme.onSurfaceVariant,
+                                      fontSize: 12.5,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                        ),
-                      const SizedBox(height: 24),
-
-                      Row(
-                        children: [
-                          Expanded(
-                            child: ElevatedButton(
-                              onPressed: _clearSelection,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppSurfaces.inset(context),
-                                foregroundColor:
-                                    Theme.of(context).colorScheme.onSurface,
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 16),
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(
-                                        AppDesignTokens.radiusSmall)),
-                              ),
-                              child: Text(context.l10n.flowClearSelection),
                             ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: ElevatedButton(
-                              onPressed: _startPlayback,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.linkBlue(
-                                    Theme.of(context).brightness),
-                                foregroundColor: Colors.white,
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 16),
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(
-                                        AppDesignTokens.radiusSmall)),
-                              ),
-                              child: Text(context.l10n.flowStartPlayback),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 32),
-
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppSurfaces.card(context),
-                          borderRadius:
-                              BorderRadius.circular(AppDesignTokens.radiusCard),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(context.l10n.flowInstructions,
-                                style: TextStyle(
-                                    color:
-                                        Theme.of(context).colorScheme.onSurface,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold)),
-                            const SizedBox(height: 8),
-                            Text(context.l10n.flowOption1SelectAnAdxOrZip,
-                                style: TextStyle(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant)),
-                            Text(
-                                context.l10n.flowOption2TapARecentlyParsedEntry,
-                                style: TextStyle(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant)),
-                            Text(
-                                context
-                                    .l10n.flowOption3SelectMaidataTxtCoverArt,
-                                style: TextStyle(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant)),
-                            Text(context.l10n.flow1MaidataTxtIsRequiredTheOther,
-                                style: TextStyle(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant)),
-                            Text(
-                                context.l10n
-                                    .flow2DifficultiesAreDetectedAutomatically,
-                                style: TextStyle(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant)),
-                            Text(
-                                context.l10n
-                                    .flow3SelectADifficultyThenStartPlayback,
-                                style: TextStyle(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant)),
                           ],
                         ),
-                      ),
+                        const SizedBox(height: 14),
+                        FilledButton.icon(
+                          onPressed: _isImporting ? null : _pickChartPackage,
+                          icon: _isImporting
+                              ? ExpressiveLoadingIndicator(
+                                  size: 18,
+                                  color: scheme.onPrimary,
+                                )
+                              : const Icon(Icons.unarchive_outlined, size: 18),
+                          label: Text(_isImporting
+                              ? context.l10n.flowExtracting
+                              : context.l10n.flowSelectChartPackage),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(48),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
 
-                      // 底部留给系统手势条
-                      SizedBox(height: 10 + safeBottom),
-                    ],
+                  // 当前谱面就绪状态（有任一已选文件时平滑展开）
+                  AnimatedSize(
+                    duration: AppDesignTokens.motion(
+                        context, AppDesignTokens.mediumMotion),
+                    curve: AppDesignTokens.emphasizedCurve,
+                    alignment: Alignment.topCenter,
+                    child: AnimatedSwitcher(
+                      duration: AppDesignTokens.motion(
+                          context, AppDesignTokens.mediumMotion),
+                      child: _hasAnySelection
+                          ? Padding(
+                              key: const ValueKey('ready-summary'),
+                              padding: const EdgeInsets.only(
+                                  top: AppDesignTokens.cardGap),
+                              child: _buildReadySummaryCard(),
+                            )
+                          : const SizedBox(
+                              key: ValueKey('no-summary'),
+                              width: double.infinity,
+                            ),
+                    ),
+                  ),
+
+                  // 最近解析历史
+                  if (_history.isNotEmpty) ...[
+                    const SizedBox(height: AppDesignTokens.cardGap),
+                    _buildHistoryCard(brightness),
+                  ],
+
+                  // 分别选择三件套（单张聚合卡片 + 细分隔线）
+                  const SizedBox(height: AppDesignTokens.cardGap),
+                  AppCard(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        AppSectionHeader(
+                          title: context.l10n.flowOrSelectTheThreeFilesSeparately,
+                          padding: const EdgeInsets.only(bottom: 6),
+                        ),
+                        _buildFileSelectorRow(
+                          title: context.l10n.flowSelectMaidataTxt,
+                          description: context
+                              .l10n.flowRequiredATextFileContainingChartData,
+                          icon: Icons.description_outlined,
+                          selectedFile: _maidataContent != null
+                              ? context.l10n.flowMaidataFileSelected
+                              : null,
+                          onPressed: _selectMaidataFile,
+                          required: true,
+                        ),
+                        Divider(
+                          height: 1,
+                          indent: 48,
+                          color: AppSurfaces.hairline(context),
+                        ),
+                        _buildFileSelectorRow(
+                          title: context.l10n.flowSelectCoverArt,
+                          description: context
+                              .l10n.flowOptionalChartBackgroundImagePNGJPG,
+                          icon: Icons.image_outlined,
+                          selectedFile: _bgImagePath != null
+                              ? _fileBaseName(_bgImagePath!)
+                              : null,
+                          onPressed: _selectBgImage,
+                          required: false,
+                        ),
+                        Divider(
+                          height: 1,
+                          indent: 48,
+                          color: AppSurfaces.hairline(context),
+                        ),
+                        _buildFileSelectorRow(
+                          title: context.l10n.flowSelectAudio,
+                          description:
+                              context.l10n.flowOptionalChartMusicMP3WAVOGG,
+                          icon: Icons.audio_file_outlined,
+                          selectedFile: _audioFilePath != null
+                              ? _fileBaseName(_audioFilePath!)
+                              : null,
+                          onPressed: _selectAudioFile,
+                          required: false,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // 贴底操作栏（完全跟随主题配色方案）
+          BottomActionBar(
+            children: [
+              OutlinedButton(
+                onPressed: _hasAnySelection ? _clearSelection : null,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                ),
+                child: Text(context.l10n.flowClearSelection),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _startPlayback,
+                  icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                  label: Text(context.l10n.flowStartPlayback),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
                   ),
                 ),
               ),
@@ -1083,7 +1182,8 @@ class _PersonalizedChartPlayConfigureState
     );
   }
 
-  Widget _buildFileSelector({
+  /// 聚合卡片内的单行文件选择器（遵循主题配色方案）。
+  Widget _buildFileSelectorRow({
     required String title,
     required String description,
     required IconData icon,
@@ -1091,78 +1191,94 @@ class _PersonalizedChartPlayConfigureState
     required VoidCallback onPressed,
     required bool required,
   }) {
-    final fsBrightness = Theme.of(context).brightness;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppSurfaces.card(context),
-        borderRadius: BorderRadius.circular(AppDesignTokens.radiusCard),
-        border: selectedFile != null
-            ? Border.all(color: AppColors.successGreen(fsBrightness))
-            : null,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final scheme = Theme.of(context).colorScheme;
+    final brightness = scheme.brightness;
+    final isSelected = selectedFile != null;
+    final successColor = AppColors.successGreen(brightness);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Row(
-            children: [
-              Icon(icon,
-                  color: selectedFile != null
-                      ? AppColors.successGreen(fsBrightness)
-                      : AppColors.greyHint(fsBrightness)),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? successColor.withValues(alpha: 0.14)
+                  : AppSurfaces.inset(context),
+              borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+            ),
+            child: Icon(
+              isSelected ? Icons.check_circle_outline_rounded : icon,
+              size: 19,
+              color: isSelected ? successColor : scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Row(
-                      children: [
-                        Text(title,
-                            style: TextStyle(
-                                color: Theme.of(context).colorScheme.onSurface,
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold)),
-                        if (required)
-                          Text(' *',
-                              style: TextStyle(
-                                  color: AppColors.errorRed(fsBrightness))),
-                      ],
-                    ),
-                    Text(description,
+                    Flexible(
+                      child: Text(
+                        title,
                         style: TextStyle(
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
-                            fontSize: 12)),
+                          color: scheme.onSurface,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (required)
+                      Text(
+                        ' *',
+                        style: TextStyle(
+                          color: scheme.error,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                   ],
                 ),
-              ),
-            ],
-          ),
-          if (selectedFile != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                  context.l10n.flowSelectedP0((selectedFile).toString()),
+                const SizedBox(height: 2),
+                Text(
+                  isSelected
+                      ? context.l10n.flowSelectedP0(selectedFile)
+                      : description,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      color: AppColors.successGreen(fsBrightness),
-                      fontSize: 12),
-                  overflow: TextOverflow.ellipsis),
+                    color: isSelected ? successColor : scheme.onSurfaceVariant,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
             ),
-          const SizedBox(height: 8),
-          ElevatedButton(
-            onPressed: onPressed,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.linkBlue(fsBrightness),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-              shape: RoundedRectangleBorder(
-                  borderRadius:
-                      BorderRadius.circular(AppDesignTokens.radiusSmall)),
-            ),
-            child: Text(selectedFile != null
-                ? context.l10n.flowChooseAgain2
-                : context.l10n.flowChooseFile),
           ),
+          const SizedBox(width: 10),
+          if (isSelected)
+            OutlinedButton(
+              onPressed: onPressed,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 36),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(context.l10n.flowChooseAgain2),
+            )
+          else
+            FilledButton.tonal(
+              onPressed: onPressed,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 36),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(context.l10n.flowChooseFile),
+            ),
         ],
       ),
     );
