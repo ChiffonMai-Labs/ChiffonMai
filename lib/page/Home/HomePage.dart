@@ -33,6 +33,7 @@ import '../../widgets/SmoothLinearProgressIndicator.dart';
 import '../../utils/AppTheme.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppModePreferences.dart';
+import '../../widgets/AnimatedChoiceBar.dart';
 import '../../widgets/AppUi.dart';
 import '../../utils/AppConstants.dart';
 import '../../utils/SecureCredentialStore.dart';
@@ -660,20 +661,32 @@ class HomePageState extends State<HomePage> {
             ),
             const SizedBox(height: 12),
             // 选了浮层搜索时，输入框只是入口，点开后从这里展开浮层。
+            // 右侧范围胶囊常驻可见并支持一键循环切换，且不重建左侧输入框（§22.13）。
             Opacity(
-              key: _featureSearchFieldKey,
               opacity: _featureSearchOpen ? 0 : 1,
-              child: QuickSearchBar(
-                padding: EdgeInsets.zero,
-                query: _hubSearchQuery,
-                hintText: context.featureText(
-                    SearchInteractionPreferences.instance.homeSearchScope.hint),
-                onTap: SearchInteractionPreferences.instance.usesOverlay
-                    ? _openHomeFeatureSearch
-                    : null,
-                onChanged: (query) {
-                  if (mounted) setState(() => _hubSearchQuery = query.trim());
-                },
+              child: Row(
+                children: [
+                  Expanded(
+                    key: _featureSearchFieldKey,
+                    child: QuickSearchBar(
+                      padding: EdgeInsets.zero,
+                      query: _hubSearchQuery,
+                      hintText: context.featureText(
+                          SearchInteractionPreferences
+                              .instance.homeSearchScope.hint),
+                      onTap: SearchInteractionPreferences.instance.usesOverlay
+                          ? _openHomeFeatureSearch
+                          : null,
+                      onChanged: (query) {
+                        if (mounted) {
+                          setState(() => _hubSearchQuery = query.trim());
+                        }
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _buildHomeSearchScopeButton(context),
+                ],
               ),
             ),
             if (_hubSearchQuery.trim().isNotEmpty) ...[
@@ -1045,155 +1058,253 @@ class HomePageState extends State<HomePage> {
     return [...awmcResults, ...results];
   }
 
+  String _homeSearchScopeLabel(BuildContext context, HomeSearchScope scope) =>
+      switch (scope) {
+        HomeSearchScope.feature => context.l10n.searchFeatures,
+        HomeSearchScope.song => context.l10n.searchSongs,
+        HomeSearchScope.both => context.l10n.searchBoth,
+      };
+
+  /// 首页搜索栏右侧范围胶囊：透出当前搜索范围，点击按「功能 → 歌曲 → 功能+歌曲」循环切换。
+  Widget _buildHomeSearchScopeButton(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final preferences = SearchInteractionPreferences.instance;
+    final scope = preferences.homeSearchScope;
+    final isIos = Theme.of(context).platform == TargetPlatform.iOS;
+    final height = isIos ? 36.0 : 48.0;
+    final icon = switch (scope) {
+      HomeSearchScope.feature => Icons.apps_rounded,
+      HomeSearchScope.song => Icons.music_note_rounded,
+      HomeSearchScope.both => Icons.manage_search_rounded,
+    };
+    final label = _homeSearchScopeLabel(context, scope);
+    final nextScope = HomeSearchScope
+        .values[(scope.index + 1) % HomeSearchScope.values.length];
+    final radius = BorderRadius.circular(
+      isIos ? 9 : AppDesignTokens.radiusMedium,
+    );
+    return Tooltip(
+      message: context.l10n.homeSearchScope,
+      child: PressScale(
+        scale: 0.95,
+        child: Material(
+          color: AppSurfaces.card(context),
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            borderRadius: radius,
+            splashFactory: NoSplash.splashFactory,
+            highlightColor: Colors.transparent,
+            onTap: () {
+              preferences.setHomeSearchScope(nextScope);
+            },
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: height,
+                maxHeight: height,
+                maxWidth: 112,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, size: 16, color: scheme.primary),
+                      const SizedBox(width: 4),
+                      Text(
+                        label,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildHomeFeatureSearchResults(
       BuildContext context, String query, ValueChanged<ButtonItem> onSelected,
       {VoidCallback? closeOverlay}) {
-    final scheme = Theme.of(context).colorScheme;
-    final scope = SearchInteractionPreferences.instance.homeSearchScope;
-    final showFeatures = scope != HomeSearchScope.song;
-    final showSongs = scope != HomeSearchScope.feature;
-    final results = showFeatures
-        ? _homeFeatureSearchResults(query)
-        : <_HomeFeatureSearchEntry>[];
-    final resultBody = results.isEmpty
-        ? Padding(
-            padding: const EdgeInsets.symmetric(vertical: 32),
-            child: Center(
-              child: Text(
-                context.featureText('没有找到匹配的功能'),
-                style: TextStyle(color: scheme.onSurfaceVariant),
-              ),
-            ),
-          )
-        : Column(
-            children: [
-              for (final entry in results)
-                Builder(
-                  builder: (context) {
-                    final path =
-                        FeatureRegistry.pathFor(entry.category, entry.item)
-                            .map(context.featureText)
-                            .join(' > ');
-                    return Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: FeatureRegistry.taskRestrictedFeatures
-                                    .contains(entry.item.title) &&
-                                anyBusy
-                            ? null
-                            : () {
-                                FocusScope.of(context).unfocus();
-                                // 必须先关搜索层再跳转：搜索层是 push 在同一个
-                                // Navigator 上的透明路由，closeOverlay 内部就是
-                                // Navigator.pop，弹的永远是「栈顶」而不是搜索层。
-                                // 若先跳转后关闭，pop 会命中刚 push 的功能页——
-                                // 功能页被弹掉、搜索层却留在栈顶进入 closing 态
-                                // （IgnorePointer 且不再响应点击），表现就是点了
-                                // 结果卡死，只能手势返回才恢复到首页。
-                                closeOverlay?.call();
-                                onSelected(entry.item);
-                              },
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 11),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 38,
-                                height: 38,
-                                decoration: BoxDecoration(
-                                  color: scheme.primary.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(11),
-                                ),
-                                alignment: Alignment.center,
-                                child: Icon(entry.item.icon,
-                                    size: 20, color: scheme.primary),
+    return ListenableBuilder(
+      listenable: SearchInteractionPreferences.instance,
+      builder: (context, _) {
+        final scheme = Theme.of(context).colorScheme;
+        final scope = SearchInteractionPreferences.instance.homeSearchScope;
+        final showFeatures = scope != HomeSearchScope.song;
+        final showSongs = scope != HomeSearchScope.feature;
+        final results = showFeatures
+            ? _homeFeatureSearchResults(query)
+            : <_HomeFeatureSearchEntry>[];
+        final resultBody = results.isEmpty
+            ? Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32),
+                child: Center(
+                  child: Text(
+                    context.featureText('没有找到匹配的功能'),
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
+                ),
+              )
+            : Column(
+                children: [
+                  for (final entry in results)
+                    Builder(
+                      builder: (context) {
+                        final path =
+                            FeatureRegistry.pathFor(entry.category, entry.item)
+                                .map(context.featureText)
+                                .join(' > ');
+                        return Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: FeatureRegistry.taskRestrictedFeatures
+                                        .contains(entry.item.title) &&
+                                    anyBusy
+                                ? null
+                                : () {
+                                    FocusScope.of(context).unfocus();
+                                    // 必须先关搜索层再跳转：搜索层是 push 在同一个
+                                    // Navigator 上的透明路由，closeOverlay 内部就是
+                                    // Navigator.pop，弹的永远是「栈顶」而不是搜索层。
+                                    // 若先跳转后关闭，pop 会命中刚 push 的功能页——
+                                    // 功能页被弹掉、搜索层却留在栈顶进入 closing 态
+                                    // （IgnorePointer 且不再响应点击），表现就是点了
+                                    // 结果卡死，只能手势返回才恢复到首页。
+                                    closeOverlay?.call();
+                                    onSelected(entry.item);
+                                  },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 11),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 38,
+                                    height: 38,
+                                    decoration: BoxDecoration(
+                                      color: scheme.primary
+                                          .withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(11),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Icon(entry.item.icon,
+                                        size: 20, color: scheme.primary),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        MarqueeText(
+                                          text: context
+                                              .featureText(entry.item.title),
+                                          style: const TextStyle(
+                                              fontWeight: FontWeight.w700),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        MarqueeText(
+                                          text: context
+                                              .featureText(entry.item.subtitle),
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          path,
+                                          softWrap: true,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: scheme.primary,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Icon(Icons.chevron_right,
+                                      color: scheme.onSurfaceVariant),
+                                ],
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    MarqueeText(
-                                      text:
-                                          context.featureText(entry.item.title),
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.w700),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    MarqueeText(
-                                      text: context
-                                          .featureText(entry.item.subtitle),
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: scheme.onSurfaceVariant,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      path,
-                                      softWrap: true,
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: scheme.primary,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Icon(Icons.chevron_right,
-                                  color: scheme.onSurfaceVariant),
-                            ],
+                            ),
                           ),
+                        );
+                      },
+                    ),
+                ],
+              );
+
+        return SingleChildScrollView(
+          // 有歌曲结果时不按关键词换 key：歌曲要等搜索返回，输入时保留上一次的结果。
+          key: showSongs ? null : ValueKey(query),
+          padding: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 浮层模式下提供一键切换条，发现搜错范围时不用退回首页重来。
+              if (closeOverlay != null) ...[
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: AnimatedChoiceBar<HomeSearchScope>(
+                    compact: true,
+                    values: HomeSearchScope.values,
+                    value: scope,
+                    label: (item) => _homeSearchScopeLabel(context, item),
+                    onChanged: (next) {
+                      SearchInteractionPreferences.instance
+                          .setHomeSearchScope(next);
+                    },
+                  ),
+                ),
+              ],
+              if (showFeatures) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+                  child: Text(
+                    showSongs
+                        ? context.l10n.homeFeatureCount(results.length)
+                        : query.isEmpty
+                            ? context.l10n.homeAllFeatureCount(results.length)
+                            : context.l10n.homeResultCount(results.length),
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: scheme.onSurfaceVariant,
                         ),
-                      ),
+                  ),
+                ),
+                resultBody,
+              ],
+              if (showFeatures && showSongs) const SizedBox(height: 16),
+              if (showSongs)
+                _HomeSongSearchResults(
+                  query: query,
+                  onOpen: (songId) {
+                    // 和功能结果一样：先关搜索层再跳转。
+                    FocusScope.of(context).unfocus();
+                    closeOverlay?.call();
+                    Navigator.push(
+                      this.context,
+                      MaterialPageRoute(
+                          builder: (_) => SongInfoPage(songId: songId)),
                     );
                   },
                 ),
             ],
-          );
-
-    return SingleChildScrollView(
-      // 有歌曲结果时不按关键词换 key：歌曲要等搜索返回，输入时保留上一次的结果。
-      key: showSongs ? null : ValueKey(query),
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (showFeatures) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-              child: Text(
-                showSongs
-                    ? context.l10n.homeFeatureCount(results.length)
-                    : query.isEmpty
-                        ? context.l10n.homeAllFeatureCount(results.length)
-                        : context.l10n.homeResultCount(results.length),
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-              ),
-            ),
-            resultBody,
-          ],
-          if (showFeatures && showSongs) const SizedBox(height: 16),
-          if (showSongs)
-            _HomeSongSearchResults(
-              query: query,
-              onOpen: (songId) {
-                // 和功能结果一样：先关搜索层再跳转。
-                FocusScope.of(context).unfocus();
-                closeOverlay?.call();
-                Navigator.push(
-                  this.context,
-                  MaterialPageRoute(
-                      builder: (_) => SongInfoPage(songId: songId)),
-                );
-              },
-            ),
-        ],
-      ),
+          ),
+        );
+      },
     );
   }
 
