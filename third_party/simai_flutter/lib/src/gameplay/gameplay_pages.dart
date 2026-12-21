@@ -3341,37 +3341,65 @@ class _SimaiGameplayResultPageState extends State<SimaiGameplayResultPage> {
             ),
             child: SafeArea(
               top: false,
-              child: Row(
-                children: [
-                  if (widget.onExit != null)
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: widget.onExit,
-                        child: const Text('返回'),
-                      ),
+              child: Builder(
+                builder: (context) {
+                  // 紧凑水平内边距并按文案字数分配宽度，避免窄屏下 4 字按钮折行。
+                  final outlinedStyle = OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 10,
                     ),
-                  if (widget.onExit != null &&
-                      widget.onAdjustSettings != null)
-                    const SizedBox(width: 8),
-                  if (widget.onAdjustSettings != null)
-                    Expanded(
-                      child: FilledButton.tonal(
-                        onPressed: widget.onAdjustSettings,
-                        child: const Text('调整设置'),
-                      ),
+                    minimumSize: const Size(0, 44),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  );
+                  final filledStyle = FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 10,
                     ),
-                  if ((widget.onExit != null ||
-                          widget.onAdjustSettings != null) &&
-                      widget.onRetry != null)
-                    const SizedBox(width: 8),
-                  if (widget.onRetry != null)
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: widget.onRetry,
-                        child: const Text('再玩一次'),
-                      ),
-                    ),
-                ],
+                    minimumSize: const Size(0, 44),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  );
+
+                  return Row(
+                    children: [
+                      if (widget.onExit != null)
+                        Expanded(
+                          flex: 3,
+                          child: OutlinedButton(
+                            style: outlinedStyle,
+                            onPressed: widget.onExit,
+                            child: _singleLineButtonLabel('返回'),
+                          ),
+                        ),
+                      if (widget.onExit != null &&
+                          widget.onAdjustSettings != null)
+                        const SizedBox(width: 8),
+                      if (widget.onAdjustSettings != null)
+                        Expanded(
+                          flex: 4,
+                          child: FilledButton.tonal(
+                            style: filledStyle,
+                            onPressed: widget.onAdjustSettings,
+                            child: _singleLineButtonLabel('调整设置'),
+                          ),
+                        ),
+                      if ((widget.onExit != null ||
+                              widget.onAdjustSettings != null) &&
+                          widget.onRetry != null)
+                        const SizedBox(width: 8),
+                      if (widget.onRetry != null)
+                        Expanded(
+                          flex: 4,
+                          child: FilledButton(
+                            style: filledStyle,
+                            onPressed: widget.onRetry,
+                            child: _singleLineButtonLabel('再玩一次'),
+                          ),
+                        ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -4101,140 +4129,247 @@ class _PauseOverlayState extends State<_PauseOverlay> {
     final colorScheme = Theme.of(context).colorScheme;
     final pct = (widget.progress * 100).round();
 
+    final filledStyle = FilledButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      minimumSize: const Size(0, 44),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
+    final outlinedStyle = OutlinedButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      minimumSize: const Size(0, 44),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
+
+    final bgSlider = _SliderSetting(
+      label: '背景亮度',
+      value: _bgOpacity,
+      min: 0.0,
+      max: 1.0,
+      divisions: 20,
+      valueText: '${(_bgOpacity * 100).round()}%',
+      onChanged: (v) {
+        setState(() => _bgOpacity = v);
+        widget.onBackgroundOpacityChanged(v);
+      },
+    );
+    final volumeSlider = _SliderSetting(
+      label: '音乐音量',
+      value: _musicVolume,
+      min: 0.0,
+      max: 1.0,
+      divisions: 20,
+      valueText: '${(_musicVolume * 100).round()}%',
+      onChanged: (v) {
+        setState(() => _musicVolume = v);
+        widget.onMusicVolumeChanged(v);
+      },
+    );
+
     return ColoredBox(
       color: Colors.black.withValues(alpha: 0.72),
-      child: Center(
-        child: Container(
-          width: 360,
-          margin: const EdgeInsets.all(20),
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: colorScheme.surface.withValues(alpha: 0.96),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: colorScheme.outlineVariant),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
+      child: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isCompactHeight = constraints.maxHeight < 460;
+            final useWideLayout =
+                isCompactHeight && constraints.maxWidth >= 460;
+            final outerMargin = useWideLayout
+                ? const EdgeInsets.symmetric(horizontal: 20, vertical: 10)
+                : const EdgeInsets.symmetric(horizontal: 16, vertical: 12);
+            final cardPadding = useWideLayout
+                ? const EdgeInsets.symmetric(horizontal: 18, vertical: 14)
+                : const EdgeInsets.all(18);
+
+            return Center(
+              child: SingleChildScrollView(
+                padding: outerMargin,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: useWideLayout ? 520 : 380,
+                  ),
+                  child: Container(
+                    padding: cardPadding,
+                    decoration: BoxDecoration(
+                      color: colorScheme.surface.withValues(alpha: 0.96),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: colorScheme.outlineVariant),
+                    ),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          '${widget.title ?? '谱面游玩'} · 已暂停',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '进度 $pct% · 当前 ${widget.achievement.toStringAsFixed(4)}%',
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${widget.title ?? '谱面游玩'} · 已暂停',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '进度 $pct% · 当前 ${widget.achievement.toStringAsFixed(4)}%',
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(
+                                          color: colorScheme.onSurfaceVariant,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                  ),
                                 ],
                               ),
+                            ),
+                            if (widget.difficultyLabel != null &&
+                                widget.difficultyLabel!.isNotEmpty) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color:
+                                      widget.difficultyColor ??
+                                      colorScheme.primary,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  widget.difficultyLabel!,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
+                        const SizedBox(height: 14),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: useWideLayout ? 14 : 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colorScheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: useWideLayout
+                              ? Row(
+                                  children: [
+                                    Expanded(child: bgSlider),
+                                    const SizedBox(width: 16),
+                                    Expanded(child: volumeSlider),
+                                  ],
+                                )
+                              : Column(
+                                  children: [
+                                    bgSlider,
+                                    volumeSlider,
+                                  ],
+                                ),
+                        ),
+                        const SizedBox(height: 14),
+                        if (useWideLayout)
+                          Row(
+                            children: [
+                              Expanded(
+                                flex: 3,
+                                child: FilledButton.icon(
+                                  style: filledStyle,
+                                  onPressed: widget.onResume,
+                                  icon: const Icon(
+                                    Icons.play_arrow_rounded,
+                                    size: 20,
+                                  ),
+                                  label: _singleLineButtonLabel('继续游玩'),
+                                ),
+                              ),
+                              if (widget.onRestart != null) ...[
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  flex: 2,
+                                  child: FilledButton.tonal(
+                                    style: filledStyle,
+                                    onPressed: widget.onRestart,
+                                    child: _singleLineButtonLabel('重新开始'),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(width: 8),
+                              Expanded(
+                                flex: 2,
+                                child: OutlinedButton(
+                                  style: outlinedStyle,
+                                  onPressed: () => unawaited(widget.onExit()),
+                                  child: _singleLineButtonLabel('返回设置'),
+                                ),
+                              ),
+                            ],
+                          )
+                        else ...[
+                          FilledButton.icon(
+                            style: filledStyle,
+                            onPressed: widget.onResume,
+                            icon: const Icon(
+                              Icons.play_arrow_rounded,
+                              size: 20,
+                            ),
+                            label: _singleLineButtonLabel('继续游玩'),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              if (widget.onRestart != null) ...[
+                                Expanded(
+                                  child: FilledButton.tonal(
+                                    style: filledStyle,
+                                    onPressed: widget.onRestart,
+                                    child: _singleLineButtonLabel('重新开始'),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+                              Expanded(
+                                child: OutlinedButton(
+                                  style: outlinedStyle,
+                                  onPressed: () => unawaited(widget.onExit()),
+                                  child: _singleLineButtonLabel('返回设置'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ],
                     ),
                   ),
-                  if (widget.difficultyLabel != null &&
-                      widget.difficultyLabel!.isNotEmpty)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: widget.difficultyColor ?? colorScheme.primary,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        widget.difficultyLabel!,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  children: [
-                    _SliderSetting(
-                      label: '背景亮度',
-                      value: _bgOpacity,
-                      min: 0.0,
-                      max: 1.0,
-                      divisions: 20,
-                      valueText: '${(_bgOpacity * 100).round()}%',
-                      onChanged: (v) {
-                        setState(() => _bgOpacity = v);
-                        widget.onBackgroundOpacityChanged(v);
-                      },
-                    ),
-                    _SliderSetting(
-                      label: '音乐音量',
-                      value: _musicVolume,
-                      min: 0.0,
-                      max: 1.0,
-                      divisions: 20,
-                      valueText: '${(_musicVolume * 100).round()}%',
-                      onChanged: (v) {
-                        setState(() => _musicVolume = v);
-                        widget.onMusicVolumeChanged(v);
-                      },
-                    ),
-                  ],
                 ),
               ),
-              const SizedBox(height: 14),
-              FilledButton.icon(
-                onPressed: widget.onResume,
-                icon: const Icon(Icons.play_arrow_rounded),
-                label: const Text('继续游玩'),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  if (widget.onRestart != null) ...[
-                    Expanded(
-                      child: FilledButton.tonal(
-                        onPressed: widget.onRestart,
-                        child: const Text('重新开始'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => unawaited(widget.onExit()),
-                      child: const Text('返回设置'),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
   }
+}
+
+/// 单行按钮文案：在窄屏或较大系统字体下按比例缩小，避免按钮内文本换行或超界。
+Widget _singleLineButtonLabel(String text) {
+  return FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(
+      text,
+      maxLines: 1,
+      softWrap: false,
+    ),
+  );
 }
