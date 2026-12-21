@@ -119,6 +119,7 @@ class _CacheManagementDialogState extends State<_CacheManagementDialog> {
               if (_clearing != null) ...[
                 const SizedBox(height: 8),
                 SmoothLinearProgressIndicator(
+                  allowWavy: true,
                   value: _clearProgress,
                   minHeight: 6,
                   color: Theme.of(context).colorScheme.primary,

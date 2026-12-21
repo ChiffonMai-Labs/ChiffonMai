@@ -709,7 +709,10 @@ class _LibraryHubPageState extends State<LibraryHubPage> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        SmoothLinearProgressIndicator(value: ratio),
+                        SmoothLinearProgressIndicator(
+                          allowWavy: true,
+                          value: ratio,
+                        ),
                       ] else
                         Text(
                           context.featureText('用相机或图片快速找歌'),

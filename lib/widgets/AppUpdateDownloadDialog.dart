@@ -133,6 +133,7 @@ class _AppUpdateDownloadDialogState extends State<AppUpdateDownloadDialog>
                   if (_task.active) ...[
                     const SizedBox(height: 16),
                     SmoothLinearProgressIndicator(
+                        allowWavy: true,
                         value: _task.phase != 'downloading' || total <= 0
                             ? null
                             : (received / total).clamp(0.0, 1.0)),

@@ -17209,6 +17209,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get flowLuoXueSongsDataRefreshed => '落雪曲库数据已刷新';
+
+  @override
+  String get wavyProgressBar => '波浪进度条';
+
+  @override
+  String get wavyProgressBarToggleHint => '启用 Material 3 风格的动态波浪线进度条';
+
+  @override
+  String get wavyProgressBarScopeTitle => '作用域说明';
+
+  @override
+  String get wavyProgressBarScopeHint =>
+      '仅作用于更新下载、成绩同步、自动同步、任务入口、缓存清理、谱面与 PV 加载进度，以及随身听播放进度条（播放时波动、暂停时自动拉直）。评分/数据分布条、静态导出图片与极细顶部加载线仍保持圆角直线；系统开启「减少动态效果」时自动静止。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -34421,4 +34434,17 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flowLuoXueSongsDataRefreshed => '落雪曲庫資料已重新整理';
+
+  @override
+  String get wavyProgressBar => '波浪進度條';
+
+  @override
+  String get wavyProgressBarToggleHint => '啟用 Material 3 風格的動態波浪線進度條';
+
+  @override
+  String get wavyProgressBarScopeTitle => '作用範圍說明';
+
+  @override
+  String get wavyProgressBarScopeHint =>
+      '僅作用於更新下載、成績同步、自動同步、任務入口、快取清理、譜面與 PV 載入進度，以及隨身聽播放進度條（播放時波動、暫停時自動拉直）。評分/資料分佈條、靜態匯出圖片與極細頂部載入線仍保持圓角直線；系統開啟「減少動態效果」時自動靜止。';
 }

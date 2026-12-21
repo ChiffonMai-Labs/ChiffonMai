@@ -5208,5 +5208,9 @@
   "flowRandomCourseSourceLabel": "LXNS maimai DX Score Tracker (Courses)",
   "flowCacheLuoXueSongs": "Song data (LXNS)",
   "flowCacheLuoXueSongsDesc": "Release dates & random dan locks (lxns)",
-  "flowLuoXueSongsDataRefreshed": "LXNS song catalog refreshed"
+  "flowLuoXueSongsDataRefreshed": "LXNS song catalog refreshed",
+  "wavyProgressBar": "Wavy progress bar",
+  "wavyProgressBarToggleHint": "Use Material 3 animated wavy progress bars",
+  "wavyProgressBarScopeTitle": "Where this applies",
+  "wavyProgressBarScopeHint": "Applies only to update downloads, score & auto sync, task entry progress, cache clearing, chart/PV loading, and the portable player seekbar (waves while playing, flattens when paused). Rating distributions, exported images, and ultra-thin top loaders stay straight; motion pauses when Reduce Motion is enabled."
 }

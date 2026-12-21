@@ -2498,6 +2498,7 @@ E
                   ),
                   const SizedBox(height: 12),
                   SmoothLinearProgressIndicator(
+                    allowWavy: true,
                     value: _loadingProgress,
                     color: scheme.primary,
                     backgroundColor: Colors.white24,
@@ -2559,6 +2560,7 @@ E
                           ),
                           const SizedBox(height: 8),
                           SmoothLinearProgressIndicator(
+                            allowWavy: true,
                             value: _pvLoadingProgress,
                             color: _pvLoadingFailed
                                 ? Colors.white38

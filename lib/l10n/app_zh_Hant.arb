@@ -5208,5 +5208,9 @@
   "flowRandomCourseSourceLabel": "落雪咖啡屋 maimai DX 查分器（段位查詢）",
   "flowCacheLuoXueSongs": "歌曲資料（落雪）",
   "flowCacheLuoXueSongsDesc": "更新日期與隨機段位鎖定資訊（lxns）",
-  "flowLuoXueSongsDataRefreshed": "落雪曲庫資料已重新整理"
+  "flowLuoXueSongsDataRefreshed": "落雪曲庫資料已重新整理",
+  "wavyProgressBar": "波浪進度條",
+  "wavyProgressBarToggleHint": "啟用 Material 3 風格的動態波浪線進度條",
+  "wavyProgressBarScopeTitle": "作用範圍說明",
+  "wavyProgressBarScopeHint": "僅作用於更新下載、成績同步、自動同步、任務入口、快取清理、譜面與 PV 載入進度，以及隨身聽播放進度條（播放時波動、暫停時自動拉直）。評分/資料分佈條、靜態匯出圖片與極細頂部載入線仍保持圓角直線；系統開啟「減少動態效果」時自動靜止。"
 }

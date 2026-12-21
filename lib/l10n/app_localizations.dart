@@ -30232,6 +30232,30 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'落雪曲库数据已刷新'**
   String get flowLuoXueSongsDataRefreshed;
+
+  /// No description provided for @wavyProgressBar.
+  ///
+  /// In zh, this message translates to:
+  /// **'波浪进度条'**
+  String get wavyProgressBar;
+
+  /// No description provided for @wavyProgressBarToggleHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用 Material 3 风格的动态波浪线进度条'**
+  String get wavyProgressBarToggleHint;
+
+  /// No description provided for @wavyProgressBarScopeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'作用域说明'**
+  String get wavyProgressBarScopeTitle;
+
+  /// No description provided for @wavyProgressBarScopeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅作用于更新下载、成绩同步、自动同步、任务入口、缓存清理、谱面与 PV 加载进度，以及随身听播放进度条（播放时波动、暂停时自动拉直）。评分/数据分布条、静态导出图片与极细顶部加载线仍保持圆角直线；系统开启「减少动态效果」时自动静止。'**
+  String get wavyProgressBarScopeHint;
 }
 
 class _AppLocalizationsDelegate

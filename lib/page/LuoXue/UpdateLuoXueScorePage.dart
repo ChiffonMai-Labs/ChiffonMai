@@ -547,9 +547,11 @@ class _UpdateLuoXueScorePageState extends State<UpdateLuoXueScorePage> {
                   const SizedBox(height: 10),
                   if (_progress != null)
                     SmoothLinearProgressIndicator(
+                        allowWavy: true,
                         value: _progress, color: AppColors.linkBlue(brightness))
                   else
                     SmoothLinearProgressIndicator(
+                        allowWavy: true,
                         color: AppColors.linkBlue(brightness)),
                   const SizedBox(height: 12),
                   Center(

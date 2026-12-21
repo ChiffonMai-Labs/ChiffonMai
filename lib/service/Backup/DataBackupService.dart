@@ -27,6 +27,7 @@ import '../../utils/AppLanguagePreferences.dart';
 import '../../utils/AppModePreferences.dart';
 import '../../utils/AppScalePreferences.dart';
 import '../../utils/ConfettiPreferences.dart';
+import '../../utils/WavyProgressPreferences.dart';
 import '../Account/AccountSwitchService.dart';
 import '../AWMC/AwmcChartTagService.dart';
 import '../History/ChartHistoryStore.dart';
@@ -642,6 +643,7 @@ class DataBackupService {
     await AppModePreferences.instance.reload();
     await AppScalePreferences.instance.reload();
     await ConfettiPreferences.instance.reload();
+    await WavyProgressPreferences.instance.reload();
     await RankCompletionStore.instance.reload();
     await NextPlayQueueStore.instance.reload();
     await CustomTagStore.instance.reload();

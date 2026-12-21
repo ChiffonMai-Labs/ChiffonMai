@@ -1013,6 +1013,7 @@ class HomePageState extends State<HomePage> {
           ),
           const SizedBox(height: 7),
           SmoothLinearProgressIndicator(
+            allowWavy: true,
             value: _refreshProgress,
             minHeight: 5,
             color: scheme.primary,
@@ -1898,10 +1899,12 @@ class HomePageState extends State<HomePage> {
                           const SizedBox(height: 10),
                           if (progress != null)
                             SmoothLinearProgressIndicator(
+                                allowWavy: true,
                                 value: progress,
                                 color: AppColors.linkBlue(brightness))
                           else
                             SmoothLinearProgressIndicator(
+                                allowWavy: true,
                                 color: AppColors.linkBlue(brightness)),
                           const SizedBox(height: 12),
                           Center(

@@ -17547,4 +17547,17 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowLuoXueSongsDataRefreshed => 'LXNS 楽曲データを更新しました';
+
+  @override
+  String get wavyProgressBar => '波型プログレスバー';
+
+  @override
+  String get wavyProgressBarToggleHint => 'Material 3 スタイルの波型アニメーション進行バーを使用します';
+
+  @override
+  String get wavyProgressBarScopeTitle => '適用範囲';
+
+  @override
+  String get wavyProgressBarScopeHint =>
+      'アプリ更新のダウンロード、スコア同期・自動同期、タスク進行、キャッシュ削除、譜面・PV読み込み、ポータブルプレイヤーのシークバー（再生中は波型、一時停止時は直線）にのみ適用されます。評価分布・書き出し画像・極細読み込みバーは直線のまま維持され、「視覚効果を減らす」が有効な場合は静止します。';
 }

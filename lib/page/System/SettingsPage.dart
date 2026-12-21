@@ -14,6 +14,7 @@ import '../../utils/AppModePreferences.dart';
 import '../../utils/AppScalePreferences.dart';
 import '../../utils/AppTheme.dart';
 import '../../utils/ConfettiPreferences.dart';
+import '../../utils/WavyProgressPreferences.dart';
 import '../../utils/ExportSettings.dart';
 import '../../utils/NavigationPreferences.dart';
 import '../../utils/ThemeManager.dart';
@@ -36,6 +37,7 @@ import '../../widgets/AppToast.dart';
 import '../../widgets/AppSwitch.dart';
 import '../../widgets/AppUpdateAutoInstallControl.dart';
 import '../../widgets/SongDetailDifficultySettings.dart';
+import '../../widgets/SmoothLinearProgressIndicator.dart';
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 /// 设置页（独立页面，从首页主题弹窗"更多设置"进入）
@@ -77,6 +79,7 @@ class _SettingsPageState extends State<SettingsPage> {
     RatingSegmentPreferences.instance.load();
     NavigationPreferences.instance.load();
     ConfettiPreferences.instance.load();
+    WavyProgressPreferences.instance.load();
     CommentBlockStore.syncWithServer();
     AwmcGatewaySettings.loadProbeTimeoutSeconds().then((seconds) {
       if (mounted) setState(() => _awmcProbeTimeoutSeconds = seconds);
@@ -581,7 +584,64 @@ class _SettingsPageState extends State<SettingsPage> {
           icon: Icons.celebration_outlined,
           children: [ConfettiControls()],
         ),
+        GuessSettingSection(
+          card: true,
+          title: context.l10n.wavyProgressBar,
+          icon: Icons.waves_rounded,
+          children: [_buildWavyProgressSettings()],
+        ),
       ]);
+
+  Widget _buildWavyProgressSettings() {
+    final preferences = WavyProgressPreferences.instance;
+    return ListenableBuilder(
+      listenable: preferences,
+      builder: (context, _) {
+        final scheme = Theme.of(context).colorScheme;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppSwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: preferences.enabled,
+              onChanged: preferences.loaded ? preferences.setEnabled : null,
+              secondary: Icon(Icons.waves_rounded, color: scheme.primary),
+              title: Text(context.l10n.wavyProgressBar),
+              subtitle: Text(context.l10n.wavyProgressBarToggleHint),
+            ),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppSurfaces.inset(context),
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusSmall),
+              ),
+              child: const SmoothLinearProgressIndicator(
+                value: 0.68,
+                minHeight: 5,
+                allowWavy: true,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              context.l10n.wavyProgressBarScopeTitle,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              context.l10n.wavyProgressBarScopeHint,
+              style: _hintStyle(),
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   Widget _buildBlockedUsersSection() => GuessSettingSection(
         card: true,

@@ -493,7 +493,7 @@ class _AutoSyncPageState extends State<AutoSyncPage>
         ]),
         if (_saving != null) ...[
           const SizedBox(height: 12),
-          const SmoothLinearProgressIndicator(),
+          const SmoothLinearProgressIndicator(allowWavy: true),
         ],
         const SizedBox(height: 14),
         Wrap(spacing: 6, runSpacing: 6, children: [
@@ -909,7 +909,8 @@ class _AutoSyncPageState extends State<AutoSyncPage>
               style: theme.textTheme.titleSmall?.copyWith(color: accent)),
       ]),
       const SizedBox(height: 10),
-      SmoothLinearProgressIndicator(value: progress?.value, minHeight: 5),
+      SmoothLinearProgressIndicator(
+          allowWavy: true, value: progress?.value, minHeight: 5),
       const SizedBox(height: 7),
       Text(
           waiting

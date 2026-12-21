@@ -18220,4 +18220,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowLuoXueSongsDataRefreshed => 'LXNS song catalog refreshed';
+
+  @override
+  String get wavyProgressBar => 'Wavy progress bar';
+
+  @override
+  String get wavyProgressBarToggleHint =>
+      'Use Material 3 animated wavy progress bars';
+
+  @override
+  String get wavyProgressBarScopeTitle => 'Where this applies';
+
+  @override
+  String get wavyProgressBarScopeHint =>
+      'Applies only to update downloads, score & auto sync, task entry progress, cache clearing, chart/PV loading, and the portable player seekbar (waves while playing, flattens when paused). Rating distributions, exported images, and ultra-thin top loaders stay straight; motion pauses when Reduce Motion is enabled.';
 }

@@ -877,7 +877,10 @@ class _FirstAccountBindingPageState extends State<FirstAccountBindingPage> {
               ),
             ),
             const SizedBox(height: 8),
-            SmoothLinearProgressIndicator(value: _refreshProgress),
+            SmoothLinearProgressIndicator(
+              allowWavy: true,
+              value: _refreshProgress,
+            ),
           ],
         ),
       );

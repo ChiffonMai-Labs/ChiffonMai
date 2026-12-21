@@ -1767,7 +1767,10 @@ class SystemHubPageState extends State<SystemHubPage>
           ),
           if (isWorking) ...[
             const SizedBox(height: 10),
-            SmoothLinearProgressIndicator(value: progressValue),
+            SmoothLinearProgressIndicator(
+              allowWavy: true,
+              value: progressValue,
+            ),
           ],
           const SizedBox(height: 10),
           Material(
@@ -2011,7 +2014,7 @@ class SystemHubPageState extends State<SystemHubPage>
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const SmoothLinearProgressIndicator(),
+                  const SmoothLinearProgressIndicator(allowWavy: true),
                 ],
               ),
             ),

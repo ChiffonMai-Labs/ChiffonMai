@@ -833,6 +833,7 @@ class _SongPvPageState extends State<SongPvPage> {
                     ),
                     const SizedBox(height: 14),
                     SmoothLinearProgressIndicator(
+                      allowWavy: true,
                       value: progressValue,
                       color: scheme.primary,
                       backgroundColor: Colors.white24,
@@ -903,6 +904,7 @@ class _SongPvPageState extends State<SongPvPage> {
                 SizedBox(
                   width: 96,
                   child: SmoothLinearProgressIndicator(
+                    allowWavy: true,
                     color: scheme.primary,
                     backgroundColor: Colors.white24,
                     minHeight: 3,

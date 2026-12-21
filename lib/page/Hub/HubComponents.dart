@@ -447,16 +447,14 @@ class HubActionTile extends StatelessWidget {
                         fontSize: 12,
                       ),
                     const SizedBox(height: 4),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(2),
-                      child: SmoothLinearProgressIndicator(
-                        value: _hasProgress
-                            ? (progressCurrent! / progressTotal!).clamp(0.0, 1.0)
-                            : progressValue?.clamp(0.0, 1.0),
-                        minHeight: 4,
-                        backgroundColor: scheme.primary.withValues(alpha: 0.12),
-                        color: scheme.primary,
-                      ),
+                    SmoothLinearProgressIndicator(
+                      allowWavy: true,
+                      value: _hasProgress
+                          ? (progressCurrent! / progressTotal!).clamp(0.0, 1.0)
+                          : progressValue?.clamp(0.0, 1.0),
+                      minHeight: 4,
+                      backgroundColor: scheme.primary.withValues(alpha: 0.12),
+                      color: scheme.primary,
                     ),
                   ],
                 ),

@@ -292,6 +292,9 @@ class CacheKeyConstant {
   static const String confettiPaperType = 'confetti_paper_type';
   static const String confettiPosition = 'confetti_position';
 
+  // 是否启用 Material 3 风格波浪线进度条（仅作用于活跃任务与随身听播放条）。
+  static const String wavyProgressEnabled = 'wavy_progress_enabled';
+
   // 首页个人信息展示风格（true=卡片式，false=经典式）
   static const String profileCardStyle = 'profile_card_style';
 

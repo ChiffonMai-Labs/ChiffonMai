@@ -741,10 +741,12 @@ class SyncScoreDialogs {
                           const SizedBox(height: 10),
                           if (progress != null)
                             SmoothLinearProgressIndicator(
+                                allowWavy: true,
                                 value: progress,
                                 color: Theme.of(context).colorScheme.primary)
                           else
                             SmoothLinearProgressIndicator(
+                                allowWavy: true,
                                 color: Theme.of(context).colorScheme.primary),
                           const SizedBox(height: 12),
                           Center(

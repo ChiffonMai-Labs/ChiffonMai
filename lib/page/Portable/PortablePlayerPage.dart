@@ -35,6 +35,7 @@ import '../../widgets/PortablePlaybackModeButton.dart';
 import '../../widgets/PortablePlayerBadge.dart';
 import 'PortableNowPlayingPage.dart';
 import '../../utils/AppTheme.dart';
+import '../../widgets/WavyLinearProgressIndicator.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/MarqueeText.dart';
 import '../../widgets/AppDialogs.dart';
@@ -575,29 +576,25 @@ class _PortablePlayerPageState extends State<PortablePlayerPage> {
                               return Row(
                                 children: [
                                   Expanded(
-                                    child: SliderTheme(
-                                      data: AppTheme.compactExpressiveSliderTheme(
-                                        context,
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 4,
-                                          vertical: 4,
-                                        ),
+                                    child: WavyExpressiveSlider(
+                                      value: value,
+                                      isPlaying: _player.isPlaying,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 4,
+                                        vertical: 4,
                                       ),
-                                      child: Slider(
-                                        value: value,
-                                        onChanged: totalMs <= 0
-                                            ? null
-                                            : (v) =>
-                                                setState(() => _dragValue = v),
-                                        onChangeStart: totalMs <= 0
-                                            ? null
-                                            : (v) =>
-                                                setState(() => _dragValue = v),
-                                        onChangeEnd: totalMs <= 0
-                                            ? null
-                                            : (v) =>
-                                                unawaited(_seekToFraction(v)),
-                                      ),
+                                      onChanged: totalMs <= 0
+                                          ? null
+                                          : (v) =>
+                                              setState(() => _dragValue = v),
+                                      onChangeStart: totalMs <= 0
+                                          ? null
+                                          : (v) =>
+                                              setState(() => _dragValue = v),
+                                      onChangeEnd: totalMs <= 0
+                                          ? null
+                                          : (v) =>
+                                              unawaited(_seekToFraction(v)),
                                     ),
                                   ),
                                   const SizedBox(width: 4),
