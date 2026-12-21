@@ -1109,7 +1109,7 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
         }
       }
       if (triggered > 0) {
-        _playPreviewHitVoice(triggered);
+        _playPreviewHitVoice();
       }
     }
     if (_settingsController.judgementSoundEnabled &&
@@ -1118,26 +1118,22 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
       if (bank != null && bank.isReady) {
         final nowUs = (_previewTime * 1000000).round();
         final volumes = _settingsController.judgementSoundVolumes;
+        final triggeredKinds = <SimaiJudgementSoundKind>{};
+        void triggerKind(SimaiJudgementSoundKind kind) {
+          if (!triggeredKinds.add(kind)) return;
+          final vol = volumes.volumeFor(kind);
+          if (vol > 0) {
+            bank.playImmediate(kind, volume: vol, nowUs: nowUs);
+          }
+        }
         while (_previewJudgeIndex < _previewJudgeEvents.length &&
             _previewJudgeEvents[_previewJudgeIndex].timeUs <= nowUs) {
           final event = _previewJudgeEvents[_previewJudgeIndex];
           _previewJudgeIndex++;
           if (nowUs - event.timeUs <= 60000) {
-            final vol = volumes.volumeFor(event.kind);
-            if (vol > 0) {
-              bank.playImmediate(event.kind, volume: vol, nowUs: nowUs);
-            }
+            triggerKind(event.kind);
             if (event.isHanabi) {
-              final hanabiVol = volumes.volumeFor(
-                SimaiJudgementSoundKind.hanabi,
-              );
-              if (hanabiVol > 0) {
-                bank.playImmediate(
-                  SimaiJudgementSoundKind.hanabi,
-                  volume: hanabiVol,
-                  nowUs: nowUs,
-                );
-              }
+              triggerKind(SimaiJudgementSoundKind.hanabi);
             }
           }
         }
@@ -1145,17 +1141,14 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
     }
   }
 
-  void _playPreviewHitVoice(int voiceCount) {
+  void _playPreviewHitVoice() {
     final src = _previewHitSource;
     if (src == null || !SoLoud.instance.isInitialized || _disposed) return;
-    _previewHitVoices.removeWhere(
-      (handle) => !SoLoud.instance.getIsValidVoiceHandle(handle),
-    );
-    final baseGain = _settingsController.hitSoundVolume.clamp(
+    _stopPreviewHitVoices();
+    final gain = _settingsController.hitSoundVolume.clamp(
       0.0,
       simaiMaxHitSoundVolume,
     );
-    final gain = baseGain / math.sqrt(voiceCount);
     if (gain <= 0) return;
     try {
       final handle = SoLoud.instance.play(src, volume: gain);

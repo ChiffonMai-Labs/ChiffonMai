@@ -297,7 +297,7 @@ List<SimaiScheduledJudgeSfxEvent> buildSimaiJudgementSoundEvents({
   int userOffsetMs = 0,
 }) {
   final offsetSeconds = userOffsetMs / 1000.0;
-  final list = <SimaiScheduledJudgeSfxEvent>[];
+  final raw = <({int timeUs, SimaiJudgementSoundKind kind})>[];
   for (final record in autoPlayTimeline.events) {
     if (record.collectionIndex < 0 ||
         record.collectionIndex >= chart.noteCollections.length) {
@@ -312,26 +312,20 @@ List<SimaiScheduledJudgeSfxEvent> buildSimaiJudgementSoundEvents({
       if (slideIdx >= 0 && slideIdx < note.slidePaths.length) {
         final startTime =
             col.time + math.max(0.0, note.slidePaths[slideIdx].delay);
-        list.add(
-          SimaiScheduledJudgeSfxEvent(
-            timeUs: ((startTime + offsetSeconds) * 1000000).round(),
-            kind: SimaiJudgementSoundKind.slide,
-            isHanabi: false,
-          ),
-        );
+        raw.add((
+          timeUs: ((startTime + offsetSeconds) * 1000000).round(),
+          kind: SimaiJudgementSoundKind.slide,
+        ));
       }
       final endKind = resolveSimaiJudgementSoundKind(
         record: record,
         note: note,
       );
       if (endKind != null) {
-        list.add(
-          SimaiScheduledJudgeSfxEvent(
-            timeUs: ((record.judgedTime + offsetSeconds) * 1000000).round(),
-            kind: endKind,
-            isHanabi: false,
-          ),
-        );
+        raw.add((
+          timeUs: ((record.judgedTime + offsetSeconds) * 1000000).round(),
+          kind: endKind,
+        ));
       }
       continue;
     }
@@ -343,15 +337,35 @@ List<SimaiScheduledJudgeSfxEvent> buildSimaiJudgementSoundEvents({
     );
     // 模拟时间线在 HOLD 尾部计分，绝赞 HOLD 的判定音效由头部触发。
     final soundTime = isSimaiBreakHold(record, note) ? col.time : record.judgedTime;
+    final int soundTimeUs = ((soundTime + offsetSeconds) * 1000000).round();
+    raw.add((timeUs: soundTimeUs, kind: kind));
+    if (isHanabi) {
+      // 烟花独立拆分条目，避免同时刻普通 Touch 与烟花 Touch 合并时丢失或双押重复触发。
+      raw.add((timeUs: soundTimeUs, kind: SimaiJudgementSoundKind.hanabi));
+    }
+  }
+  raw.sort((a, b) {
+    final timeCmp = a.timeUs.compareTo(b.timeUs);
+    return timeCmp != 0 ? timeCmp : a.kind.index.compareTo(b.kind.index);
+  });
+  // 对齐 Majdata：同一音色在 1ms 时间窗内只保留一次触发。
+  const int dedupeWindowUs = 1000;
+  final lastTimeByKind = <SimaiJudgementSoundKind, int>{};
+  final list = <SimaiScheduledJudgeSfxEvent>[];
+  for (final entry in raw) {
+    final prevTimeUs = lastTimeByKind[entry.kind];
+    if (prevTimeUs != null && entry.timeUs - prevTimeUs < dedupeWindowUs) {
+      continue;
+    }
+    lastTimeByKind[entry.kind] = entry.timeUs;
     list.add(
       SimaiScheduledJudgeSfxEvent(
-        timeUs: ((soundTime + offsetSeconds) * 1000000).round(),
-        kind: kind,
-        isHanabi: isHanabi,
+        timeUs: entry.timeUs,
+        kind: entry.kind,
+        isHanabi: false,
       ),
     );
   }
-  list.sort((a, b) => a.timeUs.compareTo(b.timeUs));
   return list;
 }
 
@@ -426,9 +440,10 @@ class SimaiJudgementSoundBank {
   }) : _soloud = soloud ?? SoLoud.instance,
        _customSounds = customSounds;
 
-  static const int _maxVoices = 24;
-  static const int _overlapWindowUs = 80000;
-  static const int _voiceTtlUs = 2500000;
+  static const int _maxVoices = 32;
+  // 覆盖最长内置判定音效（judge_hanabi.wav 约 3.30s、judge_slide.wav 约 2.57s）。
+  static const int _voiceTtlUs = 4000000;
+  static const int _scheduleMarginUs = 200000;
 
   final SoLoud _soloud;
   SimaiCustomJudgementSounds _customSounds;
@@ -436,7 +451,14 @@ class SimaiJudgementSoundBank {
       <SimaiJudgementSoundKind, AudioSource>{};
   final Queue<({SoundHandle handle, int expireAtUs})> _voices =
       Queue<({SoundHandle handle, int expireAtUs})>();
-  final Queue<int> _recentPlayTimesUs = Queue<int>();
+  final Map<
+    SimaiJudgementSoundKind,
+    ({SoundHandle handle, Duration? scheduledAt, int expireAtUs})
+  > _latestVoiceByKind =
+      <
+        SimaiJudgementSoundKind,
+        ({SoundHandle handle, Duration? scheduledAt, int expireAtUs})
+      >{};
   Future<void>? _loadingTask;
   int _loadGeneration = 0;
   bool _needsReload = true;
@@ -540,41 +562,26 @@ class SimaiJudgementSoundBank {
     if (_disposed || volume <= 0 || !_soloud.isInitialized) return;
     final src = _sources[kind];
     if (src == null) return;
-    final int windowStart = nowUs - _overlapWindowUs;
-    while (_recentPlayTimesUs.isNotEmpty &&
-        _recentPlayTimesUs.first < windowStart) {
-      _recentPlayTimesUs.removeFirst();
-    }
-    _recentPlayTimesUs.addLast(nowUs);
-    final double gain = _voiceGain(
-      _recentPlayTimesUs.length,
-      baseGain: volume.clamp(0.0, simaiMaxHitSoundVolume).toDouble() * 0.82,
-    );
-    _playVoice(src, gain: gain, nowUs: nowUs);
+    final double gain =
+        volume.clamp(0.0, simaiMaxHitSoundVolume).toDouble() * 0.82;
+    _playVoice(kind, src, gain: gain, nowUs: nowUs);
   }
 
   void playScheduled(
     SimaiJudgementSoundKind kind, {
     required double volume,
-    required int overlap,
     Duration? scheduledAt,
   }) {
     if (_disposed || volume <= 0 || !_soloud.isInitialized) return;
     final src = _sources[kind];
     if (src == null) return;
-    final double gain = _voiceGain(
-      overlap,
-      baseGain: volume.clamp(0.0, simaiMaxHitSoundVolume).toDouble() * 0.82,
-    );
-    _playVoice(src, gain: gain, scheduledAt: scheduledAt);
-  }
-
-  static double _voiceGain(int voiceCount, {required double baseGain}) {
-    if (voiceCount <= 0) return 0.0;
-    return baseGain / math.sqrt(voiceCount);
+    final double gain =
+        volume.clamp(0.0, simaiMaxHitSoundVolume).toDouble() * 0.82;
+    _playVoice(kind, src, gain: gain, scheduledAt: scheduledAt);
   }
 
   void _playVoice(
+    SimaiJudgementSoundKind kind,
     AudioSource src, {
     required double gain,
     int? nowUs,
@@ -587,17 +594,58 @@ class SimaiJudgementSoundBank {
       _voices.removeFirst();
     }
     if (_voices.length >= _maxVoices) {
+      _voices.removeWhere(
+        (entry) => !_soloud.getIsValidVoiceHandle(entry.handle),
+      );
+    }
+    if (_voices.length >= _maxVoices) {
       final oldest = _voices.removeFirst();
       if (_soloud.getIsValidVoiceHandle(oldest.handle)) {
         unawaited(_soloud.stop(oldest.handle));
       }
     }
+    // 对齐 Majdata：同一音色单通道重播，新音效在起播时刻截断上一声道，不同音色互不干扰。
+    final prev = _latestVoiceByKind[kind];
+    final bool hasPrev =
+        prev != null &&
+        (prev.expireAtUs > currentUs ||
+            _soloud.getIsValidVoiceHandle(prev.handle));
+    bool prevStoppedImmediately = false;
+    if (hasPrev) {
+      if (scheduledAt != null) {
+        if (prev.scheduledAt != null && scheduledAt <= prev.scheduledAt!) {
+          prevStoppedImmediately = true;
+          unawaited(_soloud.stop(prev.handle));
+        } else {
+          try {
+            _soloud.stopScheduled(prev.handle, scheduledAt);
+          } catch (_) {
+            prevStoppedImmediately = true;
+            if (_soloud.getIsValidVoiceHandle(prev.handle)) {
+              unawaited(_soloud.stop(prev.handle));
+            }
+          }
+        }
+      } else {
+        prevStoppedImmediately = true;
+        if (_soloud.getIsValidVoiceHandle(prev.handle)) {
+          unawaited(_soloud.stop(prev.handle));
+        }
+      }
+    }
     SoundHandle handle;
+    Duration? effectiveScheduledAt = scheduledAt;
     try {
       handle = scheduledAt != null
           ? _soloud.playScheduled(src, scheduledAt, volume: gain)
           : _soloud.play(src, volume: gain);
     } catch (_) {
+      if (hasPrev && !prevStoppedImmediately) {
+        if (_soloud.getIsValidVoiceHandle(prev.handle)) {
+          unawaited(_soloud.stop(prev.handle));
+        }
+      }
+      effectiveScheduledAt = null;
       try {
         handle = _soloud.play(src, volume: gain);
       } catch (_) {
@@ -605,16 +653,21 @@ class SimaiJudgementSoundBank {
       }
     }
     if (!handle.isError) {
-      final scheduledOffsetUs = scheduledAt?.inMicroseconds ?? 0;
-      _voices.addLast((
+      final int expireAtUs =
+          currentUs +
+          (effectiveScheduledAt != null ? _scheduleMarginUs : 0) +
+          _voiceTtlUs;
+      _latestVoiceByKind[kind] = (
         handle: handle,
-        expireAtUs: currentUs + (scheduledOffsetUs > 0 ? scheduledOffsetUs : 0) + _voiceTtlUs,
-      ));
+        scheduledAt: effectiveScheduledAt,
+        expireAtUs: expireAtUs,
+      );
+      _voices.addLast((handle: handle, expireAtUs: expireAtUs));
     }
   }
 
   void stopVoices() {
-    _recentPlayTimesUs.clear();
+    _latestVoiceByKind.clear();
     if (_voices.isEmpty || !_soloud.isInitialized) {
       _voices.clear();
       return;

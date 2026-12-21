@@ -1409,28 +1409,29 @@ private final class IOSAudioMuxer {
     let hitDurationUs: Int64 = (rawSec.isFinite && rawSec > 0)
       ? min(max(1, Int64(rawSec * 1_000_000)), 5_000_000)
       : 100_000
-    let starts = hitEventTimesUs.map { $0 - timelineStartUs }.sorted()
-    var availableAt = Array(repeating: Int64.min, count: 6)
-    var tracks: [AVMutableCompositionTrack] = []
-    var trackEvents: [[(Int64, Float)]] = Array(repeating: [], count: 6)
+    // 对齐 Majdata：正解音单轨 1ms 去重，新触发截断上一声尾音。
+    var starts: [Int64] = []
+    for startUs in hitEventTimesUs.map({ $0 - timelineStartUs }).sorted() {
+      if let last = starts.last, startUs - last < 1_000 { continue }
+      starts.append(startUs)
+    }
+    guard !starts.isEmpty else { return }
+    let totalDurationUs = Int64(totalDuration.seconds * 1_000_000)
+    guard let track = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) else {
+      return
+    }
     for (eventIndex, startUs) in starts.enumerated() {
       if eventIndex & 63 == 0, isCancelled() {
         throw IOSExportError(code: "cancelled", message: "Video export was cancelled.")
       }
-      if startUs >= Int64(totalDuration.seconds * 1_000_000) { break }
-      let slot = availableAt.firstIndex(where: { $0 <= startUs })
-        ?? availableAt.enumerated().min(by: { $0.element < $1.element })!.offset
-      while tracks.count <= slot {
-        if let track = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
-          tracks.append(track)
-        }
-      }
+      if startUs >= totalDurationUs { break }
       let targetStartUs = max(0, startUs)
       let sourceStartUs = max(0, -startUs)
-      let remainingUs = Int64(totalDuration.seconds * 1_000_000) - targetStartUs
-      let insertUs = min(hitDurationUs - sourceStartUs, remainingUs)
+      let nextStartUs = eventIndex + 1 < starts.count ? starts[eventIndex + 1] : totalDurationUs
+      let endUs = min(totalDurationUs, nextStartUs)
+      let insertUs = min(hitDurationUs - sourceStartUs, endUs - targetStartUs)
       if insertUs > 0 {
-        try tracks[slot].insertTimeRange(
+        try track.insertTimeRange(
           CMTimeRange(
             start: CMTime(value: sourceStartUs, timescale: 1_000_000),
             duration: CMTime(value: insertUs, timescale: 1_000_000)
@@ -1438,19 +1439,11 @@ private final class IOSAudioMuxer {
           of: source,
           at: CMTime(value: targetStartUs, timescale: 1_000_000)
         )
-        let overlap = max(1, upperBound(starts, startUs) - lowerBound(starts, startUs - hitDurationUs + 1))
-        let gain = min(Float(1.0), Float(Double(hitSoundVolume) / sqrt(Double(overlap))))
-        trackEvents[slot].append((targetStartUs, gain))
       }
-      availableAt[slot] = startUs + hitDurationUs
     }
-    for (index, track) in tracks.enumerated() {
-      let parameters = AVMutableAudioMixInputParameters(track: track)
-      for (timeUs, gain) in trackEvents[index] {
-        parameters.setVolume(gain, at: CMTime(value: timeUs, timescale: 1_000_000))
-      }
-      mixParameters.append(parameters)
-    }
+    let parameters = AVMutableAudioMixInputParameters(track: track)
+    parameters.setVolume(min(Float(1.0), hitSoundVolume), at: .zero)
+    mixParameters.append(parameters)
   }
 
   private func addJudgementSounds(
@@ -1472,59 +1465,62 @@ private final class IOSAudioMuxer {
         : 200_000
       sources[kind] = (track: source, durationUs: durationUs)
     }
-    let sortedEvents = events
-      .compactMap { event -> (startUs: Int64, kind: String, volume: Float)? in
-        guard event.volume > 0, sources[event.kind] != nil else { return nil }
-        return (startUs: event.timeUs - timelineStartUs, kind: event.kind, volume: event.volume.clamped(to: 0...3))
-      }
-      .sorted { $0.startUs < $1.startUs }
-    guard !sortedEvents.isEmpty else { return }
+    // 对齐 Majdata：每种判定音色独占一条轨，1ms 窗内去重并截断上一声尾音。
+    var eventsByKind: [String: [(startUs: Int64, volume: Float)]] = [:]
+    for event in events {
+      guard event.volume > 0, sources[event.kind] != nil else { continue }
+      eventsByKind[event.kind, default: []].append(
+        (startUs: event.timeUs - timelineStartUs, volume: event.volume.clamped(to: 0...3))
+      )
+    }
+    guard !eventsByKind.isEmpty else { return }
 
-    let starts = sortedEvents.map(\.startUs)
     let totalDurationUs = Int64(totalDuration.seconds * 1_000_000)
-    let overlapWindowUs: Int64 = 80_000
-    var availableAt = Array(repeating: Int64.min, count: 12)
-    var tracks: [AVMutableCompositionTrack] = []
-    var trackEvents: [[(Int64, Float)]] = Array(repeating: [], count: 12)
-
-    for (eventIndex, item) in sortedEvents.enumerated() {
-      if eventIndex & 63 == 0, isCancelled() {
-        throw IOSExportError(code: "cancelled", message: "Video export was cancelled.")
+    var cancelledCheckCounter = 0
+    for (kind, rawGroup) in eventsByKind.sorted(by: { $0.key < $1.key }) {
+      guard let info = sources[kind] else { continue }
+      let sortedGroup = rawGroup.sorted { $0.startUs < $1.startUs }
+      var deduped: [(startUs: Int64, volume: Float)] = []
+      for item in sortedGroup {
+        if let last = deduped.last, item.startUs - last.startUs < 1_000 { continue }
+        deduped.append(item)
       }
-      if item.startUs >= totalDurationUs { break }
-      guard let info = sources[item.kind] else { continue }
-      let slot = availableAt.firstIndex(where: { $0 <= item.startUs })
-        ?? availableAt.enumerated().min(by: { $0.element < $1.element })!.offset
-      while tracks.count <= slot {
-        if let track = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
-          tracks.append(track)
+      guard !deduped.isEmpty,
+            let track = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) else {
+        continue
+      }
+      var trackEvents: [(Int64, Float)] = []
+      for (index, item) in deduped.enumerated() {
+        if cancelledCheckCounter & 63 == 0, isCancelled() {
+          throw IOSExportError(code: "cancelled", message: "Video export was cancelled.")
+        }
+        cancelledCheckCounter += 1
+        if item.startUs >= totalDurationUs { break }
+        let targetStartUs = max(0, item.startUs)
+        let sourceStartUs = max(0, -item.startUs)
+        let nextStartUs = index + 1 < deduped.count ? deduped[index + 1].startUs : totalDurationUs
+        let endUs = min(totalDurationUs, nextStartUs)
+        let insertUs = min(info.durationUs - sourceStartUs, endUs - targetStartUs)
+        if insertUs > 0 {
+          try track.insertTimeRange(
+            CMTimeRange(
+              start: CMTime(value: sourceStartUs, timescale: 1_000_000),
+              duration: CMTime(value: insertUs, timescale: 1_000_000)
+            ),
+            of: info.track,
+            at: CMTime(value: targetStartUs, timescale: 1_000_000)
+          )
+          let gain = min(Float(1.0), Float(Double(item.volume) * 0.82))
+          trackEvents.append((targetStartUs, gain))
         }
       }
-      let targetStartUs = max(0, item.startUs)
-      let sourceStartUs = max(0, -item.startUs)
-      let remainingUs = totalDurationUs - targetStartUs
-      let insertUs = min(info.durationUs - sourceStartUs, remainingUs)
-      if insertUs > 0 {
-        try tracks[slot].insertTimeRange(
-          CMTimeRange(
-            start: CMTime(value: sourceStartUs, timescale: 1_000_000),
-            duration: CMTime(value: insertUs, timescale: 1_000_000)
-          ),
-          of: info.track,
-          at: CMTime(value: targetStartUs, timescale: 1_000_000)
-        )
-        let overlap = max(1, upperBound(starts, item.startUs) - lowerBound(starts, item.startUs - overlapWindowUs + 1))
-        let gain = min(Float(1.0), Float(Double(item.volume) * 0.82 / sqrt(Double(overlap))))
-        trackEvents[slot].append((targetStartUs, gain))
+      if !trackEvents.isEmpty {
+        let parameters = AVMutableAudioMixInputParameters(track: track)
+        for (timeUs, gain) in trackEvents {
+          parameters.setVolume(gain, at: CMTime(value: timeUs, timescale: 1_000_000))
+        }
+        mixParameters.append(parameters)
       }
-      availableAt[slot] = item.startUs + info.durationUs
-    }
-    for (index, track) in tracks.enumerated() {
-      let parameters = AVMutableAudioMixInputParameters(track: track)
-      for (timeUs, gain) in trackEvents[index] {
-        parameters.setVolume(gain, at: CMTime(value: timeUs, timescale: 1_000_000))
-      }
-      mixParameters.append(parameters)
     }
   }
 
@@ -1604,24 +1600,4 @@ private extension Comparable {
   func clamped(to range: ClosedRange<Self>) -> Self {
     min(max(self, range.lowerBound), range.upperBound)
   }
-}
-
-private func lowerBound(_ values: [Int64], _ target: Int64) -> Int {
-  var low = 0
-  var high = values.count
-  while low < high {
-    let middle = (low + high) >> 1
-    if values[middle] < target { low = middle + 1 } else { high = middle }
-  }
-  return low
-}
-
-private func upperBound(_ values: [Int64], _ target: Int64) -> Int {
-  var low = 0
-  var high = values.count
-  while low < high {
-    let middle = (low + high) >> 1
-    if values[middle] <= target { low = middle + 1 } else { high = middle }
-  }
-  return low
 }

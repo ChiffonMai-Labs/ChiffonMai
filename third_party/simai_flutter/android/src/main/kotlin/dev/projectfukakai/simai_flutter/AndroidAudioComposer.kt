@@ -15,7 +15,6 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sqrt
 
 internal data class JudgementSoundEvent(
     val timeUs: Long,
@@ -235,26 +234,68 @@ internal class AndroidAudioComposer(
     ) {
         val outputFrames = ceil(durationUs * OUTPUT_SAMPLE_RATE / 1_000_000.0).toLong()
         val musicStartSeconds = (musicOffsetUs - timelineStartUs) / 1_000_000.0
-        val hitStarts = hitEventTimesUs.map {
-            ((it - timelineStartUs) * OUTPUT_SAMPLE_RATE / 1_000_000.0).roundToLong()
-        }.sorted()
-        val preparedJudgeEvents = judgementEvents.mapNotNull { event ->
-            val pcm = judgeBank[event.kind] ?: return@mapNotNull null
+        val dedupedHitStarts = mutableListOf<Long>()
+        if (hitSound != null) {
+            val sortedHitStarts = hitEventTimesUs.map {
+                ((it - timelineStartUs) * OUTPUT_SAMPLE_RATE / 1_000_000.0).roundToLong()
+            }.sorted()
+            for (start in sortedHitStarts) {
+                val last = dedupedHitStarts.lastOrNull()
+                if (last != null && start - last < DEDUPE_WINDOW_FRAMES) continue
+                dedupedHitStarts.add(start)
+            }
+        }
+        val preparedHitEvents = if (hitSound != null) {
+            dedupedHitStarts.mapIndexed { idx, start ->
+                val nextStart = dedupedHitStarts.getOrNull(idx + 1) ?: Long.MAX_VALUE
+                PreparedHitEvent(
+                    startFrame = start,
+                    endFrame = min(start + hitSound.frameCount, nextStart),
+                )
+            }
+        } else {
+            emptyList()
+        }
+        // 对齐 Majdata：同一音色在 1ms 窗内去重，且新事件截断上一条同音色尾音。
+        val judgeEventsByKind = mutableMapOf<String, MutableList<Pair<Long, Float>>>()
+        for (event in judgementEvents) {
+            if (!judgeBank.containsKey(event.kind)) continue
             val volume = event.volume.coerceIn(0f, 3f)
-            if (volume <= 0f) return@mapNotNull null
-            PreparedJudgementEvent(
-                startFrame = ((event.timeUs - timelineStartUs) * OUTPUT_SAMPLE_RATE / 1_000_000.0).roundToLong(),
-                pcm = pcm,
-                volume = volume,
-            )
-        }.sortedBy { it.startFrame }
+            if (volume <= 0f) continue
+            val startFrame = ((event.timeUs - timelineStartUs) * OUTPUT_SAMPLE_RATE / 1_000_000.0).roundToLong()
+            judgeEventsByKind.getOrPut(event.kind) { mutableListOf() }.add(startFrame to volume)
+        }
+        val preparedJudgeEvents = mutableListOf<PreparedJudgementEvent>()
+        for ((kind, entries) in judgeEventsByKind) {
+            val pcm = judgeBank[kind] ?: continue
+            entries.sortBy { it.first }
+            val deduped = mutableListOf<Pair<Long, Float>>()
+            for (entry in entries) {
+                val last = deduped.lastOrNull()
+                if (last != null && entry.first - last.first < DEDUPE_WINDOW_FRAMES) continue
+                deduped.add(entry)
+            }
+            for (i in deduped.indices) {
+                val (startFrame, volume) = deduped[i]
+                val nextStart = deduped.getOrNull(i + 1)?.first ?: Long.MAX_VALUE
+                preparedJudgeEvents.add(
+                    PreparedJudgementEvent(
+                        startFrame = startFrame,
+                        endFrame = min(startFrame + pcm.frameCount, nextStart),
+                        pcm = pcm,
+                        volume = volume,
+                    ),
+                )
+            }
+        }
+        preparedJudgeEvents.sortBy { it.startFrame }
         val mixer = PcmMixer(
             decoded = decoded,
             hitSound = hitSound,
             musicStartSeconds = musicStartSeconds,
             musicVolume = musicVolume,
             hitSoundVolume = hitSoundVolume,
-            hitStarts = hitStarts,
+            hitEvents = preparedHitEvents,
             judgeEvents = preparedJudgeEvents,
         )
 
@@ -425,6 +466,8 @@ internal class AndroidAudioComposer(
         private const val OUTPUT_SAMPLE_RATE = 48_000
         private const val OUTPUT_CHANNELS = 2
         private const val MAX_HIT_SOUND_FRAMES = 5L * OUTPUT_SAMPLE_RATE
+        // 48kHz 采样率下的 1ms 去重窗口，与 Dart 侧和 Majdata 对齐。
+        private const val DEDUPE_WINDOW_FRAMES = 48L
     }
 }
 
@@ -437,8 +480,14 @@ private data class DecodedPcm(
     val frameCount: Long,
 )
 
+private class PreparedHitEvent(
+    val startFrame: Long,
+    val endFrame: Long,
+)
+
 private class PreparedJudgementEvent(
     val startFrame: Long,
+    val endFrame: Long,
     val pcm: HitSoundPcm,
     val volume: Float,
 )
@@ -449,12 +498,14 @@ private class PcmMixer(
     private val musicStartSeconds: Double,
     private val musicVolume: Float,
     private val hitSoundVolume: Float,
-    private val hitStarts: List<Long>,
+    private val hitEvents: List<PreparedHitEvent>,
     private val judgeEvents: List<PreparedJudgementEvent>,
 ) {
     private val music = PcmFileSampler(decoded)
+    private val hitStarts: List<Long> = hitEvents.map { it.startFrame }
+    private val maxHitFrames: Long = hitEvents.maxOfOrNull { max(0L, it.endFrame - it.startFrame) } ?: 0L
     private val judgeStarts: List<Long> = judgeEvents.map { it.startFrame }
-    private val maxJudgeFrames: Long = judgeEvents.maxOfOrNull { it.pcm.frameCount } ?: 0L
+    private val maxJudgeFrames: Long = judgeEvents.maxOfOrNull { max(0L, it.endFrame - it.startFrame) } ?: 0L
 
     fun write(output: ByteBuffer, outputStartFrame: Long, frameCount: Int) {
         val samples = FloatArray(frameCount * 2)
@@ -469,24 +520,23 @@ private class PcmMixer(
         }
         val chunkEnd = outputStartFrame + frameCount
         val hit = hitSound
-        if (hit != null && hitStarts.isNotEmpty()) {
-            val first = lowerBound(hitStarts, outputStartFrame - hit.frameCount)
+        if (hit != null && hitEvents.isNotEmpty()) {
+            val first = lowerBound(hitStarts, outputStartFrame - maxHitFrames)
             var index = first
-            while (index < hitStarts.size && hitStarts[index] < chunkEnd) {
-                val start = hitStarts[index]
-                val from = max(outputStartFrame, start)
-                val to = min(chunkEnd, start + hit.frameCount)
-                val overlap = max(
-                    1,
-                    upperBound(hitStarts, start) - lowerBound(hitStarts, start - hit.frameCount + 1),
-                )
-                val gain = (hitSoundVolume.toDouble() / sqrt(overlap.toDouble())).toFloat()
-                for (outputFrame in from until to) {
-                    val hitFrame = (outputFrame - start).toInt()
-                    val value = hit.samples[hitFrame] * gain
-                    val local = (outputFrame - outputStartFrame).toInt() * 2
-                    samples[local] += value
-                    samples[local + 1] += value
+            while (index < hitEvents.size && hitEvents[index].startFrame < chunkEnd) {
+                val event = hitEvents[index]
+                val start = event.startFrame
+                val end = event.endFrame
+                if (end > outputStartFrame) {
+                    val from = max(outputStartFrame, start)
+                    val to = min(chunkEnd, end)
+                    for (outputFrame in from until to) {
+                        val hitFrame = (outputFrame - start).toInt()
+                        val value = hit.samples[hitFrame] * hitSoundVolume
+                        val local = (outputFrame - outputStartFrame).toInt() * 2
+                        samples[local] += value
+                        samples[local + 1] += value
+                    }
                 }
                 index++
             }
@@ -497,16 +547,11 @@ private class PcmMixer(
             while (index < judgeEvents.size && judgeEvents[index].startFrame < chunkEnd) {
                 val event = judgeEvents[index]
                 val start = event.startFrame
-                val end = start + event.pcm.frameCount
+                val end = event.endFrame
                 if (end > outputStartFrame) {
                     val from = max(outputStartFrame, start)
                     val to = min(chunkEnd, end)
-                    val overlap = max(
-                        1,
-                        upperBound(judgeStarts, start) -
-                            lowerBound(judgeStarts, start - JUDGE_OVERLAP_WINDOW_FRAMES + 1),
-                    )
-                    val gain = (event.volume.toDouble() * 0.82 / sqrt(overlap.toDouble())).toFloat()
+                    val gain = (event.volume.toDouble() * 0.82).toFloat()
                     val pcmSamples = event.pcm.samples
                     for (outputFrame in from until to) {
                         val sfxFrame = (outputFrame - start).toInt()
@@ -525,11 +570,6 @@ private class PcmMixer(
     }
 
     fun close() = music.close()
-
-    companion object {
-        // 与 SimaiJudgementSoundBank._overlapWindowUs (80ms) 对齐。
-        private const val JUDGE_OVERLAP_WINDOW_FRAMES = 3840L
-    }
 }
 
 private class PcmFileSampler(decoded: DecodedPcm) {
@@ -660,16 +700,6 @@ private fun lowerBound(values: List<Long>, target: Long): Int {
     while (low < high) {
         val middle = (low + high) ushr 1
         if (values[middle] < target) low = middle + 1 else high = middle
-    }
-    return low
-}
-
-private fun upperBound(values: List<Long>, target: Long): Int {
-    var low = 0
-    var high = values.size
-    while (low < high) {
-        val middle = (low + high) ushr 1
-        if (values[middle] <= target) low = middle + 1 else high = middle
     }
     return low
 }

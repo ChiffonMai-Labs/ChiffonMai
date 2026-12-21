@@ -194,7 +194,6 @@ class SimaiGame extends FlameGame with KeyboardEvents {
   static const double _hitSoundBaseOffsetSeconds = 0.0;
   static const double _sfxLookaheadSeconds = 0.080;
   static const double _sfxMaxLateSeconds = 0.045;
-  static const int _sfxOverlapWindowMs = 80;
   List<int> _sfxEventTimesMs = const [];
   int _sfxEventIndex = 0;
   int _lastSfxCheckTimeMs = 0;
@@ -208,7 +207,8 @@ class SimaiGame extends FlameGame with KeyboardEvents {
   AudioSource? _sfxSource;
   int _sfxLoadGeneration = 0;
   final Queue<SoundHandle> _sfxVoices = Queue<SoundHandle>();
-  final Queue<int> _recentDaHitTimesUs = Queue<int>();
+  ({SoundHandle handle, Duration? scheduledAt})? _latestSfxVoice;
+  int _lastDaHitUs = -1000000;
   static const int _maxSfxVoices = 24;
 
   late final NoteAssetManager noteAssets;
@@ -2151,7 +2151,6 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       engineNow = null;
     }
 
-    final windowChartMs = (_sfxOverlapWindowMs * rate).round().clamp(1, 5000);
     while (_sfxEventIndex < _sfxEventTimesMs.length &&
         _sfxEventTimesMs[_sfxEventIndex] <= horizonMs) {
       final eventMs = _sfxEventTimesMs[_sfxEventIndex];
@@ -2164,15 +2163,10 @@ class SimaiGame extends FlameGame with KeyboardEvents {
         continue;
       }
 
-      final startIdx = _lowerBound(_sfxEventTimesMs, eventMs - windowChartMs);
-      final endIdx = _upperBound(_sfxEventTimesMs, eventMs);
-      final overlap = max(1, endIdx - startIdx);
-      final gain = hitSoundVoiceGain(overlap, baseGain: hitSoundVolume);
-
       final scheduledAt = engineNow != null && deltaRealSec > 0.002
           ? engineNow + Duration(microseconds: (deltaRealSec * 1000000).round())
           : null;
-      _playSfxVoice(src, gain: gain, scheduledAt: scheduledAt);
+      _playSfxVoice(src, gain: hitSoundVolume, scheduledAt: scheduledAt);
     }
   }
 
@@ -2183,19 +2177,12 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       _debugSfxPlayDrops++;
       return;
     }
-    // 使用本地时间窗估算短时重叠声道数，免除每次打击时的 FFI 句柄巡检开销。
     final nowUs = _monotonicClock.elapsedMicroseconds;
-    final windowStartUs = nowUs - _sfxOverlapWindowMs * 1000;
-    while (_recentDaHitTimesUs.isNotEmpty &&
-        _recentDaHitTimesUs.first < windowStartUs) {
-      _recentDaHitTimesUs.removeFirst();
+    if (nowUs - _lastDaHitUs < 1000) {
+      return;
     }
-    _recentDaHitTimesUs.addLast(nowUs);
-    final gain = hitSoundVoiceGain(
-      _recentDaHitTimesUs.length,
-      baseGain: hitSoundVolume,
-    );
-    _playSfxVoice(src, gain: gain);
+    _lastDaHitUs = nowUs;
+    _playSfxVoice(src, gain: hitSoundVolume);
   }
 
   void _playSfxVoice(
@@ -2217,7 +2204,34 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       }
     }
 
+    // 对齐 Majdata：正解音单通道重播，新触发在起播时刻截断上一声道。
+    final prev = _latestSfxVoice;
+    final bool hasPrev =
+        prev != null && _soloud.getIsValidVoiceHandle(prev.handle);
+    bool prevStoppedImmediately = false;
+    if (hasPrev) {
+      if (scheduledAt != null) {
+        if (prev.scheduledAt != null && scheduledAt <= prev.scheduledAt!) {
+          prevStoppedImmediately = true;
+          unawaited(_soloud.stop(prev.handle));
+        } else {
+          try {
+            _soloud.stopScheduled(prev.handle, scheduledAt);
+          } catch (_) {
+            prevStoppedImmediately = true;
+            if (_soloud.getIsValidVoiceHandle(prev.handle)) {
+              unawaited(_soloud.stop(prev.handle));
+            }
+          }
+        }
+      } else {
+        prevStoppedImmediately = true;
+        unawaited(_soloud.stop(prev.handle));
+      }
+    }
+
     SoundHandle handle;
+    Duration? effectiveScheduledAt = scheduledAt;
     try {
       if (scheduledAt != null) {
         handle = _soloud.playScheduled(src, scheduledAt, volume: gain);
@@ -2226,6 +2240,12 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       }
     } catch (e) {
       if (scheduledAt != null) {
+        if (hasPrev && !prevStoppedImmediately) {
+          if (_soloud.getIsValidVoiceHandle(prev.handle)) {
+            unawaited(_soloud.stop(prev.handle));
+          }
+        }
+        effectiveScheduledAt = null;
         try {
           handle = _soloud.play(src, volume: gain);
         } catch (fallbackError) {
@@ -2248,6 +2268,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       return;
     }
 
+    _latestSfxVoice = (handle: handle, scheduledAt: effectiveScheduledAt);
     _sfxVoices.addLast(handle);
     _debugSfxPoolPlays++;
   }
@@ -2265,7 +2286,8 @@ class SimaiGame extends FlameGame with KeyboardEvents {
   }
 
   void _stopSfxVoices() {
-    _recentDaHitTimesUs.clear();
+    _latestSfxVoice = null;
+    _lastDaHitUs = -1000000;
     if (_sfxVoices.isEmpty || headlessExport || !_soloud.isInitialized) {
       _sfxVoices.clear();
       return;
@@ -2402,7 +2424,6 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       engineNow = null;
     }
 
-    final windowChartMs = (_sfxOverlapWindowMs * rate).round().clamp(1, 5000);
     while (_judgeSfxEventIndex < _judgeSfxEvents.length &&
         _judgeSfxEvents[_judgeSfxEventIndex].timeMs <= horizonMs) {
       final event = _judgeSfxEvents[_judgeSfxEventIndex];
@@ -2414,12 +2435,6 @@ class SimaiGame extends FlameGame with KeyboardEvents {
         continue;
       }
 
-      final startIdx = _lowerBoundJudgeEvents(
-        _judgeSfxEvents,
-        event.timeMs - windowChartMs,
-      );
-      final endIdx = _upperBoundJudgeEvents(_judgeSfxEvents, event.timeMs);
-      final overlap = max(1, endIdx - startIdx);
       final scheduledAt = engineNow != null && deltaRealSec > 0.002
           ? engineNow + Duration(microseconds: (deltaRealSec * 1000000).round())
           : null;
@@ -2428,7 +2443,6 @@ class SimaiGame extends FlameGame with KeyboardEvents {
         bank.playScheduled(
           event.kind,
           volume: kindVolume,
-          overlap: overlap,
           scheduledAt: scheduledAt,
         );
       }
@@ -2440,7 +2454,6 @@ class SimaiGame extends FlameGame with KeyboardEvents {
           bank.playScheduled(
             SimaiJudgementSoundKind.hanabi,
             volume: hanabiVolume,
-            overlap: overlap + 1,
             scheduledAt: scheduledAt,
           );
         }
@@ -2465,18 +2478,17 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       return;
     }
     final int nowUs = _monotonicClock.elapsedMicroseconds;
-    final slideVolume = judgementSoundVolumes.volumeFor(
-      SimaiJudgementSoundKind.slide,
-    );
-    while (_playedGameplaySlideStartCursor < slideCount) {
-      _playedGameplaySlideStartCursor++;
-      if (slideVolume > 0) {
-        bank.playImmediate(
-          SimaiJudgementSoundKind.slide,
-          volume: slideVolume,
-          nowUs: nowUs,
-        );
+    final playedKinds = <SimaiJudgementSoundKind>{};
+    void triggerKind(SimaiJudgementSoundKind kind) {
+      if (!playedKinds.add(kind)) return;
+      final kindVolume = judgementSoundVolumes.volumeFor(kind);
+      if (kindVolume > 0) {
+        bank.playImmediate(kind, volume: kindVolume, nowUs: nowUs);
       }
+    }
+    if (_playedGameplaySlideStartCursor < slideCount) {
+      _playedGameplaySlideStartCursor = slideCount;
+      triggerKind(SimaiJudgementSoundKind.slide);
     }
     while (_playedGameplayFeedbackCursor < feedbackCount) {
       final record = session.feedbackAtAbsolute(_playedGameplayFeedbackCursor++);
@@ -2497,22 +2509,10 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       }
       final kind = resolveSimaiJudgementSoundKind(record: record, note: note);
       if (kind != null) {
-        final kindVolume = judgementSoundVolumes.volumeFor(kind);
-        if (kindVolume > 0) {
-          bank.playImmediate(kind, volume: kindVolume, nowUs: nowUs);
-        }
+        triggerKind(kind);
       }
       if (shouldPlaySimaiHanabiSound(record: record, note: note)) {
-        final hanabiVolume = judgementSoundVolumes.volumeFor(
-          SimaiJudgementSoundKind.hanabi,
-        );
-        if (hanabiVolume > 0) {
-          bank.playImmediate(
-            SimaiJudgementSoundKind.hanabi,
-            volume: hanabiVolume,
-            nowUs: nowUs,
-          );
-        }
+        triggerKind(SimaiJudgementSoundKind.hanabi);
       }
     }
   }
@@ -2523,34 +2523,6 @@ class SimaiGame extends FlameGame with KeyboardEvents {
     while (lo < hi) {
       final mid = (lo + hi) >> 1;
       if (list[mid].timeMs < x) {
-        lo = mid + 1;
-      } else {
-        hi = mid;
-      }
-    }
-    return lo;
-  }
-
-  static int _upperBoundJudgeEvents(List<_ScheduledJudgeSfxEvent> list, int x) {
-    int lo = 0;
-    int hi = list.length;
-    while (lo < hi) {
-      final mid = (lo + hi) >> 1;
-      if (list[mid].timeMs <= x) {
-        lo = mid + 1;
-      } else {
-        hi = mid;
-      }
-    }
-    return lo;
-  }
-
-  static int _upperBound(List<int> a, int x) {
-    int lo = 0;
-    int hi = a.length;
-    while (lo < hi) {
-      final mid = (lo + hi) >> 1;
-      if (a[mid] <= x) {
         lo = mid + 1;
       } else {
         hi = mid;
