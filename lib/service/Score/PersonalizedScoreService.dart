@@ -424,8 +424,48 @@ class PersonalizedScoreService {
   static const String _keyTagName = 'level_score_tag_name';
   static const String _keyUseLevelDisplay = 'level_score_use_level_display';
 
+  // 串行写盘队列：确保快速切换或并发保存时按调用顺序落盘，避免旧值覆盖新值。
+  Future<void> _saveQueue = Future<void>.value();
+
   // 保存用户选择的选项
   Future<void> saveSelectedOptions({
+    required String? level,
+    required String? titleType,
+    required int? difficulty,
+    required bool showListMode,
+    required bool useLevelDisplay,
+    required String? mode,
+    required String? charter,
+    String? version,
+    String? artist,
+    String? genre,
+    int? tagId,
+    String? tagSource,
+    String? tagName,
+  }) {
+    final next = _saveQueue.then(
+      (_) => _writeSelectedOptions(
+        level: level,
+        titleType: titleType,
+        difficulty: difficulty,
+        showListMode: showListMode,
+        useLevelDisplay: useLevelDisplay,
+        mode: mode,
+        charter: charter,
+        version: version,
+        artist: artist,
+        genre: genre,
+        tagId: tagId,
+        tagSource: tagSource,
+        tagName: tagName,
+      ),
+    );
+    // 队列自身吞掉前一次异常以保持后续保存可用，返回值仍将异常透传给当前调用方。
+    _saveQueue = next.catchError((_) {});
+    return next;
+  }
+
+  Future<void> _writeSelectedOptions({
     required String? level,
     required String? titleType,
     required int? difficulty,

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:my_first_flutter_app/entity/DivingFish/Song.dart';
 import 'package:my_first_flutter_app/manager/DivingFish/MaimaiMusicDataManager.dart';
 import 'package:my_first_flutter_app/constant/VersionListConstant.dart';
+import 'package:my_first_flutter_app/service/RankTable/RankTableService.dart';
 
 class RandomChartService {
   static const int minimumDrawCount = 2;
@@ -25,6 +26,8 @@ class RandomChartService {
     bool requireMaster = false,
     bool excludeSixDigitId = false,
     Set<int>? requiredDifficulties,
+    List<RandomRankLevelRange>? levelRanges,
+    Set<(String songId, int levelIndex)>? allowedCharts,
     Set<(String songId, int levelIndex)>? excludedCharts,
     ValueChanged<List<Song>>? onPreviewCandidates,
   }) async {
@@ -41,7 +44,7 @@ class RandomChartService {
 
     debugPrint('[RandomChartService] randomDrawSongs - 开始随机抽歌');
     debugPrint(
-        '[RandomChartService] 筛选条件: count=$count, minDs=$minDs, maxDs=$maxDs, requireMaster=$requireMaster, difficulties=$effectiveDifficulties, excludeSixDigitId=$excludeSixDigitId, excludedCharts=${excludedCharts?.length ?? 0}');
+        '[RandomChartService] 筛选条件: count=$count, minDs=$minDs, maxDs=$maxDs, requireMaster=$requireMaster, difficulties=$effectiveDifficulties, levelRanges=${levelRanges?.length ?? 0}, allowedCharts=${allowedCharts?.length}, excludeSixDigitId=$excludeSixDigitId, excludedCharts=${excludedCharts?.length ?? 0}');
     debugPrint('[RandomChartService] 版本筛选: ${versions?.length ?? 0} 个版本');
     debugPrint('[RandomChartService] 流派筛选: ${genres?.length ?? 0} 个流派');
 
@@ -66,8 +69,44 @@ class RandomChartService {
         }
       }
 
-      // 若指定难度集合（如随机段位 EXPERT / MASTER+Re:MASTER），仅匹配对应难度且未排除的谱面
-      if (effectiveDifficulties != null) {
+      // 优先使用与详情曲池完全一致的 (songId, levelIndex) 允许集合。
+      if (allowedCharts != null) {
+        var hasValidChart = false;
+        for (var i = 0; i < song.ds.length; i++) {
+          if (excludedCharts != null && excludedCharts.contains((song.id, i))) {
+            continue;
+          }
+          if (allowedCharts.contains((song.id, i))) {
+            hasValidChart = true;
+            break;
+          }
+        }
+        if (!hasValidChart) {
+          return false;
+        }
+      } else if (levelRanges != null && levelRanges.isNotEmpty) {
+        // 缺少落雪曲库降级时仍按每段 (difficulty, minLevel..maxLevel) 精确配对。
+        var hasValidChart = false;
+        for (var i = 0; i < song.ds.length; i++) {
+          if (excludedCharts != null && excludedCharts.contains((song.id, i))) {
+            continue;
+          }
+          final ds = song.ds[i];
+          for (final range in levelRanges) {
+            if (range.difficulties.contains(i) &&
+                ds >= range.minLevel - 1e-6 &&
+                ds <= range.maxLevel + 1e-6) {
+              hasValidChart = true;
+              break;
+            }
+          }
+          if (hasValidChart) break;
+        }
+        if (!hasValidChart) {
+          return false;
+        }
+      } else if (effectiveDifficulties != null) {
+        // 若指定难度集合（如随机段位 EXPERT / MASTER+Re:MASTER），仅匹配对应难度且未排除的谱面
         var hasValidChart = false;
         for (var i = 0; i < song.ds.length; i++) {
           if (!effectiveDifficulties.contains(i)) continue;

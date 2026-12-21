@@ -71,6 +71,7 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
   int? _selectedDifficulty;
 
   bool _isLoading = true;
+  bool _optionsRestored = false;
 
   // 缓存的歌曲完成状态数据
   List<Map<String, dynamic>>? _cachedSongsWithStatus;
@@ -119,6 +120,7 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
 
       // 获取保存的用户选项
       final savedOptions = await _service.getSavedOptions();
+      if (!mounted) return;
 
       // 设置保存的选项，如果有效则使用，否则使用默认值
       if (_titleTypeOptions.isNotEmpty) {
@@ -136,17 +138,21 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
 
       // 获取全量等级选项并缓存
       _allLevelOptionsCache = await _service.getAllLevelOptions();
+      if (!mounted) return;
 
       // 获取谱师列表
       _charterCounts = await _service.getCharterCounts(
         previous: savedOptions['charter'] as String,
       );
+      if (!mounted) return;
 
       // 获取曲师列表
       _artistCounts = await _service.getArtistCounts();
+      if (!mounted) return;
 
       // 更新等级选项
       await _updateLevelOptions();
+      if (!mounted) return;
       // 设置保存的等级选项
       if (_levelOptions.isNotEmpty) {
         final savedLevel = savedOptions['level'] as String;
@@ -200,6 +206,7 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
 
       // 获取流派列表
       _genreCounts = await _service.getGenreCounts();
+      if (!mounted) return;
 
       // 设置保存的流派
       final savedGenre = savedOptions['genre'] as String;
@@ -227,19 +234,25 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
       _showListMode = savedOptions['showListMode'] as bool;
       _useLevelDisplay = savedOptions['useLevelDisplay'] as bool;
 
+      // 全部选项恢复完成后才允许写盘，防止快速离页把默认值覆盖回已保存偏好。
+      _optionsRestored = true;
+
       // 加载歌曲完成状态数据
       await _loadSongsWithStatus();
     } catch (e) {
       debugPrint('初始化数据时出错: $e');
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
   /// 持久化保存当前所有选项到 SharedPreferences
   void _saveOptions() {
+    if (!_optionsRestored) return;
     _service.saveSelectedOptions(
       level: _selectedLevel,
       titleType: _selectedTitleType,
@@ -280,6 +293,7 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
       newLevelOptions = await _service.getLevelOptions(_selectedDifficulty!);
     }
 
+    if (!mounted) return;
     setState(() {
       _levelOptions = newLevelOptions;
     });
@@ -742,15 +756,14 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
                   selected: _mode == 'tag',
                   onTap: () async {
                     Navigator.of(context).pop();
-                    setState(() {
-                      _mode = 'tag';
-                      _isSongsLoading =
-                          _selectedTagId != null && _selectedTagSource != null;
-                    });
                     if (_selectedTagId == null || _selectedTagSource == null) {
-                      _saveOptions();
-                      await _showTagDialog();
+                      // 首次切换到标签模式：先弹框选择，用户确认后才提交模式和落盘。
+                      await _showTagDialog(commitTagMode: true);
                     } else {
+                      setState(() {
+                        _mode = 'tag';
+                        _isSongsLoading = true;
+                      });
                       _saveOptions();
                       await _loadSongsWithStatus();
                     }
@@ -765,7 +778,7 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
   }
 
   // 显示谱面标签选择对话框（AWMC / DXRating 双区）
-  Future<void> _showTagDialog() async {
+  Future<void> _showTagDialog({bool commitTagMode = false}) async {
     final ChartTagSelection? picked = await showChartTagSelectionDialog(
       context,
       selectedTagId: _selectedTagId,
@@ -773,6 +786,7 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
     );
     if (!mounted || picked == null) return;
     setState(() {
+      if (commitTagMode) _mode = 'tag';
       _selectedTagId = picked.id;
       _selectedTagSource = picked.source;
       _selectedTagName = switch (picked.source) {

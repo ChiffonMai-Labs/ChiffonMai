@@ -103,6 +103,8 @@ class _RandomChartPageState extends State<RandomChartPage> {
   void _clearRandomCourse() {
     _activeRandomCourse = null;
     _requiredDifficulties = null;
+    _requireMaster = false;
+    _excludeSixDigitId = false;
   }
 
   void _onDrawCountChanged(String raw) {
@@ -211,26 +213,39 @@ class _RandomChartPageState extends State<RandomChartPage> {
     try {
       _minDs = double.tryParse(_minDsController.text.trim().replaceAll(',', '.'));
       _maxDs = double.tryParse(_maxDsController.text.trim().replaceAll(',', '.'));
-      Set<(String songId, int levelIndex)>? excludedCharts;
+      Set<(String songId, int levelIndex)>? allowedCharts;
+      List<RandomRankLevelRange>? levelRanges;
+      var effectiveExcludeSixDigit = _excludeSixDigitId;
       if (activeRandomCourse != null) {
+        effectiveExcludeSixDigit = true;
         final entity =
             await LuoXueSongsManager().getLuoXueSongsEnsuringLockType();
         if (!mounted || request != _drawRequest) return;
         if (entity != null) {
-          excludedCharts = RankListService()
-              .excludedChartKeys(activeRandomCourse, entity);
+          allowedCharts = RankListService()
+              .allowedChartKeys(activeRandomCourse, entity);
+        } else {
+          // 落雪曲库不可用时明确降级提示，并保留多区间配对规则进行本地筛选。
+          levelRanges = activeRandomCourse.levelRanges;
+          AppToast.show(
+            '未获取到落雪曲库，本次抽歌无法校验并排除锁定/禁用谱面',
+            tone: AppToastTone.warning,
+          );
         }
       }
       final songs = await _service.randomDrawSongs(
         count: count,
-        minDs: _minDs,
-        maxDs: _maxDs,
+        minDs: allowedCharts != null || levelRanges != null ? null : _minDs,
+        maxDs: allowedCharts != null || levelRanges != null ? null : _maxDs,
         versions: versions.isEmpty ? null : versions,
         genres: genres.isEmpty ? null : genres,
-        requireMaster: _requireMaster,
-        excludeSixDigitId: _excludeSixDigitId,
-        requiredDifficulties: requiredDifficulties,
-        excludedCharts: excludedCharts,
+        requireMaster:
+            allowedCharts != null || levelRanges != null ? false : _requireMaster,
+        excludeSixDigitId: effectiveExcludeSixDigit,
+        requiredDifficulties:
+            allowedCharts != null || levelRanges != null ? null : requiredDifficulties,
+        levelRanges: levelRanges,
+        allowedCharts: allowedCharts,
         onPreviewCandidates: (value) => candidates = value,
       );
       if (!mounted ||
@@ -531,7 +546,10 @@ class _RandomChartPageState extends State<RandomChartPage> {
       style: const TextStyle(fontSize: 14),
       decoration: recommendInputDecoration(context, hint: hint),
       onChanged: (_) {
-        if (_activeRandomCourse != null || _requiredDifficulties != null) {
+        if (_activeRandomCourse != null ||
+            _requiredDifficulties != null ||
+            _requireMaster ||
+            _excludeSixDigitId) {
           setState(_clearRandomCourse);
         }
       },

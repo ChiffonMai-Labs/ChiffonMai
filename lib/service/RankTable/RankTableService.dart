@@ -106,6 +106,18 @@ class RandomRankCourse {
     return diffs.contains(3) || diffs.contains(4);
   }
 
+  /// 按每段 `(difficulties, minLevel..maxLevel)` 配对匹配，避免多区间合并后扩宽范围。
+  bool matchesChart(int difficulty, double levelValue) {
+    for (final range in levelRanges) {
+      if (range.difficulties.contains(difficulty) &&
+          levelValue >= range.minLevel - 1e-6 &&
+          levelValue <= range.maxLevel + 1e-6) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   String get levelRangeText =>
       '${minLevel.toStringAsFixed(1)}–${maxLevel.toStringAsFixed(1)}';
 
@@ -326,25 +338,18 @@ class RankListService {
     return future.whenComplete(() => _randomCoursesFetch = null);
   }
 
-  /// 按落雪随机段位规则统计曲池谱面总数与被排除的锁定谱面（lock_type 为 2 或 4）。
-  ({int totalCharts, List<RandomRankExcludedChart> excluded})
-      computeRandomCoursePool(
+  /// 按落雪随机段位规则统一统计曲池总数、可抽谱面允许集合与被排除锁定谱面（lock_type 为 2 或 4）。
+  ({
+    int totalCharts,
+    Set<(String songId, int levelIndex)> allowedCharts,
+    List<RandomRankExcludedChart> excluded,
+  }) computeRandomCoursePoolDetail(
     RandomRankCourse course,
     LuoXueSongEntity entity,
   ) {
     var totalCharts = 0;
+    final allowedCharts = <(String songId, int levelIndex)>{};
     final excluded = <RandomRankExcludedChart>[];
-
-    bool matches(int difficulty, double levelValue) {
-      for (final range in course.levelRanges) {
-        if (range.difficulties.contains(difficulty) &&
-            levelValue >= range.minLevel - 1e-6 &&
-            levelValue <= range.maxLevel + 1e-6) {
-          return true;
-        }
-      }
-      return false;
-    }
 
     void scan(
       LuoXueSong song,
@@ -354,7 +359,7 @@ class RankListService {
     ) {
       for (final chart in charts ?? const <LuoXueSongDifficulty>[]) {
         final lv = chart.levelValue.toDouble();
-        if (!matches(chart.difficulty, lv)) continue;
+        if (!course.matchesChart(chart.difficulty, lv)) continue;
         totalCharts++;
         // 与落雪前端一致：仅将 locked 且 lock_type 为 2 / 4 的谱面列入排除曲目。
         if (chart.locked == true &&
@@ -370,6 +375,8 @@ class RankListService {
               lockType: chart.lockType,
             ),
           );
+        } else {
+          allowedCharts.add((songId, chart.difficulty));
         }
       }
     }
@@ -388,15 +395,36 @@ class RankListService {
       final typeCmp = a.type.compareTo(b.type);
       return typeCmp != 0 ? typeCmp : a.levelIndex.compareTo(b.levelIndex);
     });
-    return (totalCharts: totalCharts, excluded: excluded);
+    return (
+      totalCharts: totalCharts,
+      allowedCharts: allowedCharts,
+      excluded: excluded,
+    );
   }
+
+  /// 按落雪随机段位规则统计曲池谱面总数与被排除的锁定谱面（lock_type 为 2 或 4）。
+  ({int totalCharts, List<RandomRankExcludedChart> excluded})
+      computeRandomCoursePool(
+    RandomRankCourse course,
+    LuoXueSongEntity entity,
+  ) {
+    final detail = computeRandomCoursePoolDetail(course, entity);
+    return (totalCharts: detail.totalCharts, excluded: detail.excluded);
+  }
+
+  /// 返回该随机段位允许抽取的 `(songId, levelIndex)` 键集合。
+  Set<(String songId, int levelIndex)> allowedChartKeys(
+    RandomRankCourse course,
+    LuoXueSongEntity entity,
+  ) =>
+      computeRandomCoursePoolDetail(course, entity).allowedCharts;
 
   /// 返回该随机段位需排除的 `(songId, levelIndex)` 键集合。
   Set<(String songId, int levelIndex)> excludedChartKeys(
     RandomRankCourse course,
     LuoXueSongEntity entity,
   ) {
-    final pool = computeRandomCoursePool(course, entity);
+    final pool = computeRandomCoursePoolDetail(course, entity);
     return {
       for (final item in pool.excluded) (item.songId, item.levelIndex),
     };
