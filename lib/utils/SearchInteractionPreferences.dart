@@ -17,6 +17,17 @@ enum HomeSearchScope {
   const HomeSearchScope(this.label, this.hint);
 }
 
+/// 乐曲查询结果列表左右滑动可执行的操作。
+enum SongSearchSwipeAction {
+  favorite,
+  nextPlay,
+  previewAudio,
+  copyTitle,
+  copySongId,
+  openDetail,
+  none,
+}
+
 /// 首页功能搜索与歌曲搜索共用的交互偏好。
 class SearchInteractionPreferences extends ChangeNotifier {
   SearchInteractionPreferences._();
@@ -26,6 +37,8 @@ class SearchInteractionPreferences extends ChangeNotifier {
   bool _showMatchInfo = false;
   bool _avoidKeyboard = false;
   HomeSearchScope _homeSearchScope = HomeSearchScope.feature;
+  SongSearchSwipeAction _leftSwipeAction = SongSearchSwipeAction.favorite;
+  SongSearchSwipeAction _rightSwipeAction = SongSearchSwipeAction.nextPlay;
   bool _loaded = false;
   Future<void>? _loading;
   Future<void> _writes = Future<void>.value();
@@ -42,6 +55,12 @@ class SearchInteractionPreferences extends ChangeNotifier {
 
   /// 首页搜索框的搜索范围，默认只搜功能。
   HomeSearchScope get homeSearchScope => _homeSearchScope;
+
+  /// 乐曲查询结果列表左滑快捷操作，默认加入收藏夹。
+  SongSearchSwipeAction get leftSwipeAction => _leftSwipeAction;
+
+  /// 乐曲查询结果列表右滑快捷操作，默认加入下次想玩。
+  SongSearchSwipeAction get rightSwipeAction => _rightSwipeAction;
 
   Future<void> load() {
     if (_loaded) return Future<void>.value();
@@ -74,12 +93,54 @@ class SearchInteractionPreferences extends ChangeNotifier {
             scope.name == prefs.getString(CacheKeyConstant.homeSearchScope),
         orElse: () => HomeSearchScope.feature,
       );
+      _leftSwipeAction = SongSearchSwipeAction.values.firstWhere(
+        (action) =>
+            action.name ==
+            prefs.getString(CacheKeyConstant.songSearchLeftSwipeAction),
+        orElse: () => SongSearchSwipeAction.favorite,
+      );
+      _rightSwipeAction = SongSearchSwipeAction.values.firstWhere(
+        (action) =>
+            action.name ==
+            prefs.getString(CacheKeyConstant.songSearchRightSwipeAction),
+        orElse: () => SongSearchSwipeAction.nextPlay,
+      );
     } catch (error) {
       debugPrint('读取搜索框交互偏好失败: $error');
     } finally {
       _loaded = true;
       notifyListeners();
     }
+  }
+
+  Future<void> setLeftSwipeAction(SongSearchSwipeAction action) async {
+    await load();
+    if (_leftSwipeAction == action) return;
+    _leftSwipeAction = action;
+    notifyListeners();
+    _writes = _writes.then((_) async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+          CacheKeyConstant.songSearchLeftSwipeAction, action.name);
+    }).catchError((Object error) {
+      debugPrint('保存乐曲查询左滑操作失败: $error');
+    });
+    await _writes;
+  }
+
+  Future<void> setRightSwipeAction(SongSearchSwipeAction action) async {
+    await load();
+    if (_rightSwipeAction == action) return;
+    _rightSwipeAction = action;
+    notifyListeners();
+    _writes = _writes.then((_) async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+          CacheKeyConstant.songSearchRightSwipeAction, action.name);
+    }).catchError((Object error) {
+      debugPrint('保存乐曲查询右滑操作失败: $error');
+    });
+    await _writes;
   }
 
   Future<void> setShowMatchInfo(bool value) async {

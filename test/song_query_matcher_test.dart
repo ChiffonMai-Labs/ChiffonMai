@@ -255,4 +255,109 @@ void main() {
       expect(_dfMatch(valsqotch, 'valsqoch'), isTrue);
     });
   });
+
+  group('版本范围搜索', () {
+    final uni = _dfSong(
+      id: '11300',
+      title: 'Test Uni',
+      from: 'maimai でらっくす UNiVERSE',
+    );
+    final uniPlus = _dfSong(
+      id: '11350',
+      title: 'Test Uni Plus',
+      from: 'maimai でらっくす UNiVERSE PLUS',
+    );
+    final splash = _dfSong(
+      id: '11200',
+      title: 'Test Splash',
+      from: 'maimai でらっくす Splash',
+    );
+    final splashPlus = _dfSong(
+      id: '11250',
+      title: 'Test Splash Plus',
+      from: 'maimai でらっくす Splash PLUS',
+    );
+    final dxBase = _dfSong(
+      id: '11001',
+      title: 'Test DX',
+      from: 'maimai でらっくす',
+    );
+
+    test('支持 DX2022 / DX 2022 / 世代别称并精确区分 + 后缀', () {
+      expect(
+        matchesDivingFishSongQuery(
+          uni,
+          normalizeSongQuery('DX2022'),
+          scope: SongSearchScope.version,
+        ),
+        isTrue,
+      );
+      expect(
+        matchesDivingFishSongQuery(
+          uni,
+          normalizeSongQuery('DX 2022'),
+          scope: SongSearchScope.version,
+        ),
+        isTrue,
+      );
+      expect(
+        matchesDivingFishSongQuery(
+          uni,
+          normalizeSongQuery('universe'),
+          scope: SongSearchScope.version,
+        ),
+        isTrue,
+      );
+      expect(
+        matchesDivingFishSongQuery(
+          uniPlus,
+          normalizeSongQuery('universe'),
+          scope: SongSearchScope.version,
+        ),
+        isFalse,
+      );
+      expect(
+        matchesDivingFishSongQuery(
+          uniPlus,
+          normalizeSongQuery('DX2022'),
+          scope: SongSearchScope.version,
+        ),
+        isTrue,
+      );
+      expect(
+        matchesDivingFishSongQuery(
+          splashPlus,
+          normalizeSongQuery('Splash+'),
+          scope: SongSearchScope.version,
+        ),
+        isTrue,
+      );
+      expect(
+        matchesDivingFishSongQuery(
+          splash,
+          normalizeSongQuery('Splash+'),
+          scope: SongSearchScope.version,
+        ),
+        isFalse,
+      );
+      expect(
+        matchesDivingFishSongQuery(
+          dxBase,
+          normalizeSongQuery('DX'),
+          scope: SongSearchScope.version,
+        ),
+        isTrue,
+      );
+      expect(
+        matchesDivingFishSongQuery(
+          uni,
+          normalizeSongQuery('DX'),
+          scope: SongSearchScope.version,
+        ),
+        isFalse,
+      );
+      // all 范围也支持直接用国服年号命中
+      expect(_dfMatch(uni, 'DX2022'), isTrue);
+    });
+  });
 }

@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:my_first_flutter_app/entity/DivingFish/Song.dart';
 import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
 import 'package:my_first_flutter_app/utils/DifficultyConstantFilter.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('单值精确匹配，区间包含两端，兼容空格与全角输入', () {
     final exact = DifficultyConstantRange.parse('13.7');
     expect(exact.contains(13.7), isTrue);
@@ -148,5 +151,87 @@ void main() {
         isTrue);
     expect(() => filter.ranges.clear(), throwsUnsupportedError);
     expect(() => filter.activeDifficulties.clear(), throwsUnsupportedError);
+  });
+
+  test('定数多选支持中英文逗号、空格、区间混合及去重归并，且不吞未选定数', () {
+    final selection = ConstantSelection.parse('13.7，13.9, 14.2, 13.7');
+    expect(selection.contains(13.7), isTrue);
+    expect(selection.contains(13.9), isTrue);
+    expect(selection.contains(14.2), isTrue);
+    expect(selection.contains(13.8), isFalse);
+    expect(selection.contains(14.0), isFalse);
+    expect(selection.contains(14.1), isFalse);
+    expect(selection.ranges.length, 3);
+
+    final mixed = ConstantSelection.parse('13.7, 14.0-14.3, 14.2-14.5');
+    expect(mixed.ranges.length, 2);
+    expect(mixed.contains(13.7), isTrue);
+    expect(mixed.contains(13.8), isFalse);
+    expect(mixed.contains(14.0), isTrue);
+    expect(mixed.contains(14.5), isTrue);
+    expect(mixed.contains(14.6), isFalse);
+
+    // 未完成输入态判定
+    expect(ConstantSelection.isPotentiallyIncomplete('13.'), isTrue);
+    expect(ConstantSelection.isPotentiallyIncomplete('13.7,'), isTrue);
+    expect(ConstantSelection.isPotentiallyIncomplete('13.4-'), isTrue);
+    expect(ConstantSelection.isPotentiallyIncomplete('13.4-1'), isTrue);
+    expect(ConstantSelection.isPotentiallyIncomplete('13.4-14'), isFalse);
+  });
+
+  test('按难度组合：同难度内部 OR，不同普通难度之间 AND', () {
+    final filter = DifficultyConstantFilter.fromInputs({
+      ChartDifficulty.expert: '12.7, 12.9',
+      ChartDifficulty.master: '13.7，13.9, 14.0',
+    });
+    expect(filter.isValid, isTrue);
+    expect(filter.matches([3, 7, 12.7, 13.9], chartCount: 4, isUtage: false),
+        isTrue);
+    expect(filter.matches([3, 7, 12.9, 14.0], chartCount: 4, isUtage: false),
+        isTrue);
+    expect(filter.matches([3, 7, 12.8, 13.9], chartCount: 4, isUtage: false),
+        isFalse);
+    expect(filter.matches([3, 7, 12.7, 13.8], chartCount: 4, isUtage: false),
+        isFalse);
+  });
+
+  test('LibraryConstantStats 动态统计各难度上下限并忽略无效值与区分宴谱', () {
+    Song makeSong(String id, String type, List<double> ds) => Song(
+          id: id,
+          title: id,
+          type: type,
+          ds: ds,
+          level: List.filled(ds.length, '1'),
+          cids: List.filled(ds.length, 1),
+          charts: [
+            for (var i = 0; i < ds.length; i++)
+              Chart(notes: const [1, 0, 0, 0], charter: ''),
+          ],
+          basicInfo: BasicInfo(
+            title: id,
+            artist: '',
+            genre: '',
+            bpm: 120,
+            releaseDate: '',
+            from: '',
+            isNew: false,
+          ),
+        );
+
+    final stats = LibraryConstantStats.fromSongs([
+      makeSong('101', 'SD', [2.0, 5.5, 9.0, 12.7, 0.0]),
+      makeSong('102', 'DX', [4.0, 7.5, 11.2, 14.9, 15.0]),
+      makeSong('100001', 'utage', [13.5, 14.2]),
+    ]);
+    expect(stats.forDifficulty(ChartDifficulty.basic)!.minText, '2.0');
+    expect(stats.forDifficulty(ChartDifficulty.basic)!.maxText, '4.0');
+    expect(stats.forDifficulty(ChartDifficulty.expert)!.minText, '9.0');
+    expect(stats.forDifficulty(ChartDifficulty.expert)!.maxText, '11.2');
+    expect(stats.forDifficulty(ChartDifficulty.reMaster)!.minText, '15.0');
+    expect(stats.forDifficulty(ChartDifficulty.reMaster)!.maxText, '15.0');
+    expect(stats.forDifficulty(ChartDifficulty.utage)!.minText, '13.5');
+    expect(stats.forDifficulty(ChartDifficulty.utage)!.maxText, '14.2');
+    expect(stats.allCharts!.minText, '2.0');
+    expect(stats.allCharts!.maxText, '15.0');
   });
 }

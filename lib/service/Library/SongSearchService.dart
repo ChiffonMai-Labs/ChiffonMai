@@ -8,6 +8,7 @@ import 'package:my_first_flutter_app/manager/Song/SongAliasManager.dart';
 import 'package:my_first_flutter_app/manager/DivingFish/MaimaiMusicDataManager.dart';
 import 'package:my_first_flutter_app/service/AWMC/AwmcChartTagService.dart';
 import 'package:my_first_flutter_app/entity/DivingFish/Song.dart';
+import 'package:my_first_flutter_app/utils/DifficultyConstantFilter.dart';
 import 'package:my_first_flutter_app/utils/SongQueryMatcher.dart';
 
 // 搜索服务
@@ -17,6 +18,7 @@ class SongSearchService {
   static List<Song>? _filterCacheSongsRef;
   static final Map<bool, List<String>> _charterListCache = {};
   static final Map<bool, List<String>> _artistListCache = {};
+  static final Map<bool, LibraryConstantStats> _constantStatsCache = {};
 
   static List<PreparedSongSearchEntry> _ensurePreparedEntries(
       List<Song> allSongs) {
@@ -36,6 +38,28 @@ class SongSearchService {
       _filterCacheSongsRef = allSongs;
       _charterListCache.clear();
       _artistListCache.clear();
+      _constantStatsCache.clear();
+    }
+  }
+
+  /// 获取并按曲库引用缓存各难度定数范围与可选定数集合，避免重复遍历完整曲库。
+  static Future<LibraryConstantStats?> getConstantStats({
+    bool extraOnly = false,
+  }) async {
+    try {
+      final allSongs = await loadAllSongs();
+      if (allSongs == null || allSongs.isEmpty) return null;
+      _ensureFilterListsRef(allSongs);
+      final cached = _constantStatsCache[extraOnly];
+      if (cached != null) return cached;
+      final scoped = extraOnly
+          ? allSongs.where((song) => song.isExtra)
+          : allSongs;
+      return _constantStatsCache[extraOnly] =
+          LibraryConstantStats.fromSongs(scoped);
+    } catch (e) {
+      debugPrint('统计定数范围失败: $e');
+      return null;
     }
   }
   // 加载所有歌曲数据（带缓存）
@@ -91,24 +115,26 @@ class SongSearchService {
         scope ?? (titleOnly ? SongSearchScope.titleOnly : SongSearchScope.all);
 
     // 范围包含别名时确保缓存别名与本地别名均已加载进内存。
-    if (resolvedScope != SongSearchScope.titleOnly) {
+    final needsAliases = resolvedScope != SongSearchScope.titleOnly &&
+        resolvedScope != SongSearchScope.version;
+    if (needsAliases) {
       await SongAliasManager.instance.init(refreshFromNetwork: false);
     }
 
     await CharterCatalogService.load();
     final entries = _ensurePreparedEntries(allSongs);
-    final aliasMap = resolvedScope == SongSearchScope.titleOnly
-        ? const <String, List<String>>{}
-        : SongAliasManager.instance.aliases;
+    final aliasMap = needsAliases
+        ? SongAliasManager.instance.aliases
+        : const <String, List<String>>{};
 
     return [
       for (final entry in entries)
         if (matchesPreparedSongQuery(
           entry,
           normalizedQuery,
-          aliases: resolvedScope == SongSearchScope.titleOnly
-              ? const []
-              : _aliasesForSong(entry.song, aliasMap),
+          aliases: needsAliases
+              ? _aliasesForSong(entry.song, aliasMap)
+              : const [],
           scope: resolvedScope,
         ))
           entry.song,

@@ -1837,4 +1837,91 @@ class AppColors {
       foreground: dark
     );
   }
+
+  /// 乐曲查询结果列表左右滑动快捷操作配色（按操作语义区分，明暗主题均保持可读对比度）。
+  static ({
+    Color background,
+    Color foreground,
+    Color activeBackground,
+    Color activeForeground,
+  }) songSearchSwipeStyle(
+    String actionKey,
+    Brightness brightness,
+    ColorScheme scheme,
+  ) {
+    final dark = brightness == Brightness.dark;
+    return switch (actionKey) {
+      'favorite' => dark
+          ? (
+              background: const Color(0xFF1D334D),
+              foreground: const Color(0xFF93C5FD),
+              activeBackground: const Color(0xFF2563EB),
+              activeForeground: Colors.white,
+            )
+          : (
+              background: const Color(0xFFD6E8FA),
+              foreground: const Color(0xFF1D4ED8),
+              activeBackground: const Color(0xFF2563EB),
+              activeForeground: Colors.white,
+            ),
+      'nextPlay' => dark
+          ? (
+              background: const Color(0xFF1B3A28),
+              foreground: const Color(0xFF86EFAC),
+              activeBackground: const Color(0xFF1E8E4B),
+              activeForeground: Colors.white,
+            )
+          : (
+              background: const Color(0xFFD5F2E0),
+              foreground: const Color(0xFF157A3E),
+              activeBackground: const Color(0xFF1E8E4B),
+              activeForeground: Colors.white,
+            ),
+      'previewAudio' => dark
+          ? (
+              background: const Color(0xFF31224B),
+              foreground: const Color(0xFFD8B4FE),
+              activeBackground: const Color(0xFF7C3AED),
+              activeForeground: Colors.white,
+            )
+          : (
+              background: const Color(0xFFEAE0FA),
+              foreground: const Color(0xFF6B21A8),
+              activeBackground: const Color(0xFF7C3AED),
+              activeForeground: Colors.white,
+            ),
+      'copyTitle' => dark
+          ? (
+              background: const Color(0xFF17383E),
+              foreground: const Color(0xFF67E8F9),
+              activeBackground: const Color(0xFF0891B2),
+              activeForeground: Colors.white,
+            )
+          : (
+              background: const Color(0xFFD2F1F3),
+              foreground: const Color(0xFF0E7490),
+              activeBackground: const Color(0xFF0891B2),
+              activeForeground: Colors.white,
+            ),
+      'copySongId' => dark
+          ? (
+              background: const Color(0xFF452A18),
+              foreground: const Color(0xFFFDBA74),
+              activeBackground: const Color(0xFFEA580C),
+              activeForeground: Colors.white,
+            )
+          : (
+              background: const Color(0xFFFCE6D2),
+              foreground: const Color(0xFFC2410C),
+              activeBackground: const Color(0xFFEA580C),
+              activeForeground: Colors.white,
+            ),
+      _ => (
+          background: scheme.primaryContainer,
+          foreground: scheme.onPrimaryContainer,
+          activeBackground: scheme.primary,
+          activeForeground: scheme.onPrimary,
+        ),
+    };
+  }
 }

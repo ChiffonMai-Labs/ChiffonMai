@@ -11921,5 +11921,99 @@
   "wavyProgressBar": "波浪进度条",
   "wavyProgressBarToggleHint": "启用 Material 3 风格的动态波浪线进度条",
   "wavyProgressBarScopeTitle": "作用域说明",
-  "wavyProgressBarScopeHint": "仅作用于更新下载、成绩同步、自动同步、任务入口、缓存清理、谱面与 PV 加载进度，以及随身听播放进度条（播放时波动、暂停时自动拉直）。评分/数据分布条、静态导出图片与极细顶部加载线仍保持圆角直线；系统开启「减少动态效果」时自动静止。"
+  "wavyProgressBarScopeHint": "仅作用于更新下载、成绩同步、自动同步、任务入口、缓存清理、谱面与 PV 加载进度，以及随身听播放进度条（播放时波动、暂停时自动拉直）。评分/数据分布条、静态导出图片与极细顶部加载线仍保持圆角直线；系统开启「减少动态效果」时自动静止。",
+  "songFilterByVersion": "按版本筛选",
+  "songFilterByArtist": "按曲师筛选",
+  "songFilterByCharter": "按谱师筛选",
+  "songFilterByGenre": "按分类筛选",
+  "songFilterByBpm": "按 BPM 筛选",
+  "songFilterByConstant": "按定数筛选",
+  "songFilterByBaseBpm": "按基准 BPM 筛选（{bpm}）",
+  "@songFilterByBaseBpm": {
+    "placeholders": {
+      "bpm": {
+        "type": "String"
+      }
+    }
+  },
+  "songFilterByBpmRange": "按 BPM 区间筛选（{range}）",
+  "@songFilterByBpmRange": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "songSearchScopeVersion": "版本",
+  "songSearchHintVersionOnly": "输入版本名或年号（如 DX2022、Splash+）",
+  "songSearchReturnToInitial": "返回初始查询页",
+  "songConstantRangeHint": "范围 {min}～{max}",
+  "@songConstantRangeHint": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "songConstantFallbackHint": "如 13.7、13.7,13.9 或 13.4-14.0",
+  "songConstantMultiHint": "支持多个定数（逗号分隔）或区间，如 13.7,13.9,14.0-14.3",
+  "songConstantOutOfRange": "超出有效定数范围（{min}～{max}）",
+  "@songConstantOutOfRange": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "songConstantOutOfDifficultyRange": "超出 {difficulty} 有效范围（{min}～{max}）",
+  "@songConstantOutOfDifficultyRange": {
+    "placeholders": {
+      "difficulty": {
+        "type": "String"
+      },
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "songConstantSelectAction": "选择定数",
+  "songConstantSelectForDifficulty": "选择 {difficulty} 定数",
+  "@songConstantSelectForDifficulty": {
+    "placeholders": {
+      "difficulty": {
+        "type": "String"
+      }
+    }
+  },
+  "songConstantSelectedCount": "已选 {count} 项",
+  "@songConstantSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "songConstantNoOptions": "当前曲库暂无可选定数",
+  "songConstantInvalidExpression": "请输入合法的定数、逗号分隔列表或区间（如 13.7,13.9 或 13.4-13.8）",
+  "songConstantFixInputFirst": "请先修正定数筛选输入",
+  "songSearchSwipeSettingsTitle": "乐曲查询滑动操作",
+  "songSearchSwipeLeft": "左滑操作",
+  "songSearchSwipeRight": "右滑操作",
+  "songSearchSwipeSettingsHint": "在乐曲查询结果列表中左右滑动歌曲条目可快速执行对应操作，设为「无操作」可关闭该方向滑动。",
+  "songSearchSwipeActionFavorite": "加入收藏夹",
+  "songSearchSwipeActionNextPlay": "加入下次想玩",
+  "songSearchSwipeActionPreview": "试听歌曲",
+  "songSearchSwipeActionCopyTitle": "复制曲名",
+  "songSearchSwipeActionCopyId": "复制歌曲 ID",
+  "songSearchSwipeActionOpenDetail": "打开歌曲详情",
+  "songSearchSwipeActionNone": "无操作"
 }

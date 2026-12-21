@@ -17222,6 +17222,122 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get wavyProgressBarScopeHint =>
       '仅作用于更新下载、成绩同步、自动同步、任务入口、缓存清理、谱面与 PV 加载进度，以及随身听播放进度条（播放时波动、暂停时自动拉直）。评分/数据分布条、静态导出图片与极细顶部加载线仍保持圆角直线；系统开启「减少动态效果」时自动静止。';
+
+  @override
+  String get songFilterByVersion => '按版本筛选';
+
+  @override
+  String get songFilterByArtist => '按曲师筛选';
+
+  @override
+  String get songFilterByCharter => '按谱师筛选';
+
+  @override
+  String get songFilterByGenre => '按分类筛选';
+
+  @override
+  String get songFilterByBpm => '按 BPM 筛选';
+
+  @override
+  String get songFilterByConstant => '按定数筛选';
+
+  @override
+  String songFilterByBaseBpm(String bpm) {
+    return '按基准 BPM 筛选（$bpm）';
+  }
+
+  @override
+  String songFilterByBpmRange(String range) {
+    return '按 BPM 区间筛选（$range）';
+  }
+
+  @override
+  String get songSearchScopeVersion => '版本';
+
+  @override
+  String get songSearchHintVersionOnly => '输入版本名或年号（如 DX2022、Splash+）';
+
+  @override
+  String get songSearchReturnToInitial => '返回初始查询页';
+
+  @override
+  String songConstantRangeHint(String min, String max) {
+    return '范围 $min～$max';
+  }
+
+  @override
+  String get songConstantFallbackHint => '如 13.7、13.7,13.9 或 13.4-14.0';
+
+  @override
+  String get songConstantMultiHint => '支持多个定数（逗号分隔）或区间，如 13.7,13.9,14.0-14.3';
+
+  @override
+  String songConstantOutOfRange(String min, String max) {
+    return '超出有效定数范围（$min～$max）';
+  }
+
+  @override
+  String songConstantOutOfDifficultyRange(
+      String difficulty, String min, String max) {
+    return '超出 $difficulty 有效范围（$min～$max）';
+  }
+
+  @override
+  String get songConstantSelectAction => '选择定数';
+
+  @override
+  String songConstantSelectForDifficulty(String difficulty) {
+    return '选择 $difficulty 定数';
+  }
+
+  @override
+  String songConstantSelectedCount(String count) {
+    return '已选 $count 项';
+  }
+
+  @override
+  String get songConstantNoOptions => '当前曲库暂无可选定数';
+
+  @override
+  String get songConstantInvalidExpression =>
+      '请输入合法的定数、逗号分隔列表或区间（如 13.7,13.9 或 13.4-13.8）';
+
+  @override
+  String get songConstantFixInputFirst => '请先修正定数筛选输入';
+
+  @override
+  String get songSearchSwipeSettingsTitle => '乐曲查询滑动操作';
+
+  @override
+  String get songSearchSwipeLeft => '左滑操作';
+
+  @override
+  String get songSearchSwipeRight => '右滑操作';
+
+  @override
+  String get songSearchSwipeSettingsHint =>
+      '在乐曲查询结果列表中左右滑动歌曲条目可快速执行对应操作，设为「无操作」可关闭该方向滑动。';
+
+  @override
+  String get songSearchSwipeActionFavorite => '加入收藏夹';
+
+  @override
+  String get songSearchSwipeActionNextPlay => '加入下次想玩';
+
+  @override
+  String get songSearchSwipeActionPreview => '试听歌曲';
+
+  @override
+  String get songSearchSwipeActionCopyTitle => '复制曲名';
+
+  @override
+  String get songSearchSwipeActionCopyId => '复制歌曲 ID';
+
+  @override
+  String get songSearchSwipeActionOpenDetail => '打开歌曲详情';
+
+  @override
+  String get songSearchSwipeActionNone => '无操作';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -34447,4 +34563,120 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get wavyProgressBarScopeHint =>
       '僅作用於更新下載、成績同步、自動同步、任務入口、快取清理、譜面與 PV 載入進度，以及隨身聽播放進度條（播放時波動、暫停時自動拉直）。評分/資料分佈條、靜態匯出圖片與極細頂部載入線仍保持圓角直線；系統開啟「減少動態效果」時自動靜止。';
+
+  @override
+  String get songFilterByVersion => '按版本篩選';
+
+  @override
+  String get songFilterByArtist => '按曲師篩選';
+
+  @override
+  String get songFilterByCharter => '按譜師篩選';
+
+  @override
+  String get songFilterByGenre => '按分類篩選';
+
+  @override
+  String get songFilterByBpm => '按 BPM 篩選';
+
+  @override
+  String get songFilterByConstant => '按定數篩選';
+
+  @override
+  String songFilterByBaseBpm(String bpm) {
+    return '按基準 BPM 篩選（$bpm）';
+  }
+
+  @override
+  String songFilterByBpmRange(String range) {
+    return '按 BPM 區間篩選（$range）';
+  }
+
+  @override
+  String get songSearchScopeVersion => '版本';
+
+  @override
+  String get songSearchHintVersionOnly => '輸入版本名或年號（如 DX2022、Splash+）';
+
+  @override
+  String get songSearchReturnToInitial => '返回初始查詢頁';
+
+  @override
+  String songConstantRangeHint(String min, String max) {
+    return '範圍 $min～$max';
+  }
+
+  @override
+  String get songConstantFallbackHint => '如 13.7、13.7,13.9 或 13.4-14.0';
+
+  @override
+  String get songConstantMultiHint => '支援多個定數（逗號分隔）或區間，如 13.7,13.9,14.0-14.3';
+
+  @override
+  String songConstantOutOfRange(String min, String max) {
+    return '超出有效定數範圍（$min～$max）';
+  }
+
+  @override
+  String songConstantOutOfDifficultyRange(
+      String difficulty, String min, String max) {
+    return '超出 $difficulty 有效範圍（$min～$max）';
+  }
+
+  @override
+  String get songConstantSelectAction => '選擇定數';
+
+  @override
+  String songConstantSelectForDifficulty(String difficulty) {
+    return '選擇 $difficulty 定數';
+  }
+
+  @override
+  String songConstantSelectedCount(String count) {
+    return '已選 $count 項';
+  }
+
+  @override
+  String get songConstantNoOptions => '目前曲庫暫無可選定數';
+
+  @override
+  String get songConstantInvalidExpression =>
+      '請輸入合法的定數、逗號分隔清單或區間（如 13.7,13.9 或 13.4-13.8）';
+
+  @override
+  String get songConstantFixInputFirst => '請先修正定數篩選輸入';
+
+  @override
+  String get songSearchSwipeSettingsTitle => '樂曲查詢滑動操作';
+
+  @override
+  String get songSearchSwipeLeft => '左滑操作';
+
+  @override
+  String get songSearchSwipeRight => '右滑操作';
+
+  @override
+  String get songSearchSwipeSettingsHint =>
+      '在樂曲查詢結果清單中左右滑動歌曲項目可快速執行對應操作，設為「無操作」可關閉該方向滑動。';
+
+  @override
+  String get songSearchSwipeActionFavorite => '加入收藏夾';
+
+  @override
+  String get songSearchSwipeActionNextPlay => '加入下次想玩';
+
+  @override
+  String get songSearchSwipeActionPreview => '試聽歌曲';
+
+  @override
+  String get songSearchSwipeActionCopyTitle => '複製曲名';
+
+  @override
+  String get songSearchSwipeActionCopyId => '複製歌曲 ID';
+
+  @override
+  String get songSearchSwipeActionOpenDetail => '開啟歌曲詳情';
+
+  @override
+  String get songSearchSwipeActionNone => '無操作';
 }

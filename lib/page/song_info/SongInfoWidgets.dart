@@ -148,21 +148,129 @@ extension _SongInfoWidgets on _SongInfoPageState {
     );
   }
 
+  bool get _canReturnToOriginSearch {
+    final target = widget.searchOriginRoute;
+    if (!widget.showReturnToOriginSearch || target == null) return false;
+    final navigator = Navigator.of(context);
+    return target.isActive && !target.isCurrent && target.navigator == navigator;
+  }
+
+  void _returnToOriginSearch() {
+    final target = widget.searchOriginRoute;
+    if (target == null) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    final navigator = Navigator.of(context);
+    if (!target.isActive || target.isCurrent || target.navigator != navigator) {
+      return;
+    }
+    navigator.popUntil((route) => identical(route, target));
+  }
+
+  /// 打开关联乐曲查询页面，保留当前路由及本次关联查询起点。
+  void _openLinkedSongSearch(SongSearchInitialFilter filter) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SongSearchPage(
+          initialFilter: filter,
+          originSearchRoute: widget.searchOriginRoute,
+        ),
+      ),
+    );
+  }
+
+  /// 从实际版本字段生成默认搜索词（国服优先，如 `DX 2022` -> `DX2022`）。
+  String _linkedVersionQuery(dynamic basicInfo) {
+    final rawFrom = basicInfo?['from']?.toString().trim() ?? '';
+    if (rawFrom.isEmpty) return '';
+    final short = StringUtil.formatVersionWithFlag(
+      rawFrom,
+      _usesExtraVersionName,
+    ).trim();
+    if (short.isEmpty) return '';
+    return short.replaceAll(RegExp(r'^DX\s+(\d{4})$'), r'DX$1');
+  }
+
+  /// 构建 BPM 弹窗的快捷筛选入口（存在变速区间时同时给出基准 BPM 与区间两个选项）。
+  List<({String label, SongSearchInitialFilter filter})> _bpmQuickFilters(
+    dynamic basicInfo,
+  ) {
+    final baseBpm = _safeToInt(basicInfo['bpm']);
+    final changes = _maidataBpmChangesByDiffIndex[_currentDiffIndex];
+    final filters = <({String label, SongSearchInitialFilter filter})>[];
+    if (changes != null && changes.length > 1) {
+      final valid = changes.where((v) => v.isFinite && v > 0).toList();
+      if (valid.length > 1) {
+        final minBpm = valid.reduce((a, b) => a < b ? a : b).floor();
+        final maxBpm = valid.reduce((a, b) => a > b ? a : b).ceil();
+        if (minBpm > 0 && maxBpm > minBpm) {
+          if (baseBpm > 0) {
+            filters.add((
+              label: context.l10n.songFilterByBaseBpm('$baseBpm'),
+              filter: SongSearchInitialFilter(minBpm: baseBpm, maxBpm: baseBpm),
+            ));
+          }
+          filters.add((
+            label: context.l10n.songFilterByBpmRange('$minBpm-$maxBpm'),
+            filter: SongSearchInitialFilter(minBpm: minBpm, maxBpm: maxBpm),
+          ));
+          return filters;
+        }
+      }
+    }
+    if (baseBpm > 0) {
+      filters.add((
+        label: context.l10n.songFilterByBpm,
+        filter: SongSearchInitialFilter(minBpm: baseBpm, maxBpm: baseBpm),
+      ));
+    }
+    return filters;
+  }
+
   /// 版本：国服曲目同时显示国服和日服版本；日服版本来自 union 全量歌曲。
   Widget _buildVersionStat(dynamic basicInfo) {
     final cnVersion = StringUtil.formatVersion2WithFlag(
         basicInfo['from'], _usesExtraVersionName);
     final jpFrom = _songData?['type'] == 'DX' ? _unionDxFrom : _unionFrom;
+    final versionQuery = _linkedVersionQuery(basicInfo);
+    final quickFilters = versionQuery.isEmpty
+        ? const <({String label, SongSearchInitialFilter filter})>[]
+        : [
+            (
+              label: context.l10n.songFilterByVersion,
+              filter: SongSearchInitialFilter(
+                query: versionQuery,
+                scope: SongSearchScope.version,
+              ),
+            ),
+          ];
     if (_isExtraSong || jpFrom == null || jpFrom.isEmpty) {
-      return _buildStatItem(context.l10n.flowVersion, cnVersion,
-          scrollable: false);
+      return _buildStatItem(
+        context.l10n.flowVersion,
+        cnVersion,
+        scrollable: false,
+        onTap: () => _showStatDialog(
+          context.l10n.flowVersion,
+          cnVersion,
+          quickFilters: quickFilters,
+        ),
+      );
     }
     // 年号是国服的叫法，日服版本用世代名。
     final jpVersion = StringUtil.formatVersion2WithFlag(jpFrom, true);
-    return _buildRegionStat(context.l10n.flowVersion, [
+    final rows = [
       (context.l10n.flowChina, cnVersion),
-      (context.l10n.flowJapan, jpVersion)
-    ]);
+      (context.l10n.flowJapan, jpVersion),
+    ];
+    return _buildRegionStat(
+      context.l10n.flowVersion,
+      rows,
+      onTap: () => _showStatDialog(
+        context.l10n.flowVersion,
+        rows.map((row) => '${row.$1}：${row.$2}').join('\n'),
+        quickFilters: quickFilters,
+      ),
+    );
   }
 
   /// 首次上线：国服来自落雪，日服来自 union；没上国服的歌只有日服一行。
@@ -183,10 +291,19 @@ extension _SongInfoWidgets on _SongInfoPageState {
 
   /// BPM：谱面 BPM 和基准固定分两行。
   Widget _buildBpmStat(dynamic basicInfo) {
-    return _buildRegionStat('BPM', [
+    final rows = [
       (context.l10n.detailChartBpm, _displayBpm(basicInfo)),
       (context.l10n.flowBase, _defaultBpm(basicInfo)),
-    ]);
+    ];
+    return _buildRegionStat(
+      'BPM',
+      rows,
+      onTap: () => _showStatDialog(
+        'BPM',
+        rows.map((row) => '${row.$1}：${row.$2}').join('\n'),
+        quickFilters: _bpmQuickFilters(basicInfo),
+      ),
+    );
   }
 
   /// 分行显示的统计项：每行一个小标签（国服 / 日服、谱面 / 基准）加内容。
@@ -558,8 +675,13 @@ extension _SongInfoWidgets on _SongInfoPageState {
     );
   }
 
-  /// 查看完整内容并复制（BPM 额外显示变速明细）。
-  void _showStatDialog(String label, String value) {
+  /// 查看完整内容、复制，并按需提供关联乐曲查询快捷入口（BPM 额外显示变速明细）。
+  void _showStatDialog(
+    String label,
+    String value, {
+    List<({String label, SongSearchInitialFilter filter})> quickFilters =
+        const [],
+  }) {
     final isBpm = label == 'BPM';
     final inote = isBpm ? _maidataInoteByDiffIndex[_currentDiffIndex] : null;
     final bpmValues =
@@ -569,7 +691,7 @@ extension _SongInfoWidgets on _SongInfoPageState {
         : compute(ChartBpmInfo.parseTimeline, inote);
     showDialog(
       context: context,
-      builder: (BuildContext context) {
+      builder: (BuildContext dialogContext) {
         return AppAlertDialog(
           title: Text(label),
           content: isBpm
@@ -587,17 +709,25 @@ extension _SongInfoWidgets on _SongInfoPageState {
             TextButton(
               onPressed: () {
                 Clipboard.setData(ClipboardData(text: value));
-                Navigator.of(context).pop();
-                AppToast.show(context.l10n.flowCopiedToClipboard,
+                Navigator.of(dialogContext).pop();
+                AppToast.show(dialogContext.l10n.flowCopiedToClipboard,
                     tone: AppToastTone.success);
               },
-              child: Text(context.l10n.flowCopy),
+              child: Text(dialogContext.l10n.flowCopy),
             ),
+            for (final entry in quickFilters)
+              TextButton(
+                onPressed: () {
+                  Navigator.of(dialogContext).pop();
+                  _openLinkedSongSearch(entry.filter);
+                },
+                child: Text(entry.label),
+              ),
             TextButton(
               onPressed: () {
-                Navigator.of(context).pop();
+                Navigator.of(dialogContext).pop();
               },
-              child: Text(context.l10n.featureClose),
+              child: Text(dialogContext.l10n.featureClose),
             ),
           ],
         );

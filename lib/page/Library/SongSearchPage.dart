@@ -5,7 +5,7 @@ import 'package:my_first_flutter_app/service/Library/CustomTagStore.dart';
 import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
-import 'package:my_first_flutter_app/manager/DivingFish/MaimaiMusicDataManager.dart';
+import 'package:flutter/services.dart';
 import 'package:my_first_flutter_app/service/Library/SongSearchService.dart';
 import 'package:my_first_flutter_app/service/Library/SongSearchHistoryStore.dart';
 import 'package:my_first_flutter_app/utils/SongQueryMatcher.dart';
@@ -13,15 +13,21 @@ import 'package:my_first_flutter_app/page/song_info/SongInfoPage.dart';
 import 'package:my_first_flutter_app/manager/Song/SongAliasManager.dart';
 import 'package:my_first_flutter_app/service/AWMC/AwmcChartTagService.dart';
 import 'package:my_first_flutter_app/entity/DXRating/MaiTagsModel.dart';
+import 'package:my_first_flutter_app/entity/Favorite/FavoriteFolder.dart';
+import '../Portable/SongPlayPage.dart';
 import 'dart:async';
 
 import 'package:my_first_flutter_app/utils/CoverUtil.dart';
 import 'package:my_first_flutter_app/utils/StringUtil.dart';
 import 'package:my_first_flutter_app/utils/AppTheme.dart';
 import 'package:my_first_flutter_app/utils/ColorUtil.dart';
+import 'package:my_first_flutter_app/utils/SongDetailPreferences.dart';
 import 'package:my_first_flutter_app/widgets/NoRipple.dart';
 import 'package:my_first_flutter_app/widgets/BackgroundPageScaffold.dart';
 import '../../widgets/SongSearchEntry.dart';
+import '../../widgets/BookmarkFolderSelectorDialog.dart';
+import '../../widgets/NextPlayAddDialog.dart';
+import '../../widgets/AppToast.dart';
 import '../../utils/SearchInteractionPreferences.dart';
 import '../../utils/DifficultyConstantFilter.dart';
 import '../../utils/SongFilterUtil.dart';
@@ -42,11 +48,47 @@ enum _ConstantFilterMode { anyChart, perDifficulty }
 
 enum _CharterScope { all, solo, collaboration, exact }
 
+/// 从歌曲详情页发起关联搜索时的初始条件快照（不继承旧页面的无关筛选）。
+class SongSearchInitialFilter {
+  final String? query;
+  final SongSearchScope? scope;
+  final List<String>? genres;
+  final String? artist;
+  final String? charter;
+  final int? minBpm;
+  final int? maxBpm;
+  final String? anyChartConstantText;
+  final Map<int, String>? perDifficultyConstants;
+
+  const SongSearchInitialFilter({
+    this.query,
+    this.scope,
+    this.genres,
+    this.artist,
+    this.charter,
+    this.minBpm,
+    this.maxBpm,
+    this.anyChartConstantText,
+    this.perDifficultyConstants,
+  });
+}
+
 class SongSearchPage extends StatefulWidget {
   /// 非国服入口严格按曲库的 isExtra 标记限定搜索范围。
   final bool extraOnly;
 
-  const SongSearchPage({super.key, this.extraOnly = false});
+  /// 关联搜索预填条件；非 null 时首帧自动执行一次查询。
+  final SongSearchInitialFilter? initialFilter;
+
+  /// 本次关联搜索链路的起点路由；非 null 时右上角显示「返回初始查询页」。
+  final Route<dynamic>? originSearchRoute;
+
+  const SongSearchPage({
+    super.key,
+    this.extraOnly = false,
+    this.initialFilter,
+    this.originSearchRoute,
+  });
 
   @override
   State<SongSearchPage> createState() => _SongSearchPageState();
@@ -91,12 +133,23 @@ class _SongSearchPageState extends State<SongSearchPage> {
   int _totalPages = 0;
 
   // 筛选相关
-  TextEditingController _minLevelController = TextEditingController();
-  TextEditingController _maxLevelController = TextEditingController();
+  final TextEditingController _anyLevelController = TextEditingController();
+  final FocusNode _anyLevelFocus = FocusNode();
+  ConstantSelection? _anyConstantSelection;
+  ConstantSelection? _appliedAnyConstantSelection;
+  String? _anyConstantError;
+  String? _anyConstantWarning;
+  bool _anyConstantIncomplete = false;
+  bool _anyConstantShowError = false;
   _ConstantFilterMode _constantFilterMode = _ConstantFilterMode.anyChart;
   final _difficultyLevelControllers = <int, TextEditingController>{
     for (final index in ChartDifficulty.indices) index: TextEditingController(),
   };
+  final _difficultyLevelFocusNodes = <int, FocusNode>{
+    for (final index in ChartDifficulty.indices) index: FocusNode(),
+  };
+  final Set<int> _difficultyShowErrors = {};
+  LibraryConstantStats? _constantStats;
   DifficultyConstantFilter _difficultyConstantFilter =
       DifficultyConstantFilter.fromInputs(const {});
   DifficultyConstantFilter? _appliedDifficultyConstantFilter;
@@ -104,6 +157,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
   TextEditingController _maxNotesController = TextEditingController();
   TextEditingController _minBpmController = TextEditingController();
   TextEditingController _maxBpmController = TextEditingController();
+  bool _executingSwipeAction = false;
   bool _showScopeFilter = false;
   bool _showLevelFilter = false;
   bool _showNotesFilter = false;
@@ -170,8 +224,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
   bool get _hasActiveLevelFilter =>
       _constantFilterMode == _ConstantFilterMode.perDifficulty
           ? _difficultyConstantFilter.hasInput
-          : _minLevelController.text.isNotEmpty ||
-              _maxLevelController.text.isNotEmpty;
+          : _anyLevelController.text.trim().isNotEmpty;
 
   bool get _hasNonQueryFilters =>
       _selectedChartTypes.isNotEmpty ||
@@ -255,14 +308,131 @@ class _SongSearchPageState extends State<SongSearchPage> {
     SearchInteractionPreferences.instance
         .addListener(_onSearchInteractionChanged);
     SearchInteractionPreferences.instance.load();
+    SongDetailPreferences.instance.load();
     _inlineSearchFocus.addListener(_onSearchInteractionChanged);
+    _anyLevelFocus.addListener(_onAnyLevelFocusChanged);
+    for (final entry in _difficultyLevelFocusNodes.entries) {
+      entry.value.addListener(() => _onDifficultyLevelFocusChanged(entry.key));
+    }
     unawaited(_reloadSearchHistory());
     if (widget.extraOnly) {
       _genreList = [];
     }
+    final initial = widget.initialFilter;
+    if (initial != null) {
+      _applyInitialFilter(initial);
+    }
     _loadTagData();
     _loadFilterLists();
     unawaited(_loadSongCount());
+    if (initial != null && _hasSearchCriteria) {
+      _isSearching = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(_performSearch(_searchController.text, recordHistory: false));
+      });
+    }
+  }
+
+  /// 同步应用关联搜索初始条件（不继承无关筛选），保证首帧只发起一次搜索。
+  void _applyInitialFilter(SongSearchInitialFilter filter) {
+    if (filter.query != null && filter.query!.trim().isNotEmpty) {
+      final query = filter.query!.trim();
+      _searchController.value = TextEditingValue(
+        text: query,
+        selection: TextSelection.collapsed(offset: query.length),
+      );
+    }
+    if (filter.scope != null) {
+      _searchScope = filter.scope!;
+    }
+    if (filter.genres != null && filter.genres!.isNotEmpty) {
+      _selectedGenres = filter.genres!
+          .map((genre) => genre.trim())
+          .where((genre) => genre.isNotEmpty)
+          .toSet()
+          .toList();
+    }
+    if (filter.artist != null && filter.artist!.trim().isNotEmpty) {
+      _selectedArtist = filter.artist!.trim();
+    }
+    if (filter.charter != null && filter.charter!.trim().isNotEmpty) {
+      _selectedCharter = filter.charter!.trim();
+    }
+    if (filter.minBpm != null) {
+      _minBpmController.text = filter.minBpm.toString();
+    }
+    if (filter.maxBpm != null) {
+      _maxBpmController.text = filter.maxBpm.toString();
+    }
+    if (filter.perDifficultyConstants != null &&
+        filter.perDifficultyConstants!.isNotEmpty) {
+      _constantFilterMode = _ConstantFilterMode.perDifficulty;
+      for (final entry in filter.perDifficultyConstants!.entries) {
+        final controller = _difficultyLevelControllers[entry.key];
+        if (controller != null) {
+          controller.text = entry.value.trim();
+        }
+      }
+      _difficultyConstantFilter = _readDifficultyConstants();
+    } else if (filter.anyChartConstantText != null &&
+        filter.anyChartConstantText!.trim().isNotEmpty) {
+      _constantFilterMode = _ConstantFilterMode.anyChart;
+      _anyLevelController.text = filter.anyChartConstantText!.trim();
+      _syncAnyConstantState(fromCommit: true);
+    }
+  }
+
+  void _onAnyLevelFocusChanged() {
+    if (!_anyLevelFocus.hasFocus && mounted) {
+      setState(() {
+        _anyConstantShowError = true;
+        _syncAnyConstantState(fromCommit: true);
+      });
+    }
+  }
+
+  void _onDifficultyLevelFocusChanged(int index) {
+    final node = _difficultyLevelFocusNodes[index];
+    if (node != null && !node.hasFocus && mounted) {
+      setState(() {
+        _difficultyShowErrors.add(index);
+        _difficultyConstantFilter = _readDifficultyConstants();
+      });
+    }
+  }
+
+  bool get _canReturnToOriginSearch {
+    final target = widget.originSearchRoute;
+    if (target == null) return false;
+    final navigator = Navigator.of(context);
+    return target.isActive && !target.isCurrent && target.navigator == navigator;
+  }
+
+  void _returnToOriginSearch() {
+    final target = widget.originSearchRoute;
+    if (target == null) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    final navigator = Navigator.of(context);
+    if (!target.isActive || target.isCurrent || target.navigator != navigator) {
+      return;
+    }
+    navigator.popUntil((route) => identical(route, target));
+  }
+
+  void _openSongDetail(dynamic song) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final origin = widget.originSearchRoute ?? ModalRoute.of(context);
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => SongInfoPage(
+          songId: song.id.toString(),
+          searchOriginRoute: origin,
+          showReturnToOriginSearch: widget.originSearchRoute != null,
+        ),
+      ),
+    );
   }
 
   Future<void> _loadSongCount() async {
@@ -279,28 +449,32 @@ class _SongSearchPageState extends State<SongSearchPage> {
 
   /// 等级快捷键对应的定数范围（与成绩查询的等级口径一致：x.0–x.5 / x.6–x.9；
   /// 1–6 没有加号，整级都是 x.0–x.9）。
-  (String, String) _quickLevelRange(String level) {
-    if (level == '15') return ('15.0', '15.0');
+  String _quickLevelText(String level) {
+    if (level == '15') return '15.0';
     final plus = level.endsWith('+');
     final base = level.replaceAll('+', '');
-    if (!plus && int.parse(base) < 7) return ('$base.0', '$base.9');
-    return plus ? ('$base.6', '$base.9') : ('$base.0', '$base.5');
+    if (!plus && int.parse(base) < 7) return '$base.0-$base.9';
+    return plus ? '$base.6-$base.9' : '$base.0-$base.5';
   }
 
   bool _isQuickLevelSelected(String level) {
     if (_constantFilterMode != _ConstantFilterMode.anyChart) return false;
-    final range = _quickLevelRange(level);
-    return _minLevelController.text == range.$1 &&
-        _maxLevelController.text == range.$2;
+    final expected = ConstantSelection.normalizeInput(_quickLevelText(level));
+    final current = ConstantSelection.normalizeInput(_anyLevelController.text);
+    return current == expected;
   }
 
   void _toggleQuickLevel(String level) {
     final selected = _isQuickLevelSelected(level);
-    final range = _quickLevelRange(level);
+    final text = selected ? '' : _quickLevelText(level);
     setState(() {
       _constantFilterMode = _ConstantFilterMode.anyChart;
-      _minLevelController.text = selected ? '' : range.$1;
-      _maxLevelController.text = selected ? '' : range.$2;
+      _anyLevelController.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+      _anyConstantShowError = true;
+      _syncAnyConstantState(fromCommit: true);
     });
     _performFilteredSearch();
   }
@@ -343,8 +517,15 @@ class _SongSearchPageState extends State<SongSearchPage> {
       _searchController.clear();
       _searchScope = SongSearchScope.all;
       _showScopeFilter = false;
-      _minLevelController.clear();
-      _maxLevelController.clear();
+      _anyLevelController.clear();
+      _anyConstantSelection = null;
+      _appliedAnyConstantSelection = null;
+      _appliedDifficultyConstantFilter = null;
+      _anyConstantError = null;
+      _anyConstantWarning = null;
+      _anyConstantIncomplete = false;
+      _anyConstantShowError = false;
+      _difficultyShowErrors.clear();
       for (final controller in _difficultyLevelControllers.values) {
         controller.clear();
       }
@@ -367,7 +548,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
     _performSearch('');
   }
 
-  // 加载谱师和曲师列表
+  // 加载谱师、曲师、版本及动态定数统计（按曲库引用缓存，不随搜索条件频繁重算）
   Future<void> _loadFilterLists() async {
     _charterOptions.value = (loading: true, items: _charterList);
     _artistOptions.value = (loading: true, items: _artistList);
@@ -380,6 +561,8 @@ class _SongSearchPageState extends State<SongSearchPage> {
           await SongSearchService.getCharterList(extraOnly: widget.extraOnly);
       final artists =
           await SongSearchService.getArtistList(extraOnly: widget.extraOnly);
+      final constantStats =
+          await SongSearchService.getConstantStats(extraOnly: widget.extraOnly);
       final allSongs = await SongSearchService.loadAllSongs() ?? const <Song>[];
       final scopedSongs = widget.extraOnly
           ? allSongs.where((song) => song.isExtra).toList()
@@ -414,10 +597,14 @@ class _SongSearchPageState extends State<SongSearchPage> {
         setState(() {
           _charterList = charters;
           _artistList = artists;
+          _constantStats = constantStats;
           _versionList = versions;
           _genreList = genres;
           _isLoadingCharters = false;
           _isLoadingArtists = false;
+          // 统计到达后同步刷新越界提示（不修改输入框内容）。
+          _syncAnyConstantState(fromCommit: _anyConstantShowError);
+          _difficultyConstantFilter = _readDifficultyConstants();
         });
       }
     } catch (e) {
@@ -442,11 +629,15 @@ class _SongSearchPageState extends State<SongSearchPage> {
         .removeListener(_onSearchInteractionChanged);
     _inlineSearchFocus.removeListener(_onSearchInteractionChanged);
     _inlineSearchFocus.dispose();
+    _anyLevelFocus.removeListener(_onAnyLevelFocusChanged);
+    _anyLevelFocus.dispose();
     _searchController.dispose();
-    _minLevelController.dispose();
-    _maxLevelController.dispose();
+    _anyLevelController.dispose();
     for (final controller in _difficultyLevelControllers.values) {
       controller.dispose();
+    }
+    for (final node in _difficultyLevelFocusNodes.values) {
+      node.dispose();
     }
     _minNotesController.dispose();
     _maxNotesController.dispose();
@@ -621,7 +812,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
   }
 
   // 执行搜索
-  Future<void> _performSearch(String query) async {
+  Future<void> _performSearch(String query, {bool recordHistory = true}) async {
     query = query.trim();
     final generation = ++_searchGeneration;
     if (!mounted) return;
@@ -633,6 +824,16 @@ class _SongSearchPageState extends State<SongSearchPage> {
       setState(() => _resetSearchResultState(
           error:
               context.l10n.flowCorrectTheDifficultyCombinationConstantsFirst));
+      return;
+    }
+    final anySelection = _constantFilterMode == _ConstantFilterMode.anyChart
+        ? _anyConstantSelection
+        : null;
+    if (_constantFilterMode == _ConstantFilterMode.anyChart &&
+        _anyLevelController.text.trim().isNotEmpty &&
+        anySelection == null) {
+      setState(() => _resetSearchResultState(
+          error: context.l10n.songConstantFixInputFirst));
       return;
     }
     // 检查是否所有筛选条件都为空
@@ -654,8 +855,8 @@ class _SongSearchPageState extends State<SongSearchPage> {
       // 调用搜索服务
       List<dynamic> results;
       if (query.isEmpty) {
-        // 当输入框为空时，获取所有歌曲
-        results = await MaimaiMusicDataManager().getCachedSongs() ?? [];
+        // 当输入框为空时，统一复用 SongSearchService.loadAllSongs（含离线内置曲库兜底）
+        results = await SongSearchService.loadAllSongs() ?? [];
       } else {
         // 当输入框不为空时，执行搜索
         results =
@@ -691,30 +892,13 @@ class _SongSearchPageState extends State<SongSearchPage> {
                   ))
               .toList();
         }
-      } else if (_minLevelController.text.isNotEmpty ||
-          _maxLevelController.text.isNotEmpty) {
-        // 处理边界值（兼容逗号小数点，如 iOS 部分区域数字键盘）
-        double? minLevel = _parseDecimalInput(_minLevelController.text);
-        double? maxLevel = _parseDecimalInput(_maxLevelController.text);
-
-        // 如果没写下界但写了上界，则将下界设为1.0
-        if (minLevel == null && maxLevel != null) {
-          minLevel = 1.0;
-        }
-        // 如果写了下界但没写上界，则将上界设为15.0
-        if (minLevel != null && maxLevel == null) {
-          maxLevel = 15.0;
-        }
-
+      } else if (anySelection != null) {
         filteredResults = filteredResults.where((song) {
-          // 只检查当前选中的难度；未选择时保留原来的任意难度匹配。
+          // 只检查当前选中的难度；未选择时匹配任意难度，多选之间为 OR。
           final indices = _selectedDifficultyIndices(song);
           for (final index in indices) {
             if (index >= song.ds.length) continue;
-            final ds = song.ds[index];
-            bool meetsMin = minLevel == null || ds >= minLevel;
-            bool meetsMax = maxLevel == null || ds <= maxLevel;
-            if (meetsMin && meetsMax) {
+            if (anySelection.contains(song.ds[index])) {
               return true;
             }
           }
@@ -792,8 +976,9 @@ class _SongSearchPageState extends State<SongSearchPage> {
 
       // 应用曲师筛选
       if (_selectedArtist != null) {
+        final targetArtist = _selectedArtist!.trim();
         filteredResults = filteredResults.where((song) {
-          return song.basicInfo.artist == _selectedArtist;
+          return song.basicInfo.artist.trim() == targetArtist;
         }).toList();
       }
 
@@ -906,6 +1091,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
       if (!mounted || generation != _searchGeneration) return;
       setState(() {
         _appliedDifficultyConstantFilter = difficultyFilter;
+        _appliedAnyConstantSelection = anySelection;
         // 结果真的变了才重播入场动画，同样的结果原地不动
         if (!_sameResults(_allSearchResults, filteredResults)) {
           _resultsRevision++;
@@ -917,7 +1103,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
         _updateCurrentPageResults(); // 更新当前页结果
         _isSearching = false;
       });
-      if (query.isNotEmpty) {
+      if (recordHistory && query.isNotEmpty) {
         try {
           await _historyStore.remember(query);
           unawaited(_reloadSearchHistory());
@@ -1088,9 +1274,6 @@ class _SongSearchPageState extends State<SongSearchPage> {
     );
   }
 
-  double? _parseDecimalInput(String raw) =>
-      double.tryParse(raw.trim().replaceAll(',', '.'));
-
   Widget _buildSearchEntry(double fontSize, double hintFontSize) =>
       SongSearchEntry(
         controller: _searchController,
@@ -1133,13 +1316,53 @@ class _SongSearchPageState extends State<SongSearchPage> {
     _isSearching = false;
     _errorMessage = error;
     _appliedDifficultyConstantFilter = null;
+    _appliedAnyConstantSelection = null;
+  }
+
+  /// 动态定数提示文案（无数据时回落通用示例，绝不硬编码上下限）。
+  String _constantHintForBound(ChartConstantBound? bound) {
+    final l10n = context.l10n;
+    if (bound == null) return l10n.songConstantFallbackHint;
+    return l10n.songConstantRangeHint(bound.minText, bound.maxText);
+  }
+
+  /// 同步任意难度输入框的解析结果、未完成态与超范围提示（绝不改写输入框文本）。
+  void _syncAnyConstantState({required bool fromCommit}) {
+    final raw = _anyLevelController.text;
+    if (raw.trim().isEmpty) {
+      _anyConstantSelection = null;
+      _anyConstantError = null;
+      _anyConstantWarning = null;
+      _anyConstantIncomplete = false;
+      return;
+    }
+    try {
+      final selection = ConstantSelection.parse(raw);
+      _anyConstantSelection = selection;
+      _anyConstantError = null;
+      _anyConstantIncomplete = false;
+      final bound = _constantStats?.allCharts;
+      _anyConstantWarning = (bound != null && selection.exceedsBound(bound))
+          ? context.l10n.songConstantOutOfRange(bound.minText, bound.maxText)
+          : null;
+    } on FormatException catch (error) {
+      _anyConstantSelection = null;
+      _anyConstantWarning = null;
+      final incomplete =
+          !fromCommit && ConstantSelection.isPotentiallyIncomplete(raw);
+      _anyConstantIncomplete = incomplete;
+      _anyConstantError = (fromCommit || !incomplete) ? error.message : null;
+    }
   }
 
   DifficultyConstantFilter _readDifficultyConstants() =>
-      DifficultyConstantFilter.fromInputs({
-        for (final entry in _difficultyLevelControllers.entries)
-          entry.key: entry.value.text,
-      });
+      DifficultyConstantFilter.fromInputs(
+        {
+          for (final entry in _difficultyLevelControllers.entries)
+            entry.key: entry.value.text,
+        },
+        stats: _constantStats,
+      );
 
   void _setConstantFilterMode(_ConstantFilterMode mode) {
     if (_constantFilterMode == mode) return;
@@ -1147,20 +1370,59 @@ class _SongSearchPageState extends State<SongSearchPage> {
     _searchTimer?.cancel();
     setState(() {
       _constantFilterMode = mode;
-      _difficultyConstantFilter = _readDifficultyConstants();
+      if (mode == _ConstantFilterMode.perDifficulty) {
+        _difficultyConstantFilter = _readDifficultyConstants();
+      } else {
+        _syncAnyConstantState(fromCommit: true);
+      }
     });
     unawaited(_performSearch(_searchController.text));
   }
 
-  void _onDifficultyConstantChanged() {
+  void _onAnyConstantChanged() {
+    _searchTimer?.cancel();
+    ++_searchGeneration;
+    setState(() {
+      _anyConstantShowError = false;
+      _syncAnyConstantState(fromCommit: false);
+      if (_anyConstantError != null) {
+        _resetSearchResultState(error: context.l10n.songConstantFixInputFirst);
+      } else if (_anyConstantIncomplete) {
+        // 输入尚处于编辑中途（如 `13.`、`13.7,`、`13.4-`），不立即判定为最终错误也不清空结果。
+        _errorMessage = null;
+        _isSearching = false;
+      } else if (!_hasSearchCriteria) {
+        _resetSearchResultState();
+      } else {
+        _errorMessage = null;
+        _isSearching = true;
+      }
+    });
+    if (_anyConstantError == null && !_anyConstantIncomplete) {
+      _debouncedFilter();
+    }
+  }
+
+  void _onDifficultyConstantChanged(int changedIndex) {
     _searchTimer?.cancel();
     ++_searchGeneration; // 输入尚未完成时，旧请求也不能再发布结果。
     setState(() {
+      _difficultyShowErrors.remove(changedIndex);
       _difficultyConstantFilter = _readDifficultyConstants();
-      if (!_difficultyConstantFilter.isValid) {
+      final onlyIncomplete = !_difficultyConstantFilter.isValid &&
+          _difficultyConstantFilter.errors.keys.every(
+            (key) =>
+                _difficultyConstantFilter.incompleteDifficulties
+                    .contains(key) &&
+                !_difficultyShowErrors.contains(key),
+          );
+      if (!_difficultyConstantFilter.isValid && !onlyIncomplete) {
         _resetSearchResultState(
             error:
                 context.l10n.flowCorrectTheDifficultyCombinationConstantsFirst);
+      } else if (onlyIncomplete) {
+        _errorMessage = null;
+        _isSearching = false;
       } else if (!_hasSearchCriteria) {
         _resetSearchResultState();
       } else {
@@ -1174,21 +1436,133 @@ class _SongSearchPageState extends State<SongSearchPage> {
   void _clearActiveLevelFilter() {
     setState(() {
       if (_constantFilterMode == _ConstantFilterMode.perDifficulty) {
+        _difficultyShowErrors.clear();
         for (final controller in _difficultyLevelControllers.values) {
           controller.clear();
         }
         _difficultyConstantFilter = _readDifficultyConstants();
       } else {
-        _minLevelController.clear();
-        _maxLevelController.clear();
+        _anyLevelController.clear();
+        _anyConstantSelection = null;
+        _appliedAnyConstantSelection = null;
+        _anyConstantError = null;
+        _anyConstantWarning = null;
+        _anyConstantIncomplete = false;
+        _anyConstantShowError = false;
       }
     });
     _performFilteredSearch();
   }
 
-  /// 按难度组合：每个难度一行，左边是带难度色的标签，右边填定数。
+  /// 打开定数可视化多选底部面板（按整数分组，只显示曲库实际存在的定数）。
+  Future<void> _showConstantPickerSheet({int? difficultyIndex}) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final isPerDiff = difficultyIndex != null;
+    final bound = isPerDiff
+        ? _constantStats?.forDifficulty(difficultyIndex)
+        : _constantStats?.allCharts;
+    if (bound == null || bound.availableTenths.isEmpty) {
+      AppToast.show(context.l10n.songConstantNoOptions,
+          tone: AppToastTone.info);
+      return;
+    }
+
+    final initialSelection = isPerDiff
+        ? _difficultyConstantFilter.selections[difficultyIndex]
+        : _anyConstantSelection;
+    final initialSelected = initialSelection?.matchedTenths(bound.availableTenths) ??
+        const <int>{};
+    final title = isPerDiff
+        ? context.l10n.songConstantSelectForDifficulty(
+            ChartDifficulty.labelOf(difficultyIndex),
+          )
+        : context.l10n.songConstantSelectAction;
+    final accentColor = isPerDiff
+        ? (difficultyIndex == ChartDifficulty.utage
+            ? AppColors.utageAccent(brightness: Theme.of(context).brightness)
+            : ColorUtil.getCardColor(difficultyIndex))
+        : Theme.of(context).colorScheme.primary;
+
+    final picked = await showModalBottomSheet<List<int>>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: AppSurfaces.card(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppDesignTokens.radiusLarge),
+        ),
+      ),
+      builder: (_) => _ConstantMultiPickerSheet(
+        title: title,
+        bound: bound,
+        initialSelected: initialSelected,
+        accentColor: accentColor,
+      ),
+    );
+    if (!mounted || picked == null) return;
+    final formatted = ConstantSelection.formatTenthsList(picked);
+    setState(() {
+      if (isPerDiff) {
+        final controller = _difficultyLevelControllers[difficultyIndex]!;
+        controller.value = TextEditingValue(
+          text: formatted,
+          selection: TextSelection.collapsed(offset: formatted.length),
+        );
+        _difficultyShowErrors.add(difficultyIndex);
+        _difficultyConstantFilter = _readDifficultyConstants();
+      } else {
+        _anyLevelController.value = TextEditingValue(
+          text: formatted,
+          selection: TextSelection.collapsed(offset: formatted.length),
+        );
+        _anyConstantShowError = true;
+        _syncAnyConstantState(fromCommit: true);
+      }
+    });
+    _performFilteredSearch();
+  }
+
+  /// 生成任意难度模式在筛选胶囊和标题栏的简洁摘要文案。
+  String? _anyConstantSummary() {
+    final text = _anyLevelController.text.trim();
+    if (text.isEmpty) return null;
+    final selection = _anyConstantSelection;
+    if (selection == null) return text;
+    final count = selection.displayCount(_constantStats?.allCharts?.availableTenths);
+    if (selection.ranges.length <= 2 && selection.format().length <= 14) {
+      return selection.format();
+    }
+    return context.l10n.songConstantSelectedCount(count.toString());
+  }
+
+  /// 生成按难度组合模式在筛选胶囊的简洁摘要文案。
+  String? _perDifficultySummary() {
+    if (!_difficultyConstantFilter.hasInput) return null;
+    final active = _difficultyConstantFilter.activeDifficulties.toList()..sort();
+    if (active.length == 1) {
+      final index = active.first;
+      final selection = _difficultyConstantFilter.selections[index];
+      final label = ChartDifficulty.labelOf(index);
+      if (selection != null &&
+          selection.ranges.length == 1 &&
+          selection.format().length <= 10) {
+        return '$label ${selection.format()}';
+      }
+      final count = selection?.displayCount(
+            _constantStats?.forDifficulty(index)?.availableTenths,
+          ) ??
+          1;
+      return '$label · ${context.l10n.songConstantSelectedCount(count.toString())}';
+    }
+    return '${context.l10n.flowByDifficulty} · ${context.l10n.songConstantSelectedCount(active.length.toString())}';
+  }
+
+  /// 按难度组合：每个难度一行，左边是带难度色的标签，中间按动态范围提示输入，右边提供可视化多选按钮。
   Widget _buildDifficultyConstantFields() {
     final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
     final utageActive = _difficultyConstantFilter.hasUtageInput;
     final standardActive = _difficultyConstantFilter.hasStandardInput;
     final hintStyle =
@@ -1199,9 +1573,18 @@ class _SongSearchPageState extends State<SongSearchPage> {
       final enabled =
           index == ChartDifficulty.utage ? !standardActive : !utageActive;
       final controller = _difficultyLevelControllers[index]!;
-      final error = _difficultyConstantFilter.errors[index];
+      final focusNode = _difficultyLevelFocusNodes[index]!;
+      final rawError = _difficultyConstantFilter.errors[index];
+      final isIncomplete =
+          _difficultyConstantFilter.incompleteDifficulties.contains(index);
+      final showError =
+          rawError != null && (!isIncomplete || _difficultyShowErrors.contains(index));
+      final warning = showError
+          ? null
+          : _difficultyConstantFilter.outOfRangeWarnings[index];
+      final bound = _constantStats?.forDifficulty(index);
       final color = index == ChartDifficulty.utage
-          ? AppColors.utageAccent(brightness: Theme.of(context).brightness)
+          ? AppColors.utageAccent(brightness: brightness)
           : ColorUtil.getCardColor(index);
       final foreground =
           ThemeData.estimateBrightnessForColor(color) == Brightness.dark
@@ -1225,11 +1608,13 @@ class _SongSearchPageState extends State<SongSearchPage> {
                   borderRadius:
                       BorderRadius.circular(AppDesignTokens.radiusSmall),
                   border: Border.all(
-                    color: error != null
+                    color: showError
                         ? scheme.error
-                        : controller.text.isNotEmpty
-                            ? color
-                            : Colors.transparent,
+                        : warning != null
+                            ? AppColors.warningOrange(brightness)
+                            : controller.text.isNotEmpty
+                                ? color
+                                : Colors.transparent,
                     width: 1.5,
                   ),
                 ),
@@ -1257,21 +1642,32 @@ class _SongSearchPageState extends State<SongSearchPage> {
                       child: TextField(
                         key: ValueKey('difficulty-constant-$index'),
                         controller: controller,
+                        focusNode: focusNode,
                         enabled: enabled,
-                        keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true, signed: true),
+                        keyboardType: TextInputType.text,
                         textInputAction: TextInputAction.search,
                         scrollPadding: EdgeInsets.fromLTRB(24, 24, 24,
                             MediaQuery.viewInsetsOf(context).bottom + 24),
-                        onChanged: (_) => _onDifficultyConstantChanged(),
-                        onSubmitted: (_) => _performFilteredSearch(),
+                        onChanged: (_) => _onDifficultyConstantChanged(index),
+                        onSubmitted: (_) {
+                          setState(() {
+                            _difficultyShowErrors.add(index);
+                            _difficultyConstantFilter =
+                                _readDifficultyConstants();
+                          });
+                          _performFilteredSearch();
+                        },
                         style: AppTheme.number(
-                          fontSize: 14.5,
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: scheme.onSurface,
                         ),
                         decoration: InputDecoration(
-                          hintText: context.l10n.flowEG137Or134,
+                          hintText: _constantHintForBound(bound),
+                          hintStyle: TextStyle(
+                            fontSize: 12,
+                            color: scheme.onSurfaceVariant,
+                          ),
                           isDense: true,
                           filled: false,
                           border: InputBorder.none,
@@ -1279,7 +1675,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
                           focusedBorder: InputBorder.none,
                           disabledBorder: InputBorder.none,
                           contentPadding:
-                              const EdgeInsets.symmetric(horizontal: 12),
+                              const EdgeInsets.symmetric(horizontal: 10),
                         ),
                       ),
                     ),
@@ -1290,10 +1686,26 @@ class _SongSearchPageState extends State<SongSearchPage> {
                         visualDensity: VisualDensity.compact,
                         onPressed: () {
                           controller.clear();
-                          _onDifficultyConstantChanged();
+                          _onDifficultyConstantChanged(index);
                         },
-                        icon: const Icon(Icons.close_rounded, size: 18),
+                        icon: const Icon(Icons.close_rounded, size: 17),
                       ),
+                    IconButton(
+                      tooltip: context.l10n.songConstantSelectForDifficulty(label),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: enabled && bound != null
+                          ? () => _showConstantPickerSheet(
+                                difficultyIndex: index,
+                              )
+                          : null,
+                      icon: Icon(
+                        Icons.grid_view_rounded,
+                        size: 18,
+                        color: enabled && bound != null
+                            ? scheme.primary
+                            : scheme.onSurfaceVariant.withValues(alpha: 0.45),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -1301,14 +1713,23 @@ class _SongSearchPageState extends State<SongSearchPage> {
             AnimatedSize(
               duration: motion,
               alignment: Alignment.topCenter,
-              child: error == null
-                  ? const SizedBox(width: double.infinity)
-                  : Padding(
+              child: showError
+                  ? Padding(
                       padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
-                      child: Text(error,
+                      child: Text(rawError,
                           style: TextStyle(
                               fontSize: 12, height: 1.35, color: scheme.error)),
-                    ),
+                    )
+                  : warning != null
+                      ? Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+                          child: Text(warning,
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  height: 1.35,
+                                  color: AppColors.warningOrange(brightness))),
+                        )
+                      : const SizedBox(width: double.infinity),
             ),
           ],
         ),
@@ -1320,6 +1741,8 @@ class _SongSearchPageState extends State<SongSearchPage> {
       children: [
         Text(context.l10n.flowEveryEnteredDifficultyMustMatchBlankFields,
             style: hintStyle),
+        const SizedBox(height: 2),
+        Text(context.l10n.songConstantMultiHint, style: hintStyle),
         for (final index in ChartDifficulty.indices)
           if (index != ChartDifficulty.utage) row(index),
         if (ChartDifficulty.indices.contains(ChartDifficulty.utage)) ...[
@@ -1347,6 +1770,8 @@ class _SongSearchPageState extends State<SongSearchPage> {
   }
 
   Widget _buildLevelFilter(double screenWidth, double screenHeight) {
+    final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
     // 生成已选内容文本
     String selectedLevelText = '';
     if (_constantFilterMode == _ConstantFilterMode.perDifficulty) {
@@ -1356,11 +1781,12 @@ class _SongSearchPageState extends State<SongSearchPage> {
                 '${ChartDifficulty.labelOf(index)} ${_difficultyLevelControllers[index]!.text.trim()}',
           )
           .join(' · ');
-    } else if (_minLevelController.text.isNotEmpty ||
-        _maxLevelController.text.isNotEmpty) {
-      selectedLevelText =
-          '${_minLevelController.text.isEmpty ? '1.0' : _minLevelController.text} - ${_maxLevelController.text.isEmpty ? '15.0' : _maxLevelController.text}';
+    } else {
+      selectedLevelText = _anyConstantSummary() ?? '';
     }
+    final allBound = _constantStats?.allCharts;
+    final showAnyError = _anyConstantError != null &&
+        (!_anyConstantIncomplete || _anyConstantShowError);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1384,7 +1810,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.onSurface,
+                          color: scheme.onSurface,
                         ),
                       ),
                       if (selectedLevelText.isNotEmpty)
@@ -1395,9 +1821,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
                               text: selectedLevelText,
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
+                                color: scheme.onSurfaceVariant,
                               ),
                             ),
                           ),
@@ -1429,15 +1853,26 @@ class _SongSearchPageState extends State<SongSearchPage> {
                   const SizedBox(height: 10),
                   _buildQuickLevels(),
                 ],
-                Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
+                Row(
+                  children: [
+                    if (_constantFilterMode == _ConstantFilterMode.anyChart)
+                      TextButton.icon(
+                        onPressed: allBound == null
+                            ? null
+                            : () => _showConstantPickerSheet(),
+                        icon: const Icon(Icons.grid_view_rounded, size: 16),
+                        label: Text(context.l10n.songConstantSelectAction),
+                      ),
+                    const Spacer(),
+                    TextButton.icon(
                       onPressed: _hasActiveLevelFilter
                           ? _clearActiveLevelFilter
                           : null,
                       icon: const Icon(Icons.clear, size: 16),
                       label: Text(context.l10n.flowClearConstants),
-                    )),
+                    ),
+                  ],
+                ),
                 AnimatedSize(
                   duration: AppDesignTokens.motion(
                       context, AppDesignTokens.mediumMotion),
@@ -1450,47 +1885,127 @@ class _SongSearchPageState extends State<SongSearchPage> {
                     child: _constantFilterMode ==
                             _ConstantFilterMode.perDifficulty
                         ? _buildDifficultyConstantFields()
-                        : Row(
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Expanded(
-                                child: TextField(
-                                  controller: _minLevelController,
-                                  keyboardType:
-                                      const TextInputType.numberWithOptions(
-                                          decimal: true),
-                                  decoration: InputDecoration(
-                                    hintText: context.l10n.flowMinimum,
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(4.0),
-                                    ),
-                                    contentPadding: EdgeInsets.symmetric(
-                                        vertical: 8, horizontal: 10),
+                              Container(
+                                height: 46,
+                                decoration: BoxDecoration(
+                                  color: AppSurfaces.inset(context),
+                                  borderRadius: BorderRadius.circular(
+                                      AppDesignTokens.radiusSmall),
+                                  border: Border.all(
+                                    color: showAnyError
+                                        ? scheme.error
+                                        : _anyConstantWarning != null
+                                            ? AppColors.warningOrange(
+                                                brightness)
+                                            : _anyLevelController.text
+                                                    .isNotEmpty
+                                                ? scheme.primary
+                                                : Colors.transparent,
+                                    width: 1.5,
                                   ),
-                                  onChanged: (value) {
-                                    _debouncedFilter();
-                                  },
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: TextField(
+                                        key: const ValueKey(
+                                            'any-difficulty-constant'),
+                                        controller: _anyLevelController,
+                                        focusNode: _anyLevelFocus,
+                                        keyboardType: TextInputType.text,
+                                        textInputAction: TextInputAction.search,
+                                        scrollPadding: EdgeInsets.fromLTRB(
+                                            24,
+                                            24,
+                                            24,
+                                            MediaQuery.viewInsetsOf(context)
+                                                    .bottom +
+                                                24),
+                                        style: AppTheme.number(
+                                          fontSize: 14.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: scheme.onSurface,
+                                        ),
+                                        decoration: InputDecoration(
+                                          hintText:
+                                              _constantHintForBound(allBound),
+                                          hintStyle: TextStyle(
+                                            fontSize: 12.5,
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                          isDense: true,
+                                          filled: false,
+                                          border: InputBorder.none,
+                                          enabledBorder: InputBorder.none,
+                                          focusedBorder: InputBorder.none,
+                                          contentPadding:
+                                              const EdgeInsets.symmetric(
+                                                  horizontal: 12),
+                                        ),
+                                        onChanged: (_) =>
+                                            _onAnyConstantChanged(),
+                                        onSubmitted: (_) {
+                                          setState(() {
+                                            _anyConstantShowError = true;
+                                            _syncAnyConstantState(
+                                                fromCommit: true);
+                                          });
+                                          _performFilteredSearch();
+                                        },
+                                      ),
+                                    ),
+                                    if (_anyLevelController.text.isNotEmpty)
+                                      IconButton(
+                                        tooltip:
+                                            context.l10n.flowClearConstants,
+                                        visualDensity: VisualDensity.compact,
+                                        onPressed: () {
+                                          _anyLevelController.clear();
+                                          _onAnyConstantChanged();
+                                        },
+                                        icon: const Icon(Icons.close_rounded,
+                                            size: 18),
+                                      ),
+                                  ],
                                 ),
                               ),
-                              const Text(' - '),
-                              Expanded(
-                                child: TextField(
-                                  controller: _maxLevelController,
-                                  keyboardType:
-                                      const TextInputType.numberWithOptions(
-                                          decimal: true),
-                                  decoration: InputDecoration(
-                                    hintText: context.l10n.flowMaximum,
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(4.0),
-                                    ),
-                                    contentPadding: EdgeInsets.symmetric(
-                                        vertical: 8, horizontal: 10),
-                                  ),
-                                  onChanged: (value) {
-                                    _debouncedFilter();
-                                  },
+                              const SizedBox(height: 6),
+                              Text(
+                                context.l10n.songConstantMultiHint,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  height: 1.4,
+                                  color: scheme.onSurfaceVariant,
                                 ),
                               ),
+                              if (showAnyError)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Text(
+                                    _anyConstantError!,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      height: 1.35,
+                                      color: scheme.error,
+                                    ),
+                                  ),
+                                )
+                              else if (_anyConstantWarning != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Text(
+                                    _anyConstantWarning!,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      height: 1.35,
+                                      color:
+                                          AppColors.warningOrange(brightness),
+                                    ),
+                                  ),
+                                ),
                             ],
                           ),
                   ),
@@ -1985,68 +2500,75 @@ class _SongSearchPageState extends State<SongSearchPage> {
                           ),
                         ),
                       )
-                    : ListView.builder(
-                        shrinkWrap: true,
-                        physics: NeverScrollableScrollPhysics(),
-                        padding: EdgeInsets.zero,
-                        itemCount: _tagGroups.length,
-                        itemBuilder: (context, groupIndex) {
-                          TagGroupItem group = _tagGroups[groupIndex];
-                          // 查预建分组索引，避免每次构建遍历全量标签表
-                          final tagsInGroup =
-                              _tagIdsByGroupId[group.id] ?? const <int>[];
-
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              // 分组标题
-                              Padding(
-                                padding: EdgeInsets.only(
-                                  top: groupIndex == 0
-                                      ? 0
-                                      : screenHeight * 0.005,
-                                  bottom: screenHeight * 0.008,
-                                ),
-                                child: Text(
-                                  _tagName(group.localizedName),
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color:
-                                        Theme.of(context).colorScheme.onSurface,
-                                  ),
-                                ),
-                              ),
-                              // 分组下的标签
-                              Wrap(
-                                spacing: screenWidth * 0.02,
-                                runSpacing: screenHeight * 0.008,
-                                children: tagsInGroup.map((tagId) {
-                                  String tagName =
-                                      _tagIdToNameMap[tagId] ?? context.l10n.flowUnknownTag;
-                                  return FilterChip(
-                                    label: Text(
-                                      tagName,
-                                      style: TextStyle(fontSize: 11),
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var groupIndex = 0;
+                              groupIndex < _tagGroups.length;
+                              groupIndex++)
+                            Builder(
+                              builder: (context) {
+                                final group = _tagGroups[groupIndex];
+                                // 查预建分组索引，避免每次构建遍历全量标签表
+                                final tagsInGroup =
+                                    _tagIdsByGroupId[group.id] ?? const <int>[];
+                                return Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    // 分组标题
+                                    Padding(
+                                      padding: EdgeInsets.only(
+                                        top: groupIndex == 0
+                                            ? 0
+                                            : screenHeight * 0.005,
+                                        bottom: screenHeight * 0.008,
+                                      ),
+                                      child: Text(
+                                        _tagName(group.localizedName),
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface,
+                                        ),
+                                      ),
                                     ),
-                                    selected: _selectedTagIds.contains(tagId),
-                                    onSelected: (selected) {
-                                      setState(() {
-                                        if (selected) {
-                                          _selectedTagIds.add(tagId);
-                                        } else {
-                                          _selectedTagIds.remove(tagId);
-                                        }
-                                      });
-                                      // 防抖筛选
-                                      _debouncedFilter();
-                                    },
-                                  );
-                                }).toList(),
-                              ),
-                            ],
-                          );
-                        },
+                                    // 分组下的标签
+                                    Wrap(
+                                      spacing: screenWidth * 0.02,
+                                      runSpacing: screenHeight * 0.008,
+                                      children: tagsInGroup.map((tagId) {
+                                        final tagName =
+                                            _tagIdToNameMap[tagId] ??
+                                                context.l10n.flowUnknownTag;
+                                        return FilterChip(
+                                          label: Text(
+                                            tagName,
+                                            style:
+                                                const TextStyle(fontSize: 11),
+                                          ),
+                                          selected:
+                                              _selectedTagIds.contains(tagId),
+                                          onSelected: (selected) {
+                                            setState(() {
+                                              if (selected) {
+                                                _selectedTagIds.add(tagId);
+                                              } else {
+                                                _selectedTagIds.remove(tagId);
+                                              }
+                                            });
+                                            _debouncedFilter();
+                                          },
+                                        );
+                                      }).toList(),
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+                        ],
                       ),
           ),
         ),
@@ -2289,6 +2811,14 @@ class _SongSearchPageState extends State<SongSearchPage> {
       title: widget.extraOnly
           ? context.l10n.featureInternationalSongLookup
           : context.l10n.featureSongLookup,
+      actions: [
+        if (_canReturnToOriginSearch)
+          IconButton(
+            tooltip: context.l10n.songSearchReturnToInitial,
+            icon: const Icon(Icons.youtube_searched_for_rounded, size: 22),
+            onPressed: _returnToOriginSearch,
+          ),
+      ],
       resizeToAvoidBottomInset: false,
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
@@ -2302,57 +2832,68 @@ class _SongSearchPageState extends State<SongSearchPage> {
     final media = MediaQuery.of(context);
     final bottomInset = media.padding.bottom;
     const gutter = AppDesignTokens.gutter;
+    final scrollBottomPadding = gutter +
+        bottomInset +
+        (SearchInteractionPreferences.instance.avoidKeyboard
+            ? media.viewInsets.bottom
+            : 0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // 仅固定顶部栏与搜索框；筛选胶囊栏与展开面板随纵向列表一起滚动。
         Padding(
-          padding: const EdgeInsets.fromLTRB(gutter, 4, gutter, 12),
+          padding: const EdgeInsets.fromLTRB(gutter, 4, gutter, 8),
           child: _buildSearchEntry(15, 15),
         ),
-        _buildFilterPillRow(),
-        const SizedBox(height: 12),
         Expanded(
-          child: SingleChildScrollView(
+          child: CustomScrollView(
             controller: _scrollController,
-            // 「搜索区域避让输入法」开启时才把可滚动范围抬到输入法上方，背景不动
-            padding: EdgeInsets.fromLTRB(
-                gutter,
-                0,
-                gutter,
-                gutter +
-                    bottomInset +
-                    (SearchInteractionPreferences.instance.avoidKeyboard
-                        ? media.viewInsets.bottom
-                        : 0)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // 展开、收起和切换筛选都带过渡。
-                AnimatedSize(
-                  duration: AppDesignTokens.motion(
-                      context, AppDesignTokens.mediumMotion),
-                  curve: AppDesignTokens.emphasizedCurve,
-                  alignment: Alignment.topCenter,
-                  child: _activeFilter != null && _filterShown
-                      ? Padding(
-                          padding: const EdgeInsets.only(
-                              bottom: AppDesignTokens.cardGap),
-                          child: AppCard(
-                            padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-                            child: FadeSwitcher(
-                              value: _activeFilter!,
-                              sizeFollowsCurrent: true,
-                              alignment: Alignment.topCenter,
-                              child: _buildActiveFilter(),
-                            ),
-                          ),
-                        )
-                      : const SizedBox(width: double.infinity),
+            slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 12),
+                  child: _buildFilterPillRow(),
                 ),
-                _buildInlineSearchHistory(),
-                _buildResults(),
-              ],
-            ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: gutter),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // 展开、收起和切换筛选都带过渡。
+                      AnimatedSize(
+                        duration: AppDesignTokens.motion(
+                            context, AppDesignTokens.mediumMotion),
+                        curve: AppDesignTokens.emphasizedCurve,
+                        alignment: Alignment.topCenter,
+                        child: _activeFilter != null && _filterShown
+                            ? Padding(
+                                padding: const EdgeInsets.only(
+                                    bottom: AppDesignTokens.cardGap),
+                                child: AppCard(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                                  child: FadeSwitcher(
+                                    value: _activeFilter!,
+                                    sizeFollowsCurrent: true,
+                                    alignment: Alignment.topCenter,
+                                    child: _buildActiveFilter(),
+                                  ),
+                                ),
+                              )
+                            : const SizedBox(width: double.infinity),
+                      ),
+                      _buildInlineSearchHistory(),
+                    ],
+                  ),
+                ),
+              ),
+              ..._buildResultSlivers(gutter),
+              SliverToBoxAdapter(
+                child: SizedBox(height: scrollBottomPadding),
+              ),
+            ],
           ),
         ),
       ],
@@ -2365,6 +2906,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
           context.l10n.songSearchScopeTitleAndAlias,
         SongSearchScope.titleOnly => context.l10n.songSearchScopeTitleOnly,
         SongSearchScope.aliasOnly => context.l10n.songSearchScopeAliasOnly,
+        SongSearchScope.version => context.l10n.songSearchScopeVersion,
       };
 
   Widget _buildScopeFilter(double screenWidth) {
@@ -2631,10 +3173,8 @@ class _SongSearchPageState extends State<SongSearchPage> {
         );
     final String? levelText =
         _constantFilterMode == _ConstantFilterMode.perDifficulty
-            ? (_difficultyConstantFilter.hasInput
-                ? context.l10n.flowByDifficulty
-                : null)
-            : _rangeText(_minLevelController, _maxLevelController);
+            ? _perDifficultySummary()
+            : _anyConstantSummary();
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: AppDesignTokens.gutter),
@@ -2671,50 +3211,71 @@ class _SongSearchPageState extends State<SongSearchPage> {
     );
   }
 
-  Widget _buildResults() {
+  List<Widget> _buildResultSlivers(double gutter) {
     final scheme = Theme.of(context).colorScheme;
     final brightness = Theme.of(context).brightness;
-    Widget message(Widget child) => AppCard(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
-          child: Center(child: child),
+    Widget messageCard(Widget child) => SliverPadding(
+          padding: EdgeInsets.symmetric(horizontal: gutter),
+          sliver: SliverToBoxAdapter(
+            child: AppCard(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
+              child: Center(child: child),
+            ),
+          ),
         );
     // 已有结果时留在原地，等新结果出来再替换，不切到转圈再切回来
     if (_isSearching && _allSearchResults.isEmpty) {
-      return message(Column(
-        children: [
-          ExpressiveLoadingIndicator.contained(size: 48, color: scheme.onSurface),
-          const SizedBox(height: 12),
-          Text(context.l10n.flowSearching,
-              style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant)),
-        ],
-      ));
+      return [
+        messageCard(Column(
+          children: [
+            ExpressiveLoadingIndicator.contained(
+                size: 48, color: scheme.onSurface),
+            const SizedBox(height: 12),
+            Text(context.l10n.flowSearching,
+                style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant)),
+          ],
+        )),
+      ];
     }
     if (_errorMessage != null) {
       final error = AppColors.errorRed(brightness);
-      return message(Column(
-        children: [
-          Icon(Icons.error_outline, color: error, size: 40),
-          const SizedBox(height: 12),
-          Text(_errorMessage!,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, color: error)),
-        ],
-      ));
+      return [
+        messageCard(Column(
+          children: [
+            Icon(Icons.error_outline, color: error, size: 40),
+            const SizedBox(height: 12),
+            Text(_errorMessage!,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14, color: error)),
+          ],
+        )),
+      ];
     }
     if (!_hasSearchCriteria) {
-      return message(Text(
-          _songCount == null
-              ? context.l10n.flowEnterASearchKeyword
-              : context.l10n
-                  .flowP0SongsInTheLibraryEnterA((_songCount).toString()),
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant)));
+      return [
+        messageCard(Text(
+            _songCount == null
+                ? context.l10n.flowEnterASearchKeyword
+                : context.l10n
+                    .flowP0SongsInTheLibraryEnterA((_songCount).toString()),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant))),
+      ];
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 0, 4),
+
+    final prefs = SearchInteractionPreferences.instance;
+    final leftAction = prefs.leftSwipeAction;
+    final rightAction = prefs.rightSwipeAction;
+    final cardColor = AppSurfaces.card(context);
+    final outlineBorder = Theme.of(context).brightness == Brightness.dark
+        ? BorderSide.none
+        : BorderSide(color: AppSurfaces.hairline(context));
+    final count = _currentPageResults.length;
+
+    return [
+      SliverPadding(
+        padding: EdgeInsets.fromLTRB(gutter + 4, 0, gutter, 4),
+        sliver: SliverToBoxAdapter(
           child: Row(
             children: [
               Expanded(
@@ -2731,48 +3292,85 @@ class _SongSearchPageState extends State<SongSearchPage> {
                     minimumSize: const Size(44, 32),
                     padding: const EdgeInsets.symmetric(horizontal: 8)),
                 child: Text(context.l10n.flowReset,
-                    style: TextStyle(fontSize: 13)),
+                    style: const TextStyle(fontSize: 13)),
               ),
             ],
           ),
         ),
-        if (_allSearchResults.isEmpty)
-          message(Column(
-            children: [
-              Text(context.l10n.flowNoSongsMatchTheseFilters,
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 6),
-              Text(context.l10n.flowTryAWiderConstantRangeOrClear,
-                  style:
-                      TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
-            ],
-          ))
-        else
-          AnimatedOpacity(
-            opacity: _isSearching ? 0.55 : 1,
-            duration:
-                AppDesignTokens.motion(context, AppDesignTokens.fastMotion),
-            child: AppCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                key: ValueKey('$_resultsRevision-$_currentPage'),
-                children: [
-                  for (var i = 0; i < _currentPageResults.length; i++)
-                    EntranceAnimation(
-                      index: i,
-                      stagger: const Duration(milliseconds: 25),
-                      duration: const Duration(milliseconds: 320),
-                      offset: const Offset(-10, 0),
-                      child: _buildSongItem(_currentPageResults[i],
-                          showDivider: i > 0),
-                    ),
-                ],
-              ),
-            ),
+      ),
+      if (_allSearchResults.isEmpty)
+        messageCard(Column(
+          children: [
+            Text(context.l10n.flowNoSongsMatchTheseFilters,
+                style:
+                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            Text(context.l10n.flowTryAWiderConstantRangeOrClear,
+                style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
+          ],
+        ))
+      else
+        SliverPadding(
+          padding: EdgeInsets.symmetric(horizontal: gutter),
+          sliver: SliverList.builder(
+            itemCount: count,
+            itemBuilder: (context, i) {
+              final song = _currentPageResults[i];
+              final isFirst = i == 0;
+              final isLast = i == count - 1;
+              final radius = BorderRadius.vertical(
+                top: isFirst
+                    ? const Radius.circular(AppDesignTokens.radiusCard)
+                    : Radius.zero,
+                bottom: isLast
+                    ? const Radius.circular(AppDesignTokens.radiusCard)
+                    : Radius.zero,
+              );
+              final row = _SwipeableSongRow(
+                key: ValueKey(
+                    'swipe-$_resultsRevision-$_currentPage-${song.id}-$i'),
+                song: song,
+                borderRadius: radius,
+                cardColor: cardColor,
+                leftAction: leftAction,
+                rightAction: rightAction,
+                onTriggerAction: (action) => _executeSwipeAction(song, action),
+                child: _buildSongItem(song, showDivider: i > 0),
+              );
+              return DecoratedBox(
+                decoration: BoxDecoration(
+                  color: cardColor,
+                  borderRadius: radius,
+                  border: outlineBorder == BorderSide.none
+                      ? null
+                      : Border(
+                          top: isFirst ? outlineBorder : BorderSide.none,
+                          bottom: isLast ? outlineBorder : BorderSide.none,
+                          left: outlineBorder,
+                          right: outlineBorder,
+                        ),
+                ),
+                child: AnimatedOpacity(
+                  opacity: _isSearching ? 0.55 : 1,
+                  duration: AppDesignTokens.motion(
+                      context, AppDesignTokens.fastMotion),
+                  child: EntranceAnimation(
+                    key: ValueKey('$_resultsRevision-$_currentPage-${song.id}-$i'),
+                    index: i,
+                    stagger: const Duration(milliseconds: 25),
+                    duration: const Duration(milliseconds: 320),
+                    offset: const Offset(-10, 0),
+                    child: row,
+                  ),
+                ),
+              );
+            },
           ),
-        if (_totalPages > 1)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
+        ),
+      if (_totalPages > 1)
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 0),
+          sliver: SliverToBoxAdapter(
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -2800,8 +3398,118 @@ class _SongSearchPageState extends State<SongSearchPage> {
               ],
             ),
           ),
-      ],
-    );
+        ),
+    ];
+  }
+
+  /// 执行歌曲条目的左右滑动快捷操作（带重入保护，复用现有弹窗与业务服务）。
+  Future<void> _executeSwipeAction(
+    dynamic song,
+    SongSearchSwipeAction action,
+  ) async {
+    if (action == SongSearchSwipeAction.none || _executingSwipeAction) return;
+    _executingSwipeAction = true;
+    try {
+      final songId = song.id.toString();
+      final title = song.basicInfo.title.toString();
+      final artist = song.basicInfo.artist.toString();
+      final songType = song.type.toString();
+      final isUtage = _isUtageSong(song);
+      final dsList = List<num>.from(song.ds);
+      final levelList = List<dynamic>.from(song.level);
+      final chartCount = song.charts.length as int;
+      final effectiveCount = chartCount > 0 ? chartCount : levelList.length;
+
+      switch (action) {
+        case SongSearchSwipeAction.none:
+          break;
+        case SongSearchSwipeAction.copyTitle:
+          await Clipboard.setData(ClipboardData(text: title));
+          if (!mounted) return;
+          AppToast.show(context.l10n.flowCopiedToClipboard,
+              tone: AppToastTone.success);
+        case SongSearchSwipeAction.copySongId:
+          await Clipboard.setData(ClipboardData(text: songId));
+          if (!mounted) return;
+          AppToast.show(context.l10n.flowCopiedToClipboard,
+              tone: AppToastTone.success);
+        case SongSearchSwipeAction.openDetail:
+          _openSongDetail(song);
+        case SongSearchSwipeAction.previewAudio:
+          FocusManager.instance.primaryFocus?.unfocus();
+          if (!mounted) return;
+          await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => SongPlayPage(
+                songId: songId,
+                songTitle: title,
+                songType: songType,
+                songArtist: artist,
+              ),
+            ),
+          );
+        case SongSearchSwipeAction.favorite:
+          await SongDetailPreferences.instance.load();
+          if (!mounted) return;
+          final defaultIdx = SongDetailPreferences.instance.openingDifficulty(
+            songId,
+            chartCount: effectiveCount > 0 ? effectiveCount : 1,
+            isUtage: isUtage,
+          );
+          final charts = List<FavoriteChart>.generate(
+            effectiveCount > 0 ? effectiveCount : 1,
+            (index) => FavoriteChart(
+              songId: songId,
+              levelIndex: index,
+              songTitle: title,
+              level: index < levelList.length ? levelList[index].toString() : '',
+              ds: index < dsList.length ? dsList[index].toDouble() : 0.0,
+              songType: songType,
+            ),
+          );
+          final safeIdx = defaultIdx.clamp(0, charts.length - 1);
+          await showBookmarkFolderSelectorDialog(
+            context,
+            chart: charts[safeIdx],
+            availableCharts: charts,
+          );
+        case SongSearchSwipeAction.nextPlay:
+          final constants = dsList.map<String?>((v) => '$v').toList();
+          final isTwoDiffUtage = isUtage && effectiveCount >= 2;
+          final difficulties = isUtage
+              ? List.generate(
+                  effectiveCount > 0 ? effectiveCount : 1,
+                  (index) => NextPlayDifficultyOption(
+                    index: isTwoDiffUtage ? index : 0,
+                    name: isTwoDiffUtage
+                        ? ChartDifficulty.labelOf(index, isUtage: true)
+                        : ChartDifficulty.utageLabel,
+                    constant: index < constants.length ? constants[index] : null,
+                  ),
+                )
+              : NextPlayDifficultyOption.standard(
+                  count: effectiveCount > 0 ? effectiveCount : 5,
+                  constants: constants,
+                );
+          if (!mounted) return;
+          final added = await showNextPlayAddDialog(
+            context,
+            songId: songId,
+            title: title,
+            artist: artist,
+            type: songType,
+            coverId: int.tryParse(songId),
+            difficulties: difficulties,
+          );
+          if (mounted && added) {
+            AppToast.show(context.l10n.flowAddedToPlayNext,
+                tone: AppToastTone.success);
+          }
+      }
+    } finally {
+      _executingSwipeAction = false;
+    }
   }
 
   // 构建歌曲项
@@ -2828,14 +3536,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
         TextStyle(fontSize: 12, height: 1.35, color: scheme.primary);
 
     return InkWell(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => SongInfoPage(songId: song.id.toString()),
-          ),
-        );
-      },
+      onTap: () => _openSongDetail(song),
       child: Container(
         decoration: BoxDecoration(
           border: showDivider
@@ -3061,19 +3762,12 @@ class _SongSearchPageState extends State<SongSearchPage> {
           matchInfos.add({'type': context.l10n.flowConstant, 'value': value});
         }
       }
-    } else if (_minLevelController.text.isNotEmpty ||
-        _maxLevelController.text.isNotEmpty) {
-      double? minLevel = _parseDecimalInput(_minLevelController.text);
-      double? maxLevel = _parseDecimalInput(_maxLevelController.text);
-      if (minLevel == null && maxLevel != null) minLevel = 1.0;
-      if (minLevel != null && maxLevel == null) maxLevel = 15.0;
-
+    } else if (_appliedAnyConstantSelection != null) {
+      final selection = _appliedAnyConstantSelection!;
       for (final index in _selectedDifficultyIndices(song)) {
         if (index >= song.ds.length || index >= song.level.length) continue;
         final level = song.ds[index];
-        final meetsMin = minLevel == null || level >= minLevel;
-        final meetsMax = maxLevel == null || level <= maxLevel;
-        if (meetsMin && meetsMax) {
+        if (selection.contains(level)) {
           matchInfos.add({
             'type': context.l10n.flowConstant,
             'value': '${_getDifficultyDisplayNameForSong(song, index)}：$level',
@@ -3135,11 +3829,15 @@ class _SongSearchPageState extends State<SongSearchPage> {
       }
     }
 
-    // 流派筛选：列出歌曲命中的流派
-    if (_selectedGenres.isNotEmpty &&
-        _selectedGenres.contains(song.basicInfo.genre)) {
-      matchInfos
-          .add({'type': context.l10n.flowGenre, 'value': song.basicInfo.genre});
+    // 流派筛选：列出歌曲命中的流派（与筛选口径一致，兼容日文流派归一化）
+    if (_selectedGenres.isNotEmpty) {
+      final normalizedGenre = widget.extraOnly
+          ? song.basicInfo.genre
+          : GenreListConstant.normalizeGenre(song.basicInfo.genre);
+      if (_selectedGenres.contains(normalizedGenre)) {
+        matchInfos
+            .add({'type': context.l10n.flowGenre, 'value': song.basicInfo.genre});
+      }
     }
 
     // 版本筛选：显示歌曲命中的版本。
@@ -3151,7 +3849,8 @@ class _SongSearchPageState extends State<SongSearchPage> {
     }
 
     // 曲师筛选：列出歌曲命中的曲师
-    if (_selectedArtist != null && song.basicInfo.artist == _selectedArtist) {
+    if (_selectedArtist != null &&
+        song.basicInfo.artist.trim() == _selectedArtist!.trim()) {
       matchInfos.add(
           {'type': context.l10n.flowArtist, 'value': song.basicInfo.artist});
     }
@@ -3159,8 +3858,14 @@ class _SongSearchPageState extends State<SongSearchPage> {
     if (!hasQuery) return matchInfos;
 
     final includeAllFields = _searchScope == SongSearchScope.all;
-    final includeTitle = _searchScope != SongSearchScope.aliasOnly;
-    final includeAlias = _searchScope != SongSearchScope.titleOnly;
+    final includeTitle = _searchScope == SongSearchScope.all ||
+        _searchScope == SongSearchScope.titleAndAlias ||
+        _searchScope == SongSearchScope.titleOnly;
+    final includeAlias = _searchScope == SongSearchScope.all ||
+        _searchScope == SongSearchScope.titleAndAlias ||
+        _searchScope == SongSearchScope.aliasOnly;
+    final includeVersion =
+        includeAllFields || _searchScope == SongSearchScope.version;
 
     // 检查歌曲ID匹配
     if (includeAllFields && song.id.toString().trim().toLowerCase() == query) {
@@ -3212,11 +3917,13 @@ class _SongSearchPageState extends State<SongSearchPage> {
       matchInfos
           .add({'type': context.l10n.flowGenre, 'value': song.basicInfo.genre});
     }
-    // 检查版本匹配（与匹配规则一致，仅比对剥离通用品牌词后的版本代号）
-    final versionCode = extractSongVersionCode(song.basicInfo.from);
-    if (includeAllFields &&
-        versionCode.isNotEmpty &&
-        versionCode.contains(query)) {
+    // 检查版本匹配（与匹配规则一致，支持版本范围及国服年号）
+    if (includeVersion &&
+        matchesSongVersionQuery(
+          song.basicInfo.from,
+          query,
+          isExtra: SongFilterUtil.isExtra(song),
+        )) {
       matchInfos.add({
         'type': context.l10n.flowVersion,
         'value': _versionLabel(song),
@@ -3270,6 +3977,387 @@ class _SongSearchPageState extends State<SongSearchPage> {
   // 根据难度索引获取难度名称（标签数据中使用的格式）
   String _getDifficultyByIndex(int index) {
     return ChartDifficulty.apiNameOf(index, fallback: 'unknown');
+  }
+}
+
+/// 歌曲条目左右滑动快捷操作容器：局部维护滑动阈值视觉状态，不触发整页重建。
+class _SwipeableSongRow extends StatefulWidget {
+  final dynamic song;
+  final BorderRadius borderRadius;
+  final Color cardColor;
+  final SongSearchSwipeAction leftAction;
+  final SongSearchSwipeAction rightAction;
+  final ValueChanged<SongSearchSwipeAction> onTriggerAction;
+  final Widget child;
+
+  const _SwipeableSongRow({
+    super.key,
+    required this.song,
+    required this.borderRadius,
+    required this.cardColor,
+    required this.leftAction,
+    required this.rightAction,
+    required this.onTriggerAction,
+    required this.child,
+  });
+
+  @override
+  State<_SwipeableSongRow> createState() => _SwipeableSongRowState();
+}
+
+class _SwipeableSongRowState extends State<_SwipeableSongRow> {
+  bool _reached = false;
+  DismissDirection? _activeDirection;
+
+  static IconData _iconFor(SongSearchSwipeAction action) => switch (action) {
+        SongSearchSwipeAction.favorite => Icons.favorite_rounded,
+        SongSearchSwipeAction.nextPlay => Icons.playlist_add_rounded,
+        SongSearchSwipeAction.previewAudio => Icons.play_arrow_rounded,
+        SongSearchSwipeAction.copyTitle => Icons.content_copy_rounded,
+        SongSearchSwipeAction.copySongId => Icons.tag_rounded,
+        SongSearchSwipeAction.openDetail => Icons.info_outline_rounded,
+        SongSearchSwipeAction.none => Icons.block_rounded,
+      };
+
+  static String _labelFor(BuildContext context, SongSearchSwipeAction action) =>
+      switch (action) {
+        SongSearchSwipeAction.favorite =>
+          context.l10n.songSearchSwipeActionFavorite,
+        SongSearchSwipeAction.nextPlay =>
+          context.l10n.songSearchSwipeActionNextPlay,
+        SongSearchSwipeAction.previewAudio =>
+          context.l10n.songSearchSwipeActionPreview,
+        SongSearchSwipeAction.copyTitle =>
+          context.l10n.songSearchSwipeActionCopyTitle,
+        SongSearchSwipeAction.copySongId =>
+          context.l10n.songSearchSwipeActionCopyId,
+        SongSearchSwipeAction.openDetail =>
+          context.l10n.songSearchSwipeActionOpenDetail,
+        SongSearchSwipeAction.none => context.l10n.songSearchSwipeActionNone,
+      };
+
+  Widget _buildBackground(
+    BuildContext context,
+    SongSearchSwipeAction action, {
+    required bool isLeftSwipe,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
+    final style =
+        AppColors.songSearchSwipeStyle(action.name, brightness, scheme);
+    final active = _reached &&
+        _activeDirection ==
+            (isLeftSwipe
+                ? DismissDirection.endToStart
+                : DismissDirection.startToEnd);
+    final bg = active ? style.activeBackground : style.background;
+    final fg = active ? style.activeForeground : style.foreground;
+    final motion = AppDesignTokens.motion(context, AppDesignTokens.fastMotion);
+    final label = _labelFor(context, action);
+    final icon = _iconFor(action);
+
+    return AnimatedContainer(
+      duration: motion,
+      curve: Curves.easeOut,
+      color: bg,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      alignment: isLeftSwipe
+          ? AlignmentDirectional.centerEnd
+          : AlignmentDirectional.centerStart,
+      child: AnimatedScale(
+        duration: motion,
+        scale: active ? 1.08 : 0.96,
+        curve: Curves.easeOut,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: isLeftSwipe
+              ? [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: fg,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(icon, color: fg, size: 22),
+                ]
+              : [
+                  Icon(icon, color: fg, size: 22),
+                  const SizedBox(width: 8),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: fg,
+                    ),
+                  ),
+                ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasRight = widget.rightAction != SongSearchSwipeAction.none;
+    final hasLeft = widget.leftAction != SongSearchSwipeAction.none;
+    final foreground = ClipRRect(
+      borderRadius: widget.borderRadius,
+      child: Material(
+        color: widget.cardColor,
+        child: widget.child,
+      ),
+    );
+    // 两个方向都关闭时不包 Dismissible，避免干扰列表原有手势。
+    if (!hasRight && !hasLeft) return foreground;
+
+    final direction = hasRight && hasLeft
+        ? DismissDirection.horizontal
+        : (hasRight
+            ? DismissDirection.startToEnd
+            : DismissDirection.endToStart);
+
+    return ClipRRect(
+      borderRadius: widget.borderRadius,
+      child: Dismissible(
+        key: widget.key ?? ValueKey(widget.song.id),
+        direction: direction,
+        dismissThresholds: const {
+          DismissDirection.startToEnd: 0.25,
+          DismissDirection.endToStart: 0.25,
+        },
+        background: hasRight
+            ? _buildBackground(context, widget.rightAction, isLeftSwipe: false)
+            : const SizedBox.shrink(),
+        secondaryBackground: hasLeft
+            ? _buildBackground(context, widget.leftAction, isLeftSwipe: true)
+            : const SizedBox.shrink(),
+        onUpdate: (details) {
+          final nextReached = details.reached;
+          final nextDir = details.progress <= 0.01 ? null : details.direction;
+          if (nextReached && !_reached) {
+            HapticFeedback.selectionClick();
+          }
+          if (nextReached != _reached || nextDir != _activeDirection) {
+            setState(() {
+              _reached = nextReached;
+              _activeDirection = nextDir;
+            });
+          }
+        },
+        confirmDismiss: (dir) async {
+          final action = dir == DismissDirection.startToEnd
+              ? widget.rightAction
+              : widget.leftAction;
+          if (mounted) {
+            setState(() {
+              _reached = false;
+              _activeDirection = null;
+            });
+          }
+          if (action != SongSearchSwipeAction.none) {
+            // 延后到微任务执行弹窗/跳转，让条目平滑复位且不从结果中移除。
+            scheduleMicrotask(() => widget.onTriggerAction(action));
+          }
+          return false;
+        },
+        child: Material(
+          color: widget.cardColor,
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+
+/// 定数可视化多选底部面板：按整数分组，只展示当前曲库实际存在的定数。
+class _ConstantMultiPickerSheet extends StatefulWidget {
+  final String title;
+  final ChartConstantBound bound;
+  final Set<int> initialSelected;
+  final Color accentColor;
+
+  const _ConstantMultiPickerSheet({
+    required this.title,
+    required this.bound,
+    required this.initialSelected,
+    required this.accentColor,
+  });
+
+  @override
+  State<_ConstantMultiPickerSheet> createState() =>
+      _ConstantMultiPickerSheetState();
+}
+
+class _ConstantMultiPickerSheetState extends State<_ConstantMultiPickerSheet> {
+  late final Set<int> _selected = Set<int>.from(widget.initialSelected);
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
+    final grouped = widget.bound.groupedByInteger;
+    final accent = widget.accentColor;
+    final accentFg =
+        ThemeData.estimateBrightnessForColor(accent) == Brightness.dark
+            ? Colors.white
+            : Colors.black87;
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.78,
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          16,
+          0,
+          16,
+          16 + MediaQuery.paddingOf(context).bottom,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.title,
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.songConstantRangeHint(
+                          widget.bound.minText,
+                          widget.bound.maxText,
+                        ),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                TextButton(
+                  onPressed: _selected.isEmpty
+                      ? null
+                      : () => setState(_selected.clear),
+                  child: Text(l10n.featureClear),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.only(bottom: 12),
+                children: [
+                  for (final entry in grouped.entries) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10, bottom: 6),
+                      child: Text(
+                        '${entry.key}.x',
+                        style: AppTheme.number(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final tenths in entry.value)
+                          Builder(
+                            builder: (context) {
+                              final selected = _selected.contains(tenths);
+                              return NoRipple(
+                                child: FilterChip(
+                                  selected: selected,
+                                  label: Text(
+                                    formatConstantTenths(tenths),
+                                    style: AppTheme.number(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color:
+                                          selected ? accentFg : scheme.onSurface,
+                                    ),
+                                  ),
+                                  selectedColor: accent,
+                                  checkmarkColor: accentFg,
+                                  backgroundColor: AppSurfaces.inset(context),
+                                  side: BorderSide(
+                                    color: selected
+                                        ? accent
+                                        : scheme.outlineVariant
+                                            .withValues(alpha: 0.7),
+                                  ),
+                                  visualDensity: VisualDensity.compact,
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  onSelected: (value) => setState(() {
+                                    if (value) {
+                                      _selected.add(tenths);
+                                    } else {
+                                      _selected.remove(tenths);
+                                    }
+                                  }),
+                                ),
+                              );
+                            },
+                          ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _selected.isEmpty
+                        ? l10n.flowAny
+                        : l10n.songConstantSelectedCount(
+                            _selected.length.toString(),
+                          ),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(l10n.featureCancel),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: () {
+                    final sorted = _selected.toList()..sort();
+                    Navigator.pop(context, sorted);
+                  },
+                  child: Text(l10n.featureOK),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

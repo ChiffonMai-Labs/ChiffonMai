@@ -18234,4 +18234,123 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get wavyProgressBarScopeHint =>
       'Applies only to update downloads, score & auto sync, task entry progress, cache clearing, chart/PV loading, and the portable player seekbar (waves while playing, flattens when paused). Rating distributions, exported images, and ultra-thin top loaders stay straight; motion pauses when Reduce Motion is enabled.';
+
+  @override
+  String get songFilterByVersion => 'Filter by version';
+
+  @override
+  String get songFilterByArtist => 'Filter by artist';
+
+  @override
+  String get songFilterByCharter => 'Filter by charter';
+
+  @override
+  String get songFilterByGenre => 'Filter by category';
+
+  @override
+  String get songFilterByBpm => 'Filter by BPM';
+
+  @override
+  String get songFilterByConstant => 'Filter by constant';
+
+  @override
+  String songFilterByBaseBpm(String bpm) {
+    return 'Filter by base BPM ($bpm)';
+  }
+
+  @override
+  String songFilterByBpmRange(String range) {
+    return 'Filter by BPM range ($range)';
+  }
+
+  @override
+  String get songSearchScopeVersion => 'Version';
+
+  @override
+  String get songSearchHintVersionOnly =>
+      'Search by version (e.g. DX2022, Splash+)';
+
+  @override
+  String get songSearchReturnToInitial => 'Return to initial search';
+
+  @override
+  String songConstantRangeHint(String min, String max) {
+    return 'Range $min–$max';
+  }
+
+  @override
+  String get songConstantFallbackHint => 'e.g. 13.7, 13.9 or 13.4-14.0';
+
+  @override
+  String get songConstantMultiHint =>
+      'Supports multiple constants (comma-separated) or ranges, e.g. 13.7, 13.9, 14.0-14.3';
+
+  @override
+  String songConstantOutOfRange(String min, String max) {
+    return 'Outside valid constant range ($min–$max)';
+  }
+
+  @override
+  String songConstantOutOfDifficultyRange(
+      String difficulty, String min, String max) {
+    return 'Outside $difficulty range ($min–$max)';
+  }
+
+  @override
+  String get songConstantSelectAction => 'Pick constants';
+
+  @override
+  String songConstantSelectForDifficulty(String difficulty) {
+    return 'Pick $difficulty constants';
+  }
+
+  @override
+  String songConstantSelectedCount(String count) {
+    return '$count selected';
+  }
+
+  @override
+  String get songConstantNoOptions => 'No available constants in library';
+
+  @override
+  String get songConstantInvalidExpression =>
+      'Enter valid constants, comma-separated values, or ranges (e.g. 13.7, 13.9 or 13.4-13.8)';
+
+  @override
+  String get songConstantFixInputFirst =>
+      'Please fix the constant filter input first';
+
+  @override
+  String get songSearchSwipeSettingsTitle => 'Song search swipe actions';
+
+  @override
+  String get songSearchSwipeLeft => 'Swipe left';
+
+  @override
+  String get songSearchSwipeRight => 'Swipe right';
+
+  @override
+  String get songSearchSwipeSettingsHint =>
+      'Swipe left or right on song search results for quick actions. Set to None to disable a direction.';
+
+  @override
+  String get songSearchSwipeActionFavorite => 'Add to favorites';
+
+  @override
+  String get songSearchSwipeActionNextPlay => 'Add to play next';
+
+  @override
+  String get songSearchSwipeActionPreview => 'Preview audio';
+
+  @override
+  String get songSearchSwipeActionCopyTitle => 'Copy title';
+
+  @override
+  String get songSearchSwipeActionCopyId => 'Copy song ID';
+
+  @override
+  String get songSearchSwipeActionOpenDetail => 'Open song details';
+
+  @override
+  String get songSearchSwipeActionNone => 'None';
 }

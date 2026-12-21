@@ -20,6 +20,8 @@ import 'package:pinyin/pinyin.dart';
 
 import '../entity/DivingFish/Song.dart';
 import '../entity/Portable/PortableSong.dart';
+import 'SongFilterUtil.dart';
+import 'StringUtil.dart';
 
 /// 查询串规范化：去首尾空白 + 转小写。
 ///
@@ -33,6 +35,7 @@ enum SongSearchScope {
   titleAndAlias,
   titleOnly,
   aliasOnly,
+  version,
 }
 
 final _versionBrandTokens = RegExp(
@@ -40,6 +43,7 @@ final _versionBrandTokens = RegExp(
   caseSensitive: false,
 );
 final _multiWhitespace = RegExp(r'\s+');
+final _versionPlusSuffix = RegExp(r'(?:\s+plus|plus)$');
 
 /// 剥离版本名中的通用游戏品牌词，只保留具体版本代号（如 "PRiSM" / "2024" / "GreeN"），
 /// 避免搜索 "maimai" 或 "舞萌" 时误命中全库。
@@ -49,6 +53,171 @@ String extractSongVersionCode(String version) {
       .replaceAll(_versionBrandTokens, ' ')
       .replaceAll(_multiWhitespace, ' ')
       .trim();
+}
+
+/// 归一化版本查询词：全角转半角、转小写、去掉多余空格并把末尾 `plus` 视作 `+`。
+String _normalizeVersionCompact(String raw) {
+  var value = StringUtil.toHalfWidth(raw)
+      .toLowerCase()
+      .replaceAll(_multiWhitespace, ' ')
+      .trim();
+  if (value.isEmpty) return '';
+  value = value.replaceAll(_versionPlusSuffix, '+');
+  return value.replaceAll(' ', '');
+}
+
+/// 需要精确匹配标准短名的词，防止 `DX` 命中全系 DX、`Splash` 误吞 `Splash+` 等。
+const Set<String> _exactVersionShortTokens = {
+  'maimai',
+  'maimai+',
+  'green',
+  'green+',
+  'orange',
+  'orange+',
+  'pink',
+  'pink+',
+  'murasaki',
+  'murasaki+',
+  'milk',
+  'milk+',
+  'finale',
+  'dx',
+  'dx+',
+  'dx2020',
+  'dx2021',
+  'dx2022',
+  'dx2023',
+  'dx2024',
+  'dx2025',
+  'dx2026',
+  'dx2027',
+  'splash',
+  'splash+',
+  'universe',
+  'universe+',
+  'festival',
+  'festival+',
+  'buddies',
+  'buddies+',
+  'prism',
+  'prism+',
+  'circle',
+  'circle+',
+  'magical',
+};
+
+/// 某首歌曲预计算的版本检索集合（标准短名精确集合 + 全部可包含形式）。
+class _VersionSearchForms {
+  final Set<String> exactShorts;
+  final Set<String> searchableCompact;
+  final String versionCode;
+  final Set<String> cnShortCompact;
+
+  const _VersionSearchForms({
+    required this.exactShorts,
+    required this.searchableCompact,
+    required this.versionCode,
+    required this.cnShortCompact,
+  });
+
+  factory _VersionSearchForms.fromSongVersion(
+    String rawFrom, {
+    required bool isExtra,
+  }) {
+    final trimmed = rawFrom.trim();
+    if (trimmed.isEmpty) {
+      return const _VersionSearchForms(
+        exactShorts: {},
+        searchableCompact: {},
+        versionCode: '',
+        cnShortCompact: {},
+      );
+    }
+    final versionCode = extractSongVersionCode(trimmed);
+    // 同时采集国服短/详名与日服/extra 短/详名，保证用 DX2022 或 UNiVERSE 都能命中同版本歌曲。
+    final cnSimple = StringUtil.formatVersionWithFlag(trimmed, false);
+    final cnDetailed = StringUtil.formatVersion2WithFlag(trimmed, false);
+    final extraSimple = StringUtil.formatVersionWithFlag(trimmed, true);
+    final extraDetailed = StringUtil.formatVersion2WithFlag(trimmed, true);
+    final displaySimple = StringUtil.formatVersionWithFlag(trimmed, isExtra);
+    final displayDetailed = StringUtil.formatVersion2WithFlag(trimmed, isExtra);
+
+    final exactShorts = <String>{
+      _normalizeVersionCompact(cnSimple),
+      _normalizeVersionCompact(extraSimple),
+      _normalizeVersionCompact(displaySimple),
+    }..remove('');
+
+    final cnShortCompact = <String>{
+      _normalizeVersionCompact(cnSimple),
+      _normalizeVersionCompact(displaySimple),
+    }..remove('');
+
+    // 国服 2020–2024 年号同时覆盖对应世代的 PLUS 版本（如 DX2022 包含 UNiVERSE 与 UNiVERSE+）。
+    final cnYearBase = switch (_normalizeVersionCompact(extraSimple)) {
+      'dx+' => 'dx2020',
+      'splash+' => 'dx2021',
+      'universe+' => 'dx2022',
+      'festival+' => 'dx2023',
+      'buddies+' => 'dx2024',
+      _ => null,
+    };
+    if (cnYearBase != null && !isExtra) {
+      exactShorts.add(cnYearBase);
+      cnShortCompact.add(cnYearBase);
+    }
+
+    final searchableCompact = <String>{
+      ...exactShorts,
+      _normalizeVersionCompact(trimmed),
+      _normalizeVersionCompact(versionCode),
+      _normalizeVersionCompact(cnDetailed),
+      _normalizeVersionCompact(extraDetailed),
+      _normalizeVersionCompact(displayDetailed),
+    }..remove('');
+
+    return _VersionSearchForms(
+      exactShorts: exactShorts,
+      searchableCompact: searchableCompact,
+      versionCode: versionCode,
+      cnShortCompact: cnShortCompact,
+    );
+  }
+
+  bool matchesVersionScope(String normalizedQuery) {
+    final compact = _normalizeVersionCompact(normalizedQuery);
+    if (compact.isEmpty) return false;
+    if (_exactVersionShortTokens.contains(compact)) {
+      return exactShorts.contains(compact);
+    }
+    for (final candidate in searchableCompact) {
+      if (candidate.contains(compact)) return true;
+    }
+    return false;
+  }
+
+  bool matchesAllScope(String normalizedQuery) {
+    if (versionCode.isNotEmpty && versionCode.contains(normalizedQuery)) {
+      return true;
+    }
+    final compact = _normalizeVersionCompact(normalizedQuery);
+    // 在「全部」范围中同步兼容直接输入国服年号（如 DX2022 / DX 2022）。
+    if (compact.startsWith('dx20') && cnShortCompact.contains(compact)) {
+      return true;
+    }
+    return false;
+  }
+}
+
+/// 独立判断歌曲版本字段是否命中 [normalizedQuery]（供版本范围筛选与匹配说明共用）。
+bool matchesSongVersionQuery(
+  String rawFrom,
+  String normalizedQuery, {
+  bool isExtra = false,
+}) {
+  if (normalizedQuery.isEmpty) return false;
+  return _VersionSearchForms.fromSongVersion(rawFrom, isExtra: isExtra)
+      .matchesVersionScope(normalizedQuery);
 }
 
 bool _containsNormalized(Iterable<String> candidates, String normalizedQuery) {
@@ -69,6 +238,12 @@ bool matchesDivingFishSongQuery(
 }) {
   if (normalizedQuery.isEmpty) return false;
   switch (scope) {
+    case SongSearchScope.version:
+      return matchesSongVersionQuery(
+        song.basicInfo.from,
+        normalizedQuery,
+        isExtra: SongFilterUtil.isExtra(song),
+      );
     case SongSearchScope.titleOnly:
       if (song.basicInfo.title.toLowerCase().contains(normalizedQuery)) {
         return true;
@@ -108,11 +283,12 @@ bool matchesDivingFishSongQuery(
       if (song.basicInfo.genre.toLowerCase().contains(normalizedQuery)) {
         return true;
       }
-      // 版本（仅比对剥离通用品牌词后的版本代号）
-      final versionCode = extractSongVersionCode(song.basicInfo.from);
-      if (versionCode.isNotEmpty && versionCode.contains(normalizedQuery)) {
-        return true;
-      }
+      // 版本（比对剥离通用品牌词后的版本代号，并兼容国服年号如 DX2022）
+      final versionForms = _VersionSearchForms.fromSongVersion(
+        song.basicInfo.from,
+        isExtra: SongFilterUtil.isExtra(song),
+      );
+      if (versionForms.matchesAllScope(normalizedQuery)) return true;
       // 别名
       if (_containsNormalized(aliases, normalizedQuery)) return true;
       return matchesFuzzySongTitle(
@@ -182,6 +358,7 @@ class PreparedSongSearchEntry {
   final List<String> chartersLower;
   final String genreLower;
   final String versionCode;
+  final _VersionSearchForms _versionForms;
   final _TitleForms _titleForms;
 
   PreparedSongSearchEntry(this.song)
@@ -195,6 +372,10 @@ class PreparedSongSearchEntry {
         ],
         genreLower = song.basicInfo.genre.toLowerCase(),
         versionCode = extractSongVersionCode(song.basicInfo.from),
+        _versionForms = _VersionSearchForms.fromSongVersion(
+          song.basicInfo.from,
+          isExtra: SongFilterUtil.isExtra(song),
+        ),
         _titleForms = _getOrBuildTitleForms(song.basicInfo.title);
 
   final Song song;
@@ -213,6 +394,8 @@ bool matchesPreparedSongQuery(
 }) {
   if (normalizedQuery.isEmpty) return false;
   switch (scope) {
+    case SongSearchScope.version:
+      return entry._versionForms.matchesVersionScope(normalizedQuery);
     case SongSearchScope.titleOnly:
       if (entry.titleLower.contains(normalizedQuery)) return true;
       return _matchesFuzzyForms(normalizedQuery, entry._titleForms, const []);
@@ -233,10 +416,7 @@ bool matchesPreparedSongQuery(
         if (charter.contains(normalizedQuery)) return true;
       }
       if (entry.genreLower.contains(normalizedQuery)) return true;
-      if (entry.versionCode.isNotEmpty &&
-          entry.versionCode.contains(normalizedQuery)) {
-        return true;
-      }
+      if (entry._versionForms.matchesAllScope(normalizedQuery)) return true;
       if (_containsNormalized(aliases, normalizedQuery)) return true;
       return _matchesFuzzyForms(normalizedQuery, entry._titleForms, aliases);
   }

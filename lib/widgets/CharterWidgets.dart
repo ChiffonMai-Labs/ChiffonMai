@@ -4,16 +4,24 @@ import 'package:url_launcher/url_launcher.dart';
 import '../l10n/LocalizationsExtension.dart';
 import '../page/Community/IssuesBoardPage.dart';
 import '../page/Library/CharterProfilePage.dart';
+import '../page/Library/SongSearchPage.dart';
 import '../utils/AppDesignTokens.dart';
 import '../utils/AppTheme.dart';
 import '../utils/CharterCatalog.dart';
 import 'AppToast.dart';
 import 'AppUi.dart';
 
-void openCharterProfile(BuildContext context, String name) {
+void openCharterProfile(
+  BuildContext context,
+  String name, {
+  Route<dynamic>? searchOriginRoute,
+}) {
   FocusManager.instance.primaryFocus?.unfocus();
   Navigator.of(context).push(MaterialPageRoute<void>(
-    builder: (_) => CharterProfilePage(name: name),
+    builder: (_) => CharterProfilePage(
+      name: name,
+      searchOriginRoute: searchOriginRoute,
+    ),
   ));
 }
 
@@ -715,6 +723,7 @@ Future<void> showCharterCredit(
   BuildContext context,
   CharterCredit credit, {
   String? current,
+  Route<dynamic>? searchOriginRoute,
 }) async {
   final choice = await showModalBottomSheet<String>(
     context: context,
@@ -866,7 +875,25 @@ Future<void> showCharterCredit(
                                       ),
                                     ),
                                     if (!isCurrent) ...[
-                                      const SizedBox(width: 4),
+                                      const SizedBox(width: 2),
+                                      IconButton(
+                                        tooltip: l.songFilterByCharter,
+                                        visualDensity: VisualDensity.compact,
+                                        padding: EdgeInsets.zero,
+                                        constraints: const BoxConstraints(
+                                          minWidth: 32,
+                                          minHeight: 32,
+                                        ),
+                                        icon: Icon(
+                                          Icons.search_rounded,
+                                          size: 18,
+                                          color: scheme.primary,
+                                        ),
+                                        onPressed: () => Navigator.pop(
+                                          ctx,
+                                          '__search__:$name',
+                                        ),
+                                      ),
                                       Icon(
                                         Icons.chevron_right_rounded,
                                         size: 18,
@@ -994,6 +1021,24 @@ Future<void> showCharterCredit(
                     ),
                   ),
                 ],
+                if (credit.names.isEmpty &&
+                    credit.raw.isNotEmpty &&
+                    credit.raw != '-') ...[
+                  const SizedBox(height: 12),
+                  FilledButton.tonalIcon(
+                    icon: const Icon(Icons.search_rounded, size: 18),
+                    label: Text(l.songFilterByCharter),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(44),
+                      shape: RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.circular(AppDesignTokens.radiusMedium),
+                      ),
+                    ),
+                    onPressed: () =>
+                        Navigator.pop(ctx, '__search__:${credit.raw}'),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.how_to_vote_outlined, size: 18),
@@ -1016,9 +1061,23 @@ Future<void> showCharterCredit(
     },
   );
   if (!context.mounted || choice == null || choice == current) return;
+  if (choice.startsWith('__search__:')) {
+    final target = choice.substring('__search__:'.length).trim();
+    if (target.isEmpty) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SongSearchPage(
+          initialFilter: SongSearchInitialFilter(charter: target),
+          originSearchRoute: searchOriginRoute,
+        ),
+      ),
+    );
+    return;
+  }
   if (choice.isEmpty) {
     openCharterProposals(context);
   } else {
-    openCharterProfile(context, choice);
+    openCharterProfile(context, choice, searchOriginRoute: searchOriginRoute);
   }
 }

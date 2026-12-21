@@ -30256,6 +30256,205 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'仅作用于更新下载、成绩同步、自动同步、任务入口、缓存清理、谱面与 PV 加载进度，以及随身听播放进度条（播放时波动、暂停时自动拉直）。评分/数据分布条、静态导出图片与极细顶部加载线仍保持圆角直线；系统开启「减少动态效果」时自动静止。'**
   String get wavyProgressBarScopeHint;
+
+  /// No description provided for @songFilterByVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'按版本筛选'**
+  String get songFilterByVersion;
+
+  /// No description provided for @songFilterByArtist.
+  ///
+  /// In zh, this message translates to:
+  /// **'按曲师筛选'**
+  String get songFilterByArtist;
+
+  /// No description provided for @songFilterByCharter.
+  ///
+  /// In zh, this message translates to:
+  /// **'按谱师筛选'**
+  String get songFilterByCharter;
+
+  /// No description provided for @songFilterByGenre.
+  ///
+  /// In zh, this message translates to:
+  /// **'按分类筛选'**
+  String get songFilterByGenre;
+
+  /// No description provided for @songFilterByBpm.
+  ///
+  /// In zh, this message translates to:
+  /// **'按 BPM 筛选'**
+  String get songFilterByBpm;
+
+  /// No description provided for @songFilterByConstant.
+  ///
+  /// In zh, this message translates to:
+  /// **'按定数筛选'**
+  String get songFilterByConstant;
+
+  /// No description provided for @songFilterByBaseBpm.
+  ///
+  /// In zh, this message translates to:
+  /// **'按基准 BPM 筛选（{bpm}）'**
+  String songFilterByBaseBpm(String bpm);
+
+  /// No description provided for @songFilterByBpmRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'按 BPM 区间筛选（{range}）'**
+  String songFilterByBpmRange(String range);
+
+  /// No description provided for @songSearchScopeVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本'**
+  String get songSearchScopeVersion;
+
+  /// No description provided for @songSearchHintVersionOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入版本名或年号（如 DX2022、Splash+）'**
+  String get songSearchHintVersionOnly;
+
+  /// No description provided for @songSearchReturnToInitial.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回初始查询页'**
+  String get songSearchReturnToInitial;
+
+  /// No description provided for @songConstantRangeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'范围 {min}～{max}'**
+  String songConstantRangeHint(String min, String max);
+
+  /// No description provided for @songConstantFallbackHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'如 13.7、13.7,13.9 或 13.4-14.0'**
+  String get songConstantFallbackHint;
+
+  /// No description provided for @songConstantMultiHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'支持多个定数（逗号分隔）或区间，如 13.7,13.9,14.0-14.3'**
+  String get songConstantMultiHint;
+
+  /// No description provided for @songConstantOutOfRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'超出有效定数范围（{min}～{max}）'**
+  String songConstantOutOfRange(String min, String max);
+
+  /// No description provided for @songConstantOutOfDifficultyRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'超出 {difficulty} 有效范围（{min}～{max}）'**
+  String songConstantOutOfDifficultyRange(
+      String difficulty, String min, String max);
+
+  /// No description provided for @songConstantSelectAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择定数'**
+  String get songConstantSelectAction;
+
+  /// No description provided for @songConstantSelectForDifficulty.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择 {difficulty} 定数'**
+  String songConstantSelectForDifficulty(String difficulty);
+
+  /// No description provided for @songConstantSelectedCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选 {count} 项'**
+  String songConstantSelectedCount(String count);
+
+  /// No description provided for @songConstantNoOptions.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前曲库暂无可选定数'**
+  String get songConstantNoOptions;
+
+  /// No description provided for @songConstantInvalidExpression.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入合法的定数、逗号分隔列表或区间（如 13.7,13.9 或 13.4-13.8）'**
+  String get songConstantInvalidExpression;
+
+  /// No description provided for @songConstantFixInputFirst.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先修正定数筛选输入'**
+  String get songConstantFixInputFirst;
+
+  /// No description provided for @songSearchSwipeSettingsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'乐曲查询滑动操作'**
+  String get songSearchSwipeSettingsTitle;
+
+  /// No description provided for @songSearchSwipeLeft.
+  ///
+  /// In zh, this message translates to:
+  /// **'左滑操作'**
+  String get songSearchSwipeLeft;
+
+  /// No description provided for @songSearchSwipeRight.
+  ///
+  /// In zh, this message translates to:
+  /// **'右滑操作'**
+  String get songSearchSwipeRight;
+
+  /// No description provided for @songSearchSwipeSettingsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在乐曲查询结果列表中左右滑动歌曲条目可快速执行对应操作，设为「无操作」可关闭该方向滑动。'**
+  String get songSearchSwipeSettingsHint;
+
+  /// No description provided for @songSearchSwipeActionFavorite.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入收藏夹'**
+  String get songSearchSwipeActionFavorite;
+
+  /// No description provided for @songSearchSwipeActionNextPlay.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入下次想玩'**
+  String get songSearchSwipeActionNextPlay;
+
+  /// No description provided for @songSearchSwipeActionPreview.
+  ///
+  /// In zh, this message translates to:
+  /// **'试听歌曲'**
+  String get songSearchSwipeActionPreview;
+
+  /// No description provided for @songSearchSwipeActionCopyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制曲名'**
+  String get songSearchSwipeActionCopyTitle;
+
+  /// No description provided for @songSearchSwipeActionCopyId.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制歌曲 ID'**
+  String get songSearchSwipeActionCopyId;
+
+  /// No description provided for @songSearchSwipeActionOpenDetail.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开歌曲详情'**
+  String get songSearchSwipeActionOpenDetail;
+
+  /// No description provided for @songSearchSwipeActionNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'无操作'**
+  String get songSearchSwipeActionNone;
 }
 
 class _AppLocalizationsDelegate

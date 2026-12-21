@@ -99,10 +99,14 @@ import 'package:my_first_flutter_app/widgets/ChartTimedNotes.dart';
 import 'package:my_first_flutter_app/widgets/CommunityAvatar.dart';
 import '../../widgets/MarqueeText.dart';
 import '../../widgets/AppDialogs.dart';
+import '../../widgets/BookmarkFolderSelectorDialog.dart';
 import '../../widgets/Best50Ui.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/ErrorMessageDialog.dart';
 import '../../utils/AppError.dart';
+import '../../constant/GenreListConstant.dart';
+import '../../utils/SongQueryMatcher.dart';
+import '../Library/SongSearchPage.dart';
 import 'package:my_first_flutter_app/service/System/BackgroundExportService.dart';
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
@@ -140,9 +144,18 @@ class SongInfoPage extends StatefulWidget {
   final String songId;
   final int initialLevelIndex;
   final bool isDefaultLevelIndex; // 仅由是否提供有效索引决定，调用方不能绕过偏好。
+  /// 本次关联搜索链路的起点路由；非 null 时可用于透传或一键返回。
+  final Route<dynamic>? searchOriginRoute;
+  /// 是否在右上角展示「返回初始查询页」按钮（初始查询页直接进入的第一层详情不显示）。
+  final bool showReturnToOriginSearch;
 
-  const SongInfoPage({super.key, required this.songId, int? initialLevelIndex})
-      : initialLevelIndex = initialLevelIndex != null &&
+  const SongInfoPage({
+    super.key,
+    required this.songId,
+    int? initialLevelIndex,
+    this.searchOriginRoute,
+    this.showReturnToOriginSearch = false,
+  })  : initialLevelIndex = initialLevelIndex != null &&
                 initialLevelIndex >= ChartDifficulty.basic &&
                 initialLevelIndex <= ChartDifficulty.reMaster
             ? initialLevelIndex
@@ -185,6 +198,8 @@ class _SongInfoSwitcherState extends State<SongInfoPage> {
       initialLevelIndex: _levelIndex,
       isDefaultLevelIndex: _isDefaultLevelIndex,
       onSwitchSong: _switchTo,
+      searchOriginRoute: widget.searchOriginRoute,
+      showReturnToOriginSearch: widget.showReturnToOriginSearch,
     );
   }
 }
@@ -194,12 +209,16 @@ class _SongInfoView extends StatefulWidget {
   final int initialLevelIndex;
   final bool isDefaultLevelIndex;
   final void Function(String songId, int? levelIndex) onSwitchSong;
+  final Route<dynamic>? searchOriginRoute;
+  final bool showReturnToOriginSearch;
 
   const _SongInfoView({
     required this.songId,
     required this.initialLevelIndex,
     required this.isDefaultLevelIndex,
     required this.onSwitchSong,
+    this.searchOriginRoute,
+    this.showReturnToOriginSearch = false,
   });
 
   @override
@@ -443,6 +462,7 @@ class _SongInfoPageState extends State<_SongInfoView> {
     AccountStore.revision.addListener(_refreshAwmcUtageScore);
     AppRemoteConfigService.instance.dx2027ApRatingBonus
         .addListener(_loadBest50Opportunity);
+    MaiTagsManager().revision.addListener(_onDxRatingTagsRevisionChanged);
     if (CharterCatalog.current.version == 0) {
       unawaited(CharterCatalogService.load().then((_) {
         if (mounted && !_difficultyRememberedOnPop) setState(() {});
@@ -471,6 +491,7 @@ class _SongInfoPageState extends State<_SongInfoView> {
     AccountStore.revision.removeListener(_refreshAwmcUtageScore);
     AppRemoteConfigService.instance.dx2027ApRatingBonus
         .removeListener(_loadBest50Opportunity);
+    MaiTagsManager().revision.removeListener(_onDxRatingTagsRevisionChanged);
     if (!_difficultyRememberedOnPop) _rememberCurrentDifficulty(widget.songId);
     _songScrollController
       ..removeListener(_updateSongTitleVisibility)
@@ -661,6 +682,15 @@ class _SongInfoPageState extends State<_SongInfoView> {
                         title: title,
                         barBackground: surface,
                         actions: [
+                          if (_canReturnToOriginSearch)
+                            IconButton(
+                              tooltip: context.l10n.songSearchReturnToInitial,
+                              onPressed: _returnToOriginSearch,
+                              icon: const Icon(
+                                Icons.youtube_searched_for_rounded,
+                                size: 22,
+                              ),
+                            ),
                           IconButton(
                             tooltip: _isBookmarked
                                 ? context.l10n.flowFavorited
@@ -683,6 +713,13 @@ class _SongInfoPageState extends State<_SongInfoView> {
         ],
       ),
     );
+  }
+
+  void _onDxRatingTagsRevisionChanged() {
+    if (!mounted) return;
+    final latest = MaiTagsManager().cachedTags;
+    if (latest == null || identical(_dxRatingTagsEntity, latest)) return;
+    setState(() => _dxRatingTagsEntity = latest);
   }
 
   /// 供 song_info/ 下各 part 文件里的扩展方法刷新界面。
@@ -720,262 +757,6 @@ class _SongInfoPageState extends State<_SongInfoView> {
         }
       });
     });
-  }
-}
-
-/// 收藏夹选择对话框：选择要将当前谱面加入哪些收藏夹
-class _BookmarkFolderSelectorDialog extends StatefulWidget {
-  final FavoriteChart chart;
-
-  const _BookmarkFolderSelectorDialog({required this.chart});
-
-  @override
-  State<_BookmarkFolderSelectorDialog> createState() =>
-      _BookmarkFolderSelectorDialogState();
-}
-
-class _BookmarkFolderSelectorDialogState
-    extends State<_BookmarkFolderSelectorDialog> {
-  final FavoriteFolderService _service = FavoriteFolderService();
-  List<FavoriteFolder> _folders = [];
-  final Map<String, bool> _pendingSelections = {};
-  int _loadRequest = 0;
-  bool _creatingFolder = false;
-  bool _isLoading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _service.revision.addListener(_loadData);
-    _loadData();
-  }
-
-  @override
-  void dispose() {
-    _service.revision.removeListener(_loadData);
-    super.dispose();
-  }
-
-  Future<void> _loadData() async {
-    final request = ++_loadRequest;
-    try {
-      final folders = await _service.getFolders();
-      if (!mounted || request != _loadRequest) return;
-      setState(() {
-        _folders = folders;
-        _isLoading = false;
-      });
-    } catch (error) {
-      debugPrint('加载收藏夹失败: $error');
-      if (!mounted || request != _loadRequest) return;
-      setState(() => _isLoading = false);
-    }
-  }
-
-  Future<void> _setFolderSelected(FavoriteFolder folder, bool selected) async {
-    setState(() => _pendingSelections[folder.id] = selected);
-    try {
-      if (selected) {
-        await _service.addChartToFolder(folder.id, widget.chart);
-      } else {
-        await _service.removeChartFromFolder(folder.id, widget.chart.uniqueKey);
-      }
-    } catch (error) {
-      debugPrint('更新谱面收藏失败: $error');
-      AppToast.show(appL10n.flowSaveFailedP0(appL10n.featureFavoriteFolders),
-          tone: AppToastTone.error);
-    } finally {
-      if (mounted) {
-        setState(() => _pendingSelections.remove(folder.id));
-        await _loadData();
-      }
-    }
-  }
-
-  /// 创建新收藏夹
-  Future<void> _createNewFolder() async {
-    final name = await showDialog<String>(
-      context: context,
-      builder: (_) => const _BookmarkFolderNameDialog(),
-    );
-    if (!mounted || name == null || name.isEmpty) return;
-    setState(() => _creatingFolder = true);
-    try {
-      await _service.createFolder(name, initialChart: widget.chart);
-      if (mounted) {
-        AppToast.show(context.l10n.flowCreatedP0AndAddedThisChart(name),
-            tone: AppToastTone.success);
-      }
-    } catch (error) {
-      debugPrint('创建谱面收藏夹失败: $error');
-      AppToast.show(appL10n.flowSaveFailedP0(appL10n.featureFavoriteFolders),
-          tone: AppToastTone.error);
-    } finally {
-      if (mounted) setState(() => _creatingFolder = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    final screenWidth = MediaQuery.of(context).size.width;
-    final chart = widget.chart;
-    final levelName = ChartDifficulty.labelOf(
-      chart.levelIndex,
-      isUtage: ChartDifficulty.isUtageSong(chart.songId),
-    );
-
-    return AppAlertDialog(
-      scrollable: true,
-      title: Text(context.l10n.flowAddToAFavoritesFolder),
-      contentPadding: EdgeInsets.zero,
-      content: SizedBox(
-        width: screenWidth * 0.9,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // 曲绘、单行歌名与谱面徽章
-            Container(
-              margin: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppSurfaces.inset(context),
-                borderRadius:
-                    BorderRadius.circular(AppDesignTokens.radiusSmall),
-              ),
-              child: Row(
-                children: [
-                  // 左侧：曲绘
-                  ClipRRect(
-                    borderRadius:
-                        BorderRadius.circular(AppDesignTokens.radiusSmall),
-                    child: CoverUtil.buildCoverWidget(widget.chart.songId, 60),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        MarqueeText(
-                          text: chart.songTitle,
-                          style: AppTheme.font(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            SongTypeBadge(
-                              songId: chart.songId,
-                              type: chart.songType,
-                            ),
-                            ChartDifficultyBadge(
-                              levelIndex: chart.levelIndex,
-                              songId: chart.songId,
-                              label: '$levelName ${chart.ds.toStringAsFixed(1)}',
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // 收藏夹列表
-            _isLoading
-                ? const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: ExpressiveLoadingIndicator.contained(size: 48),
-                  )
-                : _folders.isEmpty
-                    ? Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          children: [
-                            Icon(Icons.favorite_border,
-                                size: 48,
-                                color: AppColors.greyHint(brightness)),
-                            const SizedBox(height: 8),
-                            Text(
-                              context.l10n.flowNoFavoritesFoldersYet,
-                              style: TextStyle(
-                                  fontSize: 14,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              context.l10n.flowCreateAFavoritesFolderFirst,
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.greyHint(brightness)),
-                            ),
-                          ],
-                        ),
-                      )
-                    : ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxHeight: screenWidth * 0.9,
-                        ),
-                        child: ListView(
-                          shrinkWrap: true,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20, vertical: 4,
-                          ),
-                          children: _folders.map((folder) {
-                            final pending = _pendingSelections[folder.id];
-                            final isSelected =
-                                pending ?? folder.charts.contains(widget.chart);
-                            return CheckboxListTile(
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                              ),
-                              title: Text(
-                                folder.name,
-                                style: const TextStyle(fontSize: 14),
-                              ),
-                              subtitle: Text(
-                                context.l10n.flowP0Charts(
-                                    (folder.charts.length).toString()),
-                                style: TextStyle(
-                                    fontSize: 12,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant),
-                              ),
-                              value: isSelected,
-                              dense: true,
-                              onChanged: pending != null
-                                  ? null
-                                  : (checked) =>
-                                      _setFolderSelected(folder, checked == true),
-                            );
-                          }).toList(),
-                        ),
-                      ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton.icon(
-          icon: const Icon(Icons.add, size: 18),
-          label: Text(context.l10n.flowNewFavoritesFolder),
-          onPressed: _isLoading || _creatingFolder ? null : _createNewFolder,
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(context.l10n.featureDone),
-        ),
-      ],
-    );
   }
 }
 
@@ -1021,63 +802,4 @@ class _DxHistoryScrollViewState extends State<_DxHistoryScrollView> {
           );
         },
       );
-}
-
-class _BookmarkFolderNameDialog extends StatefulWidget {
-  const _BookmarkFolderNameDialog();
-
-  @override
-  State<_BookmarkFolderNameDialog> createState() =>
-      _BookmarkFolderNameDialogState();
-}
-
-class _BookmarkFolderNameDialogState extends State<_BookmarkFolderNameDialog> {
-  final TextEditingController _controller = TextEditingController();
-  String? _error;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _validate(String value) {
-    final error =
-        value.trim().isEmpty ? context.l10n.flowFolderNameCannotBeEmpty : null;
-    if (error != _error) setState(() => _error = error);
-  }
-
-  void _submit() {
-    final value = _controller.text.trim();
-    if (value.isEmpty) {
-      setState(() => _error = context.l10n.flowFolderNameCannotBeEmpty);
-      return;
-    }
-    Navigator.of(context).pop(value);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AppAlertDialog(
-      title: Text(context.l10n.flowNewFavoritesFolder),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        onChanged: _validate,
-        onSubmitted: (_) => _submit(),
-        decoration: InputDecoration(
-          hintText: context.l10n.flowEnterAFolderName,
-          errorText: _error,
-        ),
-        inputFormatters: [LengthLimitingTextInputFormatter(30)],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(context.l10n.featureCancel),
-        ),
-        TextButton(onPressed: _submit, child: Text(context.l10n.flowCreate)),
-      ],
-    );
-  }
 }

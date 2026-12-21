@@ -15,6 +15,12 @@ class CacheKeyConstant {
   /// 歌曲搜索结果是否显示匹配字段。
   static const String searchShowMatchInfo = 'search_show_match_info';
 
+  /// 乐曲查询结果列表左右滑动快捷操作。
+  static const String songSearchLeftSwipeAction =
+      'song_search_left_swipe_action';
+  static const String songSearchRightSwipeAction =
+      'song_search_right_swipe_action';
+
   /// 首页搜索区域是否避让输入法。
   static const String searchAvoidKeyboard = 'search_avoid_keyboard';
 

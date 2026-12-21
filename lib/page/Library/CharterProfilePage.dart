@@ -18,6 +18,7 @@ import '../../widgets/ExpressiveLoadingIndicator.dart';
 import '../../widgets/MarqueeText.dart';
 import '../../widgets/ProgressUi.dart';
 import '../song_info/SongInfoPage.dart';
+import 'SongSearchPage.dart';
 
 typedef _Work = ({Song song, int index, CharterCredit credit});
 
@@ -64,8 +65,13 @@ class _Works {
 }
 
 class CharterProfilePage extends StatefulWidget {
-  const CharterProfilePage({super.key, required this.name});
+  const CharterProfilePage({
+    super.key,
+    required this.name,
+    this.searchOriginRoute,
+  });
   final String name;
+  final Route<dynamic>? searchOriginRoute;
 
   @override
   State<CharterProfilePage> createState() => _CharterProfilePageState();
@@ -363,7 +369,11 @@ class _CharterProfilePageState extends State<CharterProfilePage> {
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => openCharterProfile(context, item.key),
+          onTap: () => openCharterProfile(
+            context,
+            item.key,
+            searchOriginRoute: widget.searchOriginRoute,
+          ),
           splashFactory: NoSplash.splashFactory,
           highlightColor: Colors.transparent,
           hoverColor: Colors.transparent,
@@ -448,6 +458,8 @@ class _CharterProfilePageState extends State<CharterProfilePage> {
                 builder: (_) => SongInfoPage(
                   songId: song.id,
                   initialLevelIndex: index,
+                  searchOriginRoute: widget.searchOriginRoute,
+                  showReturnToOriginSearch: widget.searchOriginRoute != null,
                 ),
               ),
             ),
@@ -526,6 +538,7 @@ class _CharterProfilePageState extends State<CharterProfilePage> {
                           context,
                           work.credit,
                           current: widget.name,
+                          searchOriginRoute: widget.searchOriginRoute,
                         ),
                         splashFactory: NoSplash.splashFactory,
                         highlightColor: Colors.transparent,
@@ -560,6 +573,21 @@ class _CharterProfilePageState extends State<CharterProfilePage> {
     return BackgroundPageScaffold(
       title: l.charterProfile,
       actions: [
+        IconButton(
+          icon: const Icon(Icons.search_rounded, size: 20),
+          tooltip: l.songFilterByCharter,
+          onPressed: () {
+            FocusManager.instance.primaryFocus?.unfocus();
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => SongSearchPage(
+                  initialFilter: SongSearchInitialFilter(charter: widget.name),
+                  originSearchRoute: widget.searchOriginRoute,
+                ),
+              ),
+            );
+          },
+        ),
         IconButton(
           icon: const Icon(Icons.how_to_vote_outlined, size: 20),
           tooltip: l.charterContribute,

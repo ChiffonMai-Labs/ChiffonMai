@@ -17560,4 +17560,121 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get wavyProgressBarScopeHint =>
       'アプリ更新のダウンロード、スコア同期・自動同期、タスク進行、キャッシュ削除、譜面・PV読み込み、ポータブルプレイヤーのシークバー（再生中は波型、一時停止時は直線）にのみ適用されます。評価分布・書き出し画像・極細読み込みバーは直線のまま維持され、「視覚効果を減らす」が有効な場合は静止します。';
+
+  @override
+  String get songFilterByVersion => 'バージョンで絞り込む';
+
+  @override
+  String get songFilterByArtist => 'アーティストで絞り込む';
+
+  @override
+  String get songFilterByCharter => '譜面制作者で絞り込む';
+
+  @override
+  String get songFilterByGenre => 'ジャンルで絞り込む';
+
+  @override
+  String get songFilterByBpm => 'BPM で絞り込む';
+
+  @override
+  String get songFilterByConstant => '譜面定数で絞り込む';
+
+  @override
+  String songFilterByBaseBpm(String bpm) {
+    return '基準 BPM で絞り込む（$bpm）';
+  }
+
+  @override
+  String songFilterByBpmRange(String range) {
+    return 'BPM 範囲で絞り込む（$range）';
+  }
+
+  @override
+  String get songSearchScopeVersion => 'バージョン';
+
+  @override
+  String get songSearchHintVersionOnly => 'バージョン名で検索（例: DX2022、Splash+）';
+
+  @override
+  String get songSearchReturnToInitial => '最初の検索画面に戻る';
+
+  @override
+  String songConstantRangeHint(String min, String max) {
+    return '範囲 $min～$max';
+  }
+
+  @override
+  String get songConstantFallbackHint => '例: 13.7、13.7,13.9、13.4-14.0';
+
+  @override
+  String get songConstantMultiHint =>
+      '複数指定（カンマ区切り）や範囲指定に対応（例: 13.7,13.9,14.0-14.3）';
+
+  @override
+  String songConstantOutOfRange(String min, String max) {
+    return '有効な定数範囲（$min～$max）を超えています';
+  }
+
+  @override
+  String songConstantOutOfDifficultyRange(
+      String difficulty, String min, String max) {
+    return '$difficulty の有効範囲（$min～$max）を超えています';
+  }
+
+  @override
+  String get songConstantSelectAction => '定数を選択';
+
+  @override
+  String songConstantSelectForDifficulty(String difficulty) {
+    return '$difficulty の定数を選択';
+  }
+
+  @override
+  String songConstantSelectedCount(String count) {
+    return '$count 件選択中';
+  }
+
+  @override
+  String get songConstantNoOptions => '選択可能な定数データがありません';
+
+  @override
+  String get songConstantInvalidExpression =>
+      '有効な定数・カンマ区切り・範囲を入力してください（例: 13.7,13.9 または 13.4-13.8）';
+
+  @override
+  String get songConstantFixInputFirst => '定数フィルターの入力を修正してください';
+
+  @override
+  String get songSearchSwipeSettingsTitle => '楽曲検索のスワイプ操作';
+
+  @override
+  String get songSearchSwipeLeft => '左スワイプ操作';
+
+  @override
+  String get songSearchSwipeRight => '右スワイプ操作';
+
+  @override
+  String get songSearchSwipeSettingsHint =>
+      '楽曲検索の結果リストを左右にスワイプして操作を実行できます。「なし」にするとその方向を無効にします。';
+
+  @override
+  String get songSearchSwipeActionFavorite => 'お気に入りに追加';
+
+  @override
+  String get songSearchSwipeActionNextPlay => '次に遊ぶに追加';
+
+  @override
+  String get songSearchSwipeActionPreview => '楽曲を試聴';
+
+  @override
+  String get songSearchSwipeActionCopyTitle => '曲名をコピー';
+
+  @override
+  String get songSearchSwipeActionCopyId => '楽曲 ID をコピー';
+
+  @override
+  String get songSearchSwipeActionOpenDetail => '楽曲詳細を開く';
+
+  @override
+  String get songSearchSwipeActionNone => 'なし';
 }

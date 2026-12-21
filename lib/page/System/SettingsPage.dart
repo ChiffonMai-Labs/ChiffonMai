@@ -366,6 +366,122 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  String _swipeActionLabel(BuildContext context, SongSearchSwipeAction action) =>
+      switch (action) {
+        SongSearchSwipeAction.favorite =>
+          context.l10n.songSearchSwipeActionFavorite,
+        SongSearchSwipeAction.nextPlay =>
+          context.l10n.songSearchSwipeActionNextPlay,
+        SongSearchSwipeAction.previewAudio =>
+          context.l10n.songSearchSwipeActionPreview,
+        SongSearchSwipeAction.copyTitle =>
+          context.l10n.songSearchSwipeActionCopyTitle,
+        SongSearchSwipeAction.copySongId =>
+          context.l10n.songSearchSwipeActionCopyId,
+        SongSearchSwipeAction.openDetail =>
+          context.l10n.songSearchSwipeActionOpenDetail,
+        SongSearchSwipeAction.none => context.l10n.songSearchSwipeActionNone,
+      };
+
+  IconData _swipeActionIcon(SongSearchSwipeAction action) => switch (action) {
+        SongSearchSwipeAction.favorite => Icons.favorite_rounded,
+        SongSearchSwipeAction.nextPlay => Icons.playlist_add_rounded,
+        SongSearchSwipeAction.previewAudio => Icons.play_arrow_rounded,
+        SongSearchSwipeAction.copyTitle => Icons.content_copy_rounded,
+        SongSearchSwipeAction.copySongId => Icons.tag_rounded,
+        SongSearchSwipeAction.openDetail => Icons.info_outline_rounded,
+        SongSearchSwipeAction.none => Icons.block_rounded,
+      };
+
+  Future<void> _chooseSwipeAction({required bool isLeft}) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final preferences = SearchInteractionPreferences.instance;
+    final current =
+        isLeft ? preferences.leftSwipeAction : preferences.rightSwipeAction;
+    final title = isLeft
+        ? context.l10n.songSearchSwipeLeft
+        : context.l10n.songSearchSwipeRight;
+    final picked = await showDialog<SongSearchSwipeAction>(
+      context: context,
+      builder: (dialogContext) => AppAlertDialog(
+        title: Text(title),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final action in SongSearchSwipeAction.values)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: AppDialogOption(
+                    title: _swipeActionLabel(dialogContext, action),
+                    selected: action == current,
+                    leading: Icon(_swipeActionIcon(action)),
+                    trailing: action == current
+                        ? const Icon(Icons.check_rounded)
+                        : null,
+                    onTap: () => Navigator.pop(dialogContext, action),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(dialogContext.l10n.cancel),
+          ),
+        ],
+      ),
+    );
+    if (picked == null || !mounted) return;
+    if (isLeft) {
+      await preferences.setLeftSwipeAction(picked);
+    } else {
+      await preferences.setRightSwipeAction(picked);
+    }
+  }
+
+  Widget _buildSongSearchSwipeSettings() {
+    final preferences = SearchInteractionPreferences.instance;
+    return ListenableBuilder(
+      listenable: preferences,
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(context.l10n.songSearchSwipeLeft,
+              style: const TextStyle(fontSize: 13.5)),
+          const SizedBox(height: 6),
+          AppDialogOption(
+            title: _swipeActionLabel(context, preferences.leftSwipeAction),
+            leading: Icon(_swipeActionIcon(preferences.leftSwipeAction)),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: preferences.loaded
+                ? () => _chooseSwipeAction(isLeft: true)
+                : null,
+          ),
+          const SizedBox(height: 12),
+          Text(context.l10n.songSearchSwipeRight,
+              style: const TextStyle(fontSize: 13.5)),
+          const SizedBox(height: 6),
+          AppDialogOption(
+            title: _swipeActionLabel(context, preferences.rightSwipeAction),
+            leading: Icon(_swipeActionIcon(preferences.rightSwipeAction)),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: preferences.loaded
+                ? () => _chooseSwipeAction(isLeft: false)
+                : null,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            context.l10n.songSearchSwipeSettingsHint,
+            style: _hintStyle(),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildRatingSegmentSettings() {
     final preferences = RatingSegmentPreferences.instance;
     return ListenableBuilder(
@@ -574,6 +690,12 @@ class _SettingsPageState extends State<SettingsPage> {
           title: context.l10n.searchInteraction,
           icon: Icons.search_rounded,
           children: [_buildSearchInteractionSettings()],
+        ),
+        GuessSettingSection(
+          card: true,
+          title: context.l10n.songSearchSwipeSettingsTitle,
+          icon: Icons.swipe_rounded,
+          children: [_buildSongSearchSwipeSettings()],
         ),
       ]);
 

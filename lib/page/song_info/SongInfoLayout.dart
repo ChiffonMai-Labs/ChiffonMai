@@ -275,6 +275,15 @@ extension _SongInfoLayout on _SongInfoPageState {
                     onPressed: () => Navigator.of(context).maybePop(),
                   ),
                   const Spacer(),
+                  if (_canReturnToOriginSearch) ...[
+                    circleButton(
+                      tooltip: context.l10n.songSearchReturnToInitial,
+                      icon: const Icon(Icons.youtube_searched_for_rounded,
+                          size: 20),
+                      onPressed: _returnToOriginSearch,
+                    ),
+                    const SizedBox(width: 6),
+                  ],
                   circleButton(
                     tooltip: _hasNote
                         ? context.l10n.flowViewNotes
@@ -283,7 +292,7 @@ extension _SongInfoLayout on _SongInfoPageState {
                         size: 20),
                     onPressed: () => _showNoteDialog(),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: _canReturnToOriginSearch ? 6 : 8),
                   circleButton(
                     tooltip: _isBookmarked
                         ? context.l10n.flowFavorited
@@ -308,7 +317,7 @@ extension _SongInfoLayout on _SongInfoPageState {
                     ),
                     onPressed: () => _showBookmarkDialog(),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: _canReturnToOriginSearch ? 6 : 8),
                   circleButton(
                     tooltip: userRecord == null
                         ? context.l10n.flowExportSongInformation
@@ -380,8 +389,16 @@ extension _SongInfoLayout on _SongInfoPageState {
                   if (artist.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     GestureDetector(
-                      onTap: () =>
-                          _showStatDialog(context.l10n.flowArtist, artist),
+                      onTap: () => _showStatDialog(
+                        context.l10n.flowArtist,
+                        artist,
+                        quickFilters: [
+                          (
+                            label: context.l10n.songFilterByArtist,
+                            filter: SongSearchInitialFilter(artist: artist.trim()),
+                          ),
+                        ],
+                      ),
                       child: MarqueeText(
                         text: artist,
                         style: TextStyle(
@@ -1444,33 +1461,45 @@ extension _SongInfoLayout on _SongInfoPageState {
 
     final onSurface = Theme.of(context).colorScheme.onSurface;
     // 有数值的格子切难度时数字滚动，没有数值时显示「-」。
-    Widget tile(String label, String value,
-            {Color? color,
-            double? number,
-            int digits = 1,
-            String suffix = ''}) =>
-        Expanded(
-          child: StatTile(
-            label: label,
-            value: value,
-            valueColor: color,
-            card: true,
-            centered: true,
-            valueSize: 16,
-            valueWidget: number == null
-                ? null
-                : RollingNumber(
-                    value: number,
-                    fractionDigits: digits,
-                    suffix: suffix,
-                    style: AppTheme.number(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: color ?? onSurface,
-                    ),
-                  ),
-          ),
-        );
+    Widget tile(
+      String label,
+      String value, {
+      Color? color,
+      double? number,
+      int digits = 1,
+      String suffix = '',
+      VoidCallback? onTap,
+    }) {
+      final stat = StatTile(
+        label: label,
+        value: value,
+        valueColor: color,
+        card: true,
+        centered: true,
+        valueSize: 16,
+        valueWidget: number == null
+            ? null
+            : RollingNumber(
+                value: number,
+                fractionDigits: digits,
+                suffix: suffix,
+                style: AppTheme.number(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: color ?? onSurface,
+                ),
+              ),
+      );
+      return Expanded(
+        child: onTap == null
+            ? stat
+            : GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onTap,
+                child: stat,
+              ),
+      );
+    }
 
     return Row(
       children: [
@@ -1478,6 +1507,20 @@ extension _SongInfoLayout on _SongInfoPageState {
           context.l10n.flowConstant,
           ds > 0 ? ds.toStringAsFixed(1) : '-',
           number: ds > 0 ? ds : null,
+          onTap: ds <= 0
+              ? null
+              : () => _showStatDialog(
+                    context.l10n.flowConstant,
+                    '${_getDiffLabel(_currentDiffIndex)}：${ds.toStringAsFixed(1)}',
+                    quickFilters: [
+                      (
+                        label: context.l10n.songFilterByConstant,
+                        filter: SongSearchInitialFilter(
+                          anyChartConstantText: ds.toStringAsFixed(1),
+                        ),
+                      ),
+                    ],
+                  ),
         ),
         const SizedBox(width: 8),
         tile(
@@ -1808,7 +1851,30 @@ extension _SongInfoLayout on _SongInfoPageState {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildStatItem(context.l10n.flowCategory2, basicInfo['genre']),
+                _buildStatItem(
+                  context.l10n.flowCategory2,
+                  basicInfo['genre']?.toString() ?? '-',
+                  onTap: () {
+                    final rawGenre = basicInfo['genre']?.toString().trim() ?? '';
+                    final normalizedGenre =
+                        GenreListConstant.normalizeGenre(rawGenre);
+                    _showStatDialog(
+                      context.l10n.flowCategory2,
+                      rawGenre.isEmpty ? '-' : rawGenre,
+                      quickFilters: normalizedGenre.isEmpty ||
+                              normalizedGenre == '-'
+                          ? const []
+                          : [
+                              (
+                                label: context.l10n.songFilterByGenre,
+                                filter: SongSearchInitialFilter(
+                                  genres: [normalizedGenre],
+                                ),
+                              ),
+                            ],
+                    );
+                  },
+                ),
                 _buildVersionStat(basicInfo),
               ],
             ),
@@ -1829,12 +1895,33 @@ extension _SongInfoLayout on _SongInfoPageState {
                   rawCharter.isEmpty ? '-' : rawCharter,
                   showTrailingChevron: credit != null,
                   onTap: credit == null
-                      ? null
+                      ? () => _showStatDialog(
+                            context.l10n.flowCharter,
+                            rawCharter.isEmpty ? '-' : rawCharter,
+                            quickFilters: rawCharter.isEmpty || rawCharter == '-'
+                                ? const []
+                                : [
+                                    (
+                                      label: context.l10n.songFilterByCharter,
+                                      filter: SongSearchInitialFilter(
+                                        charter: rawCharter,
+                                      ),
+                                    ),
+                                  ],
+                          )
                       : () {
                           if (credit.names.length == 1) {
-                            openCharterProfile(context, credit.names.first);
+                            openCharterProfile(
+                              context,
+                              credit.names.first,
+                              searchOriginRoute: widget.searchOriginRoute,
+                            );
                           } else {
-                            showCharterCredit(context, credit);
+                            showCharterCredit(
+                              context,
+                              credit,
+                              searchOriginRoute: widget.searchOriginRoute,
+                            );
                           }
                         },
                 ),

@@ -48,6 +48,7 @@ class _SongSearchEntryState extends State<SongSearchEntry> {
           context.l10n.songSearchHintTitleAndAlias,
         SongSearchScope.titleOnly => context.featureText('只按歌名搜索'),
         SongSearchScope.aliasOnly => context.l10n.songSearchHintAliasOnly,
+        SongSearchScope.version => context.l10n.songSearchHintVersionOnly,
       };
 
   @override

@@ -802,12 +802,7 @@ extension _SongInfoActions on _SongInfoPageState {
       songType: songType,
     );
 
-    showDialog(
-      context: context,
-      builder: (BuildContext ctx) {
-        return _BookmarkFolderSelectorDialog(chart: chart);
-      },
-    );
+    showBookmarkFolderSelectorDialog(context, chart: chart);
   }
 
   // 显示相关收藏品对话框
