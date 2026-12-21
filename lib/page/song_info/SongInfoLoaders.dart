@@ -1883,7 +1883,7 @@ extension _SongInfoLoaders on _SongInfoPageState {
         '评价': [],
         '难度': [],
       };
-      final entity = _dxRatingTagsEntity;
+      final entity = MaiTagsManager().cachedTags ?? _dxRatingTagsEntity;
       final data = _songData;
       if (entity == null || data == null) return grouped;
       final basicInfo = data['basic_info'];
@@ -1898,17 +1898,14 @@ extension _SongInfoLoaders on _SongInfoPageState {
           : (songType == 'DX' ? 'dx' : 'std');
       final sheetDifficulty =
           ChartDifficulty.apiNameOf(_currentDiffIndex, fallback: 'master');
-      final tagById = {for (final tag in entity.tags) tag.id: tag};
-      final seen = <int>{};
-      for (final item in entity.tagSongs) {
-        if (item.songId != songTitle ||
-            item.sheetType != sheetType ||
-            item.sheetDifficulty != sheetDifficulty) {
-          continue;
-        }
-        if (!seen.add(item.tagId)) continue;
-        final tag = tagById[item.tagId];
-        if (tag == null) continue;
+      // 复用 MaiTagsManager 懒构建的 O(1) 谱面标签索引，避免页面重建时反复扫全量关联表。
+      final tags = MaiTagsManager().getTagsForChart(
+        entity,
+        songTitle: songTitle,
+        sheetType: sheetType,
+        sheetDifficulty: sheetDifficulty,
+      );
+      for (final tag in tags) {
         final groupName = switch (tag.groupId) {
           2 => '难度',
           3 => '评价',

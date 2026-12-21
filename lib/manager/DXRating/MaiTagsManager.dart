@@ -15,24 +15,99 @@ class MaiTagsManager {
   factory MaiTagsManager() => _instance;
   MaiTagsManager._internal();
 
-  // 内存缓存，避免每次调用都从 SharedPreferences 解析 JSON。
+  // 内存缓存及对应时间戳、已建索引绑定的实体引用。
   MaiTagsEntity? _cachedTags;
+  int? _cachedAtMs;
+  MaiTagsEntity? _indexedEntity;
   Map<String, List<int>>? _cachedSongIdToTagIdsMap;
+  Map<int, TagItem>? _cachedTagById;
 
-  /// 单飞控制：避免并发重复请求生产快照。
+  /// 快照实体更新（HTTP 200）时递增，便于详情页等订阅方刷新展示。
+  final ValueNotifier<int> revision = ValueNotifier<int>(0);
+
+  /// 单飞控制：避免并发重复请求生产快照或重复从磁盘解析。
   Future<bool>? _inflight;
+  Future<MaiTagsEntity?>? _diskLoadInflight;
 
   static const String _tagsApiUrl = ApiUrls.TagDataApi;
   static const Duration _syncInterval = Duration(hours: 6);
+  static const int _backgroundParseThreshold = 64 * 1024;
+
+  /// 当前内存中的 DXRating 标签实体（若已加载）。
+  MaiTagsEntity? get cachedTags => _cachedTags;
+
+  @visibleForTesting
+  int parseCountForTest = 0;
+  @visibleForTesting
+  Future<bool> Function({required bool useEtag})? fetcherForTest;
+  @visibleForTesting
+  int Function()? nowMsProviderForTest;
+
+  int _nowMs() =>
+      nowMsProviderForTest?.call() ?? DateTime.now().millisecondsSinceEpoch;
+
+  @visibleForTesting
+  void resetForTesting() {
+    _cachedTags = null;
+    _cachedAtMs = null;
+    _indexedEntity = null;
+    _cachedSongIdToTagIdsMap = null;
+    _cachedTagById = null;
+    _inflight = null;
+    _diskLoadInflight = null;
+    parseCountForTest = 0;
+    fetcherForTest = null;
+    nowMsProviderForTest = null;
+  }
+
+  @visibleForTesting
+  void seedMemoryCacheForTest(
+    MaiTagsEntity entity, {
+    required int cachedAtMs,
+  }) {
+    _cachedTags = entity;
+    _cachedAtMs = cachedAtMs;
+    _indexedEntity = null;
+    _cachedSongIdToTagIdsMap = null;
+    _cachedTagById = null;
+  }
 
   bool _isFresh(int? timestampMs, int nowMs) =>
       timestampMs != null && nowMs - timestampMs < _syncInterval.inMilliseconds;
 
+  /// 顶层可传递给 isolate 的 JSON 解码与实体构建函数。
+  static MaiTagsEntity? _parseEntityJson(String raw) {
+    final decoded = json.decode(raw);
+    if (decoded is! Map<String, dynamic>) return null;
+    final entity = MaiTagsEntity.fromJson(decoded);
+    return entity.tags.isEmpty ? null : entity;
+  }
+
+  Future<MaiTagsEntity?> _parseEntityInBackground(String raw) async {
+    parseCountForTest++;
+    if (raw.length < _backgroundParseThreshold) {
+      return _parseEntityJson(raw);
+    }
+    return compute(_parseEntityJson, raw);
+  }
+
+  void _ensureIndexes(MaiTagsEntity entity) {
+    if (identical(_indexedEntity, entity) &&
+        _cachedSongIdToTagIdsMap != null &&
+        _cachedTagById != null) {
+      return;
+    }
+    _cachedSongIdToTagIdsMap = buildSongIdToTagIdsMap(entity);
+    _cachedTagById = {for (final tag in entity.tags) tag.id: tag};
+    _indexedEntity = entity;
+  }
+
   /// 从生产环境公共快照接口拉取 DXRating 标签（支持 ETag / 304）。
   Future<bool> _fetchFromProduction({bool useEtag = true}) {
-    return _inflight ??= _doFetchFromProduction(useEtag: useEtag).whenComplete(
-      () => _inflight = null,
-    );
+    return _inflight ??= (fetcherForTest != null
+            ? fetcherForTest!(useEtag: useEtag)
+            : _doFetchFromProduction(useEtag: useEtag))
+        .whenComplete(() => _inflight = null);
   }
 
   Future<bool> _doFetchFromProduction({required bool useEtag}) async {
@@ -51,10 +126,11 @@ class MaiTagsManager {
         headers: headers.isEmpty ? null : headers,
         timeout: const Duration(seconds: 20),
       );
-      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      final nowMs = _nowMs();
 
       if (response.statusCode == 304 && hasCache) {
         await prefs.setInt(CacheKeyConstant.maiTagsCacheTimestamp, nowMs);
+        _cachedAtMs = nowMs;
         debugPrint('DXRating 标签生产快照未变化（304），沿用本地缓存');
         return true;
       }
@@ -64,16 +140,11 @@ class MaiTagsManager {
         return false;
       }
 
-      // 强制使用 UTF-8 解码，避免日文与中文标签乱码。
+      // 强制使用 UTF-8 解码并移交后台 isolate 解析大 JSON，避免阻塞 UI 帧。
       final mainTagString = utf8.decode(response.bodyBytes);
-      final decoded = json.decode(mainTagString);
-      if (decoded is! Map<String, dynamic>) {
-        debugPrint('DXRating 标签生产快照格式无效，保留原缓存');
-        return false;
-      }
-      final entity = MaiTagsEntity.fromJson(decoded);
-      if (entity.tags.isEmpty) {
-        debugPrint('DXRating 标签生产快照为空，保留原缓存');
+      final entity = await _parseEntityInBackground(mainTagString);
+      if (entity == null || entity.tags.isEmpty) {
+        debugPrint('DXRating 标签生产快照格式无效或为空，保留原缓存');
         return false;
       }
 
@@ -87,7 +158,11 @@ class MaiTagsManager {
       }
 
       _cachedTags = entity;
+      _cachedAtMs = nowMs;
+      _indexedEntity = null;
       _cachedSongIdToTagIdsMap = null;
+      _cachedTagById = null;
+      revision.value++;
       debugPrint('刷新 DXRating 标签生产快照成功（${entity.tags.length} 个标签）');
       return true;
     } catch (e) {
@@ -103,8 +178,9 @@ class MaiTagsManager {
       final cachedData = prefs.getString(CacheKeyConstant.maiTagsCache);
       final hasCache = cachedData != null && cachedData.isNotEmpty;
       final savedAt = prefs.getInt(CacheKeyConstant.maiTagsCacheTimestamp);
-      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      final nowMs = _nowMs();
       if (hasCache && _isFresh(savedAt, nowMs)) {
+        _cachedAtMs ??= savedAt;
         debugPrint('DXRating 标签本地缓存仍在有效期内，无需同步');
         return true;
       }
@@ -115,25 +191,56 @@ class MaiTagsManager {
     }
   }
 
+  Future<MaiTagsEntity?> _loadFromDiskOnce() {
+    return _diskLoadInflight ??= () async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final cachedData = prefs.getString(CacheKeyConstant.maiTagsCache);
+        if (cachedData == null || cachedData.isEmpty) return null;
+        final savedAt = prefs.getInt(CacheKeyConstant.maiTagsCacheTimestamp);
+        final entity = await _parseEntityInBackground(cachedData);
+        if (entity != null && _cachedTags == null) {
+          _cachedTags = entity;
+          _cachedAtMs = savedAt;
+          _indexedEntity = null;
+          _cachedSongIdToTagIdsMap = null;
+          _cachedTagById = null;
+        }
+        return _cachedTags ?? entity;
+      } finally {
+        _diskLoadInflight = null;
+      }
+    }();
+  }
+
   /// 获取纯 DXRating 服务端标签数据（不含用户自定义标签）。
+  ///
+  /// 内存命中时同样校验 6 小时有效期；过期时先返回旧实体保证秒开，并在后台触发单飞校验。
   Future<MaiTagsEntity?> getServerTags() async {
     try {
-      if (_cachedTags != null) {
-        return _cachedTags;
+      final memEntity = _cachedTags;
+      if (memEntity != null) {
+        final nowMs = _nowMs();
+        if (!_isFresh(_cachedAtMs, nowMs)) {
+          if (fetcherForTest != null) {
+            unawaited(_fetchFromProduction(useEtag: true));
+          } else {
+            unawaited(initializeTags());
+          }
+        }
+        return memEntity;
       }
 
-      final prefs = await SharedPreferences.getInstance();
-      final cachedData = prefs.getString(CacheKeyConstant.maiTagsCache);
-      if (cachedData != null && cachedData.isNotEmpty) {
-        final mainTagJson = json.decode(cachedData) as Map<String, dynamic>;
-        _cachedTags = MaiTagsEntity.fromJson(mainTagJson);
-        final savedAt = prefs.getInt(CacheKeyConstant.maiTagsCacheTimestamp);
-        final nowMs = DateTime.now().millisecondsSinceEpoch;
-        if (!_isFresh(savedAt, nowMs)) {
-          // 旧缓存先返回保证秒开，后台静默校验生产快照是否有更新。
-          unawaited(initializeTags());
+      final diskEntity = await _loadFromDiskOnce();
+      if (diskEntity != null) {
+        if (!_isFresh(_cachedAtMs, _nowMs())) {
+          if (fetcherForTest != null) {
+            unawaited(_fetchFromProduction(useEtag: true));
+          } else {
+            unawaited(initializeTags());
+          }
         }
-        return _cachedTags;
+        return diskEntity;
       }
 
       // 没有本地缓存时从生产快照接口拉取。
@@ -141,30 +248,42 @@ class MaiTagsManager {
       if (_cachedTags != null) {
         return _cachedTags;
       }
-      final updatedData = prefs.getString(CacheKeyConstant.maiTagsCache);
-      if (updatedData != null && updatedData.isNotEmpty) {
-        final mainTagJson = json.decode(updatedData) as Map<String, dynamic>;
-        _cachedTags = MaiTagsEntity.fromJson(mainTagJson);
-        return _cachedTags;
-      }
-
-      return null;
+      return await _loadFromDiskOnce();
     } catch (e) {
       debugPrint('获取 DXRating 标签数据错误: $e');
-      return null;
+      return _cachedTags;
     }
+  }
+
+  /// 复用已建索引按 `(songTitle, sheetType, sheetDifficulty)` O(1) 获取去重且保持原序的标签列表。
+  List<TagItem> getTagsForChart(
+    MaiTagsEntity entity, {
+    required String songTitle,
+    required String sheetType,
+    required String sheetDifficulty,
+  }) {
+    _ensureIndexes(entity);
+    final ids =
+        _cachedSongIdToTagIdsMap?['$songTitle#$sheetType#$sheetDifficulty'];
+    if (ids == null || ids.isEmpty) return const [];
+    final tagById = _cachedTagById!;
+    final seen = <int>{};
+    final result = <TagItem>[];
+    for (final tagId in ids) {
+      if (!seen.add(tagId)) continue;
+      final tag = tagById[tagId];
+      if (tag != null) result.add(tag);
+    }
+    return result;
   }
 
   /// 构建 `曲名#sheetType#sheetDifficulty` → DXRating 标签 ID 列表映射。
   Future<Map<String, List<int>>> getSongIdToTagIdsMap() async {
     final entity = await getServerTags();
-    if (_cachedSongIdToTagIdsMap != null) {
-      return _cachedSongIdToTagIdsMap!;
-    }
     if (entity == null) {
       return const {};
     }
-    _cachedSongIdToTagIdsMap = buildSongIdToTagIdsMap(entity);
+    _ensureIndexes(entity);
     return _cachedSongIdToTagIdsMap!;
   }
 
