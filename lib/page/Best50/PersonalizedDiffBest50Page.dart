@@ -453,6 +453,16 @@ class _PersonalizedDiffBest50PageState
                     _diffSongs.isEmpty)
                   Expanded(child: Center(child: _buildNoDataHint())),
 
+                // 还没有内容可留时先出骨架，保留顶部标签选择器可用；有旧内容时保留到新结果到达
+                if ((_isLoading || _isRefreshing) &&
+                    _selectedTagId != null &&
+                    _diffSongs.isEmpty)
+                  Expanded(
+                    child: Best50LoadingSkeleton(
+                      statusText: context.l10n.flowCalculatingPersonalizedFittedBest50,
+                    ),
+                  ),
+
                 // 有数据时滚动展示
                 if (!_isLoading &&
                     _selectedTagId != null &&
@@ -501,37 +511,6 @@ class _PersonalizedDiffBest50PageState
               ],
             ),
           ),
-
-          // 还没有内容可留时才显示转圈；有旧内容时留到新结果到达
-          if ((_isLoading || _isRefreshing) &&
-              _selectedTagId != null &&
-              _diffSongs.isEmpty)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: Container(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .surface
-                      .withValues(alpha: 0.5),
-                  child: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        ExpressiveLoadingIndicator.contained(size: 48, color: Theme.of(context).colorScheme.onSurface),
-                        SizedBox(height: 16),
-                        Text(
-                          context.l10n.flowCalculatingPersonalizedFittedBest50,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.onSurface,
-                            fontSize: 16,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
         ],
       ),
     );

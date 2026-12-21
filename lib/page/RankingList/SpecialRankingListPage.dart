@@ -14,6 +14,7 @@ import '../../widgets/RankingUi.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/MarqueeText.dart';
 import '../../widgets/AppDialogs.dart';
+import '../../widgets/RankingUi.dart';
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 class SpecialRankingListPage extends StatefulWidget {
@@ -697,18 +698,7 @@ class _SpecialRankingListPageState extends State<SpecialRankingListPage> {
         // 排行榜列表
         Expanded(
           child: _isLoading && _rankingList.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const ExpressiveLoadingIndicator.contained(size: 48),
-                      const SizedBox(height: 16),
-                      Text(context.l10n.flowLoading3,
-                          style: TextStyle(
-                              color: AppColors.primaryText(brightness))),
-                    ],
-                  ),
-                )
+              ? const RankingListSkeleton(showCover: true)
               : Stack(
                   children: [
                     // 主内容区

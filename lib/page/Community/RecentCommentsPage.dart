@@ -184,8 +184,54 @@ class _RecentCommentsPageState extends State<RecentCommentsPage> {
   }
 
   Widget _buildLoading(Brightness brightness) {
-    return Center(
-      child: ExpressiveLoadingIndicator.contained(size: 48, color: AppColors.linkBlue(brightness)),
+    return SkeletonPulse(
+      child: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(
+          AppDesignTokens.gutter,
+          6,
+          AppDesignTokens.gutter,
+          24,
+        ),
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: 6,
+        itemBuilder: (context, index) => const Padding(
+          padding: EdgeInsets.only(bottom: 10),
+          child: AppCard(
+            radius: AppDesignTokens.radiusMedium,
+            padding: EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    SkeletonBox(
+                      width: 42,
+                      height: 42,
+                      radius: AppDesignTokens.radiusSmall,
+                    ),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SkeletonBox(width: 140, height: 13),
+                          SizedBox(height: 6),
+                          SkeletonBox(width: 90, height: 11),
+                        ],
+                      ),
+                    ),
+                    SkeletonBox(width: 48, height: 11),
+                  ],
+                ),
+                SizedBox(height: 10),
+                SkeletonBox(height: 12),
+                SizedBox(height: 6),
+                SkeletonBox(width: 180, height: 12),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 

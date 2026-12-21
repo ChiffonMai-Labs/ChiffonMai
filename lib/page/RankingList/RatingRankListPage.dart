@@ -472,8 +472,7 @@ class _RatingRankListPageState extends State<RatingRankListPage> {
               // 排行榜列表
               Expanded(
                 child: _isLoading && _rankList.isEmpty
-                    ? Center(
-                        child: ExpressiveLoadingIndicator.contained(size: 48, color: AppColors.primaryText(brightness)))
+                    ? const RankingListSkeleton()
                     : _rankList.isEmpty
                         ? _buildEmptyState(brightness)
                         : ListView.builder(

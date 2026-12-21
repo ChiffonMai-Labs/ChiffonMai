@@ -1003,7 +1003,7 @@ class _SongRankingPageState extends State<SongRankingPage> {
         ),
         Expanded(
             child: _isLoading && _rankingList.isEmpty
-                ? Center(child: ExpressiveLoadingIndicator.contained(size: 48))
+                ? const RankingListSkeleton()
                 : _errorMessage != null
                     ? Center(child: Text(_errorMessage!))
                     : _rankingList.isEmpty

@@ -331,3 +331,67 @@ class RankingAnonymousFilterButton extends StatelessWidget {
     );
   }
 }
+
+/// 排行榜等高列表骨架：与 [RankingRow] 共用边距、圆角和内边距，减少数据到达时的跳动。
+class RankingListSkeleton extends StatelessWidget {
+  final int itemCount;
+  final bool showCover;
+
+  const RankingListSkeleton({
+    super.key,
+    this.itemCount = 10,
+    this.showCover = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonPulse(
+      child: ListView.builder(
+        padding: EdgeInsets.zero,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: itemCount,
+        itemBuilder: (context, index) => Padding(
+          padding: const EdgeInsets.fromLTRB(
+              AppDesignTokens.gutter, 0, AppDesignTokens.gutter, 8),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppSurfaces.card(context),
+              borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+            ),
+            child: Row(
+              children: [
+                const SizedBox(
+                  width: 32,
+                  child: Center(
+                    child: SkeletonBox(width: 24, height: 24, radius: 12),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SkeletonBox(
+                  width: 38,
+                  height: 38,
+                  radius: showCover ? 8 : 19,
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SkeletonBox(width: 110, height: 14),
+                      SizedBox(height: 6),
+                      SkeletonBox(width: 72, height: 11),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const SkeletonBox(width: 58, height: 18),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -301,27 +301,10 @@ class _DiffBest50PageState extends State<DiffBest50Page> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // 加载中状态（覆盖层）
+          // 加载中状态：先出完整骨架框架，减少计算完成后的整页跳动
           if (_isLoading)
-            Container(
-              color:
-                  Theme.of(context).colorScheme.surface.withValues(alpha: 0.9),
-              child: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    ExpressiveLoadingIndicator.contained(size: 48, color: Theme.of(context).colorScheme.onSurface),
-                    SizedBox(height: 16),
-                    Text(
-                      context.l10n.flowCalculatingFittedBest50,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            Best50LoadingSkeleton(
+              statusText: context.l10n.flowCalculatingFittedBest50,
             ),
 
           // 内容

@@ -2465,3 +2465,110 @@ class _PressScaleState extends State<PressScale> {
     );
   }
 }
+
+// ---------------------------------------------------------------------------
+// 异步加载骨架占位
+// ---------------------------------------------------------------------------
+
+class _SkeletonPulseScope extends InheritedWidget {
+  final Animation<double> animation;
+
+  const _SkeletonPulseScope({
+    required this.animation,
+    required super.child,
+  });
+
+  static Animation<double>? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_SkeletonPulseScope>()?.animation;
+
+  @override
+  bool updateShouldNotify(_SkeletonPulseScope oldWidget) =>
+      oldWidget.animation != animation;
+}
+
+/// 异步加载骨架的共享呼吸脉冲容器：整块区域共用一个 ticker，
+/// 并在系统开启「减少动态效果」时停止动画。
+class SkeletonPulse extends StatefulWidget {
+  final Widget child;
+
+  const SkeletonPulse({super.key, required this.child});
+
+  @override
+  State<SkeletonPulse> createState() => _SkeletonPulseState();
+}
+
+class _SkeletonPulseState extends State<SkeletonPulse>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    lowerBound: 0.45,
+    upperBound: 1.0,
+    value: 1.0,
+    duration: const Duration(milliseconds: 800),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      if (_controller.isAnimating) {
+        _controller.stop();
+        _controller.value = 1.0;
+      }
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: context.l10n.flowLoading4,
+      child: _SkeletonPulseScope(
+        animation: _controller,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// 通用骨架占位块。处于 [SkeletonPulse] 内时自动跟随呼吸脉冲；
+/// 置于凹槽底（[AppSurfaces.inset]）之上时传 [onInset]: true。
+class SkeletonBox extends StatelessWidget {
+  final double? width;
+  final double height;
+  final double? radius;
+  final bool onInset;
+  final Color? color;
+
+  const SkeletonBox({
+    super.key,
+    this.width,
+    required this.height,
+    this.radius,
+    this.onInset = false,
+    this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final box = Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: color ??
+            (onInset ? AppSurfaces.track(context) : AppSurfaces.inset(context)),
+        borderRadius: BorderRadius.circular(radius ?? height / 2),
+      ),
+    );
+    final pulse = _SkeletonPulseScope.maybeOf(context);
+    if (pulse == null) return box;
+    return FadeTransition(opacity: pulse, child: box);
+  }
+}

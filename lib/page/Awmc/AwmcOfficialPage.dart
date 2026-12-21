@@ -13,6 +13,7 @@ import '../../widgets/AnimatedChoiceBar.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 import '../../widgets/EmptyState.dart';
+import '../../widgets/ExpressiveLoadingIndicator.dart';
 import 'AwmcUi.dart';
 
 String _time(int ms) => DateTime.fromMillisecondsSinceEpoch(ms)
@@ -633,9 +634,18 @@ class AwmcStatusPage extends StatefulWidget {
   State<AwmcStatusPage> createState() => _AwmcStatusPageState();
 }
 
-class _AwmcStatusPageState extends State<AwmcStatusPage> {
+class _AwmcStatusPageState extends State<AwmcStatusPage>
+    with SingleTickerProviderStateMixin {
   bool _busy = false;
+  bool _dependenciesReady = false;
   AwmcCallResult? _status;
+  late final AnimationController _placeholderPulse = AnimationController(
+    vsync: this,
+    lowerBound: 0.45,
+    upperBound: 1.0,
+    value: 1.0,
+    duration: const Duration(milliseconds: 800),
+  );
 
   @override
   void initState() {
@@ -643,15 +653,130 @@ class _AwmcStatusPageState extends State<AwmcStatusPage> {
     _refresh();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _dependenciesReady = true;
+    _syncPlaceholderPulse();
+  }
+
+  @override
+  void dispose() {
+    _placeholderPulse.dispose();
+    super.dispose();
+  }
+
+  /// 仅在首次加载占位且未开启减少动态效果时运行呼吸动画，数据到达后停掉 ticker。
+  void _syncPlaceholderPulse() {
+    // initState 中调用 _refresh() 时依赖尚未就绪，避免提前访问 MediaQuery 触发断言。
+    if (!_dependenciesReady || !mounted) return;
+    final shouldAnimate = _status == null &&
+        _busy &&
+        !MediaQuery.disableAnimationsOf(context);
+    if (shouldAnimate) {
+      if (!_placeholderPulse.isAnimating) {
+        _placeholderPulse.repeat(reverse: true);
+      }
+    } else if (_placeholderPulse.isAnimating) {
+      _placeholderPulse.stop();
+      _placeholderPulse.value = 1.0;
+    }
+  }
+
   Future<void> _refresh() async {
     if (_busy) return;
     setState(() => _busy = true);
+    if (mounted) _syncPlaceholderPulse();
     try {
       final response = await AwmcApiService.gatewayStatus();
       if (mounted) setState(() => _status = response);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() => _busy = false);
+        _syncPlaceholderPulse();
+      }
     }
+  }
+
+  /// 统一的脉冲骨架条：放在卡片白底上用 inset，放在凹槽子卡里用 track 以保持层次对比。
+  Widget _skeletonBar(
+    BuildContext context, {
+    double? width,
+    required double height,
+    double? radius,
+    bool onInset = false,
+  }) {
+    final r = radius ?? height / 2;
+    return FadeTransition(
+      opacity: _placeholderPulse,
+      child: Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          color: onInset ? AppSurfaces.track(context) : AppSurfaces.inset(context),
+          borderRadius: BorderRadius.circular(r),
+        ),
+      ),
+    );
+  }
+
+  /// 全站失败率子卡片占位：保留真实分组标题与指标标签，仅对异步数值做脉冲占位。
+  Widget _loadingRateCard(BuildContext context, String title) {
+    final l = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    Widget metricPlaceholder(String label) => Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 5),
+              _skeletonBar(context, width: 40, height: 14, onInset: true),
+            ],
+          ),
+        );
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppSurfaces.inset(context),
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ),
+              _skeletonBar(context, width: 56, height: 20, onInset: true),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              metricPlaceholder(l.officialCalls),
+              metricPlaceholder(l.officialBusiness),
+              metricPlaceholder(l.officialServer),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _rateCard(BuildContext context, String title, Object? data) {
@@ -802,6 +927,161 @@ class _AwmcStatusPageState extends State<AwmcStatusPage> {
             .length
         : 0;
     final entries = labels.entries.toList(growable: false);
+    final isInitialLoading = response == null && _busy;
+    final isInitialFailed = response == null && !_busy;
+    // AnimatedSize 不能传 Duration.zero，减少动态效果时用 1 微秒兜底。
+    const instant = Duration(microseconds: 1);
+    final motion =
+        AppDesignTokens.motion(context, AppDesignTokens.mediumMotion);
+    final sizeMotion = motion == Duration.zero ? instant : motion;
+
+    Widget statusOverviewBody() {
+      if (isInitialLoading) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                AwmcIconBadge(
+                  icon: Icons.cloud_sync_outlined,
+                  color: scheme.primary,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l.flowCheckingAWMCGateway2,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      _skeletonBar(context, width: 140, height: 12),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _skeletonBar(
+                  context,
+                  width: 56,
+                  height: 22,
+                  radius: AppDesignTokens.radiusPill,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+              decoration: BoxDecoration(
+                color: AppSurfaces.inset(context),
+                borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+              ),
+              child: _skeletonBar(
+                context,
+                height: 14,
+                onInset: true,
+              ),
+            ),
+          ],
+        );
+      }
+      if (isInitialFailed) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                AwmcIconBadge(
+                  icon: Icons.cloud_off_outlined,
+                  color: scheme.error,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    l.officialDown,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            AwmcNoticeBanner(
+              icon: Icons.pause_circle_outline_rounded,
+              text: l.officialHold,
+            ),
+          ],
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              AwmcIconBadge(
+                icon: online
+                    ? Icons.cloud_done_outlined
+                    : Icons.cloud_off_outlined,
+                color: online ? AwmcUi.okColor(context) : scheme.error,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      online ? l.officialUp : l.officialDown,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    if (data['checkedAt'] is int) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        l.awmcLastFetchedTime(_time(data['checkedAt'])),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (versionText.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                AppBadge(
+                  text: versionText,
+                  background: AppSurfaces.inset(context),
+                  foreground: scheme.onSurface,
+                  fontSize: 11.5,
+                ),
+              ],
+            ],
+          ),
+          if (response!.maintenance) ...[
+            const SizedBox(height: 12),
+            AwmcErrorBanner(response.displayMessage),
+          ],
+          const SizedBox(height: 12),
+          AwmcNoticeBanner(
+            icon: hold
+                ? Icons.pause_circle_outline_rounded
+                : Icons.verified_user_outlined,
+            text: hold ? l.officialHold : l.officialScanNote,
+          ),
+        ],
+      );
+    }
 
     return BackgroundPageScaffold(
       title: l.officialGateway,
@@ -810,7 +1090,9 @@ class _AwmcStatusPageState extends State<AwmcStatusPage> {
         IconButton(
           tooltip: l.flowRefresh,
           onPressed: _busy ? null : _refresh,
-          icon: const Icon(Icons.refresh_rounded, size: 20),
+          icon: _busy
+              ? const ExpressiveLoadingIndicator(size: 18)
+              : const Icon(Icons.refresh_rounded, size: 20),
         ),
       ],
       child: ListView(
@@ -821,148 +1103,157 @@ class _AwmcStatusPageState extends State<AwmcStatusPage> {
           24 + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
-          if (_busy) ...[
-            const AwmcProgressBar(),
-            const SizedBox(height: AppDesignTokens.cardGap),
-          ],
-          if (response != null) ...[
-            AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      AwmcIconBadge(
-                        icon: online
-                            ? Icons.cloud_done_outlined
-                            : Icons.cloud_off_outlined,
-                        color: online ? AwmcUi.okColor(context) : scheme.error,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              online ? l.officialUp : l.officialDown,
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: scheme.onSurface,
-                              ),
-                            ),
-                            if (data['checkedAt'] is int) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                l.awmcLastFetchedTime(_time(data['checkedAt'])),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      if (versionText.isNotEmpty) ...[
-                        const SizedBox(width: 8),
-                        AppBadge(
-                          text: versionText,
-                          background: AppSurfaces.inset(context),
-                          foreground: scheme.onSurface,
-                          fontSize: 11.5,
-                        ),
-                      ],
-                    ],
+          AppCard(
+            child: ClipRect(
+              child: AnimatedSize(
+                duration: sizeMotion,
+                curve: AppDesignTokens.emphasizedCurve,
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FadeSwitcher(
+                    value: isInitialLoading
+                        ? 'loading'
+                        : isInitialFailed
+                            ? 'failed'
+                            : 'loaded',
+                    alignment: AlignmentDirectional.topStart,
+                    sizeFollowsCurrent: true,
+                    child: statusOverviewBody(),
                   ),
-                  if (response.maintenance) ...[
-                    const SizedBox(height: 12),
-                    AwmcErrorBanner(response.displayMessage),
-                  ],
-                  const SizedBox(height: 12),
-                  AwmcNoticeBanner(
-                    icon: hold
-                        ? Icons.pause_circle_outline_rounded
-                        : Icons.verified_user_outlined,
-                    text: hold ? l.officialHold : l.officialScanNote,
-                  ),
-                ],
+                ),
               ),
             ),
+          ),
+          const SizedBox(height: AppDesignTokens.cardGap),
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppSectionHeader(
+                  title: l.officialStats,
+                  subtitle: !isInitialLoading &&
+                          stats is Map &&
+                          stats['until'] is int
+                      ? '${l.officialAsOf} ${_time(stats['until'])}'
+                      : null,
+                  padding: const EdgeInsets.only(bottom: 10),
+                ),
+                ClipRect(
+                  child: AnimatedSize(
+                    duration: sizeMotion,
+                    curve: AppDesignTokens.emphasizedCurve,
+                    alignment: Alignment.topCenter,
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FadeSwitcher(
+                        value: isInitialLoading
+                            ? 'loading'
+                            : (stats is Map ? 'stats' : 'empty'),
+                        alignment: AlignmentDirectional.topStart,
+                        sizeFollowsCurrent: true,
+                        child: isInitialLoading
+                            ? Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _loadingRateCard(context, l.officialHour),
+                                  const SizedBox(height: 8),
+                                  _loadingRateCard(context, l.officialWeek),
+                                ],
+                              )
+                            : stats is Map
+                                ? Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      _rateCard(
+                                          context, l.officialHour, stats['hour']),
+                                      const SizedBox(height: 8),
+                                      _rateCard(
+                                          context, l.officialWeek, stats['week']),
+                                    ],
+                                  )
+                                : AwmcNoticeBanner(
+                                    text: l.flowStatisticsUnavailable,
+                                  ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (isInitialLoading || features is Map) ...[
             const SizedBox(height: AppDesignTokens.cardGap),
             AppCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   AppSectionHeader(
-                    title: l.officialStats,
-                    subtitle: stats is Map && stats['until'] is int
-                        ? '${l.officialAsOf} ${_time(stats['until'])}'
-                        : null,
-                    padding: const EdgeInsets.only(bottom: 10),
+                    title: 'DX 2027',
+                    trailing: AppBadge(
+                      text: isInitialLoading
+                          ? '— / ${labels.length}'
+                          : '$enabledCount / ${labels.length}',
+                      background: AppSurfaces.inset(context),
+                      foreground: scheme.onSurfaceVariant,
+                      fontSize: 11,
+                    ),
+                    padding: const EdgeInsets.only(bottom: 6),
                   ),
-                  if (stats is Map) ...[
-                    _rateCard(context, l.officialHour, stats['hour']),
-                    const SizedBox(height: 8),
-                    _rateCard(context, l.officialWeek, stats['week']),
-                  ] else
-                    AwmcNoticeBanner(text: l.flowStatisticsUnavailable),
+                  for (final (i, e) in entries.indexed) ...[
+                    if (i > 0)
+                      Divider(
+                        height: 1,
+                        color: scheme.outlineVariant.withValues(alpha: 0.5),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              e.value,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w500,
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          FadeSwitcher(
+                            value: isInitialLoading
+                                ? 'loading'
+                                : (features is Map &&
+                                    features[e.key] == true &&
+                                    (!hold || e.key == 'knowledge')),
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: isInitialLoading
+                                ? _skeletonBar(
+                                    context,
+                                    width: 62,
+                                    height: 24,
+                                    radius: AppDesignTokens.radiusPill,
+                                  )
+                                : AwmcStatusPill(
+                                    label: features is Map &&
+                                            features[e.key] == true &&
+                                            (!hold || e.key == 'knowledge')
+                                        ? l.officialEnabled
+                                        : l.officialDisabled,
+                                    positive: features is Map &&
+                                        features[e.key] == true &&
+                                        (!hold || e.key == 'knowledge'),
+                                  ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
-            if (features is Map) ...[
-              const SizedBox(height: AppDesignTokens.cardGap),
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    AppSectionHeader(
-                      title: 'DX 2027',
-                      trailing: AppBadge(
-                        text: '$enabledCount / ${labels.length}',
-                        background: AppSurfaces.inset(context),
-                        foreground: scheme.onSurfaceVariant,
-                        fontSize: 11,
-                      ),
-                      padding: const EdgeInsets.only(bottom: 6),
-                    ),
-                    for (final (i, e) in entries.indexed) ...[
-                      if (i > 0)
-                        Divider(
-                          height: 1,
-                          color: scheme.outlineVariant.withValues(alpha: 0.5),
-                        ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                e.value,
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w500,
-                                  color: scheme.onSurface,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            AwmcStatusPill(
-                              label: features[e.key] == true &&
-                                      (!hold || e.key == 'knowledge')
-                                  ? l.officialEnabled
-                                  : l.officialDisabled,
-                              positive: features[e.key] == true &&
-                                  (!hold || e.key == 'knowledge'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
           ],
         ],
       ),

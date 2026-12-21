@@ -395,8 +395,94 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
                       ),
                     )
                   : detail == null
-                      ? const Center(
-                          child: ExpressiveLoadingIndicator.contained(size: 48),
+                      ? SkeletonPulse(
+                          child: ListView(
+                            padding: const EdgeInsets.fromLTRB(
+                              AppDesignTokens.gutter,
+                              6,
+                              AppDesignTokens.gutter,
+                              24,
+                            ),
+                            physics: const NeverScrollableScrollPhysics(),
+                            children: [
+                              const AppCard(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        SkeletonBox(
+                                          width: 64,
+                                          height: 22,
+                                          radius: AppDesignTokens.radiusPill,
+                                        ),
+                                        SizedBox(width: 8),
+                                        SkeletonBox(
+                                          width: 52,
+                                          height: 22,
+                                          radius: AppDesignTokens.radiusPill,
+                                        ),
+                                      ],
+                                    ),
+                                    SizedBox(height: 12),
+                                    SkeletonBox(height: 18),
+                                    SizedBox(height: 8),
+                                    SkeletonBox(width: 210, height: 18),
+                                    SizedBox(height: 12),
+                                    Row(
+                                      children: [
+                                        SkeletonBox(
+                                            width: 24, height: 24, radius: 12),
+                                        SizedBox(width: 8),
+                                        SkeletonBox(width: 92, height: 12),
+                                        SizedBox(width: 10),
+                                        SkeletonBox(width: 72, height: 11),
+                                      ],
+                                    ),
+                                    SizedBox(height: 16),
+                                    SkeletonBox(height: 13),
+                                    SizedBox(height: 8),
+                                    SkeletonBox(height: 13),
+                                    SizedBox(height: 8),
+                                    SkeletonBox(width: 180, height: 13),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              const Padding(
+                                padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
+                                child: SkeletonBox(width: 110, height: 15),
+                              ),
+                              for (var i = 0; i < 3; i++) ...[
+                                if (i > 0) const SizedBox(height: 10),
+                                const AppCard(
+                                  radius: AppDesignTokens.radiusMedium,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          SkeletonBox(
+                                              width: 24,
+                                              height: 24,
+                                              radius: 12),
+                                          SizedBox(width: 8),
+                                          SkeletonBox(width: 88, height: 12),
+                                          Spacer(),
+                                          SkeletonBox(width: 56, height: 11),
+                                        ],
+                                      ),
+                                      SizedBox(height: 10),
+                                      SkeletonBox(height: 12),
+                                      SizedBox(height: 6),
+                                      SkeletonBox(width: 160, height: 12),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
                         )
                       : RefreshIndicator(
                           onRefresh: _loadDetail,
@@ -418,12 +504,40 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
                                     const EdgeInsets.fromLTRB(4, 0, 4, 8),
                               ),
                               if (detail.timeline.isEmpty && _loading)
-                                const Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 20),
-                                  child: Center(
-                                    child: ExpressiveLoadingIndicator.contained(
-                                      size: 40,
-                                    ),
+                                SkeletonPulse(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (var i = 0; i < 2; i++) ...[
+                                        if (i > 0) const SizedBox(height: 10),
+                                        const AppCard(
+                                          radius: AppDesignTokens.radiusMedium,
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  SkeletonBox(
+                                                      width: 24,
+                                                      height: 24,
+                                                      radius: 12),
+                                                  SizedBox(width: 8),
+                                                  SkeletonBox(
+                                                      width: 88, height: 12),
+                                                ],
+                                              ),
+                                              SizedBox(height: 10),
+                                              SkeletonBox(height: 12),
+                                              SizedBox(height: 6),
+                                              SkeletonBox(
+                                                  width: 150, height: 12),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   ),
                                 )
                               else if (detail.timeline.isEmpty && !_loading)

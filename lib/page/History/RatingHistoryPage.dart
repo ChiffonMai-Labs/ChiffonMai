@@ -429,9 +429,68 @@ class _RatingHistoryPageState extends State<RatingHistoryPage> {
                         MediaQuery.paddingOf(context).bottom,
                   ),
                   child: _loading && _all.isEmpty
-                      ? const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 80),
-                          child: Center(child: ExpressiveLoadingIndicator.contained(size: 48)),
+                      ? SkeletonPulse(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              AppCard(
+                                child: Row(
+                                  children: [
+                                    for (var i = 0; i < 3; i++) ...[
+                                      if (i > 0) const SizedBox(width: 10),
+                                      const Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            SkeletonBox(width: 48, height: 11),
+                                            SizedBox(height: 8),
+                                            SkeletonBox(width: 68, height: 22),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: AppDesignTokens.cardGap),
+                              const AppCard(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    SkeletonBox(width: 96, height: 15),
+                                    SizedBox(height: 12),
+                                    SkeletonBox(
+                                      height: 200,
+                                      radius: AppDesignTokens.radiusMedium,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: AppDesignTokens.cardGap),
+                              AppCard(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    for (var i = 0; i < 5; i++) ...[
+                                      if (i > 0) const SizedBox(height: 14),
+                                      const Row(
+                                        children: [
+                                          SkeletonBox(width: 96, height: 13),
+                                          Spacer(),
+                                          SkeletonBox(width: 60, height: 16),
+                                          SizedBox(width: 8),
+                                          SkeletonBox(width: 42, height: 14),
+                                        ],
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         )
                       : Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,

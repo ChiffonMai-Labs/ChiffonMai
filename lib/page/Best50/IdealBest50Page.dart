@@ -381,7 +381,8 @@ class _IdealBest50PageState extends State<IdealBest50Page> {
       return BackgroundPageScaffold(
         title: context.l10n.featureIdealBest50,
         resizeToAvoidBottomInset: false,
-        child: Center(child: ExpressiveLoadingIndicator.contained(size: 48)),
+        contentPadding: EdgeInsets.zero,
+        child: const Best50LoadingSkeleton(),
       );
     }
 

@@ -166,6 +166,207 @@ class Best50DisplayModeBar extends StatelessWidget {
   }
 }
 
+/// Best50 系列页面的统一加载骨架：保留顶部显示模式切换栏，
+/// 并跟随当前偏好的显示模式（曲绘 / 双列 / 单列）渲染对应结构。
+class Best50LoadingSkeleton extends StatelessWidget {
+  final String? statusText;
+  final bool showHero;
+
+  const Best50LoadingSkeleton({
+    super.key,
+    this.statusText,
+    this.showHero = true,
+  });
+
+  Widget _coverGrid(BuildContext context) {
+    Widget cell() => Expanded(
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppSurfaces.card(context),
+                borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  SkeletonBox(width: 68, height: 11),
+                  SizedBox(height: 6),
+                  SkeletonBox(width: 44, height: 9),
+                ],
+              ),
+            ),
+          ),
+        );
+
+    return Column(
+      children: [
+        for (var r = 0; r < 3; r++) ...[
+          if (r > 0) const SizedBox(height: 8),
+          Row(
+            children: [
+              cell(),
+              const SizedBox(width: 8),
+              cell(),
+              const SizedBox(width: 8),
+              cell(),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _twoColumnGrid(BuildContext context) {
+    Widget cell() => Expanded(
+          child: AppCard(
+            radius: AppDesignTokens.radiusMedium,
+            padding: const EdgeInsets.all(10),
+            child: const Row(
+              children: [
+                SkeletonBox(
+                  width: 44,
+                  height: 44,
+                  radius: AppDesignTokens.radiusSmall,
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SkeletonBox(height: 12),
+                      SizedBox(height: 6),
+                      SkeletonBox(width: 56, height: 10),
+                      SizedBox(height: 6),
+                      SkeletonBox(width: 38, height: 10),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+
+    return Column(
+      children: [
+        for (var r = 0; r < 4; r++) ...[
+          if (r > 0) const SizedBox(height: 8),
+          Row(
+            children: [
+              cell(),
+              const SizedBox(width: 8),
+              cell(),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _oneColumnList(BuildContext context) {
+    return Column(
+      children: [
+        for (var i = 0; i < 8; i++) ...[
+          if (i > 0) const SizedBox(height: 8),
+          AppCard(
+            radius: AppDesignTokens.radiusMedium,
+            padding: const EdgeInsets.all(10),
+            child: const Row(
+              children: [
+                SkeletonBox(
+                  width: 44,
+                  height: 44,
+                  radius: AppDesignTokens.radiusSmall,
+                ),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SkeletonBox(width: 140, height: 13),
+                      SizedBox(height: 6),
+                      SkeletonBox(width: 90, height: 10),
+                    ],
+                  ),
+                ),
+                SizedBox(width: 10),
+                SkeletonBox(width: 44, height: 20),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SkeletonPulse(
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(
+          AppDesignTokens.gutter,
+          4,
+          AppDesignTokens.gutter,
+          24 + MediaQuery.paddingOf(context).bottom,
+        ),
+        children: [
+          if (showHero) ...[
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SkeletonBox(width: 156, height: 48, radius: 12),
+                  SizedBox(height: 8),
+                  SkeletonBox(width: 92, height: 12),
+                  SizedBox(height: 14),
+                  SkeletonBox(height: 10),
+                  SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      SkeletonBox(width: 72, height: 11),
+                      SkeletonBox(width: 72, height: 11),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+          if (statusText != null && statusText!.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12, left: 4),
+              child: Text(
+                statusText!,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+          const SkeletonBox(height: 40, radius: AppDesignTokens.radiusMedium),
+          const SizedBox(height: 10),
+          const Best50DisplayModeBar(),
+          const SizedBox(height: 10),
+          ValueListenableBuilder<Best50DisplayMode>(
+            valueListenable: Best50DisplayPreference.instance,
+            builder: (context, mode, _) => switch (mode) {
+              Best50DisplayMode.cover => _coverGrid(context),
+              Best50DisplayMode.twoColumns => _twoColumnGrid(context),
+              Best50DisplayMode.oneColumn => _oneColumnList(context),
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 // ---------------------------------------------------------------------------
 // 推分计算
 // ---------------------------------------------------------------------------

@@ -958,7 +958,8 @@ class _CustomBest50PageState extends State<CustomBest50Page> {
       return BackgroundPageScaffold(
         title: context.l10n.featureCreateBest50,
         resizeToAvoidBottomInset: false,
-        child: Center(child: ExpressiveLoadingIndicator.contained(size: 48)),
+        contentPadding: EdgeInsets.zero,
+        child: const Best50LoadingSkeleton(),
       );
     }
 

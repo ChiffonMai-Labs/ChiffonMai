@@ -16,6 +16,7 @@ import '../../widgets/CharterWidgets.dart';
 import '../../widgets/EmptyState.dart';
 import '../../widgets/ExpressiveLoadingIndicator.dart';
 import '../../widgets/MarqueeText.dart';
+import '../../widgets/ProgressUi.dart';
 import '../song_info/SongInfoPage.dart';
 
 typedef _Work = ({Song song, int index, CharterCredit credit});
@@ -723,12 +724,12 @@ class _CharterProfilePageState extends State<CharterProfilePage> {
                   ),
                 ),
                 if (data == null && !snapshot.hasError)
-                  const SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.all(32),
-                      child: Center(
-                        child: ExpressiveLoadingIndicator.contained(size: 40),
-                      ),
+                  const SliverPadding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: AppDesignTokens.gutter,
+                    ),
+                    sliver: SliverToBoxAdapter(
+                      child: ProgressListSkeleton(),
                     ),
                   )
                 else if (visible.isEmpty)

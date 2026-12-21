@@ -150,7 +150,131 @@ class _ScoreInsightsPageState extends State<ScoreInsightsPage> {
             bottom: MediaQuery.paddingOf(context).bottom,
           ),
           child: snapshot.connectionState != ConnectionState.done
-              ? const Center(child: ExpressiveLoadingIndicator.contained(size: 48))
+              ? Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                          AppDesignTokens.gutter,
+                          4,
+                          AppDesignTokens.gutter,
+                          8),
+                      child: AnimatedChoiceBar<_View>(
+                        values: _View.values,
+                        value: _view,
+                        label: (view) => switch (view) {
+                          _View.overview => l10n.awmcScoreOverview,
+                          _View.audit => l10n.awmcB50Audit,
+                          _View.coverage => l10n.awmcChartCoverage,
+                        },
+                        onChanged: null,
+                      ),
+                    ),
+                    Expanded(
+                      child: SkeletonPulse(
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppDesignTokens.gutter,
+                            4,
+                            AppDesignTokens.gutter,
+                            24,
+                          ),
+                          children: [
+                            AppCard(
+                              child: Row(
+                                children: [
+                                  for (var i = 0; i < 3; i++) ...[
+                                    if (i > 0) const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 8, vertical: 12),
+                                        decoration: BoxDecoration(
+                                          color: AppSurfaces.inset(context),
+                                          borderRadius: BorderRadius.circular(
+                                              AppDesignTokens.radiusSmall),
+                                        ),
+                                        child: const Column(
+                                          children: [
+                                            SkeletonBox(
+                                                width: 44,
+                                                height: 11,
+                                                onInset: true),
+                                            SizedBox(height: 8),
+                                            SkeletonBox(
+                                                width: 56,
+                                                height: 20,
+                                                onInset: true),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: AppDesignTokens.cardGap),
+                            AppCard(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  const SkeletonBox(width: 110, height: 15),
+                                  const SizedBox(height: 14),
+                                  for (var i = 0; i < 4; i++) ...[
+                                    if (i > 0) const SizedBox(height: 12),
+                                    const Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        SkeletonBox(width: 64, height: 12),
+                                        SkeletonBox(width: 48, height: 12),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 6),
+                                    const SkeletonBox(height: 8),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: AppDesignTokens.cardGap),
+                            AppCard(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  const SkeletonBox(width: 96, height: 15),
+                                  const SizedBox(height: 12),
+                                  for (var i = 0; i < 4; i++) ...[
+                                    if (i > 0) const SizedBox(height: 12),
+                                    const Row(
+                                      children: [
+                                        SkeletonBox(
+                                            width: 40, height: 40, radius: 10),
+                                        SizedBox(width: 10),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              SkeletonBox(
+                                                  width: 130, height: 13),
+                                              SizedBox(height: 6),
+                                              SkeletonBox(
+                                                  width: 80, height: 11),
+                                            ],
+                                          ),
+                                        ),
+                                        SkeletonBox(width: 44, height: 16),
+                                      ],
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                )
               : score == null
                   ? Center(
                       child: Padding(
@@ -616,9 +740,35 @@ class _ScoreInsightsPageState extends State<ScoreInsightsPage> {
                 ),
               )
             else
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 32),
-                child: Center(child: ExpressiveLoadingIndicator.contained(size: 48)),
+              SkeletonPulse(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < 3; i++) ...[
+                      if (i > 0) const SizedBox(height: AppDesignTokens.cardGap),
+                      const AppCard(
+                        child: Row(
+                          children: [
+                            SkeletonBox(width: 44, height: 44, radius: 12),
+                            SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  SkeletonBox(width: 140, height: 14),
+                                  SizedBox(height: 8),
+                                  SkeletonBox(width: 96, height: 11),
+                                ],
+                              ),
+                            ),
+                            SizedBox(width: 8),
+                            SkeletonBox(width: 52, height: 18),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
           ],
         );

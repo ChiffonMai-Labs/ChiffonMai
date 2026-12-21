@@ -288,8 +288,46 @@ class _RecentRatingsPageState extends State<RecentRatingsPage> {
   }
 
   Widget _buildLoading(Brightness brightness) {
-    return Center(
-      child: ExpressiveLoadingIndicator.contained(size: 48, color: AppColors.linkBlue(brightness)),
+    return SkeletonPulse(
+      child: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(
+          AppDesignTokens.gutter,
+          6,
+          AppDesignTokens.gutter,
+          24,
+        ),
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: 6,
+        itemBuilder: (context, index) => const Padding(
+          padding: EdgeInsets.only(bottom: 10),
+          child: AppCard(
+            radius: AppDesignTokens.radiusMedium,
+            padding: EdgeInsets.all(14),
+            child: Row(
+              children: [
+                SkeletonBox(
+                  width: 44,
+                  height: 44,
+                  radius: AppDesignTokens.radiusSmall,
+                ),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SkeletonBox(width: 150, height: 14),
+                      SizedBox(height: 6),
+                      SkeletonBox(width: 96, height: 11),
+                    ],
+                  ),
+                ),
+                SizedBox(width: 10),
+                SkeletonBox(width: 52, height: 22),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 

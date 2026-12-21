@@ -5,6 +5,7 @@ import 'package:my_first_flutter_app/entity/chongxi/MaimaiServerStatusModel.dart
 import 'package:my_first_flutter_app/service/chongxi/MaimaiServerStatusService.dart';
 import 'package:my_first_flutter_app/utils/AppTheme.dart';
 import 'package:my_first_flutter_app/utils/ExternalLaunchUtil.dart';
+import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 import '../../widgets/EmptyState.dart';
 import '../../utils/AppDesignTokens.dart';
@@ -137,58 +138,104 @@ class _MaimaiServerStatusPageState extends State<MaimaiServerStatusPage> {
   }
 
   Widget _buildLoadingContent() {
-    final scheme = Theme.of(context).colorScheme;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-      children: [
-        TextButton.icon(
-          onPressed: null,
-          icon: const Icon(Icons.open_in_new_rounded, size: 17),
-          label:  Text(context.l10n.flowDataFromIsMaiDownByChongxi),
-          style: TextButton.styleFrom(
-            alignment: Alignment.centerLeft,
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-          ),
-        ),
-        Container(
-          height: 168,
-          decoration: BoxDecoration(
-            color: AppSurfaces.card(context),
-            borderRadius: BorderRadius.circular(AppDesignTokens.radiusCard),
-          ),
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ExpressiveLoadingIndicator.contained(size: 48, color: scheme.primary),
-                const SizedBox(height: 12),
-                Text(context.l10n.flowReadingServerStatus,
-                    style: TextStyle(color: scheme.onSurfaceVariant)),
-              ],
+    return SkeletonPulse(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        children: [
+          TextButton.icon(
+            onPressed: null,
+            icon: const Icon(Icons.open_in_new_rounded, size: 17),
+            label: Text(context.l10n.flowDataFromIsMaiDownByChongxi),
+            style: TextButton.styleFrom(
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
             ),
           ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          context.l10n.flowServiceStatus,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-        ),
-        const SizedBox(height: 8),
-        for (var i = 0; i < 3; i++)
           Container(
-            height: 72,
-            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               color: AppSurfaces.card(context),
               borderRadius: BorderRadius.circular(AppDesignTokens.radiusCard),
             ),
-            child: Center(
-              child: ExpressiveLoadingIndicator(size: 18, color: scheme.primary),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    SkeletonBox(width: 32, height: 32, radius: 16),
+                    SizedBox(width: 12),
+                    Expanded(child: SkeletonBox(height: 22)),
+                    SizedBox(width: 12),
+                    SkeletonBox(
+                      width: 68,
+                      height: 32,
+                      radius: AppDesignTokens.radiusPill,
+                    ),
+                  ],
+                ),
+                SizedBox(height: 14),
+                SkeletonBox(height: 14),
+                SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    SkeletonBox(width: 96, height: 28, radius: 999),
+                    SkeletonBox(width: 84, height: 28, radius: 999),
+                    SkeletonBox(width: 78, height: 28, radius: 999),
+                    SkeletonBox(width: 78, height: 28, radius: 999),
+                  ],
+                ),
+                SizedBox(height: 14),
+                SkeletonBox(width: 140, height: 12),
+              ],
             ),
           ),
-      ],
+          const SizedBox(height: 16),
+          Text(
+            context.l10n.flowServiceStatus,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+          ),
+          const SizedBox(height: 8),
+          for (var i = 0; i < 3; i++)
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(
+                color: AppSurfaces.card(context),
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusMedium),
+              ),
+              child: const Row(
+                children: [
+                  SkeletonBox(width: 36, height: 36, radius: 18),
+                  SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SkeletonBox(width: 120, height: 14),
+                        SizedBox(height: 6),
+                        SkeletonBox(width: 76, height: 11),
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: 12),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      SkeletonBox(width: 44, height: 14),
+                      SizedBox(height: 6),
+                      SkeletonBox(width: 52, height: 11),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 

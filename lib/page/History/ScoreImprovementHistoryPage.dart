@@ -451,9 +451,59 @@ class _ScoreImprovementHistoryPageState
                 ),
               ),
               if (_loading)
-                const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(child: ExpressiveLoadingIndicator.contained(size: 48)),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppDesignTokens.gutter,
+                    4,
+                    AppDesignTokens.gutter,
+                    24,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: SkeletonPulse(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var i = 0; i < 6; i++) ...[
+                            if (i > 0) const SizedBox(height: 8),
+                            const AppCard(
+                              radius: AppDesignTokens.radiusMedium,
+                              padding: EdgeInsets.all(12),
+                              child: Row(
+                                children: [
+                                  SkeletonBox(
+                                    width: 46,
+                                    height: 46,
+                                    radius: AppDesignTokens.radiusSmall,
+                                  ),
+                                  SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        SkeletonBox(width: 150, height: 14),
+                                        SizedBox(height: 6),
+                                        SkeletonBox(width: 100, height: 11),
+                                      ],
+                                    ),
+                                  ),
+                                  SizedBox(width: 10),
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      SkeletonBox(width: 64, height: 14),
+                                      SizedBox(height: 6),
+                                      SkeletonBox(width: 44, height: 11),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
                 )
               else if (_error != null || _searchError != null)
                 SliverFillRemaining(

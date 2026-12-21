@@ -8,7 +8,9 @@ import '../../entity/DivingFish/UserPlayDataEntity.dart';
 import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
 import '../../manager/DivingFish/UserPlayDataManager.dart';
 import '../../service/Library/DifficultyDistributionService.dart';
+import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppTheme.dart';
+import '../../widgets/AppUi.dart';
 import '../../utils/CoverUtil.dart';
 import '../../utils/StringUtil.dart';
 import '../song_info/SongInfoPage.dart';
@@ -132,7 +134,57 @@ class _DifficultyDistributionPageState
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
               child: _isLoading
-                  ? const Center(child: ExpressiveLoadingIndicator.contained(size: 48))
+                  ? SkeletonPulse(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                for (final factor in const [
+                                  0.25,
+                                  0.42,
+                                  0.65,
+                                  0.88,
+                                  1.0,
+                                  0.78,
+                                  0.56,
+                                  0.38,
+                                  0.22,
+                                ]) ...[
+                                  Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 4),
+                                      child: FractionallySizedBox(
+                                        heightFactor: factor,
+                                        alignment: Alignment.bottomCenter,
+                                        child: const SkeletonBox(
+                                          height: double.infinity,
+                                          radius: 8,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          const SkeletonBox(height: 10),
+                          const SizedBox(height: 14),
+                          const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              SkeletonBox(width: 60, height: 12),
+                              SizedBox(width: 20),
+                              SkeletonBox(width: 60, height: 12),
+                            ],
+                          ),
+                        ],
+                      ),
+                    )
                   : _buckets.isEmpty
                       ? Center(
                           child: Text(context.l10n.flowNoData,

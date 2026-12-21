@@ -662,7 +662,8 @@ class _B50PageState extends State<B50Page> {
       return const BackgroundPageScaffold(
         title: 'Best50',
         resizeToAvoidBottomInset: false,
-        child: Center(child: ExpressiveLoadingIndicator.contained(size: 48)),
+        contentPadding: EdgeInsets.zero,
+        child: Best50LoadingSkeleton(),
       );
     }
 
