@@ -284,6 +284,7 @@ class _SongInfoPageState extends State<_SongInfoView> {
   Map<int, String> _maidataBpmByDiffIndex =
       {}; // key: 难度索引，value: maidata 中该谱面的 BPM 或 BPM 区间
   Map<int, List<double>> _maidataBpmChangesByDiffIndex = {};
+  double? _maidataWholeBpm;
   Map<int, String> _maidataInoteByDiffIndex = {};
   bool _maidataDecodedSuccessfully = false;
   final _favoriteFolders = FavoriteFolderService();

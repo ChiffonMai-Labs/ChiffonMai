@@ -1440,7 +1440,7 @@ extension _SongInfoLayout on _SongInfoPageState {
           ? currentDiffData.avg.toDouble()
           : (currentDiffData['avg'] as num).toDouble();
     }
-    final diff = fit == null ? null : fit - ds;
+    final diff = (fit == null || ds <= 0) ? null : fit - ds;
 
     final onSurface = Theme.of(context).colorScheme.onSurface;
     // 有数值的格子切难度时数字滚动，没有数值时显示「-」。
@@ -1474,7 +1474,11 @@ extension _SongInfoLayout on _SongInfoPageState {
 
     return Row(
       children: [
-        tile(context.l10n.flowConstant, ds.toStringAsFixed(1), number: ds),
+        tile(
+          context.l10n.flowConstant,
+          ds > 0 ? ds.toStringAsFixed(1) : '-',
+          number: ds > 0 ? ds : null,
+        ),
         const SizedBox(width: 8),
         tile(
           diff == null

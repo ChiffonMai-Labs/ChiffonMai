@@ -135,6 +135,7 @@ class MaidataDecodeUtil {
             'genre': data.genre,
             'cabinet': data.cabinet,
             'version': data.version,
+            'defaultCharter': data.defaultCharter,
             'fixedOptions': data.fixedOptions,
             'charts': data.charts.map((c) => {
               'difficultyIndex': c.difficultyIndex,
@@ -175,6 +176,7 @@ class MaidataDecodeUtil {
       genreId: 0,
       cabinet: map['cabinet'] ?? '',
       version: map['version'] ?? '',
+      defaultCharter: map['defaultCharter'] ?? '',
       fixedOptions: (map['fixedOptions'] as List?)?.cast<String>() ?? const [],
       charts: (map['charts'] as List?)?.map((c) => ChartData(
         difficultyIndex: c['difficultyIndex'] ?? 0,
@@ -269,8 +271,8 @@ class MaidataDecodeUtil {
       }
     }
     
-    // 额外处理：使用正则表达式直接提取 inote 字段（作为备用方法）
-    for (int i = 2; i <= 6; i++) {
+    // 额外处理：使用正则表达式直接提取 inote 字段（作为备用方法，包含宴会场 inote_7）
+    for (int i = 2; i <= 7; i++) {
       // 尝试使用正则表达式提取 inote 字段
       // maidata 的 inote 是多行字段，只能在下一个字段（行首的 &）处结束。
       // 不要使用 multiLine 下的 `$`：它会把每一行末尾都误判成字段结束，
@@ -332,9 +334,10 @@ class MaidataDecodeUtil {
       }
     }
 
+    final rawDefaultCharter = (data['&des'] ?? '').trim();
     return MaidataData(
       title: data['&title'] ?? '',
-      wholeBpm: int.tryParse(data['&wholebpm'] ?? '') ?? 0,
+      wholeBpm: double.tryParse((data['&wholebpm'] ?? '').trim())?.round() ?? 0,
       artist: data['&artist'] ?? '',
       artistId: int.tryParse(data['&artistid'] ?? '') ?? 0,
       shortId: int.tryParse(data['&shortid'] ?? '') ?? 0,
@@ -342,6 +345,7 @@ class MaidataDecodeUtil {
       genreId: int.tryParse(data['&genreid'] ?? '') ?? 0,
       cabinet: data['&cabinet'] ?? '',
       version: data['&version'] ?? '',
+      defaultCharter: rawDefaultCharter == '-' ? '' : rawDefaultCharter,
       fixedOptions: fixedOptions(content),
       charts: charts,
       rawContent: content,
@@ -873,6 +877,7 @@ class MaidataData {
   final int genreId;
   final String cabinet;
   final String version;
+  final String defaultCharter;
   final List<ChartData> charts;
   final String rawContent;
   final List<String> fixedOptions;
@@ -887,6 +892,7 @@ class MaidataData {
     required this.genreId,
     required this.cabinet,
     required this.version,
+    this.defaultCharter = '',
     required this.charts,
     required this.rawContent,
     this.fixedOptions = const [],

@@ -229,20 +229,67 @@ class SongInfoService {
       final song = futures[0] as Song?;
       if (song != null) {
         final awmc = await AwmcChartMetadata.forSong(song.id);
+        final isUtage = ChartDifficulty.isUtageSong(song.id, type: song.type);
         // 计算 shortId（去掉前导零的歌曲ID）
         final shortId = song.id.replaceFirst(_leadingZerosRegex, '');
+
+        // 宴会场曲目若缺 BPM 或曲师，尝试从本地曲库中的对应原曲（id % 10000）补全。
+        int resolvedBpm = song.basicInfo.bpm;
+        String resolvedArtist = song.basicInfo.artist;
+        if (isUtage &&
+            (resolvedBpm <= 0 || resolvedArtist.trim().isEmpty)) {
+          final baseId = (int.tryParse(song.id) ?? 0) % 10000;
+          if (baseId > 0) {
+            final baseSong =
+                await musicManager.getCachedSongById(baseId.toString());
+            if (baseSong != null) {
+              if (resolvedBpm <= 0 && baseSong.basicInfo.bpm > 0) {
+                resolvedBpm = baseSong.basicInfo.bpm;
+              }
+              if (resolvedArtist.trim().isEmpty &&
+                  baseSong.basicInfo.artist.trim().isNotEmpty) {
+                resolvedArtist = baseSong.basicInfo.artist;
+              }
+            }
+          }
+        }
+
+        // 优先使用曲库定数（国服以水鱼口径为准，与 Best50 计算保持一致），
+        // 仅在曲库定数缺失（<= 0）时再以 AWMC 静态元数据兜底，并同步补齐占位等级。
+        final resolvedDs = <double>[];
+        final resolvedLevels = <String>[];
+        for (final (index, constant) in song.ds.indexed) {
+          final fallbackDs = awmc[index]?.constant;
+          final nextDs = constant > 0
+              ? constant
+              : (fallbackDs != null && fallbackDs > 0 ? fallbackDs : constant);
+          resolvedDs.add(nextDs);
+          final rawLv = index < song.level.length ? song.level[index] : '';
+          final lvTrim = rawLv.trim();
+          final isPlaceholderLv = lvTrim.isEmpty ||
+              lvTrim == '-' ||
+              lvTrim == '0' ||
+              lvTrim == '0?' ||
+              lvTrim == '0.0' ||
+              lvTrim == '0.0?';
+          if (constant <= 0 && nextDs > 0 && isPlaceholderLv) {
+            final whole = (nextDs + 1e-9).floor();
+            final plus = (nextDs - whole) >= 0.55 ? '+' : '';
+            resolvedLevels.add(isUtage ? '$whole$plus?' : '$whole$plus');
+          } else {
+            resolvedLevels.add(rawLv);
+          }
+        }
+        if (song.level.length > resolvedLevels.length) {
+          resolvedLevels.addAll(song.level.sublist(resolvedLevels.length));
+        }
 
         result['songData'] = {
           'id': song.id,
           'title': song.title,
           'type': song.type,
-          // 优先使用曲库定数（国服以水鱼口径为准，与 Best50 计算保持一致），
-          // 仅在曲库定数缺失（<= 0）时再以 AWMC 静态元数据兜底。
-          'ds': [
-            for (final (index, constant) in song.ds.indexed)
-              constant > 0 ? constant : (awmc[index]?.constant ?? constant),
-          ],
-          'level': song.level,
+          'ds': resolvedDs,
+          'level': resolvedLevels,
           'cids': song.cids,
           'shortId': shortId,
           'is_extra': song.isExtra,
@@ -260,9 +307,9 @@ class SongInfoService {
           ],
           'basic_info': {
             'title': song.basicInfo.title,
-            'artist': song.basicInfo.artist,
+            'artist': resolvedArtist,
             'genre': song.basicInfo.genre,
-            'bpm': song.basicInfo.bpm,
+            'bpm': resolvedBpm,
             'release_date': song.basicInfo.releaseDate,
             'from': song.basicInfo.from,
             'is_new': song.basicInfo.isNew,

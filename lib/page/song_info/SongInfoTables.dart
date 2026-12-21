@@ -649,7 +649,7 @@ extension _SongInfoTables on _SongInfoPageState {
     }
 
     // 开启 AP 额外加分规则时，在对照表顶部补充 AP/AP+ 满 Rating 参考行
-    if (RatingFormula.apBonusEnabled && !isSixDigitId && difficulty > 0) {
+    if (RatingFormula.apBonusEnabled && !isUtage && difficulty > 0) {
       scoreData.insert(0, {
         'completion': 100.5,
         'rating': 'SSS+ · AP/AP+',
@@ -831,9 +831,9 @@ extension _SongInfoTables on _SongInfoPageState {
     }
 
     final showApNote =
-        RatingFormula.apBonusEnabled && !isSixDigitId && difficulty > 0;
+        RatingFormula.apBonusEnabled && !isUtage && difficulty > 0;
 
-    final hasDifficulty = !isSixDigitId && difficulty > 0;
+    final hasDifficulty = !isUtage && difficulty > 0;
     return _DataSectionCard(
       icon: Icons.trending_up_rounded,
       accentColor: accentColor,

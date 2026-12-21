@@ -173,6 +173,7 @@ extension _SongInfoLoaders on _SongInfoPageState {
     _maidataProtectionStats = {};
     _maidataBpmByDiffIndex = {};
     _maidataBpmChangesByDiffIndex = {};
+    _maidataWholeBpm = null;
     _maidataInoteByDiffIndex = {};
     _maidataDecodedSuccessfully = false;
     _referenceDurationSeconds = null;
@@ -1203,11 +1204,25 @@ extension _SongInfoLoaders on _SongInfoPageState {
           }
         }
 
+        final rawWholeBpm =
+            double.tryParse((playbackFile.getValue('wholebpm') ?? '').trim());
+        final parsedWholeBpm = rawWholeBpm != null && rawWholeBpm > 0
+            ? rawWholeBpm
+            : (maidata.wholeBpm > 0 ? maidata.wholeBpm.toDouble() : null);
+
         // 更新状态并刷新界面
         if (maidata.fixedOptions.isNotEmpty ||
             newNoteCounts.isNotEmpty ||
             newBreakCounts.isNotEmpty ||
-            newInotes.isNotEmpty) {
+            newInotes.isNotEmpty ||
+            parsedWholeBpm != null ||
+            maidata.charts.isNotEmpty) {
+          final patchedSongData = _applyMaidataFieldFallbacks(
+            maidata,
+            parsedWholeBpm,
+            newBpmChanges,
+            newNoteCounts,
+          );
           _updateCoalesced(() {
             _fixedOptions = maidata.fixedOptions;
             _maidataNoteCounts = newNoteCounts;
@@ -1215,7 +1230,11 @@ extension _SongInfoLoaders on _SongInfoPageState {
             _maidataProtectionStats = newProtectionStats;
             _maidataBpmByDiffIndex = newBpmByDiffIndex;
             _maidataBpmChangesByDiffIndex = newBpmChanges;
+            _maidataWholeBpm = parsedWholeBpm;
             _maidataInoteByDiffIndex = newInotes;
+            if (patchedSongData != null) {
+              _songData = patchedSongData;
+            }
             _maidataDecodedSuccessfully = true;
           });
         }
@@ -1231,15 +1250,206 @@ extension _SongInfoLoaders on _SongInfoPageState {
     }
   }
 
+  double _parseMaidataLevelToDs(String raw) {
+    final match =
+        RegExp(r'^(\d+(?:\.\d+)?)\s*\??$').firstMatch(raw.trim());
+    if (match == null) return 0;
+    final parsed = double.tryParse(match.group(1)!);
+    return parsed != null && parsed.isFinite && parsed > 0 ? parsed : 0;
+  }
+
+  bool _isPlaceholderLevelText(String raw) {
+    final text = raw.trim();
+    return text.isEmpty ||
+        text == '-' ||
+        text == '0' ||
+        text == '0?' ||
+        text == '0.0' ||
+        text == '0.0?';
+  }
+
+  String _formatLevelFromDs(double ds, {required bool isUtage}) {
+    final whole = (ds + 1e-9).floor();
+    final plus = (ds - whole) >= 0.55 ? '+' : '';
+    return isUtage ? '$whole$plus?' : '$whole$plus';
+  }
+
+  /// 用 maidata 元数据原地构造补全后的 _songData 副本，仅填补缺失/占位字段。
+  Map<String, dynamic>? _applyMaidataFieldFallbacks(
+    MaidataData maidata,
+    double? wholeBpm,
+    Map<int, List<double>> bpmChanges,
+    Map<int, List<int>> noteCounts,
+  ) {
+    final source = _songData;
+    if (source == null) return null;
+
+    var changed = false;
+    final nextSong = Map<String, dynamic>.from(source);
+    final rawBasic = source['basic_info'];
+    final nextBasic = rawBasic is Map
+        ? Map<String, dynamic>.from(rawBasic)
+        : <String, dynamic>{};
+
+    final rawBpm = nextBasic['bpm'];
+    final currentBpm =
+        rawBpm is num ? rawBpm.toDouble() : double.tryParse('$rawBpm') ?? 0;
+    if (!currentBpm.isFinite || currentBpm <= 0) {
+      double? fallbackBpm =
+          wholeBpm != null && wholeBpm > 0 ? wholeBpm : null;
+      if (fallbackBpm == null) {
+        final activeChanges = bpmChanges[_currentDiffIndex];
+        if (activeChanges != null && activeChanges.isNotEmpty) {
+          fallbackBpm = activeChanges.first;
+        } else {
+          for (final list in bpmChanges.values) {
+            if (list.isNotEmpty && list.first > 0) {
+              fallbackBpm = list.first;
+              break;
+            }
+          }
+        }
+      }
+      if (fallbackBpm != null && fallbackBpm.isFinite && fallbackBpm > 0) {
+        nextBasic['bpm'] = fallbackBpm.round();
+        changed = true;
+      }
+    }
+
+    final currentArtist = nextBasic['artist']?.toString().trim() ?? '';
+    if (currentArtist.isEmpty && maidata.artist.trim().isNotEmpty) {
+      nextBasic['artist'] = maidata.artist.trim();
+      changed = true;
+    }
+
+    final isUtage = _isUtageSong;
+    final rawDsList = source['ds'] is List ? source['ds'] as List : const [];
+    final rawLevelList =
+        source['level'] is List ? source['level'] as List : const [];
+    final rawChartsList =
+        source['charts'] is List ? source['charts'] as List : const [];
+
+    final nextDs = List<dynamic>.from(rawDsList);
+    final nextLevels = List<dynamic>.from(rawLevelList);
+    final nextCharts = [
+      for (final item in rawChartsList)
+        item is Map ? Map<String, dynamic>.from(item) : item,
+    ];
+
+    final chartByDiffIndex = <int, ChartData>{
+      for (final c in maidata.charts) c.difficultyIndex: c,
+    };
+
+    ChartData? resolveMaidataChartForSlot(int slot) {
+      if (isUtage) {
+        final chartCount = math.max(nextDs.length, nextCharts.length);
+        if (chartCount <= 1 && slot == 0) {
+          return chartByDiffIndex[7] ??
+              chartByDiffIndex[5] ??
+              chartByDiffIndex[2];
+        }
+        if (chartCount == 2) {
+          if (slot == 0) return chartByDiffIndex[2] ?? chartByDiffIndex[7];
+          if (slot == 1) return chartByDiffIndex[3] ?? chartByDiffIndex[7];
+        }
+        return chartByDiffIndex[slot + 2] ?? chartByDiffIndex[7];
+      }
+      return chartByDiffIndex[slot + 2];
+    }
+
+    final slotCount = math.max(
+      nextDs.length,
+      math.max(nextLevels.length, nextCharts.length),
+    );
+    for (int slot = 0; slot < slotCount; slot++) {
+      final maiChart = resolveMaidataChartForSlot(slot);
+
+      double effectiveDs = 0;
+      if (slot < nextDs.length) {
+        final raw = nextDs[slot];
+        effectiveDs =
+            raw is num ? raw.toDouble() : double.tryParse('$raw') ?? 0;
+        if ((!effectiveDs.isFinite || effectiveDs <= 0) && maiChart != null) {
+          final parsedDs = _parseMaidataLevelToDs(maiChart.level);
+          if (parsedDs > 0) {
+            nextDs[slot] = parsedDs;
+            effectiveDs = parsedDs;
+            changed = true;
+          }
+        }
+      }
+
+      if (slot < nextLevels.length) {
+        final rawLv = nextLevels[slot]?.toString() ?? '';
+        if (_isPlaceholderLevelText(rawLv)) {
+          if (effectiveDs > 0) {
+            nextLevels[slot] =
+                _formatLevelFromDs(effectiveDs, isUtage: isUtage);
+            changed = true;
+          } else if (maiChart != null &&
+              !_isPlaceholderLevelText(maiChart.level)) {
+            nextLevels[slot] = maiChart.level.trim();
+            changed = true;
+          }
+        }
+      }
+
+      if (slot < nextCharts.length && nextCharts[slot] is Map) {
+        final chartMap = nextCharts[slot] as Map<String, dynamic>;
+        final rawCharter = chartMap['charter']?.toString().trim() ?? '';
+        if (rawCharter.isEmpty || rawCharter == '-') {
+          final maiCharter = maiChart?.charter.trim() ?? '';
+          final fallbackCharter =
+              (maiCharter.isNotEmpty && maiCharter != '-')
+                  ? maiCharter
+                  : (isUtage && slot == 0 && maidata.defaultCharter.isNotEmpty
+                      ? maidata.defaultCharter
+                      : '');
+          if (fallbackCharter.isNotEmpty) {
+            chartMap['charter'] = fallbackCharter;
+            changed = true;
+          }
+        }
+
+        final maiNotes = noteCounts[slot];
+        final rawNotes = chartMap['notes'];
+        final allNotesZero = rawNotes is! List ||
+            rawNotes.every((n) => (n is num ? n : int.tryParse('$n') ?? 0) <= 0);
+        if (allNotesZero &&
+            maiNotes != null &&
+            maiNotes.any((count) => count > 0)) {
+          chartMap['notes'] = List<int>.from(maiNotes);
+          changed = true;
+        }
+      }
+    }
+
+    if (!changed) return null;
+    nextSong['basic_info'] = nextBasic;
+    nextSong['ds'] = nextDs;
+    nextSong['level'] = nextLevels;
+    nextSong['charts'] = nextCharts;
+    return nextSong;
+  }
+
   String _formatBpm(double value) => value == value.roundToDouble()
       ? value.toInt().toString()
       : value.toString();
 
   String _defaultBpm(dynamic basicInfo) {
     final value = basicInfo is Map ? basicInfo['bpm'] : null;
-    return value is num && value.isFinite
-        ? _formatBpm(value.toDouble())
-        : value?.toString() ?? '-';
+    if (value is num && value.isFinite && value > 0) {
+      return _formatBpm(value.toDouble());
+    }
+    final whole = _maidataWholeBpm;
+    if (whole != null && whole.isFinite && whole > 0) {
+      return _formatBpm(whole);
+    }
+    final changes = _maidataBpmChangesByDiffIndex[_currentDiffIndex];
+    if (changes != null && changes.isNotEmpty && changes.first > 0) {
+      return _formatBpm(changes.first);
+    }
+    return '-';
   }
 
   bool get _hasBpmChanges =>
@@ -1302,7 +1512,7 @@ extension _SongInfoLoaders on _SongInfoPageState {
 
   String _displayBpm(dynamic basicInfo) {
     return _maidataBpmByDiffIndex[_currentDiffIndex] ??
-        basicInfo['bpm'].toString();
+        _defaultBpm(basicInfo);
   }
 
   /// 基础信息里的 BPM：只有一个且和基准不同时写成「谱面值(基准 基准值)」；
