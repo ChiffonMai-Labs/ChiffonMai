@@ -161,6 +161,7 @@ class LuoXueSongDifficulty {
   final int version; // 谱面首次出现版本
   final String? releaseDate; // 谱面国服上线日期（yyyy-MM-dd）
   final bool? locked; // 值可空，该谱面是否需要解锁
+  final int? lockType; // 值可空，解锁类型（随机段位排除 2 与 4）
   final LuoXueSongNotes? notes; // 值可空，谱面物量
 
   LuoXueSongDifficulty({
@@ -172,6 +173,7 @@ class LuoXueSongDifficulty {
     required this.version,
     this.releaseDate,
     this.locked,
+    this.lockType,
     this.notes,
   });
 
@@ -185,6 +187,7 @@ class LuoXueSongDifficulty {
       version: json['version'] as int,
       releaseDate: json['release_date'] as String?,
       locked: json['locked'] as bool?,
+      lockType: json['lock_type'] as int?,
       notes: json['notes'] != null
           ? LuoXueSongNotes.fromJson(json['notes'] as Map<String, dynamic>)
           : null,

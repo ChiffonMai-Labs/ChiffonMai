@@ -59,6 +59,9 @@ class CacheKeyConstant {
 
   // 落雪歌曲相关
   static const String luoxueSongsCache = 'luoxue_songs_cache';
+  static const String luoxueSongsCacheTimestamp =
+      'luoxue_songs_cache_timestamp';
+  static const int luoxueSongsTtlDays = 1;
 
   // ===== 随身听相关 =====
   // 悬浮球位置（可拖动，记住用户摆的地方）

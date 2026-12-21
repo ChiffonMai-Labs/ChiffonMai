@@ -845,7 +845,10 @@ class AdvancedRefreshDataPanelState extends State<AdvancedRefreshDataPanel> {
   Map<String, List<CacheSourceInfo>> _groupedSources() {
     return {
       '歌曲与谱面': CacheSourceRegistry.all
-          .where((s) => s.groupKey == 'songs' || s.groupKey == 'diff')
+          .where((s) =>
+              s.groupKey == 'songs' ||
+              s.groupKey == 'luoxue_songs' ||
+              s.groupKey == 'diff')
           .toList(),
       '标签与别名': CacheSourceRegistry.all
           .where((s) => s.groupKey == 'tags' || s.groupKey == 'aliases')

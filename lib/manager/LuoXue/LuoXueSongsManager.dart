@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../api/ApiUrls.dart';
 import '../../entity/LuoXue/LuoXueSongEntity.dart';
 import '../../entity/DivingFish/Song.dart';
@@ -14,32 +15,99 @@ class LuoXueSongsManager {
   factory LuoXueSongsManager() => _instance;
   LuoXueSongsManager._internal();
 
-  // 落雪歌曲实体
+  static const Duration cacheTtl =
+      Duration(days: CacheKeyConstant.luoxueSongsTtlDays);
+
+  // 落雪歌曲实体与对应缓存时间戳
   LuoXueSongEntity? _luoXueSongEntity;
+  int? _memoryCachedAtMs;
 
-  // 进行中的加载（避免并发重复解析）
+  // 进行中的加载（避免并发重复解析或请求）
   Future<LuoXueSongEntity?>? _loadFuture;
+  Future<LuoXueSongEntity?>? _forceLoadFuture;
 
-  // 获取落雪歌曲数据
-  Future<LuoXueSongEntity?> getLuoXueSongs() async {
-    // 内存缓存短路：**这一步原先缺失**，导致每次调用都要重新读 prefs 并在
-    // 主 isolate 上把整份落雪曲库（数百 KB~数 MB）json.decode 一遍。
-    // 猜歌设置对话框「确定」时会跑一次抽曲校验、开局又跑一次，于是每次
-    // 都要白等一次全量解析；曲库越大越慢，且卡的是 UI 线程。
-    // 落雪曲库只在 clearCache()（拉取新数据/恢复备份）时失效，这里做进程内
-    // 缓存是安全的。
-    final cachedEntity = _luoXueSongEntity;
-    if (cachedEntity != null) return cachedEntity;
-    final inFlight = _loadFuture;
-    if (inFlight != null) return inFlight;
+  /// 检查内存或磁盘上的落雪曲库缓存是否仍在有效期内。
+  Future<bool> isCacheValid({Duration maxAge = cacheTtl}) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final memAt = _memoryCachedAtMs;
+    if (_luoXueSongEntity != null && memAt != null) {
+      return now - memAt <= maxAge.inMilliseconds;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final timestamp = prefs.getInt(CacheKeyConstant.luoxueSongsCacheTimestamp);
+    if (timestamp == null) return false;
+    if (now - timestamp > maxAge.inMilliseconds) return false;
+    return LargeCacheStore.hasNonEmpty(CacheKeyConstant.luoxueSongsCache);
+  }
 
-    final future = _loadLuoXueSongs();
-    _loadFuture = future;
+  /// 获取落雪歌曲数据（默认 1 天有效期，过期或 [forceNetwork] 时经快照拉取新数据）。
+  Future<LuoXueSongEntity?> getLuoXueSongs({bool forceNetwork = false}) async {
+    if (!forceNetwork) {
+      final cachedEntity = _luoXueSongEntity;
+      final memAt = _memoryCachedAtMs;
+      if (cachedEntity != null &&
+          memAt != null &&
+          DateTime.now().millisecondsSinceEpoch - memAt <=
+              cacheTtl.inMilliseconds) {
+        return cachedEntity;
+      }
+      final inFlight = _loadFuture;
+      if (inFlight != null) return inFlight;
+
+      final future = _loadLuoXueSongs(forceNetwork: false);
+      _loadFuture = future;
+      try {
+        return await future;
+      } finally {
+        _loadFuture = null;
+      }
+    }
+
+    final inFlightForce = _forceLoadFuture;
+    if (inFlightForce != null) return inFlightForce;
+
+    final future = _loadLuoXueSongs(forceNetwork: true);
+    _forceLoadFuture = future;
     try {
       return await future;
     } finally {
-      _loadFuture = null;
+      _forceLoadFuture = null;
     }
+  }
+
+  /// 供「刷新数据」流程调用：缓存有效且未要求强制刷新时跳过网络。
+  Future<bool> fetchAndCache({bool forceNetwork = false}) async {
+    if (!forceNetwork && await isCacheValid()) {
+      debugPrint('[LuoXueSongsManager] 落雪曲库缓存有效，跳过网络刷新');
+      return true;
+    }
+    try {
+      final fetched = await _fetchFromNetwork();
+      if (fetched == null) return false;
+      _luoXueSongEntity = fetched;
+      await _saveToCache(fetched);
+      return true;
+    } catch (e) {
+      debugPrint('Error refreshing LuoXue songs: $e');
+      return false;
+    }
+  }
+
+  Future<LuoXueSongEntity?> _fetchFromNetwork() async {
+    final response = await ApiClient.get(Uri.parse(ApiUrls.LuoXueSongsApi));
+    if (response.statusCode != 200) {
+      debugPrint('Failed to fetch LuoXue songs: ${response.statusCode}');
+      return null;
+    }
+    String responseBody;
+    try {
+      responseBody = utf8.decode(response.bodyBytes);
+    } catch (e) {
+      // 如果 UTF-8 解析失败，尝试使用 Latin1 编码
+      debugPrint('UTF-8 解析失败，尝试使用 Latin1 编码: $e');
+      responseBody = response.body;
+    }
+    return compute(_parseEntityFromJsonString, responseBody);
   }
 
   static LuoXueSongEntity _parseEntityFromJsonString(String raw) {
@@ -47,39 +115,48 @@ class LuoXueSongsManager {
     return LuoXueSongEntity.fromJson(jsonData);
   }
 
-  Future<LuoXueSongEntity?> _loadLuoXueSongs() async {
+  Future<LuoXueSongEntity?> _loadLuoXueSongs({
+    required bool forceNetwork,
+  }) async {
+    LuoXueSongEntity? fallback = _luoXueSongEntity;
     try {
-      // 尝试从缓存加载
-      final cachedData = await _loadFromCache();
-      if (cachedData != null) {
-        _luoXueSongEntity = cachedData;
-        return _luoXueSongEntity;
-      }
+      final prefs = await SharedPreferences.getInstance();
+      final cachedTs =
+          prefs.getInt(CacheKeyConstant.luoxueSongsCacheTimestamp);
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final isFresh = cachedTs != null &&
+          now - cachedTs <= cacheTtl.inMilliseconds;
 
-      // 从API获取
-      final response = await ApiClient.get(Uri.parse(ApiUrls.LuoXueSongsApi));
-      if (response.statusCode == 200) {
-        String responseBody;
-        try {
-          responseBody = utf8.decode(response.bodyBytes);
-        } catch (e) {
-          // 如果 UTF-8 解析失败，尝试使用 Latin1 编码
-          debugPrint('UTF-8 解析失败，尝试使用 Latin1 编码: $e');
-          responseBody = response.body;
+      if (!forceNetwork && isFresh) {
+        final cachedData = await _loadFromCache();
+        if (cachedData != null) {
+          _luoXueSongEntity = cachedData;
+          _memoryCachedAtMs = cachedTs;
+          return cachedData;
         }
-        _luoXueSongEntity =
-            await compute(_parseEntityFromJsonString, responseBody);
-
-        // 保存到缓存
-        await _saveToCache(_luoXueSongEntity!);
-        return _luoXueSongEntity;
-      } else {
-        debugPrint('Failed to fetch LuoXue songs: ${response.statusCode}');
-        return null;
       }
+
+      final fetched = await _fetchFromNetwork();
+      if (fetched != null) {
+        _luoXueSongEntity = fetched;
+        await _saveToCache(fetched);
+        return _luoXueSongEntity;
+      }
+
+      // 网络请求未成功时回退已有旧缓存，避免清空更新日历等页面数据。
+      fallback ??= await _loadFromCache();
+      if (fallback != null) {
+        _luoXueSongEntity = fallback;
+        _memoryCachedAtMs ??= cachedTs;
+      }
+      return fallback;
     } catch (e) {
       debugPrint('Error fetching LuoXue songs: $e');
-      return null;
+      fallback ??= await _loadFromCache();
+      if (fallback != null) {
+        _luoXueSongEntity = fallback;
+      }
+      return fallback;
     }
   }
 
@@ -172,6 +249,10 @@ class LuoXueSongsManager {
       final encoded = await encodeJsonInBackground(jsonData);
       await LargeCacheStore.writeString(
           CacheKeyConstant.luoxueSongsCache, encoded);
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(CacheKeyConstant.luoxueSongsCacheTimestamp, now);
+      _memoryCachedAtMs = now;
     } catch (e) {
       debugPrint('Error saving to cache: $e');
     }
@@ -220,6 +301,7 @@ class LuoXueSongsManager {
       'version': difficulty.version,
       'release_date': difficulty.releaseDate,
       'locked': difficulty.locked,
+      'lock_type': difficulty.lockType,
       'notes': difficulty.notes != null ? _notesToJson(difficulty.notes!) : null,
     };
   }
@@ -279,6 +361,27 @@ class LuoXueSongsManager {
     };
   }
 
+  /// 确保返回的落雪曲库包含谱面 `lock_type` 字段（旧版缓存缺失时经快照刷新一次）。
+  /// 刷新失败时优雅回退旧缓存，不阻塞随机段位或抽歌。
+  Future<LuoXueSongEntity?> getLuoXueSongsEnsuringLockType() async {
+    final current = await getLuoXueSongs();
+    if (current != null && _hasLockTypeData(current)) return current;
+    return await getLuoXueSongs(forceNetwork: true) ?? current;
+  }
+
+  static bool _hasLockTypeData(LuoXueSongEntity entity) {
+    for (final song in entity.songs) {
+      for (final d
+          in song.difficulties.standard ?? const <LuoXueSongDifficulty>[]) {
+        if (d.lockType != null) return true;
+      }
+      for (final d in song.difficulties.dx ?? const <LuoXueSongDifficulty>[]) {
+        if (d.lockType != null) return true;
+      }
+    }
+    return false;
+  }
+
   /// 仅从内存或本地缓存读取落雪曲库（不触发网络请求），供曲库页摘要预览使用。
   Future<LuoXueSongEntity?> getCachedLuoXueSongs() async =>
       _luoXueSongEntity ?? await _loadFromCache();
@@ -299,7 +402,10 @@ class LuoXueSongsManager {
   Future<void> clearCache() async {
     try {
       await LargeCacheStore.remove(CacheKeyConstant.luoxueSongsCache);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(CacheKeyConstant.luoxueSongsCacheTimestamp);
       _luoXueSongEntity = null;
+      _memoryCachedAtMs = null;
     } catch (e) {
       debugPrint('Error clearing cache: $e');
     }

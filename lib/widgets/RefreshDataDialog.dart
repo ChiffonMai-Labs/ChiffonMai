@@ -21,6 +21,7 @@ import '../manager/DivingFish/UnionManager.dart';
 import '../manager/DivingFish/UserBest50Manager.dart';
 import '../manager/DivingFish/UserPlayDataManager.dart';
 import '../manager/LuoXue/CollectionsManager.dart';
+import '../manager/LuoXue/LuoXueSongsManager.dart';
 import '../manager/LuoXue/LuoXueUserPlayDataManager.dart';
 import '../manager/LuoXue/LuoXueOAuthManager.dart';
 import '../manager/DXRating/MaiTagsManager.dart';
@@ -458,13 +459,19 @@ class SharedRefreshData {
           onComplete,
           () => SongAliasManager.instance
               .refresh(forceNetwork: force('aliases'))),
+      _refresh(
+          'songs_luoxue',
+          appL10n.flowLuoXueSongsDataRefreshed,
+          onComplete,
+          () => LuoXueSongsManager()
+              .fetchAndCache(forceNetwork: force('luoxue_songs'))),
       _refresh('union', appL10n.flowUnionDataRefreshed, onComplete,
           () => UnionManager().fetchAndCache(forceNetwork: force('union'))),
     ];
     return _tasks = tasks;
   }
 
-  int get pendingTaskCount => _tasks == null ? 6 : 0;
+  int get pendingTaskCount => _tasks == null ? 7 : 0;
 
   Future<void> _refresh(String sourceId, String doneLabel,
       void Function(String) onComplete, Future<dynamic> Function() task) async {

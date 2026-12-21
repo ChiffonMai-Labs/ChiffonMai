@@ -59,8 +59,9 @@ void main() {
     expect(calls[Uri.parse(ApiUrls.MusicDataApi)], 1);
     expect(calls[Uri.parse(ApiUrls.UnionMusicDataApi)], 1);
     expect(calls[Uri.parse(ApiUrls.DiffMusicDataApi)], 1);
+    expect(calls[Uri.parse(ApiUrls.LuoXueSongsApi)], 1);
     expect(calls[Uri.parse(ApiUrls.UnionApi)], 1);
-    expect(progress, hasLength(6));
-    expect(batch.failures, hasLength(4));
+    expect(progress, hasLength(7));
+    expect(batch.failures, hasLength(6));
   });
 }

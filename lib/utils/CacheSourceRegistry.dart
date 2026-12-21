@@ -65,6 +65,16 @@ class CacheSourceRegistry {
       ttlDays: 7,
       groupKey: 'songs',
     ),
+    CacheSourceInfo(
+      id: 'songs_luoxue',
+      displayName: '歌曲数据（落雪）',
+      description: '更新日期与随机段位锁定信息（lxns）',
+      apiUrl: ApiUrls.LuoXueSongsApi,
+      cacheKey: CacheKeyConstant.luoxueSongsCache,
+      timestampKey: CacheKeyConstant.luoxueSongsCacheTimestamp,
+      ttlDays: CacheKeyConstant.luoxueSongsTtlDays,
+      groupKey: 'luoxue_songs',
+    ),
 
     // ── 难度数据 ─────────────────────────────────────────────
     CacheSourceInfo(

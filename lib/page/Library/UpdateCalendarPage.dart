@@ -161,6 +161,7 @@ class _UpdateCalendarPageState extends State<UpdateCalendarPage> {
   double _monthDragDistance = 0;
   String? _selectedDate;
   bool _loading = true;
+  bool _refreshing = false;
   bool _loadingDeliveries = false;
   bool _deliveryError = false;
   bool _followLatest = true;
@@ -186,26 +187,43 @@ class _UpdateCalendarPageState extends State<UpdateCalendarPage> {
     };
   }
 
-  Future<void> _load() async {
-    if (!_loading) setState(() => _loading = true);
+  Future<void> _load({bool forceNetwork = false}) async {
+    if (!forceNetwork && _calendar.isEmpty && !_loading) {
+      setState(() => _loading = true);
+    }
     LuoXueSongEntity? entity;
     var utageDs = const <String, double>{};
     try {
       entity = await (widget.songsLoader?.call() ??
-          LuoXueSongsManager().getLuoXueSongs());
+          LuoXueSongsManager().getLuoXueSongs(forceNetwork: forceNetwork));
       utageDs = await (widget.utageDsLoader?.call() ?? _loadUtageDs());
     } catch (e) {
       debugPrint('读取更新日历失败: $e');
     }
     if (!mounted) return;
     final calendar = entity == null
-        ? const <String, List<UpdateCalendarEntry>>{}
+        ? _calendar
         : buildUpdateCalendar(entity, utageDs: utageDs);
     setState(() {
       _calendar = calendar;
       _syncDates();
       _loading = false;
     });
+  }
+
+  Future<void> _refresh() async {
+    if (_refreshing) return;
+    setState(() => _refreshing = true);
+    try {
+      await Future.wait([
+        _load(forceNetwork: true),
+        _loadDeliveries(),
+      ]);
+    } finally {
+      if (mounted) {
+        setState(() => _refreshing = false);
+      }
+    }
   }
 
   Future<void> _loadDeliveries() async {
@@ -297,8 +315,16 @@ class _UpdateCalendarPageState extends State<UpdateCalendarPage> {
 
   @override
   Widget build(BuildContext context) {
+    final busy = _refreshing || _loading || _loadingDeliveries;
     return BackgroundPageScaffold(
       title: context.l10n.featureUpdateCalendar,
+      actions: [
+        IconButton(
+          tooltip: context.l10n.flowRefresh,
+          icon: const Icon(Icons.refresh_rounded, size: 22),
+          onPressed: busy ? null : _refresh,
+        ),
+      ],
       child: _months.isNotEmpty
           ? _buildContent()
           : _loading || _loadingDeliveries
@@ -322,10 +348,7 @@ class _UpdateCalendarPageState extends State<UpdateCalendarPage> {
             message: context.l10n.flowUpdateDataTemporarilyUnavailable,
             actionLabel: context.l10n.flowRetry,
             actionIcon: Icons.refresh_rounded,
-            onAction: () {
-              _load();
-              _loadDeliveries();
-            },
+            onAction: _refresh,
           ),
         ),
       ],
@@ -335,8 +358,11 @@ class _UpdateCalendarPageState extends State<UpdateCalendarPage> {
   Widget _buildContent() {
     final entries = _calendar[_selectedDate] ?? const <UpdateCalendarEntry>[];
     final deliveries = _deliveries[_selectedDate] ?? const <CalendarDelivery>[];
-    return CustomScrollView(
-      slivers: [
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(
               AppDesignTokens.gutter, 4, AppDesignTokens.gutter, 0),
@@ -394,6 +420,7 @@ class _UpdateCalendarPageState extends State<UpdateCalendarPage> {
           ),
         ),
       ],
+      ),
     );
   }
 
