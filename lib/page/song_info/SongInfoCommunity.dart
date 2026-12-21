@@ -1419,7 +1419,7 @@ extension _SongInfoCommunity on _SongInfoPageState {
 
     final songTitle = _songData?['title']?.toString() ?? widget.songId;
     final isUtage =
-        (_songData?['ds'] as List?)?.length == 2 && widget.songId.length == 6;
+        (_songData?['ds'] as List?)?.length == 2 && _isUtageSong;
     final diffLabel =
         ChartDifficulty.labelOf(_currentDiffIndex, isUtage: isUtage);
     final body = [

@@ -679,8 +679,7 @@ extension _SongInfoActions on _SongInfoPageState {
     final songId = widget.songId;
     final diffIndex = _currentDiffIndex;
     final songType = _songData?['type']?.toString() ?? 'SD';
-    final isUtage = songId.length == 6 ||
-        songType.toUpperCase() == ChartDifficulty.utageLabel;
+    final isUtage = ChartDifficulty.isUtageSong(songId, type: songType);
     final inoteIndex = ChartDifficulty.toMaidataIndex(
         isUtage ? ChartDifficulty.utage : diffIndex);
 
@@ -731,7 +730,7 @@ extension _SongInfoActions on _SongInfoPageState {
     final rawLevel = (levels != null && diffIndex >= 0 && diffIndex < levels.length)
         ? (levels[diffIndex] ?? '').toString()
         : '';
-    final isUtage = songId.length == 6;
+    final isUtage = ChartDifficulty.isUtageSong(songId, type: songType);
     final diffName = isUtage
         ? ChartDifficulty.utageLabel
         : ChartDifficulty.standardLabels[diffIndex.clamp(0, 4)];
@@ -1255,7 +1254,8 @@ class _ChartNoteDialogState extends State<_ChartNoteDialog> {
     final scheme = Theme.of(context).colorScheme;
     final existingNote = _existingNote;
     final isEditing = existingNote != null;
-    final isUtage = widget.songId.length == 6;
+    final isUtage =
+        ChartDifficulty.isUtageSong(widget.songId, type: widget.songType);
     final diffName = ChartDifficulty.labelOf(widget.diffIndex, isUtage: isUtage);
     final diffBadgeText = widget.ds > 0
         ? '$diffName ${widget.ds.toStringAsFixed(1)}'

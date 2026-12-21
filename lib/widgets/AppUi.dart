@@ -1940,7 +1940,7 @@ class SongTypeBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
-    final isUtage = songId.length == 6;
+    final isUtage = ChartDifficulty.isUtageSong(songId, type: type);
     final colors = isUtage
         ? AppColors.difficultyBadge(2, brightness)
         : (type == 'DX'

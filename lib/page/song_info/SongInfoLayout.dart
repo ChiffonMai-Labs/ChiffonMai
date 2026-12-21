@@ -2077,7 +2077,7 @@ extension _SongInfoLayout on _SongInfoPageState {
         );
     return [
       // 容错速览（宴谱的达成率口径不同，不显示）
-      if (tapGreatLoss > 0 && widget.songId.length != 6) ...[
+      if (tapGreatLoss > 0 && !_isUtageSong) ...[
         Row(
           children: [
             toleranceTile(l10n.flowSSSAllowance, 0.5),
@@ -2608,9 +2608,9 @@ class _MoreSongActionsSheet extends StatelessWidget {
                             levelIndex: levelIndex,
                             songId: songId,
                             label: ds != null && ds! > 0
-                                ? '${ChartDifficulty.labelOf(levelIndex, isUtage: songId.length == 6)} ${ds!.toStringAsFixed(1)}'
+                                ? '${ChartDifficulty.labelOf(levelIndex, isUtage: ChartDifficulty.isUtageSong(songId))} ${ds!.toStringAsFixed(1)}'
                                 : ChartDifficulty.labelOf(levelIndex,
-                                    isUtage: songId.length == 6),
+                                    isUtage: ChartDifficulty.isUtageSong(songId)),
                             fontSize: 10,
                           ),
                           if (artist.isNotEmpty) ...[

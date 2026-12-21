@@ -821,7 +821,7 @@ class _BookmarkFolderSelectorDialogState
     final chart = widget.chart;
     final levelName = ChartDifficulty.labelOf(
       chart.levelIndex,
-      isUtage: chart.songId.length == 6,
+      isUtage: ChartDifficulty.isUtageSong(chart.songId),
     );
 
     return AppAlertDialog(

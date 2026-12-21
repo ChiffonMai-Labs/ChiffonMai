@@ -422,10 +422,12 @@ extension _SongInfoLoaders on _SongInfoPageState {
   bool get _isUtageSongForOpportunity {
     final song = _songData;
     // 宴会场歌曲（UTAGE）不属于普通 Best35/15，不能套用普通谱面的
-    // Rating 门槛计算。六位数 ID 是项目现有的主判定，genre 作为曲库字段兜底。
-    return widget.songId.length == 6 ||
+    // Rating 门槛计算。兼容 6 位与 8 位静态 ID，并用 genre 字段兜底。
+    return _isUtageSong ||
         song?['basic_info']?['genre']?.toString() == '宴会场' ||
-        song?['genre']?.toString() == '宴会场';
+        song?['basic_info']?['genre']?.toString() == '宴会場' ||
+        song?['genre']?.toString() == '宴会场' ||
+        song?['genre']?.toString() == '宴会場';
   }
 
   /// 当前是否具备计算上分潜力的前提（用于首帧先渲染占位区域，避免无成绩用户闪烁空块）。
@@ -1137,7 +1139,7 @@ extension _SongInfoLoaders on _SongInfoPageState {
               '[MaidataDecode] chart[$index] inoteLength=${chart.inote.length}, bpm=$bpm');
           if (inote.isNotEmpty && index >= 0 && index <= 5) {
             // UTAGE 的 inote_7 对应详情页的第一个难度槽。
-            final slots = [index, if (widget.songId.length == 6 && index == 5) 0];
+            final slots = [index, if (_isUtageSong && index == 5) 0];
             for (final slot in slots) {
               newInotes[slot] = inote;
               if (bpm != null) {
@@ -1169,8 +1171,8 @@ extension _SongInfoLoaders on _SongInfoPageState {
               stats.touch,
               stats.breakNote,
             ];
-            // 特殊处理6位数ID的UTAGE歌曲：只有一个难度(index=0)，但maidata中是index=5
-            if (widget.songId.length == 6 && index == 5) {
+            // 特殊处理 UTAGE 歌曲：只有一个难度(index=0)，但 maidata 中是 index=5
+            if (_isUtageSong && index == 5) {
               newProtectionStats[0] = stats;
               newNoteCounts[0] = [
                 stats.tap,
@@ -1189,8 +1191,8 @@ extension _SongInfoLoaders on _SongInfoPageState {
               breakStats.protectedZettai,
               breakStats.star,
             ];
-            // 特殊处理6位数ID的UTAGE歌曲：只有一个难度(index=0)，但maidata中是index=5
-            if (widget.songId.length == 6 && index == 5) {
+            // 特殊处理 UTAGE 歌曲：只有一个难度(index=0)，但 maidata 中是 index=5
+            if (_isUtageSong && index == 5) {
               newBreakCounts[0] = [
                 breakStats.trueZettaiTap,
                 breakStats.trueZettaiHold,
@@ -1734,8 +1736,8 @@ extension _SongInfoLoaders on _SongInfoPageState {
       difficultyCount = _songData!['level'].length;
     }
 
-    // 对于6位数ID的歌曲，使用独特的粉色主题
-    if (widget.songId.length == 6) {
+    // 宴会场曲目（兼容 6 位与 8 位静态 ID）统一使用粉色主题
+    if (_isUtageSong) {
       return AppColors.utageAccent(brightness: brightness);
     }
 

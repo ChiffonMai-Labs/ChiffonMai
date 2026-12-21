@@ -10,7 +10,7 @@ class SongTypeLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
-    final utage = songId.length == 6 || type == ChartDifficulty.utageLabel;
+    final utage = ChartDifficulty.isUtageSong(songId, type: type);
     return Text(
         utage
             ? ChartDifficulty.utageLabel

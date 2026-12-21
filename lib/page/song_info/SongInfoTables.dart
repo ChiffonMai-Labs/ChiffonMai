@@ -544,8 +544,8 @@ extension _SongInfoTables on _SongInfoPageState {
     final dark = brightness == Brightness.dark;
     final accentColor = _getAccentColor(_currentDiffIndex, brightness);
 
-    // 检查歌曲id是否为6位数
-    final bool isSixDigitId = widget.songId.length == 6;
+    // 检查当前歌曲是否为宴会场谱面（兼容 6 位与 8 位静态 ID）
+    final bool isUtage = _isUtageSong;
 
     final double difficulty =
         double.tryParse(_songData!['ds'][_currentDiffIndex].toString()) ?? 0.0;
@@ -555,17 +555,17 @@ extension _SongInfoTables on _SongInfoPageState {
     for (final item in _displayedRatingSegments) {
       final double completion = item['completion'];
       final String rating = item['rating'];
-      // 如果是6位数id的歌曲，得分设为0
+      // 如果是宴会场歌曲，得分设为 0
       final int score =
-          isSixDigitId ? 0 : _calculateSingleRating(difficulty, completion);
+          isUtage ? 0 : _calculateSingleRating(difficulty, completion);
       scoreData
           .add({'completion': completion, 'rating': rating, 'score': score});
     }
 
     // 对于定数大于等于12.0的谱面，添加额外的达成率点（每个可达成的 score 都加边界）
-    // 但6位数id的歌曲不添加额外达成率点
+    // 但宴会场歌曲不添加额外达成率点
     if (difficulty >= 12.0 &&
-        !isSixDigitId &&
+        !isUtage &&
         RatingSegmentPreferences.instance.isDetailed) {
       // 在 [lo, hi] 内二分找最小 c 使 _calculateSingleRating(difficulty, c) >= targetScore
       double binarySearchMinCompletion(double lo, double hi, int targetScore) {
