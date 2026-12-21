@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:flutter/material.dart';
 
@@ -11,6 +12,32 @@ import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/SmoothLinearProgressIndicator.dart';
+
+/// 二维码输入弹窗的结构化返回状态：区分用户确认、主动取消与格式校验失败。
+enum QrCodeInputStatus { submitted, cancelled, invalid }
+
+class QrCodeInputResult {
+  final QrCodeInputStatus status;
+  final String? qrCode;
+  final String? errorMessage;
+
+  const QrCodeInputResult.submitted(String this.qrCode)
+      : status = QrCodeInputStatus.submitted,
+        errorMessage = null;
+
+  const QrCodeInputResult.cancelled()
+      : status = QrCodeInputStatus.cancelled,
+        qrCode = null,
+        errorMessage = null;
+
+  const QrCodeInputResult.invalid(String this.errorMessage)
+      : status = QrCodeInputStatus.invalid,
+        qrCode = null;
+
+  bool get isSubmitted => status == QrCodeInputStatus.submitted;
+  bool get isCancelled => status == QrCodeInputStatus.cancelled;
+  bool get isInvalid => status == QrCodeInputStatus.invalid;
+}
 
 /// AWMC 控制台的公共 UI 组件（结果展示 / 凭据输入 / 写入二次确认）。
 ///
@@ -309,6 +336,40 @@ class AwmcUi {
         footer: context.l10n.flowTokenStaysOnThisDeviceCanBe,
       );
 
+  /// 输入机台 qrcode（SGWCMAID...），区分正常提交、用户主动取消与格式不合法。
+  ///
+  /// 取消按钮、系统返回手势、Android 返回键和点击弹窗外部关闭都会返回 [QrCodeInputResult.cancelled]，
+  /// 绝不将二维码原始内容写入错误提示或日志。
+  static Future<QrCodeInputResult> askQrcodeResult(
+    BuildContext context, {
+    String? title,
+    String? body,
+  }) async {
+    final raw = await showDialog<String>(
+      context: context,
+      builder: (ctx) => _AwmcSecretDialog(
+        title: title ?? ctx.l10n.flowEnterCabinetQRCode,
+        body: body ?? ctx.l10n.flowQrPrivateNotice,
+        label: ctx.l10n.flowQRCodeContent,
+        hint: 'SGWCMAID...',
+        footer: ctx.l10n.flowUsedOnlyForThisOperationThenDiscarded,
+        confirmText: ctx.l10n.flowUse,
+        multilineWhenVisible: true,
+        showQrQuickFill: true,
+      ),
+    );
+    if (raw == null) return const QrCodeInputResult.cancelled();
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return const QrCodeInputResult.cancelled();
+    final normalized = QrQuickFillButtons.gameCode(trimmed) ?? trimmed;
+    if (!AwmcCredentials.isValidQrcode(normalized)) {
+      return QrCodeInputResult.invalid(
+        appL10n.flowInvalidQRFormatMustStartWithSGWCMAID,
+      );
+    }
+    return QrCodeInputResult.submitted(normalized);
+  }
+
   /// 输入机台 qrcode（SGWCMAID...）。取消或格式不对返回 null。
   ///
   /// **每一次需要二维码的操作都会调用它**：不做任何缓存/复用，
@@ -319,28 +380,18 @@ class AwmcUi {
     String? title,
     String? body,
   }) async {
-    final qrcode = await _askSecret(
-      context,
-      title: title ?? context.l10n.flowEnterCabinetQRCode,
-      body: body ?? context.l10n.flowQrPrivateNotice,
-      label: context.l10n.flowQRCodeContent,
-      hint: 'SGWCMAID...',
-      footer: context.l10n.flowUsedOnlyForThisOperationThenDiscarded,
-      confirmText: context.l10n.flowUse,
-      multilineWhenVisible: true,
-      showQrQuickFill: true,
-    );
-    if (qrcode == null) return null;
-    if (!AwmcCredentials.isValidQrcode(qrcode)) {
+    final result = await askQrcodeResult(context, title: title, body: body);
+    if (result.isInvalid) {
       if (context.mounted) {
         AppToast.show(
-          context.l10n.flowInvalidQRFormatMustStartWithSGWCMAID,
+          result.errorMessage ??
+              context.l10n.flowInvalidQRFormatMustStartWithSGWCMAID,
           tone: AppToastTone.warning,
         );
       }
       return null;
     }
-    return qrcode;
+    return result.isSubmitted ? result.qrCode : null;
   }
 
   /// 输入第三方平台密钥（水鱼 / 落雪）。只在本次请求里用一次，不落盘。

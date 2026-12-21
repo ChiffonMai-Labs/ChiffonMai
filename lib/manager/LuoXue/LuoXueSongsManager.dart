@@ -22,16 +22,58 @@ class LuoXueSongsManager {
   LuoXueSongEntity? _luoXueSongEntity;
   int? _memoryCachedAtMs;
 
+  // 请求代次与清缓存世代：防止旧请求覆盖新数据或复活已清除缓存。
+  int _requestSeq = 0;
+  int _committedSeq = 0;
+  int _clearEpoch = 0;
+
   // 进行中的加载（避免并发重复解析或请求）
   Future<LuoXueSongEntity?>? _loadFuture;
   Future<LuoXueSongEntity?>? _forceLoadFuture;
+  Future<({bool ok, LuoXueSongEntity? entity})>? _networkRefreshInFlight;
+
+  @visibleForTesting
+  Future<LuoXueSongEntity?> Function()? networkFetcherForTest;
+  @visibleForTesting
+  Future<({LuoXueSongEntity? entity, int? timestampMs})> Function()?
+      cacheReaderForTest;
+  @visibleForTesting
+  Future<void> Function(LuoXueSongEntity entity, int timestampMs)?
+      cacheWriterForTest;
+  @visibleForTesting
+  int Function()? nowMsProviderForTest;
+
+  int _nowMs() =>
+      nowMsProviderForTest?.call() ?? DateTime.now().millisecondsSinceEpoch;
+
+  @visibleForTesting
+  void resetForTesting() {
+    _luoXueSongEntity = null;
+    _memoryCachedAtMs = null;
+    _requestSeq = 0;
+    _committedSeq = 0;
+    _clearEpoch++;
+    _loadFuture = null;
+    _forceLoadFuture = null;
+    _networkRefreshInFlight = null;
+    networkFetcherForTest = null;
+    cacheReaderForTest = null;
+    cacheWriterForTest = null;
+    nowMsProviderForTest = null;
+  }
 
   /// 检查内存或磁盘上的落雪曲库缓存是否仍在有效期内。
   Future<bool> isCacheValid({Duration maxAge = cacheTtl}) async {
-    final now = DateTime.now().millisecondsSinceEpoch;
+    final now = _nowMs();
     final memAt = _memoryCachedAtMs;
     if (_luoXueSongEntity != null && memAt != null) {
       return now - memAt <= maxAge.inMilliseconds;
+    }
+    if (cacheReaderForTest != null) {
+      final snap = await cacheReaderForTest!();
+      return snap.entity != null &&
+          snap.timestampMs != null &&
+          now - snap.timestampMs! <= maxAge.inMilliseconds;
     }
     final prefs = await SharedPreferences.getInstance();
     final timestamp = prefs.getInt(CacheKeyConstant.luoxueSongsCacheTimestamp);
@@ -47,8 +89,7 @@ class LuoXueSongsManager {
       final memAt = _memoryCachedAtMs;
       if (cachedEntity != null &&
           memAt != null &&
-          DateTime.now().millisecondsSinceEpoch - memAt <=
-              cacheTtl.inMilliseconds) {
+          _nowMs() - memAt <= cacheTtl.inMilliseconds) {
         return cachedEntity;
       }
       final inFlight = _loadFuture;
@@ -59,7 +100,9 @@ class LuoXueSongsManager {
       try {
         return await future;
       } finally {
-        _loadFuture = null;
+        if (identical(_loadFuture, future)) {
+          _loadFuture = null;
+        }
       }
     }
 
@@ -71,8 +114,54 @@ class LuoXueSongsManager {
     try {
       return await future;
     } finally {
-      _forceLoadFuture = null;
+      if (identical(_forceLoadFuture, future)) {
+        _forceLoadFuture = null;
+      }
     }
+  }
+
+  /// 协同网络刷新：并发强制刷新与公共刷新共享同一次网络请求，并校验请求代次与清缓存世代。
+  Future<({bool ok, LuoXueSongEntity? entity})> _performNetworkRefresh() {
+    final existing = _networkRefreshInFlight;
+    if (existing != null) return existing;
+
+    final ticket = ++_requestSeq;
+    final epoch = _clearEpoch;
+    late final Future<({bool ok, LuoXueSongEntity? entity})> task;
+    task = () async {
+      try {
+        final fetched = await _fetchFromNetwork();
+        if (fetched == null) {
+          return (ok: false, entity: null);
+        }
+        // 清缓存或已有更新请求提交时，绝不写回旧结果。
+        if (epoch != _clearEpoch || ticket < _committedSeq) {
+          return (ok: false, entity: _luoXueSongEntity);
+        }
+        final savedAt = _nowMs();
+        await _saveToCache(
+          fetched,
+          timestampMs: savedAt,
+          expectedEpoch: epoch,
+          ticket: ticket,
+        );
+        if (epoch == _clearEpoch && ticket >= _committedSeq) {
+          _committedSeq = ticket;
+          _luoXueSongEntity = fetched;
+          _memoryCachedAtMs = savedAt;
+        }
+        return (ok: true, entity: fetched);
+      } catch (e) {
+        debugPrint('Error refreshing LuoXue songs: $e');
+        return (ok: false, entity: null);
+      } finally {
+        if (identical(_networkRefreshInFlight, task)) {
+          _networkRefreshInFlight = null;
+        }
+      }
+    }();
+    _networkRefreshInFlight = task;
+    return task;
   }
 
   /// 供「刷新数据」流程调用：缓存有效且未要求强制刷新时跳过网络。
@@ -81,19 +170,14 @@ class LuoXueSongsManager {
       debugPrint('[LuoXueSongsManager] 落雪曲库缓存有效，跳过网络刷新');
       return true;
     }
-    try {
-      final fetched = await _fetchFromNetwork();
-      if (fetched == null) return false;
-      _luoXueSongEntity = fetched;
-      await _saveToCache(fetched);
-      return true;
-    } catch (e) {
-      debugPrint('Error refreshing LuoXue songs: $e');
-      return false;
-    }
+    final result = await _performNetworkRefresh();
+    return result.ok;
   }
 
   Future<LuoXueSongEntity?> _fetchFromNetwork() async {
+    if (networkFetcherForTest != null) {
+      return networkFetcherForTest!();
+    }
     final response = await ApiClient.get(Uri.parse(ApiUrls.LuoXueSongsApi));
     if (response.statusCode != 200) {
       debugPrint('Failed to fetch LuoXue songs: ${response.statusCode}');
@@ -115,48 +199,76 @@ class LuoXueSongsManager {
     return LuoXueSongEntity.fromJson(jsonData);
   }
 
+  Future<({LuoXueSongEntity? entity, int? timestampMs})> _readCacheSnapshot() async {
+    if (cacheReaderForTest != null) {
+      return cacheReaderForTest!();
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final cachedTs = prefs.getInt(CacheKeyConstant.luoxueSongsCacheTimestamp);
+    final entity = await _loadFromCache();
+    return (entity: entity, timestampMs: cachedTs);
+  }
+
   Future<LuoXueSongEntity?> _loadLuoXueSongs({
     required bool forceNetwork,
   }) async {
-    LuoXueSongEntity? fallback = _luoXueSongEntity;
+    final epoch = _clearEpoch;
+    final startTicket = ++_requestSeq;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final cachedTs =
-          prefs.getInt(CacheKeyConstant.luoxueSongsCacheTimestamp);
-      final now = DateTime.now().millisecondsSinceEpoch;
-      final isFresh = cachedTs != null &&
-          now - cachedTs <= cacheTtl.inMilliseconds;
-
-      if (!forceNetwork && isFresh) {
-        final cachedData = await _loadFromCache();
-        if (cachedData != null) {
-          _luoXueSongEntity = cachedData;
-          _memoryCachedAtMs = cachedTs;
-          return cachedData;
+      if (!forceNetwork) {
+        final snapshot = await _readCacheSnapshot();
+        if (epoch != _clearEpoch) return null;
+        if (startTicket < _committedSeq && _luoXueSongEntity != null) {
+          return _luoXueSongEntity;
+        }
+        final cachedTs = snapshot.timestampMs;
+        final isFresh = cachedTs != null &&
+            _nowMs() - cachedTs <= cacheTtl.inMilliseconds;
+        if (isFresh && snapshot.entity != null) {
+          if (startTicket >= _committedSeq && _luoXueSongEntity == null) {
+            _committedSeq = startTicket;
+            _luoXueSongEntity = snapshot.entity;
+            _memoryCachedAtMs = cachedTs;
+          }
+          return _luoXueSongEntity ?? snapshot.entity;
         }
       }
 
-      final fetched = await _fetchFromNetwork();
-      if (fetched != null) {
-        _luoXueSongEntity = fetched;
-        await _saveToCache(fetched);
-        return _luoXueSongEntity;
+      final refresh = await _performNetworkRefresh();
+      if (epoch != _clearEpoch) return null;
+      if (refresh.ok && refresh.entity != null) {
+        return _luoXueSongEntity ?? refresh.entity;
       }
 
-      // 网络请求未成功时回退已有旧缓存，避免清空更新日历等页面数据。
-      fallback ??= await _loadFromCache();
-      if (fallback != null) {
-        _luoXueSongEntity = fallback;
-        _memoryCachedAtMs ??= cachedTs;
+      // 网络失败回退：仅当期间未清缓存且尚无更新数据提交时才恢复磁盘旧缓存，避免覆盖新数据与时间戳。
+      if (epoch == _clearEpoch &&
+          startTicket >= _committedSeq &&
+          _luoXueSongEntity == null) {
+        final fallbackSnapshot = await _readCacheSnapshot();
+        if (epoch == _clearEpoch &&
+            startTicket >= _committedSeq &&
+            _luoXueSongEntity == null &&
+            fallbackSnapshot.entity != null) {
+          _luoXueSongEntity = fallbackSnapshot.entity;
+          _memoryCachedAtMs = fallbackSnapshot.timestampMs;
+        }
       }
-      return fallback;
+      return epoch == _clearEpoch ? _luoXueSongEntity : null;
     } catch (e) {
       debugPrint('Error fetching LuoXue songs: $e');
-      fallback ??= await _loadFromCache();
-      if (fallback != null) {
-        _luoXueSongEntity = fallback;
+      if (epoch == _clearEpoch &&
+          startTicket >= _committedSeq &&
+          _luoXueSongEntity == null) {
+        final fallbackSnapshot = await _readCacheSnapshot();
+        if (epoch == _clearEpoch &&
+            startTicket >= _committedSeq &&
+            _luoXueSongEntity == null &&
+            fallbackSnapshot.entity != null) {
+          _luoXueSongEntity = fallbackSnapshot.entity;
+          _memoryCachedAtMs = fallbackSnapshot.timestampMs;
+        }
       }
-      return fallback;
+      return epoch == _clearEpoch ? _luoXueSongEntity : null;
     }
   }
 
@@ -243,16 +355,35 @@ class LuoXueSongsManager {
   }
 
   // 保存到缓存
-  Future<void> _saveToCache(LuoXueSongEntity entity) async {
+  Future<void> _saveToCache(
+    LuoXueSongEntity entity, {
+    int? timestampMs,
+    int? expectedEpoch,
+    int? ticket,
+  }) async {
     try {
+      final now = timestampMs ?? _nowMs();
+      if (cacheWriterForTest != null) {
+        if (expectedEpoch != null && expectedEpoch != _clearEpoch) return;
+        if (ticket != null && ticket < _committedSeq) return;
+        await cacheWriterForTest!(entity, now);
+        return;
+      }
       final jsonData = _entityToJson(entity);
       final encoded = await encodeJsonInBackground(jsonData);
+      if (expectedEpoch != null && expectedEpoch != _clearEpoch) return;
+      if (ticket != null && ticket < _committedSeq) return;
       await LargeCacheStore.writeString(
           CacheKeyConstant.luoxueSongsCache, encoded);
-      final now = DateTime.now().millisecondsSinceEpoch;
+      if (expectedEpoch != null && expectedEpoch != _clearEpoch) return;
+      if (ticket != null && ticket < _committedSeq) return;
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(CacheKeyConstant.luoxueSongsCacheTimestamp, now);
-      _memoryCachedAtMs = now;
+      if (expectedEpoch == null || expectedEpoch == _clearEpoch) {
+        if (ticket == null || ticket >= _committedSeq) {
+          _memoryCachedAtMs = now;
+        }
+      }
     } catch (e) {
       debugPrint('Error saving to cache: $e');
     }
@@ -400,12 +531,16 @@ class LuoXueSongsManager {
 
   // 清除缓存
   Future<void> clearCache() async {
+    _clearEpoch++;
+    _luoXueSongEntity = null;
+    _memoryCachedAtMs = null;
+    _loadFuture = null;
+    _forceLoadFuture = null;
+    _networkRefreshInFlight = null;
     try {
       await LargeCacheStore.remove(CacheKeyConstant.luoxueSongsCache);
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(CacheKeyConstant.luoxueSongsCacheTimestamp);
-      _luoXueSongEntity = null;
-      _memoryCachedAtMs = null;
     } catch (e) {
       debugPrint('Error clearing cache: $e');
     }

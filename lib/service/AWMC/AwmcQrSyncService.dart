@@ -1068,7 +1068,7 @@ class AwmcQrSyncService {
             0.55,
             appL10n.flowCheckingChartsSupportedByP02(
                 appLocalizeLabel(SyncPlatform.luoXue.label)));
-        final supportedCharts = await _fetchLuoXueCharts();
+        final supportedCatalog = await _fetchLuoXueCatalog();
         var oauthToken = await LuoXueOAuthManager().getAccessToken();
         String? apiKey;
         var usingOAuth = oauthToken != null && oauthToken.isNotEmpty;
@@ -1115,9 +1115,11 @@ class AwmcQrSyncService {
         final payload = <Map<String, dynamic>>[];
         var skipped = 0;
         for (final score in merged) {
-          if (SongFilterUtil.isArchivedRankingSong(score.songId,
-                  hasDirectSong: supportedCharts.contains(score.key)) ||
-              (!score.isUtage && !supportedCharts.contains(score.key))) {
+          if (!isLuoXueScoreUploadable(
+            score,
+            supportedCharts: supportedCatalog.charts,
+            disabledSongIds: supportedCatalog.disabledSongIds,
+          )) {
             skipped++;
             continue;
           }
@@ -1238,7 +1240,61 @@ class AwmcQrSyncService {
         timeout: const Duration(seconds: 60),
       );
 
-  static Future<Set<String>> _fetchLuoXueCharts() async {
+  /// 解析落雪曲库中可上传的谱面键及被标记为 disabled 的歌曲 ID（供普通与快速同步共用）。
+  static ({Set<String> charts, Set<int> disabledSongIds})
+      parseLuoXueSupportedCatalog(List<dynamic> data) {
+    final charts = <String>{};
+    final disabledSongIds = <int>{};
+    for (final song in data.whereType<Map>()) {
+      final id = int.tryParse('${song['id']}');
+      if (id == null || id <= 0) continue;
+      if (song['disabled'] == true) {
+        disabledSongIds.add(id);
+        final difficulties = song['difficulties'];
+        if (difficulties is Map && difficulties['dx'] is List && id < 10000) {
+          disabledSongIds.add(id + 10000);
+        }
+        continue;
+      }
+      final difficulties = song['difficulties'];
+      if (difficulties is! Map) continue;
+      for (final type in ['standard', 'dx', 'utage']) {
+        final levels = difficulties[type];
+        if (levels is! List) continue;
+        final isUtage = type == 'utage';
+        final dx = type == 'dx';
+        final songId = !isUtage && dx && id < 10000 ? id + 10000 : id;
+        for (final level in levels.whereType<Map>()) {
+          final index = int.tryParse('${level['difficulty']}');
+          if (index != null && ChartDifficulty.isStandard(index)) {
+            charts.add('$songId/$index/${isUtage ? 'UTAGE' : (dx ? 'DX' : 'SD')}');
+          }
+        }
+      }
+    }
+    return (charts: charts, disabledSongIds: disabledSongIds);
+  }
+
+  /// 统一判断单条成绩是否允许上传到落雪（排除 disabled、归档及不支持的常规谱面）。
+  static bool isLuoXueScoreUploadable(
+    AwmcQuickScore score, {
+    required Set<String> supportedCharts,
+    Set<int> disabledSongIds = const <int>{},
+  }) {
+    if (disabledSongIds.contains(score.songId)) return false;
+    final hasDirectSong = supportedCharts.contains(score.key);
+    if (SongFilterUtil.isArchivedRankingSong(
+      score.songId,
+      hasDirectSong: hasDirectSong,
+    )) {
+      return false;
+    }
+    if (!score.isUtage && !hasDirectSong) return false;
+    return true;
+  }
+
+  static Future<({Set<String> charts, Set<int> disabledSongIds})>
+      _fetchLuoXueCatalog() async {
     final response = await ApiClient.get(
       Uri.parse(ApiUrls.LuoXueSongsApi),
       timeout: const Duration(seconds: 45),
@@ -1261,28 +1317,8 @@ class AwmcQrSyncService {
         requestId: ApiClient.requestIdOf(response),
       ).asStateError();
     }
-    final charts = <String>{};
-    for (final song in data.whereType<Map>()) {
-      if (song['disabled'] == true) continue;
-      final id = int.tryParse('${song['id']}');
-      if (id == null || id <= 0) continue;
-      final difficulties = song['difficulties'];
-      if (difficulties is! Map) continue;
-      for (final type in ['standard', 'dx', 'utage']) {
-        final levels = difficulties[type];
-        if (levels is! List) continue;
-        final isUtage = type == 'utage';
-        final dx = type == 'dx';
-        final songId = !isUtage && dx && id < 10000 ? id + 10000 : id;
-        for (final level in levels.whereType<Map>()) {
-          final index = int.tryParse('${level['difficulty']}');
-          if (index != null && ChartDifficulty.isStandard(index)) {
-            charts.add('$songId/$index/${isUtage ? 'UTAGE' : (dx ? 'DX' : 'SD')}');
-          }
-        }
-      }
-    }
-    if (charts.isEmpty) {
+    final catalog = parseLuoXueSupportedCatalog(data);
+    if (catalog.charts.isEmpty) {
       throw AppError(
         code: 'DATA-LXNS-SONG-LIST-EMPTY',
         userMessage: appL10n.svcTheP0SongLibraryIsEmptyNo(
@@ -1291,7 +1327,7 @@ class AwmcQrSyncService {
         source: 'luoxue',
       ).asStateError();
     }
-    return charts;
+    return catalog;
   }
 
   /// 检查水鱼写入授权（更新 `DivingFishOAuthManager` 状态）。

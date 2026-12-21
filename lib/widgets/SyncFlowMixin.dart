@@ -52,6 +52,7 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
   bool _syncingAwmcNet = false;
   String _awmcNetText = '';
   bool _syncingMulti = false;
+  int _multiSyncRunId = 0;
   String _multiSyncText = '';
   double? _divingFishProgress;
   double? _luoXueProgress;
@@ -317,17 +318,31 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
   }
 
   /// 一次输入二维码，顺序调用三个已经配置好的查分器。
-  /// 每个平台独立记录成功/失败，最后一次性把汇总结果告诉用户。
+  /// 每个平台独立记录成功/失败，用户主动取消输入时正常终止并释放锁，不误报同步失败。
   Future<void> syncToMultiplePlatforms() async {
     if (anyBusy) return;
     final input = await showMultiScoreSyncInputDialog(context);
     if (input == null || !mounted || anyBusy) return;
 
-    _updateSyncState(multi: true, multiText: context.l10n.flowPreparingSync2);
+    final runId = ++_multiSyncRunId;
+    bool isCurrentRun() => mounted && runId == _multiSyncRunId;
+    void updateMulti({String? text, double? progress, bool? busy}) {
+      if (!mounted || !isCurrentRun()) return;
+      _updateSyncState(
+        multi: busy,
+        multiText: text,
+        multiProgress: progress,
+      );
+    }
+
+    updateMulti(busy: true, text: context.l10n.flowPreparingSync2);
     final successes = <String>[];
     final failures = <String>[];
     final refreshFailures = <String>[];
     var anySynchronized = false;
+    var cancelled = false;
+    String? accountReport;
+    var shouldRefreshStats = false;
     final finishTask = AppTaskActivity.begin();
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -352,7 +367,7 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
             throw SyncFlowException(
                 appL10n.svcUserCredentialsAreNotCachedEnterA);
           }
-          _updateSyncState(multiText: appL10n.flowCheckingAWMCGateway);
+          updateMulti(text: appL10n.flowCheckingAWMCGateway);
           final probeTimeout = await AwmcGatewaySettings.loadProbeTimeout();
           final health =
               await AwmcApiService.health(token: '', timeout: probeTimeout);
@@ -366,8 +381,7 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
                     ? health.displayMessage
                     : appL10n.flowAWMCGatewayUnavailableP0SyncCancelledNo(short));
           }
-          _updateSyncState(
-              multiText: appL10n.flowQuicklyReadingCabinetScores);
+          updateMulti(text: appL10n.flowQuicklyReadingCabinetScores);
           return AwmcQrSyncService.quickSyncViaServer(
             userId: userId,
             fishQq: input.platforms.contains(SyncPlatform.divingFish)
@@ -382,21 +396,26 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
       }
 
       var pendingQr = input.qrCode;
-      Future<String?> takeQr(String label, String routeLabel) async {
+      Future<QrCodeInputResult> takeQr(String label, String routeLabel) async {
         if (pendingQr.isNotEmpty) {
           final qr = pendingQr;
           pendingQr = '';
-          return qr;
+          return QrCodeInputResult.submitted(qr);
         }
-        if (!mounted) return null;
-        _updateSyncState(
-            multiText: context.l10n.flowEnterANewQRForP0P1(
-                (label).toString(), (routeLabel).toString()));
-        return AwmcUi.askQrcode(
+        if (!isCurrentRun()) return const QrCodeInputResult.cancelled();
+        updateMulti(
+          text: context.l10n.flowEnterANewQRForP0P1(
+            (label).toString(),
+            (routeLabel).toString(),
+          ),
+        );
+        return AwmcUi.askQrcodeResult(
           context,
           title: context.l10n.flowEnterANewQRCodeForP0((label).toString()),
           body: context.l10n.flowThisQRIsUsedOnlyForThis(
-              (label).toString(), (routeLabel).toString()),
+            (label).toString(),
+            (routeLabel).toString(),
+          ),
         );
       }
 
@@ -410,7 +429,6 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
       final sharedLx =
           input.platforms.contains(SyncPlatform.luoXue) && !input.quickUpdate;
 
-      String? accountReport;
       Future<AwmcQrSyncResponse>? sharedQrFuture;
       Future<AwmcQrSyncResponse> loadSharedQrSync() {
         return sharedQrFuture ??= () async {
@@ -419,7 +437,7 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
             if (sharedFish) appLocalizeLabel(SyncPlatform.divingFish.label),
             if (sharedLx) appLocalizeLabel(SyncPlatform.luoXue.label),
           ].join(' / ');
-          _updateSyncState(multiText: appL10n.flowCheckingAWMCGateway);
+          updateMulti(text: appL10n.flowCheckingAWMCGateway);
           if (input.fullAccount) {
             final reason = await AwmcQrSyncService.checkAccountSync();
             if (reason != null) throw SyncFlowException(reason);
@@ -438,16 +456,23 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
                       : appL10n.flowAWMCGatewayUnavailableP0SyncCancelledNo(short));
             }
           }
-          if (!mounted) throw SyncFlowException(appL10n.svcQRCodeEntryCancelled);
-          final qrCode = await takeQr(labels, input.fullAccount ? appL10n.fullSyncTitle : appL10n.flowRoute1);
-          if (qrCode == null) {
-            throw SyncFlowException(appL10n.svcQRCodeEntryCancelled);
+          if (!isCurrentRun()) throw const SyncCancelledException();
+          final qrResult = await takeQr(
+            labels,
+            input.fullAccount ? appL10n.fullSyncTitle : appL10n.flowRoute1,
+          );
+          if (qrResult.isCancelled) {
+            throw const SyncCancelledException();
           }
-          if (!qrCode.startsWith('SGWCMAID')) {
-            throw SyncFlowException(appL10n.flowInvalidCabinetLoginQRCode);
+          if (qrResult.isInvalid || qrResult.qrCode == null) {
+            throw SyncFlowException(
+              qrResult.errorMessage ?? appL10n.flowInvalidCabinetLoginQRCode,
+            );
           }
-          _updateSyncState(
-              multiText: appL10n.flowSyncingToP0ThroughAWMCGateway(labels));
+          final qrCode = qrResult.qrCode!;
+          updateMulti(
+            text: appL10n.flowSyncingToP0ThroughAWMCGateway(labels),
+          );
           final response = await AwmcQrSyncService.syncByQr(
             fullAccount: input.fullAccount,
             qrCode: qrCode,
@@ -460,7 +485,7 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
         }();
       }
 
-      final results = await MultiScoreSyncRunner.run(
+      final batch = await MultiScoreSyncRunner.runDetailed(
         platforms: input.platforms,
         execute: (platform) async {
           final routeLabel = input.quickUpdate
@@ -468,10 +493,14 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
               : platform == SyncPlatform.awmc
                   ? context.l10n.flowDirectQRUpload
                   : context.l10n.flowRoute1;
-          _updateSyncState(
-              multiText: context.l10n.flowSyncingToP0P1(
-                  appLocalizeLabel(platform.label), (routeLabel).toString()),
-              multiProgress: completedPlatforms / input.platforms.length);
+          updateMulti(
+            text: context.l10n.flowSyncingToP0P1(
+              appLocalizeLabel(platform.label),
+              (routeLabel).toString(),
+            ),
+            progress: completedPlatforms / input.platforms.length,
+          );
+          var platformCancelled = false;
           try {
             if (input.quickUpdate) {
               final prefetchedQuick =
@@ -483,18 +512,19 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
                 platform: platform,
                 readSession: quickReadSession,
                 prefetchedServerQuickSync: prefetchedQuick,
-                onProgress: (p, text) => _updateSyncState(
-                    multiText: '${platform.label}：$text',
-                    multiProgress:
-                        (completedPlatforms + p) / input.platforms.length),
+                onProgress: (p, text) => updateMulti(
+                  text: '${platform.label}：$text',
+                  progress: (completedPlatforms + p) / input.platforms.length,
+                ),
               );
               anySynchronized = true;
               final refreshError = await refresh.run(
                   sharedRefresh: sharedRefresh,
                   onProgress: (p, text) =>
-                      _updateSyncState(multiText: '${platform.label}：$text'));
-              if (refreshError != null)
+                      updateMulti(text: '${platform.label}：$text'));
+              if (refreshError != null) {
                 refreshFailures.add('${platform.label}：$refreshError');
+              }
               return result.submitted == 0
                   ? context.l10n
                       .flowP0UpToDate(appLocalizeLabel(platform.label))
@@ -515,25 +545,30 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
                 allowLegacyFallback: false,
                 refreshRequest: input.refreshRequests[platform],
                 sharedRefresh: sharedRefresh,
-                onBusy: (text) => _updateSyncState(
-                    multiText: context.l10n.flowP0Route1P1(
-                        appLocalizeLabel(platform.label), (text).toString())),
-                onProgress: (p, text) => _updateSyncState(
-                    multiText: context.l10n.flowP0Route1P1P2(
-                        appLocalizeLabel(platform.label),
-                        (text).toString(),
-                        ((p * 100).round()).toString()),
-                    multiProgress:
-                        (completedPlatforms + p) / input.platforms.length),
+                onBusy: (text) => updateMulti(
+                  text: context.l10n.flowP0Route1P1(
+                    appLocalizeLabel(platform.label),
+                    (text).toString(),
+                  ),
+                ),
+                onProgress: (p, text) => updateMulti(
+                  text: context.l10n.flowP0Route1P1P2(
+                    appLocalizeLabel(platform.label),
+                    (text).toString(),
+                    ((p * 100).round()).toString(),
+                  ),
+                  progress: (completedPlatforms + p) / input.platforms.length,
+                ),
               );
               if (!outcome.ok) {
                 throw SyncFlowException(
                     outcome.message ?? context.l10n.flowRoute1SyncFailed);
               }
               anySynchronized = true;
-              if (outcome.refreshError != null)
+              if (outcome.refreshError != null) {
                 refreshFailures
                     .add('${platform.label}：${outcome.refreshError}');
+              }
               return context.l10n
                   .flowP0Route1(appLocalizeLabel(platform.label));
             }
@@ -547,86 +582,106 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
               netInput,
               prefetchedQrSync: prefetched,
               sharedRefresh: sharedRefresh,
-              onBusy: (label) =>
-                  _updateSyncState(multiText: 'AWMC NET：$label'),
+              onBusy: (label) => updateMulti(text: 'AWMC NET：$label'),
               onIdle: () {},
             );
             if (!outcome.ok) {
               throw SyncFlowException(AwmcNetSyncFlow.toastFor(outcome));
             }
             anySynchronized = true;
-            if (outcome.refreshError != null)
+            if (outcome.refreshError != null) {
               refreshFailures.add('AWMC NET：${outcome.refreshError}');
+            }
             return 'AWMC NET';
+          } on SyncCancelledException {
+            platformCancelled = true;
+            rethrow;
           } finally {
-            completedPlatforms++;
-            _updateSyncState(
-                multiProgress: completedPlatforms / input.platforms.length);
+            if (!platformCancelled) {
+              completedPlatforms++;
+              updateMulti(
+                progress: completedPlatforms / input.platforms.length,
+              );
+            }
           }
         },
       );
-      for (final result in results) {
+      cancelled = batch.cancelled;
+      for (final result in batch.results) {
         if (result.ok) {
           successes.add(result.message);
         } else {
           failures.add('${result.platform.label}：${result.message}');
         }
       }
+      shouldRefreshStats = batch.results.isNotEmpty || anySynchronized;
 
       if (anySynchronized) {
         await sharedRefresh.finish(
-          (text) => _updateSyncState(multiText: text),
+          (text) => updateMulti(text: text),
         );
         if (sharedRefresh.failures.isNotEmpty) {
           refreshFailures.add(appL10n.flowCouldNotRefreshDataP0(
               sharedRefresh.failures.join('、')));
         }
       }
-      if (!mounted) return;
-      if (anySynchronized) ConfettiEffect.show(context);
-      if (accountReport != null) {
-        await showAppNoticeDialog(
-          context,
-          title: context.l10n.fullSyncTitle,
-          message: [
-            ...successes,
-            if (failures.isNotEmpty) context.l10n.flowSyncFailedP02(failures.join('\n')),
-            if (refreshFailures.isNotEmpty)
-              context.l10n.flowSyncSucceededButRefreshFailedP0(refreshFailures.join('\n')),
-            '',
-            accountReport!,
-          ].join('\n'),
-        );
-      } else if (failures.isEmpty && refreshFailures.isEmpty) {
-        AppToast.show(
-          context.l10n
-              .flowMultiPlatformSyncCompleteP0((successes.join('、')).toString()),
-          tone: AppToastTone.success,
-        );
-      } else {
-        await showErrorMessageDialog(
-          context,
-          title: context.l10n.featureSyncFailed,
-          stage: '多平台同步',
-          message: context.l10n.flowSyncCompleteP0P1P2(
-              (successes.isEmpty ? context.l10n.flowNone2 : successes.join('、'))
-                  .toString(),
-              (failures.isEmpty
-                      ? ''
-                      : context.l10n
-                          .flowSyncFailedP02((failures.join('\n')).toString()))
-                  .toString(),
-              (refreshFailures.isEmpty
-                      ? ''
-                      : context.l10n.flowSyncSucceededButRefreshFailedP0(
-                          (refreshFailures.join('\n')).toString()))
-                  .toString()),
-        );
-      }
     } finally {
       finishTask();
-      _updateSyncState(multi: false, multiText: '');
-      SyncRouteNotifier.instance.refreshStatsSoon();
+      if (runId == _multiSyncRunId) {
+        _updateSyncState(multi: false, multiText: '');
+      }
+      if (shouldRefreshStats) {
+        SyncRouteNotifier.instance.refreshStatsSoon();
+      }
+    }
+
+    if (!mounted || !isCurrentRun()) return;
+    // 主动取消且没有任何平台实际执行：静默轻量提示，不弹失败/成功框也不计入统计。
+    if (cancelled && successes.isEmpty && failures.isEmpty && !anySynchronized) {
+      AppToast.show(context.l10n.flowSyncCancelled, tone: AppToastTone.info);
+      return;
+    }
+    if (anySynchronized) ConfettiEffect.show(context);
+    if (accountReport != null) {
+      await showAppNoticeDialog(
+        context,
+        title: context.l10n.fullSyncTitle,
+        message: [
+          ...successes,
+          if (failures.isNotEmpty)
+            context.l10n.flowSyncFailedP02(failures.join('\n')),
+          if (refreshFailures.isNotEmpty)
+            context.l10n
+                .flowSyncSucceededButRefreshFailedP0(refreshFailures.join('\n')),
+          '',
+          accountReport!,
+        ].join('\n'),
+      );
+    } else if (failures.isEmpty && refreshFailures.isEmpty) {
+      AppToast.show(
+        context.l10n
+            .flowMultiPlatformSyncCompleteP0((successes.join('、')).toString()),
+        tone: AppToastTone.success,
+      );
+    } else {
+      await showErrorMessageDialog(
+        context,
+        title: context.l10n.featureSyncFailed,
+        stage: '多平台同步',
+        message: context.l10n.flowSyncCompleteP0P1P2(
+            (successes.isEmpty ? context.l10n.flowNone2 : successes.join('、'))
+                .toString(),
+            (failures.isEmpty
+                    ? ''
+                    : context.l10n
+                        .flowSyncFailedP02((failures.join('\n')).toString()))
+                .toString(),
+            (refreshFailures.isEmpty
+                    ? ''
+                    : context.l10n.flowSyncSucceededButRefreshFailedP0(
+                        (refreshFailures.join('\n')).toString()))
+                .toString()),
+      );
     }
   }
 

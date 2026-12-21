@@ -549,7 +549,7 @@ class AwmcQuickSyncService {
               .04,
               appL10n.flowCheckingChartsSupportedByP02(
                   appLocalizeLabel(platform.label)));
-          final supportedCharts = await _targetCharts(platform);
+          final supportedCatalog = await _targetCatalog(platform);
           onProgress?.call(.05, appL10n.flowReadingCabinetScoresForThisRound);
           final List<AwmcQuickScore> incoming;
           if (prefetchedServerQuickSync != null &&
@@ -579,10 +579,24 @@ class AwmcQuickSyncService {
           final payload = <Map<String, dynamic>>[];
           for (final score in records) {
             final Song? song = byId[score.songId];
-            if (!score.isUtage &&
+            if (platform == SyncPlatform.luoXue) {
+              if (!AwmcQrSyncService.isLuoXueScoreUploadable(
+                score,
+                supportedCharts: supportedCatalog.charts,
+                disabledSongIds: supportedCatalog.disabledSongIds,
+              )) {
+                skipped++;
+                continue;
+              }
+              if (!score.isUtage &&
+                  (song == null || score.levelIndex >= song.charts.length)) {
+                skipped++;
+                continue;
+              }
+            } else if (!score.isUtage &&
                 (song == null ||
                     score.levelIndex >= song.charts.length ||
-                    !supportedCharts.contains(score.key))) {
+                    !supportedCatalog.charts.contains(score.key))) {
               skipped++;
               continue;
             }
@@ -757,7 +771,8 @@ class AwmcQuickSyncService {
 
   /// 机台仍可能返回下架曲，union 也保留这些谱面；仅凭本地曲库会让落雪整批拒收。
   /// 各目标分别核对自己的最新曲库，不能用水鱼的曲库替其它源决定是否接收。
-  static Future<Set<String>> _targetCharts(SyncPlatform platform) async {
+  static Future<({Set<String> charts, Set<int> disabledSongIds})>
+      _targetCatalog(SyncPlatform platform) async {
     final url = switch (platform) {
       SyncPlatform.divingFish => ApiUrls.MusicDataApi,
       SyncPlatform.luoXue => ApiUrls.LuoXueSongsApi,
@@ -783,28 +798,17 @@ class AwmcQuickSyncService {
         requestId: ApiClient.requestIdOf(response),
       ).asStateError();
     }
-    final charts = <String>{};
-    for (final song in data.whereType<Map>()) {
-      final id = int.tryParse('${song['id']}');
-      if (id == null || id <= 0) continue;
-      if (platform == SyncPlatform.luoXue) {
-        final difficulties = song['difficulties'];
-        if (difficulties is! Map) continue;
-        for (final type in ['standard', 'dx', 'utage']) {
-          final levels = difficulties[type];
-          if (levels is! List) continue;
-          final isUtage = type == 'utage';
-          final dx = type == 'dx';
-          final songId = !isUtage && dx && id < 10000 ? id + 10000 : id;
-          for (final level in levels.whereType<Map>()) {
-            final index = int.tryParse('${level['difficulty']}');
-            if (index != null && ChartDifficulty.isStandard(index)) {
-              charts.add(
-                  '$songId/$index/${isUtage ? 'UTAGE' : (dx ? 'DX' : 'SD')}');
-            }
-          }
-        }
-      } else {
+    final Set<String> charts;
+    var disabledSongIds = const <int>{};
+    if (platform == SyncPlatform.luoXue) {
+      final parsed = AwmcQrSyncService.parseLuoXueSupportedCatalog(data);
+      charts = parsed.charts;
+      disabledSongIds = parsed.disabledSongIds;
+    } else {
+      charts = <String>{};
+      for (final song in data.whereType<Map>()) {
+        final id = int.tryParse('${song['id']}');
+        if (id == null || id <= 0) continue;
         if (id >= 100000 && platform == SyncPlatform.divingFish) continue;
         final levels = song['charts'];
         final type = '${song['type']}'.toUpperCase();
@@ -823,7 +827,7 @@ class AwmcQuickSyncService {
         source: sourceOf(platform).key,
       ).asStateError();
     }
-    return charts;
+    return (charts: charts, disabledSongIds: disabledSongIds);
   }
 
   static Future<Map<String, String>> _lxAuthHeaders(AwmcQuickAccount account,
