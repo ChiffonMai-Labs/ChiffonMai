@@ -337,47 +337,103 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
     required T selected,
     required String Function(T) labelBuilder,
     required ValueChanged<T> onSelected,
+    bool Function(T)? isDisabled,
   }) {
+    if (items.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final selectedIndex = items.indexOf(selected).clamp(0, items.length - 1);
+    final disableAnim = MediaQuery.disableAnimationsOf(context);
+    final slideDuration =
+        disableAnim ? Duration.zero : const Duration(milliseconds: 220);
+    final textDuration =
+        disableAnim ? Duration.zero : const Duration(milliseconds: 180);
+    final baseLabelStyle = theme.textTheme.labelMedium ?? const TextStyle();
+
     return Container(
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(14),
       ),
       padding: const EdgeInsets.all(3),
-      child: Row(
-        children: [
-          for (final item in items)
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onSelected(item),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 140),
-                  padding: const EdgeInsets.symmetric(vertical: 7),
-                  decoration: BoxDecoration(
-                    color: item == selected
-                        ? colorScheme.surface
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    labelBuilder(item),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: item == selected
-                          ? colorScheme.primary
-                          : colorScheme.onSurfaceVariant,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final itemWidth = constraints.maxWidth / items.length;
+          return Stack(
+            children: [
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: itemWidth,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(end: selectedIndex.toDouble()),
+                  duration: slideDuration,
+                  curve: Curves.easeOutCubic,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colorScheme.surface,
+                      borderRadius: BorderRadius.circular(11),
+                      boxShadow: [
+                        BoxShadow(
+                          color: colorScheme.shadow.withValues(alpha: 0.08),
+                          blurRadius: 4,
+                          offset: const Offset(0, 1),
+                        ),
+                      ],
                     ),
+                  ),
+                  builder: (context, position, child) => Transform.translate(
+                    offset: Offset(position * itemWidth, 0),
+                    child: child,
                   ),
                 ),
               ),
-            ),
-        ],
+              Row(
+                children: [
+                  for (final item in items)
+                    Expanded(
+                      child: () {
+                        final disabled = isDisabled?.call(item) ?? false;
+                        final isSelected = item == selected;
+                        return GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: disabled ? null : () => onSelected(item),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 7,
+                              horizontal: 4,
+                            ),
+                            alignment: Alignment.center,
+                            child: AnimatedDefaultTextStyle(
+                              duration: textDuration,
+                              curve: Curves.easeOutCubic,
+                              style: baseLabelStyle.copyWith(
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
+                                color: disabled
+                                    ? colorScheme.onSurfaceVariant
+                                        .withValues(alpha: 0.38)
+                                    : (isSelected
+                                        ? colorScheme.primary
+                                        : colorScheme.onSurfaceVariant),
+                              ),
+                              child: Text(
+                                labelBuilder(item),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        );
+                      }(),
+                    ),
+                ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -397,17 +453,17 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: colorScheme.outlineVariant),
       ),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
               Container(
-                width: 62,
-                height: 62,
+                width: 54,
+                height: 54,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                   color: colorScheme.primaryContainer,
                 ),
                 clipBehavior: Clip.antiAlias,
@@ -415,7 +471,7 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
                     ? Image(image: bgProvider, fit: BoxFit.cover)
                     : Icon(
                         Icons.music_note_rounded,
-                        size: 28,
+                        size: 26,
                         color: colorScheme.onPrimaryContainer,
                       ),
               ),
@@ -432,7 +488,7 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 4),
                     Wrap(
                       spacing: 6,
                       runSpacing: 4,
@@ -501,43 +557,7 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: SizedBox(
-              height: 6,
-              child: Row(
-                children: [
-                  if (_counts.tap > 0)
-                    Flexible(
-                      flex: _counts.tap,
-                      child: const ColoredBox(color: Color(0xFF4A8FE0)),
-                    ),
-                  if (_counts.hold > 0)
-                    Flexible(
-                      flex: _counts.hold,
-                      child: const ColoredBox(color: Color(0xFFE39B2F)),
-                    ),
-                  if (_counts.slide > 0)
-                    Flexible(
-                      flex: _counts.slide,
-                      child: const ColoredBox(color: Color(0xFF38A3A0)),
-                    ),
-                  if (_counts.touch > 0)
-                    Flexible(
-                      flex: _counts.touch,
-                      child: const ColoredBox(color: Color(0xFF8C6CF0)),
-                    ),
-                  if (_counts.breakNote > 0)
-                    Flexible(
-                      flex: _counts.breakNote,
-                      child: const ColoredBox(color: Color(0xFFD9467A)),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Row(
             children: [
               _noteCountPill(context, 'TAP', _counts.tap, const Color(0xFF4A8FE0)),
@@ -831,40 +851,25 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
               ),
             ),
             const SizedBox(height: 6),
-            Row(
-              children: [
-                for (final cat in const [(1, '1 · 合并P'), (2, '2 · 区分CP'), (3, '3 · P含快慢')]) ...[
-                  Expanded(
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        backgroundColor: currentMode.category == cat.$1
-                            ? colorScheme.primaryContainer
-                            : null,
-                        side: BorderSide(
-                          color: currentMode.category == cat.$1
-                              ? colorScheme.primary
-                              : colorScheme.outlineVariant,
-                        ),
-                      ),
-                      onPressed: () {
-                        final targetVar =
-                            (cat.$1 == 3 && currentMode.variant == 'E')
-                            ? 'B'
-                            : currentMode.variant;
-                        final match = SimaiJudgementDisplayMode.values.firstWhere(
-                          (m) => m.category == cat.$1 && m.variant == targetVar,
-                        );
-                        _updateSettings(
-                          _settings.copyWith(judgementDisplayMode: match),
-                        );
-                      },
-                      child: Text(cat.$2),
-                    ),
-                  ),
-                  if (cat.$1 != 3) const SizedBox(width: 6),
-                ],
-              ],
+            _segmentedBar<int>(
+              items: const [1, 2, 3],
+              selected: currentMode.category,
+              labelBuilder: (cat) => switch (cat) {
+                1 => '1 · 合并P',
+                2 => '2 · 区分CP',
+                _ => '3 · P含快慢',
+              },
+              onSelected: (cat) {
+                final targetVar = (cat == 3 && currentMode.variant == 'E')
+                    ? 'B'
+                    : currentMode.variant;
+                final match = SimaiJudgementDisplayMode.values.firstWhere(
+                  (m) => m.category == cat && m.variant == targetVar,
+                );
+                _updateSettings(
+                  _settings.copyWith(judgementDisplayMode: match),
+                );
+              },
             ),
             const SizedBox(height: 10),
             Text(
@@ -874,42 +879,21 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
               ),
             ),
             const SizedBox(height: 6),
-            Row(
-              children: [
-                for (final variant in const ['A', 'B', 'C', 'D', 'E']) ...[
-                  Expanded(
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        backgroundColor: currentMode.variant == variant
-                            ? colorScheme.primaryContainer
-                            : null,
-                        side: BorderSide(
-                          color: currentMode.variant == variant
-                              ? colorScheme.primary
-                              : colorScheme.outlineVariant,
-                        ),
-                      ),
-                      onPressed:
-                          (currentMode.category == 3 && variant == 'E')
-                          ? null
-                          : () {
-                              final match = SimaiJudgementDisplayMode.values
-                                  .firstWhere(
-                                    (m) =>
-                                        m.category == currentMode.category &&
-                                        m.variant == variant,
-                                  );
-                              _updateSettings(
-                                _settings.copyWith(judgementDisplayMode: match),
-                              );
-                            },
-                      child: Text(variant),
-                    ),
-                  ),
-                  if (variant != 'E') const SizedBox(width: 6),
-                ],
-              ],
+            _segmentedBar<String>(
+              items: const ['A', 'B', 'C', 'D', 'E'],
+              selected: currentMode.variant,
+              labelBuilder: (v) => v,
+              isDisabled: (v) => currentMode.category == 3 && v == 'E',
+              onSelected: (variant) {
+                final match = SimaiJudgementDisplayMode.values.firstWhere(
+                  (m) =>
+                      m.category == currentMode.category &&
+                      m.variant == variant,
+                );
+                _updateSettings(
+                  _settings.copyWith(judgementDisplayMode: match),
+                );
+              },
             ),
             const SizedBox(height: 8),
             Text(
@@ -1661,13 +1645,7 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final speedLabel = NoteMotion.isSonicSpeed(_settings.noteSpeed)
-        ? 'SONIC'
-        : 'x${NoteMotion.formatSpeedLabel(_settings.noteSpeed)}';
-    final summaryLine =
-        '$speedLabel · ${_settings.playbackRate.toStringAsFixed(2)}x · ${_formatSignedMs(_settings.judgementOffsetMs)} · ${_settings.judgementDisplayMode.label} · ${_settings.orientation.label}';
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
@@ -1693,7 +1671,7 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
         children: [
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
               children: [
                 _buildHeroCard(context),
                 const SizedBox(height: 12),
@@ -1723,38 +1701,16 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
             ),
             child: SafeArea(
               top: false,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          '当前游玩配置',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        Text(
-                          summaryLine,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ],
-                    ),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(46),
                   ),
-                  const SizedBox(width: 12),
-                  FilledButton.icon(
-                    onPressed: () => widget.onStart(_settings),
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: const Text('开始游玩'),
-                  ),
-                ],
+                  onPressed: () => widget.onStart(_settings),
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: const Text('出发咯~'),
+                ),
               ),
             ),
           ),

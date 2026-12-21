@@ -456,15 +456,13 @@ class SimaiJudgementSpriteSpec {
           isBreakEmphasis: isBreak,
         );
       case SimaiJudgeGrade.perfect:
+        // 粒度 1 的绝赞 P 已在上方提前返回；走到这里的粒度 2/3 绝赞 P 与普通 NOTE P 共用贴图、无闪烁红边与额外放大。
         return _resolveNonSlideTimed(
           baseWord: 'Perfect',
-          normalAsset: isBreak
-              ? 'tap/UI_GAM_Perfect_Break.png'
-              : 'tap/UI_GAM_Perfect.png',
+          normalAsset: 'tap/UI_GAM_Perfect.png',
           timingBadge: timingBadge,
           timing: record.timing,
           variant: mode.variant,
-          isBreakEmphasis: isBreak,
         );
       case SimaiJudgeGrade.great:
         return _resolveNonSlideTimed(
@@ -518,7 +516,7 @@ class SimaiJudgementSpriteSpec {
           return SimaiJudgementSpriteSpec(
             primaryAsset: 'slide/$shapePrefix${prefix}Perfect_02.png',
             isSlideRibbon: true,
-            isBreakEmphasis: isBreak,
+            isBreakEmphasis: isBreak && mode.category == 1,
           );
         }
         final baseRibbon = 'slide/${shapePrefix}Perfect.png';
@@ -528,13 +526,13 @@ class SimaiJudgementSpriteSpec {
             primaryAsset: baseRibbon,
             subBadgeAsset: timingBadge,
             isSlideRibbon: true,
-            isBreakEmphasis: isBreak,
+            isBreakEmphasis: isBreak && mode.category == 1,
           );
         }
         return SimaiJudgementSpriteSpec(
           primaryAsset: baseRibbon,
           isSlideRibbon: true,
-          isBreakEmphasis: isBreak,
+          isBreakEmphasis: isBreak && mode.category == 1,
         );
       case SimaiJudgeGrade.great:
       case SimaiJudgeGrade.good:

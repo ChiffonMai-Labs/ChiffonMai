@@ -481,8 +481,8 @@ class _TouchAndHoldPreviewPainter extends CustomPainter {
     // 1) 左半边：TOUCH（四瓣聚合瞬间触发判定）
     final tCycle = max(tDur + 0.30, 0.80);
     final tElapsed = elapsedSeconds % tCycle;
-    final fEnd = 7.2 * scale;
-    final fStart = 18.5 * scale;
+    final fEnd = 9.0 * scale;
+    final fStart = 22.0 * scale;
     double dotAlpha = 1.0;
     double petalAlpha = 1.0;
     double dist = fEnd;
@@ -500,7 +500,7 @@ class _TouchAndHoldPreviewPainter extends CustomPainter {
 
     if (dotAlpha > 0.01) {
       final ptImg = touchPoint;
-      final ptSz = 10.0 * scale;
+      final ptSz = 12.0 * scale;
       if (ptImg != null) {
         canvas.drawImageRect(
           ptImg,
@@ -519,7 +519,7 @@ class _TouchAndHoldPreviewPainter extends CustomPainter {
 
     if (petalAlpha > 0.01) {
       final pImg = touchPetal;
-      final pw = 30.0 * scale;
+      final pw = 37.5 * scale;
       final ph = pw * (82.0 / 112.0);
       final paint = Paint()
         ..filterQuality = FilterQuality.medium
@@ -544,7 +544,7 @@ class _TouchAndHoldPreviewPainter extends CustomPainter {
       final rp = (tElapsed - tDur) / 0.20;
       canvas.drawCircle(
         Offset(leftCx, cy),
-        (14.0 + rp * 16.0) * scale,
+        (17.0 + rp * 18.0) * scale,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.0
@@ -558,7 +558,7 @@ class _TouchAndHoldPreviewPainter extends CustomPainter {
     final hElapsed = elapsedSeconds % hCycle;
     final timeUntilHead = tDur - hElapsed;
     if (hElapsed <= tDur + holdDur + 0.14) {
-      final thScale = min(0.60, 0.54 * scale);
+      final thScale = min(0.48, 0.42 * scale);
       const closedDist = 30.0;
       final openDist = closedDist + 19.0 * sqrt2;
       final fadeIn = hElapsed < tDur * 0.05
@@ -1159,11 +1159,11 @@ class _SimaiJudgementModePreviewState extends State<SimaiJudgementModePreview> {
       goodSub = 'UI_GAM_Late.png';
     }
 
-    // 4) 绝赞 P（仅合并 CP/P 时闪烁；分离 CP/P 时绝赞 P 静态无闪烁）
+    // 4) 绝赞 P（仅粒度 1 合并 CP/P 时闪烁红边；粒度 2/3 与普通 NOTE P 共用贴图且无闪烁、无红边）
     String? breakMain;
     String? breakSub;
     bool breakHighlight = false;
-    final String breakLabel = cat == 1 ? '绝赞P(闪)' : '绝赞P(静)';
+    final String breakLabel = cat == 1 ? '绝赞P(闪)' : '绝赞P';
     if (cat == 1) {
       if (!hideMain) {
         breakMain = _flashOn
@@ -1176,7 +1176,7 @@ class _SimaiJudgementModePreviewState extends State<SimaiJudgementModePreview> {
       if (!hideMain) {
         breakMain = (cat == 3 && variant == 'C')
             ? 'UI_GAM_LatePerfect.png'
-            : 'UI_GAM_Perfect_Break.png';
+            : 'UI_GAM_Perfect.png';
       }
       if (variant == 'E' || (cat == 3 && (variant == 'B' || variant == 'D'))) {
         breakSub = 'UI_GAM_Late.png';
