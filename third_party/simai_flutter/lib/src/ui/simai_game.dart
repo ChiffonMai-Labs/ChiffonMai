@@ -30,6 +30,9 @@ import 'note_geometry.dart';
 
 typedef SimaiTextStyleResolver = TextStyle Function(TextStyle style);
 
+/// 正解音/打击音的默认音量倍率（80%），配合峰值顶满 0 dBFS 的默认正解音保留混音余量。
+const double simaiDefaultHitSoundVolume = 0.8;
+
 /// 正解音/打击音的最大增益倍率（300%），便于在响度较高的 BGM 中清晰辨识节奏。
 const double simaiMaxHitSoundVolume = 3.0;
 
@@ -239,7 +242,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
     this.playbackRate = 1.0,
     this.musicVolume = 0.5,
     double hitSoundOffset = 0.0,
-    double hitSoundVolume = 2.0,
+    double hitSoundVolume = simaiDefaultHitSoundVolume,
     bool hitSoundEnabled = true,
     bool gameplayAnswerSoundEnabled = true,
     bool judgementSoundEnabled = true,
@@ -324,7 +327,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
          'gameplayContactRadiusScale must be finite and positive.',
        ),
        chartTime = initialChartTime,
-       hitSoundVolume = (hitSoundVolume.isFinite ? hitSoundVolume : 2.0)
+       hitSoundVolume = (hitSoundVolume.isFinite ? hitSoundVolume : simaiDefaultHitSoundVolume)
            .clamp(0.0, simaiMaxHitSoundVolume)
            .toDouble(),
        backgroundOpacity =
@@ -1237,7 +1240,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
   }
 
   void setHitSoundVolume(double volume) {
-    final safe = volume.isFinite ? volume : 0.72;
+    final safe = volume.isFinite ? volume : simaiDefaultHitSoundVolume;
     final clamped = safe.clamp(0.0, simaiMaxHitSoundVolume).toDouble();
     if (hitSoundVolume == clamped) return;
     hitSoundVolume = clamped;

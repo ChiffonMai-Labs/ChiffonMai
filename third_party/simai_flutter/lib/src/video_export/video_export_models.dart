@@ -11,6 +11,7 @@ import '../ui/center_display_mode.dart';
 import '../ui/custom_note_skin.dart';
 import '../ui/hit_effect_style.dart';
 import '../ui/note_style.dart';
+import '../ui/simai_game.dart' show simaiDefaultHitSoundVolume;
 import '../ui/simai_player.dart';
 
 /// 视频导出页准备 PV 时的实时进度回调（progress 为 null 表示不确定进度，如探测/连接阶段）。
@@ -468,7 +469,7 @@ class SimaiVideoExportSettings {
     this.judgementSoundEnabled = true,
     this.judgementSoundVolumes = SimaiJudgementSoundVolumes.defaults,
     this.musicVolume = 0.5,
-    this.hitSoundVolume = 2.0,
+    this.hitSoundVolume = simaiDefaultHitSoundVolume,
     this.musicOffsetMs = 0,
     this.hitSoundOffsetMs = 0,
     this.pvOffsetMs = 0,

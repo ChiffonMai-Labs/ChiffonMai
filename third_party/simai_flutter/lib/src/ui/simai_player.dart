@@ -133,7 +133,7 @@ class SimaiPlayerController extends ChangeNotifier {
   bool _isPlaying = false;
   double _playbackRate = 1.0;
   double _musicVolume = 0.5;
-  double _hitSoundVolume = 2.0;
+  double _hitSoundVolume = simaiDefaultHitSoundVolume;
   int _musicOffsetMs = 0;
   int _hitSoundOffsetMs = 0;
   int _pvOffsetMs = 0;
@@ -361,7 +361,7 @@ class SimaiPlayerController extends ChangeNotifier {
   }
 
   set hitSoundVolume(double value) {
-    final safeValue = value.isFinite ? value : 0.72;
+    final safeValue = value.isFinite ? value : simaiDefaultHitSoundVolume;
     final clamped = safeValue.clamp(0.0, simaiMaxHitSoundVolume).toDouble();
     if (_hitSoundVolume == clamped) return;
     _hitSoundVolume = clamped;

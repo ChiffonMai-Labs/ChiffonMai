@@ -11,7 +11,8 @@ import '../ui/custom_note_skin.dart';
 import '../ui/hit_effect_style.dart';
 import '../ui/note_motion.dart';
 import '../ui/note_style.dart';
-import '../ui/simai_game.dart' show simaiMaxHitSoundVolume;
+import '../ui/simai_game.dart'
+    show simaiDefaultHitSoundVolume, simaiMaxHitSoundVolume;
 import '../ui/simai_mirror.dart';
 import '../ui/simai_player.dart' show SimaiBackgroundMode;
 
@@ -258,7 +259,7 @@ class SimaiGameplaySettings {
     this.judgementOffsetMs = 0,
     this.hitSoundOffsetMs = 0,
     this.musicVolume = 0.5,
-    this.hitSoundVolume = 2.0,
+    this.hitSoundVolume = simaiDefaultHitSoundVolume,
     this.answerSoundEnabled = true,
     this.hitSoundEnabled = false,
     this.judgementSoundEnabled = true,
@@ -420,7 +421,7 @@ class SimaiGameplaySettings {
       musicVolume: (musicVolume.isFinite ? musicVolume : 0.5)
           .clamp(0.0, 1.0)
           .toDouble(),
-      hitSoundVolume: (hitSoundVolume.isFinite ? hitSoundVolume : 2.0)
+      hitSoundVolume: (hitSoundVolume.isFinite ? hitSoundVolume : simaiDefaultHitSoundVolume)
           .clamp(0.0, simaiMaxHitSoundVolume)
           .toDouble(),
       customHitSoundPath: trimmedHitPath,

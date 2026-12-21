@@ -160,7 +160,7 @@ class ChartPlaySettings {
     this.customJudgementSounds = SimaiCustomJudgementSounds.empty,
     this.metronomeSoundEnabled = false,
     this.musicVolume = 0.5,
-    this.hitSoundVolume = 2.0,
+    this.hitSoundVolume = simaiDefaultHitSoundVolume,
     this.musicOffsetMs = 0,
     this.hitSoundOffsetMs = 0,
     this.pvOffsetMs = 0,

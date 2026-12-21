@@ -178,7 +178,7 @@ class _MethodChannelVideoExportPlatform
     required int timelineStartUs,
     required int musicOffsetUs,
     required double musicVolume,
-    double hitSoundVolume = 2.0,
+    double hitSoundVolume = 0.8,
     required List<int> hitEventTimesUs,
     List<int> judgementEventTimesUs = const <int>[],
     List<String> judgementEventKinds = const <String>[],
