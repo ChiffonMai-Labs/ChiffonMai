@@ -115,6 +115,22 @@ class ChartPackageHistoryStore {
     return dir;
   }
 
+  /// 把一份谱面包文件直接复制到归档目录并记入历史（避免大视频包整包读入内存）。
+  Future<ChartPackageHistoryEntry> archiveFile(
+    String sourcePath,
+    String displayName,
+  ) async {
+    await load();
+    final dir = await _archiveDir();
+
+    // 归档文件名：时间戳 + 原名，既保证唯一又能从文件名看出是哪首
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final safeName = _sanitize(displayName);
+    final archived = File('${dir.path}/${stamp}_$safeName');
+    await File(sourcePath).copy(archived.path);
+    return _commitArchivedEntry(archived, displayName);
+  }
+
   /// 把一份谱面包归档并记入历史。
   ///
   /// [bytes] 是压缩包内容，[displayName] 是用户看到的文件名。
@@ -131,7 +147,13 @@ class ChartPackageHistoryStore {
     final safeName = _sanitize(displayName);
     final archived = File('${dir.path}/${stamp}_$safeName');
     await archived.writeAsBytes(bytes, flush: true);
+    return _commitArchivedEntry(archived, displayName);
+  }
 
+  Future<ChartPackageHistoryEntry> _commitArchivedEntry(
+    File archived,
+    String displayName,
+  ) async {
     final entry = ChartPackageHistoryEntry(
       archivedPath: archived.path,
       displayName: displayName,

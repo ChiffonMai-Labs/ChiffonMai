@@ -3,9 +3,10 @@ import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
-import 'package:archive/archive.dart';
+import 'package:archive/archive_io.dart';
 import 'package:charset/charset.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:my_first_flutter_app/utils/AppTheme.dart';
 import 'package:my_first_flutter_app/utils/MaidataDecodeUtil.dart';
@@ -64,33 +65,170 @@ const _kChartVideoExtensions = <String>[
 /// 常用背景视频主文件名优先级（命中者优先于其他视频）
 const _kChartVideoPreferredStems = <String>['pv', 'bg', 'mv'];
 
-/// 从压缩包里挑出来的谱面资源（原始字节，还没落盘）
-class _ExtractedChartPackage {
-  final String maidataFileName;
-  final Uint8List maidataBytes;
+enum _ExtractPackageStatus { ok, invalidArchive, noMaidata, badEncoding }
 
-  /// 曲绘文件名（可能为 null，表示压缩包里没有图）
-  final String? imageFileName;
-  final Uint8List? imageBytes;
+/// 后台 isolate 解压请求：只传递路径字符串，不跨 isolate 传递大视频字节数组。
+class _ExtractPackageRequest {
+  final String archivePath;
+  final String stagingDirPath;
+  final int stamp;
 
-  /// 音源文件名（可能为 null，表示压缩包里没有音源）
-  final String? audioFileName;
-  final Uint8List? audioBytes;
-
-  /// 背景视频文件名（可能为 null，表示压缩包里没有视频）
-  final String? videoFileName;
-  final Uint8List? videoBytes;
-
-  const _ExtractedChartPackage({
-    required this.maidataFileName,
-    required this.maidataBytes,
-    this.imageFileName,
-    this.imageBytes,
-    this.audioFileName,
-    this.audioBytes,
-    this.videoFileName,
-    this.videoBytes,
+  const _ExtractPackageRequest({
+    required this.archivePath,
+    required this.stagingDirPath,
+    required this.stamp,
   });
+}
+
+/// 流式解压到暂存目录后的结果元数据。
+class _ExtractedChartFiles {
+  final _ExtractPackageStatus status;
+  final String? maidataContent;
+  final String? imageStagingPath;
+  final String? imageExt;
+  final String? audioStagingPath;
+  final String? audioExt;
+  final String? videoStagingPath;
+  final String? videoExt;
+
+  const _ExtractedChartFiles({
+    required this.status,
+    this.maidataContent,
+    this.imageStagingPath,
+    this.imageExt,
+    this.audioStagingPath,
+    this.audioExt,
+    this.videoStagingPath,
+    this.videoExt,
+  });
+}
+
+/// 顶层后台 isolate 函数：基于文件流解压谱面包并分块落盘到暂存目录。
+_ExtractedChartFiles _extractChartPackageToStaging(_ExtractPackageRequest req) {
+  final input = InputFileStream(req.archivePath);
+  try {
+    final Archive archive;
+    try {
+      archive = ZipDecoder().decodeStream(input);
+    } catch (_) {
+      return const _ExtractedChartFiles(
+        status: _ExtractPackageStatus.invalidArchive,
+      );
+    }
+
+    final allFiles =
+        archive.files.where((f) => f.isFile && f.name.trim().isNotEmpty).toList();
+    if (allFiles.isEmpty) {
+      return const _ExtractedChartFiles(
+        status: _ExtractPackageStatus.noMaidata,
+      );
+    }
+
+    // 先按完整文件名精确匹配，再退回「任意以 maidata 开头的文本文件」。
+    ArchiveFile? maidataEntry;
+    for (final f in allFiles) {
+      if (f.name.split('/').last.toLowerCase() == 'maidata.txt') {
+        maidataEntry = f;
+        break;
+      }
+    }
+    maidataEntry ??= () {
+      for (final f in allFiles) {
+        final lower = f.name.toLowerCase();
+        if (lower.endsWith('.txt') &&
+            lower.split('/').last.startsWith('maidata')) {
+          return f;
+        }
+      }
+      return null;
+    }();
+    if (maidataEntry == null) {
+      return const _ExtractedChartFiles(
+        status: _ExtractPackageStatus.noMaidata,
+      );
+    }
+
+    final maidataBytes = maidataEntry.readBytes();
+    if (maidataBytes == null) {
+      return const _ExtractedChartFiles(
+        status: _ExtractPackageStatus.noMaidata,
+      );
+    }
+
+    final String maidataContent;
+    try {
+      maidataContent = _decodeMaidataBytes(maidataBytes);
+    } catch (_) {
+      return const _ExtractedChartFiles(
+        status: _ExtractPackageStatus.badEncoding,
+      );
+    }
+
+    final maidataDir = maidataEntry.name.contains('/')
+        ? maidataEntry.name.substring(0, maidataEntry.name.lastIndexOf('/') + 1)
+        : '';
+
+    List<ArchiveFile> siblingsIn(String dir, bool Function(String) test) =>
+        allFiles
+            .where((f) =>
+                f.name.startsWith(dir) &&
+                !f.name.substring(dir.length).contains('/') &&
+                test(f.name))
+            .toList();
+
+    List<ArchiveFile> pickFrom(bool Function(String) test) {
+      final inDir = siblingsIn(maidataDir, test);
+      if (inDir.isNotEmpty) return inDir;
+      return allFiles.where((f) => test(f.name)).toList();
+    }
+
+    final imageEntry = _pickArchiveFile(
+      pickFrom((n) => _kChartImageExtensions.contains(_extensionOf(n))),
+      _kChartImageExtensions,
+    );
+    final audioEntry = _pickArchiveFile(
+      pickFrom((n) => _kChartAudioExtensions.contains(_extensionOf(n))),
+      _kChartAudioExtensions,
+    );
+    final videoEntry = _pickArchiveFile(
+      pickFrom((n) => _kChartVideoExtensions.contains(_extensionOf(n))),
+      _kChartVideoExtensions,
+      preferredStems: _kChartVideoPreferredStems,
+    );
+
+    Directory(req.stagingDirPath).createSync(recursive: true);
+
+    String? writeEntry(ArchiveFile? entry, String prefix) {
+      if (entry == null) return null;
+      final ext = _extensionOf(entry.name);
+      final destPath =
+          '${req.stagingDirPath}/${prefix}_${req.stamp}${ext.isEmpty ? '' : '.$ext'}';
+      final output = OutputFileStream(destPath);
+      try {
+        entry.writeContent(output, freeMemory: true);
+      } finally {
+        output.closeSync();
+      }
+      return destPath;
+    }
+
+    final imagePath = writeEntry(imageEntry, 'bg');
+    final audioPath = writeEntry(audioEntry, 'audio');
+    final videoPath = writeEntry(videoEntry, 'pv');
+
+    return _ExtractedChartFiles(
+      status: _ExtractPackageStatus.ok,
+      maidataContent: maidataContent,
+      imageStagingPath: imagePath,
+      imageExt: imageEntry == null ? null : _extensionOf(imageEntry.name),
+      audioStagingPath: audioPath,
+      audioExt: audioEntry == null ? null : _extensionOf(audioEntry.name),
+      videoStagingPath: videoPath,
+      videoExt: videoEntry == null ? null : _extensionOf(videoEntry.name),
+    );
+  } finally {
+    input.closeSync();
+  }
 }
 
 String _extensionOf(String path) {
@@ -134,87 +272,19 @@ ArchiveFile? _pickArchiveFile(
   return sorted.first;
 }
 
-/// 解压谱面包，挑出 maidata.txt + 曲绘 + 音源。
-/// 认不出 maidata.txt 时返回 null，由调用方给出提示。
-_ExtractedChartPackage? _extractChartPackage(Uint8List bytes) {
-  final Archive archive;
-  try {
-    archive = ZipDecoder().decodeBytes(bytes);
-  } catch (_) {
-    return null;
-  }
-
-  final allFiles =
-      archive.files.where((f) => f.isFile && f.name.trim().isNotEmpty).toList();
-  if (allFiles.isEmpty) return null;
-
-  // 先按完整文件名精确匹配，再退回「任意以 maidata 开头的文本文件」，
-  // 后者是为了容忍 maidata.txt.txt 这类被改坏的后缀。
-  ArchiveFile? maidataEntry;
-  for (final f in allFiles) {
-    if (f.name.split('/').last.toLowerCase() == 'maidata.txt') {
-      maidataEntry = f;
-      break;
-    }
-  }
-  maidataEntry ??= () {
-    for (final f in allFiles) {
-      final lower = f.name.toLowerCase();
-      if (lower.endsWith('.txt') &&
-          lower.split('/').last.startsWith('maidata')) {
-        return f;
-      }
-    }
-    return null;
-  }();
-  if (maidataEntry == null) return null;
-
-  final maidataBytes = maidataEntry.readBytes();
-  if (maidataBytes == null) return null;
-
-  final maidataDir = maidataEntry.name.contains('/')
-      ? maidataEntry.name.substring(0, maidataEntry.name.lastIndexOf('/') + 1)
-      : '';
-
-  // 优先在 maidata.txt 所在目录里找附件；该目录里一个都没有时，
-  // 才退回整包搜索（兼容附件被放到别处的野包）。
-  List<ArchiveFile> siblingsIn(String dir, bool Function(String) test) =>
-      allFiles
-          .where((f) =>
-              f.name.startsWith(dir) &&
-              !f.name.substring(dir.length).contains('/') &&
-              test(f.name))
-          .toList();
-
-  List<ArchiveFile> pickFrom(bool Function(String) test) {
-    final inDir = siblingsIn(maidataDir, test);
-    if (inDir.isNotEmpty) return inDir;
-    return allFiles.where((f) => test(f.name)).toList();
-  }
-
-  final imageEntry = _pickArchiveFile(
-    pickFrom((n) => _kChartImageExtensions.contains(_extensionOf(n))),
-    _kChartImageExtensions,
-  );
-  final audioEntry = _pickArchiveFile(
-    pickFrom((n) => _kChartAudioExtensions.contains(_extensionOf(n))),
-    _kChartAudioExtensions,
-  );
-  final videoEntry = _pickArchiveFile(
-    pickFrom((n) => _kChartVideoExtensions.contains(_extensionOf(n))),
-    _kChartVideoExtensions,
-    preferredStems: _kChartVideoPreferredStems,
-  );
-
-  return _ExtractedChartPackage(
-    maidataFileName: maidataEntry.name.split('/').last,
-    maidataBytes: maidataBytes,
-    imageFileName: imageEntry?.name.split('/').last,
-    imageBytes: imageEntry?.readBytes(),
-    audioFileName: audioEntry?.name.split('/').last,
-    audioBytes: audioEntry?.readBytes(),
-    videoFileName: videoEntry?.name.split('/').last,
-    videoBytes: videoEntry?.readBytes(),
+/// 在后台 isolate 中解压指定谱面包文件至暂存目录。
+Future<_ExtractedChartFiles> extractChartPackageFileForTest(
+  String archivePath,
+  String stagingDirPath, {
+  int? stamp,
+}) {
+  return compute(
+    _extractChartPackageToStaging,
+    _ExtractPackageRequest(
+      archivePath: archivePath,
+      stagingDirPath: stagingDirPath,
+      stamp: stamp ?? DateTime.now().millisecondsSinceEpoch,
+    ),
   );
 }
 
@@ -524,10 +594,8 @@ class _PersonalizedChartPlayConfigureState
         );
         return;
       }
-      final bytes = await file.readAsBytes();
-      if (!mounted) return;
-      // 已经是归档副本了，不要再归档一次
-      await _importChartPackage(bytes, entry.displayName);
+      // 直接按归档路径流式解压，避免大视频压缩包整包读入内存。
+      await _importChartPackageFromFile(entry.archivedPath, entry.displayName);
     } catch (e, stack) {
       debugPrint('从历史重新解析失败: $e');
       if (mounted) {
@@ -584,22 +652,46 @@ class _PersonalizedChartPlayConfigureState
       final picked = result.files.single;
       if (!mounted) return;
 
-      // Android 会把系统选择器返回的 content:// 文件缓存到 path，再按路径读取。
-      Uint8List? bytes = picked.bytes;
-      if (bytes == null) {
-        final path = picked.path;
-        if (path == null) {
+      // 优先直接使用本地缓存路径流式解压；仅在平台未返回 path 时落盘临时文件。
+      String? sourcePath = picked.path;
+      File? tempSourceFile;
+      if (sourcePath == null || sourcePath.isEmpty) {
+        final bytes = picked.bytes;
+        if (bytes == null) {
           AppToast.show(context.l10n.flowCouldNotReadThisFileTryAnother,
               tone: AppToastTone.warning);
           return;
         }
-        bytes = await File(path).readAsBytes();
-        if (!mounted) return;
+        final workDir = await _getWorkDir();
+        final ext = _extensionOf(picked.name);
+        tempSourceFile = File(
+          '${workDir.parent.path}/temp_import_${DateTime.now().millisecondsSinceEpoch}${ext.isEmpty ? '' : '.$ext'}',
+        );
+        await tempSourceFile.writeAsBytes(bytes, flush: true);
+        sourcePath = tempSourceFile.path;
+        if (!mounted) {
+          try {
+            if (tempSourceFile.existsSync()) tempSourceFile.deleteSync();
+          } catch (_) {}
+          return;
+        }
       }
 
-      // 归档由 _importChartPackage 在解压成功后才做：
-      // 选到无效压缩包时不该在「最近解析」里留一条坏记录。
-      await _importChartPackage(bytes, picked.name, archiveAs: picked.name);
+      try {
+        // 归档由 _importChartPackageFromFile 在解压成功后才做：
+        // 选到无效压缩包时不该在「最近解析」里留一条坏记录。
+        await _importChartPackageFromFile(
+          sourcePath,
+          picked.name,
+          archiveAs: picked.name,
+        );
+      } finally {
+        if (tempSourceFile != null) {
+          try {
+            if (tempSourceFile.existsSync()) tempSourceFile.deleteSync();
+          } catch (_) {}
+        }
+      }
     } catch (e, stack) {
       debugPrint('谱面包导入失败: $e');
       if (mounted) {
@@ -608,69 +700,111 @@ class _PersonalizedChartPlayConfigureState
     }
   }
 
-  /// 解压导入。[archiveAs] 非空时，把这份压缩包存进「最近解析」历史。
-  Future<void> _importChartPackage(
-    Uint8List bytes,
+  Future<String?> _moveToWorkDir(
+    String? stagingPath,
+    Directory workDir,
+    String prefix,
+    String? ext,
+    int stamp,
+  ) async {
+    if (stagingPath == null) return null;
+    final src = File(stagingPath);
+    if (!src.existsSync()) return null;
+    final suffix = (ext != null && ext.isNotEmpty) ? '.$ext' : '';
+    final destPath = '${workDir.path}/${prefix}_$stamp$suffix';
+    try {
+      await src.rename(destPath);
+    } catch (_) {
+      await src.copy(destPath);
+      await src.delete();
+    }
+    return destPath;
+  }
+
+  void _deleteDirQuietly(Directory dir) {
+    try {
+      if (dir.existsSync()) dir.deleteSync(recursive: true);
+    } catch (e) {
+      debugPrint('清理临时目录失败: $e');
+    }
+  }
+
+  /// 后台流式解压至暂存目录，全部准备完成后再替换 work 中的旧文件。
+  /// [archiveAs] 非空时，直接复制源文件到「最近解析」历史归档。
+  Future<void> _importChartPackageFromFile(
+    String sourcePath,
     String fileName, {
     String? archiveAs,
   }) async {
     setState(() => _isImporting = true);
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final workDir = await _getWorkDir();
+    final stagingDir = Directory('${workDir.parent.path}/staging_$stamp');
+    final newPaths = <String>{};
     try {
-      final extracted = _extractChartPackage(bytes);
-      if (extracted == null) {
-        if (mounted) {
+      final extracted = await compute(
+        _extractChartPackageToStaging,
+        _ExtractPackageRequest(
+          archivePath: sourcePath,
+          stagingDirPath: stagingDir.path,
+          stamp: stamp,
+        ),
+      );
+      if (!mounted) return;
+      switch (extracted.status) {
+        case _ExtractPackageStatus.invalidArchive:
+        case _ExtractPackageStatus.noMaidata:
           AppToast.show(
             context.l10n.flowNoMaidataTxtFoundThisIsNot,
             tone: AppToastTone.error,
           );
-        }
-        return;
+          return;
+        case _ExtractPackageStatus.badEncoding:
+          AppToast.show(
+            context.l10n.flowUnsupportedMaidataTxtEncodingUseAUTF,
+            tone: AppToastTone.warning,
+          );
+          return;
+        case _ExtractPackageStatus.ok:
+          break;
       }
 
-      String maidataContent;
+      final maidataContent = extracted.maidataContent!;
+      final bgPath = await _moveToWorkDir(
+        extracted.imageStagingPath,
+        workDir,
+        'bg',
+        extracted.imageExt,
+        stamp,
+      );
+      final audioPath = await _moveToWorkDir(
+        extracted.audioStagingPath,
+        workDir,
+        'audio',
+        extracted.audioExt,
+        stamp,
+      );
+      final videoPath = await _moveToWorkDir(
+        extracted.videoStagingPath,
+        workDir,
+        'pv',
+        extracted.videoExt,
+        stamp,
+      );
+      if (bgPath != null) newPaths.add(bgPath.replaceAll('\\', '/'));
+      if (audioPath != null) newPaths.add(audioPath.replaceAll('\\', '/'));
+      if (videoPath != null) newPaths.add(videoPath.replaceAll('\\', '/'));
+
+      // 所有新文件均已就绪后，再清理 workDir 中上一批旧文件。
       try {
-        maidataContent = _decodeMaidataBytes(extracted.maidataBytes);
-      } catch (e) {
-        if (mounted) {
-          AppToast.show(context.l10n.flowUnsupportedMaidataTxtEncodingUseAUTF,
-              tone: AppToastTone.warning);
-        }
-        debugPrint('maidata decode error: $e');
-        return;
-      }
-
-      // 只清理解压工作目录，保留同级 archives 中的历史谱面包。
-      final workDir = await _getWorkDir();
-      try {
-        if (workDir.existsSync()) {
-          workDir.deleteSync(recursive: true);
+        for (final entity in workDir.listSync()) {
+          final normalized = entity.path.replaceAll('\\', '/');
+          if (!newPaths.contains(normalized)) {
+            entity.deleteSync(recursive: true);
+          }
         }
       } catch (e) {
-        debugPrint('清理工作目录失败: $e');
-      }
-      workDir.createSync(recursive: true);
-
-      final stamp = DateTime.now().millisecondsSinceEpoch;
-      String? bgPath;
-      if (extracted.imageBytes != null && extracted.imageFileName != null) {
-        final ext = _extensionOf(extracted.imageFileName!);
-        final dest = File('${workDir.path}/bg_$stamp.$ext');
-        await dest.writeAsBytes(extracted.imageBytes!);
-        bgPath = dest.path;
-      }
-      String? audioPath;
-      if (extracted.audioBytes != null && extracted.audioFileName != null) {
-        final ext = _extensionOf(extracted.audioFileName!);
-        final dest = File('${workDir.path}/audio_$stamp.$ext');
-        await dest.writeAsBytes(extracted.audioBytes!);
-        audioPath = dest.path;
-      }
-      String? videoPath;
-      if (extracted.videoBytes != null && extracted.videoFileName != null) {
-        final ext = _extensionOf(extracted.videoFileName!);
-        final dest = File('${workDir.path}/pv_$stamp.$ext');
-        await dest.writeAsBytes(extracted.videoBytes!);
-        videoPath = dest.path;
+        debugPrint('清理旧工作目录文件失败: $e');
       }
 
       if (!mounted) return;
@@ -683,11 +817,11 @@ class _PersonalizedChartPlayConfigureState
         _audioFilePath = audioPath;
       });
 
-      // 解压成功才归档进「最近解析」——选到坏包时不该在历史里留记录
+      // 解压成功才归档进「最近解析」——直接复制源文件避免内存峰值。
       if (archiveAs != null) {
         try {
           final store = ChartPackageHistoryStore();
-          await store.archive(bytes, archiveAs);
+          await store.archiveFile(sourcePath, archiveAs);
           if (mounted) {
             setState(
                 () => _history = store.entries.where(store.exists).toList());
@@ -715,6 +849,7 @@ class _PersonalizedChartPlayConfigureState
                   (missing.join(context.l10n.flowAnd)).toString()),
           tone: AppToastTone.success);
     } finally {
+      _deleteDirQuietly(stagingDir);
       // 页面已销毁时 _isImporting 随 State 一起消失，不必再赋值
       if (mounted) setState(() => _isImporting = false);
     }

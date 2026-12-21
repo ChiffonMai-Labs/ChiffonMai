@@ -210,7 +210,9 @@ class SimaiGame extends FlameGame with KeyboardEvents {
   AudioSource? _sfxSource;
   int _sfxLoadGeneration = 0;
   final Queue<SoundHandle> _sfxVoices = Queue<SoundHandle>();
-  ({SoundHandle handle, Duration? scheduledAt})? _latestSfxVoice;
+  // 预调度正解音与即时打击音分轨维护单通道句柄，避免按击即时音误停尚未起播的未来正解音。
+  ({SoundHandle handle, Duration? scheduledAt})? _latestScheduledSfxVoice;
+  SoundHandle? _latestImmediateSfxVoice;
   int _lastDaHitUs = -1000000;
   static const int _maxSfxVoices = 24;
 
@@ -488,11 +490,9 @@ class SimaiGame extends FlameGame with KeyboardEvents {
           hitErrorBarPosition == SimaiHitErrorBarPosition.bottom ? 24.0 : 0.0;
       final double availH = max(80.0, size.y - topReserve - bottomReserve);
       final double availW = size.x;
-      // 仅置底误差条占少许底边距；隐藏或置于右上角时充分释放圆形舞台尺度。
+      // 三种误差条位置均尊重用户设置的盘面比例，仅保留必要边界约束。
       final double effectiveRatio =
-          hitErrorBarPosition == SimaiHitErrorBarPosition.bottom
-              ? chartRadiusRatio
-              : max(chartRadiusRatio, 0.94).clamp(0.75, 0.97).toDouble();
+          chartRadiusRatio.clamp(0.75, 0.97).toDouble();
       chartRadius = min(availW, availH) / 2 * effectiveRatio;
       double cy = topReserve + availH / 2 + stageVerticalOffsetRatio * size.y;
       final double minCy = topReserve + chartRadius + 4.0;
@@ -2169,7 +2169,12 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       final scheduledAt = engineNow != null && deltaRealSec > 0.002
           ? engineNow + Duration(microseconds: (deltaRealSec * 1000000).round())
           : null;
-      _playSfxVoice(src, gain: hitSoundVolume, scheduledAt: scheduledAt);
+      _playSfxVoice(
+        src,
+        gain: hitSoundVolume,
+        scheduledAt: scheduledAt,
+        isScheduledTrack: true,
+      );
     }
   }
 
@@ -2185,13 +2190,14 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       return;
     }
     _lastDaHitUs = nowUs;
-    _playSfxVoice(src, gain: hitSoundVolume);
+    _playSfxVoice(src, gain: hitSoundVolume, isScheduledTrack: false);
   }
 
   void _playSfxVoice(
     AudioSource src, {
     required double gain,
     Duration? scheduledAt,
+    required bool isScheduledTrack,
   }) {
     if (gain <= 0.0) return;
     if (!identical(src, _sfxSource) || !_soloud.isInitialized) return;
@@ -2202,35 +2208,54 @@ class SimaiGame extends FlameGame with KeyboardEvents {
 
     while (_sfxVoices.length >= _maxSfxVoices) {
       final oldest = _sfxVoices.removeFirst();
+      if (_latestScheduledSfxVoice != null &&
+          oldest == _latestScheduledSfxVoice!.handle &&
+          _sfxVoices.isNotEmpty) {
+        // 尽量保留尚未起播的未来预调度正解音，优先淘汰其他更早声道。
+        final victim = _sfxVoices.removeFirst();
+        _sfxVoices.addFirst(oldest);
+        if (_soloud.getIsValidVoiceHandle(victim)) {
+          unawaited(_soloud.stop(victim));
+        }
+        continue;
+      }
       if (_soloud.getIsValidVoiceHandle(oldest)) {
         unawaited(_soloud.stop(oldest));
       }
     }
 
-    // 对齐 Majdata：正解音单通道重播，新触发在起播时刻截断上一声道。
-    final prev = _latestSfxVoice;
-    final bool hasPrev =
-        prev != null && _soloud.getIsValidVoiceHandle(prev.handle);
+    // 预调度正解音与即时打击音各自保留单通道重播与尾音截断，互不误停。
+    final scheduledPrev = isScheduledTrack ? _latestScheduledSfxVoice : null;
+    final immediatePrev = !isScheduledTrack ? _latestImmediateSfxVoice : null;
+    final bool hasScheduledPrev =
+        scheduledPrev != null &&
+        _soloud.getIsValidVoiceHandle(scheduledPrev.handle);
+    final bool hasImmediatePrev =
+        immediatePrev != null && _soloud.getIsValidVoiceHandle(immediatePrev);
     bool prevStoppedImmediately = false;
-    if (hasPrev) {
+    if (isScheduledTrack && hasScheduledPrev) {
       if (scheduledAt != null) {
-        if (prev.scheduledAt != null && scheduledAt <= prev.scheduledAt!) {
+        if (scheduledPrev.scheduledAt != null &&
+            scheduledAt <= scheduledPrev.scheduledAt!) {
           prevStoppedImmediately = true;
-          unawaited(_soloud.stop(prev.handle));
+          unawaited(_soloud.stop(scheduledPrev.handle));
         } else {
           try {
-            _soloud.stopScheduled(prev.handle, scheduledAt);
+            _soloud.stopScheduled(scheduledPrev.handle, scheduledAt);
           } catch (_) {
             prevStoppedImmediately = true;
-            if (_soloud.getIsValidVoiceHandle(prev.handle)) {
-              unawaited(_soloud.stop(prev.handle));
+            if (_soloud.getIsValidVoiceHandle(scheduledPrev.handle)) {
+              unawaited(_soloud.stop(scheduledPrev.handle));
             }
           }
         }
       } else {
         prevStoppedImmediately = true;
-        unawaited(_soloud.stop(prev.handle));
+        unawaited(_soloud.stop(scheduledPrev.handle));
       }
+    } else if (!isScheduledTrack && hasImmediatePrev) {
+      prevStoppedImmediately = true;
+      unawaited(_soloud.stop(immediatePrev));
     }
 
     SoundHandle handle;
@@ -2243,9 +2268,9 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       }
     } catch (e) {
       if (scheduledAt != null) {
-        if (hasPrev && !prevStoppedImmediately) {
-          if (_soloud.getIsValidVoiceHandle(prev.handle)) {
-            unawaited(_soloud.stop(prev.handle));
+        if (isScheduledTrack && hasScheduledPrev && !prevStoppedImmediately) {
+          if (_soloud.getIsValidVoiceHandle(scheduledPrev.handle)) {
+            unawaited(_soloud.stop(scheduledPrev.handle));
           }
         }
         effectiveScheduledAt = null;
@@ -2271,7 +2296,14 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       return;
     }
 
-    _latestSfxVoice = (handle: handle, scheduledAt: effectiveScheduledAt);
+    if (isScheduledTrack) {
+      _latestScheduledSfxVoice = (
+        handle: handle,
+        scheduledAt: effectiveScheduledAt,
+      );
+    } else {
+      _latestImmediateSfxVoice = handle;
+    }
     _sfxVoices.addLast(handle);
     _debugSfxPoolPlays++;
   }
@@ -2289,7 +2321,8 @@ class SimaiGame extends FlameGame with KeyboardEvents {
   }
 
   void _stopSfxVoices() {
-    _latestSfxVoice = null;
+    _latestScheduledSfxVoice = null;
+    _latestImmediateSfxVoice = null;
     _lastDaHitUs = -1000000;
     if (_sfxVoices.isEmpty || headlessExport || !_soloud.isInitialized) {
       _sfxVoices.clear();
