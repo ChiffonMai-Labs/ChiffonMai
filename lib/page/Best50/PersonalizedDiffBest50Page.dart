@@ -51,6 +51,9 @@ class _PersonalizedDiffBest50PageState
   ChartTagSource? _selectedTagSource;
   String? _selectedTagName;
   String _accountKey = '';
+  String _resultAccountKey = '';
+  String _resultTieScopeKey = '';
+  String? _resultTagName;
   Best50TiePool<Map<String, dynamic>>? _tiePool;
 
   // 尺寸相关变量
@@ -149,9 +152,12 @@ class _PersonalizedDiffBest50PageState
     final tagId = _selectedTagId;
     if (tagId == null) return;
     final tagSource = _selectedTagSource ?? ChartTagSource.awmc;
-    final tieScopeKey = tagSource == ChartTagSource.dxrating
-        ? 'pdiff_dxrating_$tagId'
-        : 'pdiff_$tagId';
+    final requestTagName = _selectedTagName;
+    final tieScopeKey = switch (tagSource) {
+      ChartTagSource.dxrating => 'pdiff_dxrating_$tagId',
+      ChartTagSource.custom => 'pdiff_custom_$tagId',
+      ChartTagSource.awmc => 'pdiff_$tagId',
+    };
 
     final generation = ++_loadGeneration;
     setState(() {
@@ -196,6 +202,9 @@ class _PersonalizedDiffBest50PageState
 
       setState(() {
         _accountKey = accountKey;
+        _resultAccountKey = accountKey;
+        _resultTieScopeKey = tieScopeKey;
+        _resultTagName = requestTagName;
         _diffBest50Data = dataMap;
         _tiePool = pool;
         _diffSongs = shown;
@@ -209,6 +218,9 @@ class _PersonalizedDiffBest50PageState
       setState(() {
         _diffBest50Data = null;
         _tiePool = null;
+        _resultTieScopeKey = '';
+        _resultAccountKey = '';
+        _resultTagName = null;
         _diffSongs = [];
         _remaining = [];
         _resultVersion++;
@@ -218,9 +230,17 @@ class _PersonalizedDiffBest50PageState
   }
 
   Future<void> _pickTies() async {
+    if (_isRefreshing) return;
     final pool = _tiePool;
-    final tagId = _selectedTagId;
-    if (pool == null || tagId == null || !pool.hasTies || pool.shown.isEmpty) {
+    final capturedVersion = _resultVersion;
+    final capturedScopeKey = _resultTieScopeKey;
+    final capturedAccountKey =
+        _resultAccountKey.isNotEmpty ? _resultAccountKey : _accountKey;
+    final capturedTagName = _resultTagName ?? _selectedTagName;
+    if (pool == null ||
+        capturedScopeKey.isEmpty ||
+        !pool.hasTies ||
+        pool.shown.isEmpty) {
       return;
     }
     final label = 'RA ${pool.shown.last['diffRating']}';
@@ -232,23 +252,43 @@ class _PersonalizedDiffBest50PageState
       defaultKeys: pool.defaultKeys,
       slotCount: pool.slotCount,
       label: label,
-      segmentTitle: _selectedTagName,
+      segmentTitle: capturedTagName,
     );
-    if (chosen == null || !mounted) return;
+    if (chosen == null ||
+        !mounted ||
+        _isRefreshing ||
+        _resultVersion != capturedVersion ||
+        _resultTieScopeKey != capturedScopeKey ||
+        !identical(_tiePool, pool)) {
+      return;
+    }
     final updated = pool.withSelection(chosen);
-    final accountKey =
-        _accountKey.isNotEmpty ? _accountKey : await AccountStore.accountKey();
-    final tieScopeKey = _selectedTagSource == ChartTagSource.dxrating
-        ? 'pdiff_dxrating_$tagId'
-        : 'pdiff_$tagId';
+    final accountKey = capturedAccountKey.isNotEmpty
+        ? capturedAccountKey
+        : await AccountStore.accountKey();
+    if (!mounted ||
+        _isRefreshing ||
+        _resultVersion != capturedVersion ||
+        _resultTieScopeKey != capturedScopeKey ||
+        !identical(_tiePool, pool)) {
+      return;
+    }
     await Best50TieSelectionStore.saveOrClear(
       accountKey,
-      tieScopeKey,
+      capturedScopeKey,
       updated,
     );
-    if (!mounted) return;
+    if (!mounted ||
+        _isRefreshing ||
+        _resultVersion != capturedVersion ||
+        _resultTieScopeKey != capturedScopeKey ||
+        _resultAccountKey != accountKey ||
+        !identical(_tiePool, pool)) {
+      return;
+    }
     setState(() {
       _accountKey = accountKey;
+      _resultAccountKey = accountKey;
       _tiePool = updated;
       _diffSongs = updated.shown;
       _remaining = updated.remaining;
@@ -338,7 +378,10 @@ class _PersonalizedDiffBest50PageState
         extraSectionBuilder: (sheetContext, setSheetState) {
           final pool = _tiePool;
           final items = <Best50ExportTieItem>[
-            if (pool != null && pool.hasTies && pool.shown.isNotEmpty)
+            if (!_isRefreshing &&
+                pool != null &&
+                pool.hasTies &&
+                pool.shown.isNotEmpty)
               Best50ExportTieItem(
                 segment: _selectedTagName ?? sheetContext.l10n.flowTags,
                 label: 'RA ${pool.shown.last['diffRating']}',
@@ -495,10 +538,11 @@ class _PersonalizedDiffBest50PageState
                             ],
                             remainingLabel:
                                 'RA ${_diffSongs.last['diffRating']}',
-                            onSelectTies:
-                                _tiePool != null && _tiePool!.hasTies
-                                    ? _pickTies
-                                    : null,
+                            onSelectTies: !_isRefreshing &&
+                                    _tiePool != null &&
+                                    _tiePool!.hasTies
+                                ? _pickTies
+                                : null,
                             tieSelectedCount: _tiePool?.slotCount,
                             tieTotalCount: _tiePool?.candidates.length,
                             tieCustomized: _tiePool?.isCustomized ?? false,

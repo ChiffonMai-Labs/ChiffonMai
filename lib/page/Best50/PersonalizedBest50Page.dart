@@ -46,8 +46,11 @@ class _PersonalizedBest50PageState extends State<PersonalizedBest50Page> {
   List<Map<String, dynamic>> _remainingSongs = [];
   String? _remainingLabel;
   String _accountKey = '';
+  String _resultAccountKey = '';
+  String _resultTieScopeKey = '';
   Best50TiePool<Map<String, dynamic>>? _tiePool;
   bool _isLoading = true; // 只表示首次进入，之后切换时旧内容留在屏幕上
+  bool _isRefreshing = false;
   bool _fetchQueued = false;
   Future<void>? _activeFetch;
   int _resultVersion = 0; // 每换一批结果加一，新结果重新入场
@@ -268,12 +271,26 @@ class _PersonalizedBest50PageState extends State<PersonalizedBest50Page> {
     return '';
   }
 
+  bool get _tieInteractionLocked =>
+      _isRefreshing || _fetchQueued || _activeFetch != null;
+
   // 切换时页面不再被转圈挡住，上一次还没算完就可能又换了选项。
   // 服务是单例，lastRemaining 被同时进行的请求共用，所以串行执行，只采用最后一次的结果。
   Future<void> _fetchPersonalizedData() {
     _fetchQueued = true;
-    return _activeFetch ??=
-        _drainFetches().whenComplete(() => _activeFetch = null);
+    if (mounted && !_isRefreshing) {
+      setState(() => _isRefreshing = true);
+    } else {
+      _isRefreshing = true;
+    }
+    return _activeFetch ??= _drainFetches().whenComplete(() {
+      _activeFetch = null;
+      if (mounted) {
+        if (_isRefreshing) setState(() => _isRefreshing = false);
+      } else {
+        _isRefreshing = false;
+      }
+    });
   }
 
   Future<void> _drainFetches() async {
@@ -288,9 +305,11 @@ class _PersonalizedBest50PageState extends State<PersonalizedBest50Page> {
         'version_50' => 'p50_version_${_selectedVersion ?? ''}',
         'genre_50' => 'p50_genre_${_selectedGenre ?? ''}',
         'star_50' => 'p50_star_${_selectedStar ?? ''}',
-        'tag_50' => _selectedTagSource == ChartTagSource.dxrating
-            ? 'p50_tag_dxrating_${_selectedTagId ?? ''}'
-            : 'p50_tag_${_selectedTagId ?? ''}',
+        'tag_50' => switch (_selectedTagSource) {
+            ChartTagSource.dxrating => 'p50_tag_dxrating_${_selectedTagId ?? ''}',
+            ChartTagSource.custom => 'p50_tag_custom_${_selectedTagId ?? ''}',
+            _ => 'p50_tag_${_selectedTagId ?? ''}',
+          },
         'difficulty_50' => 'p50_diff_${_selectedDifficultyLevel ?? ''}',
         'level_50' => 'p50_level_${_selectedLevel ?? ''}',
         'best_n' => 'p50_bestn_$_selectedN',
@@ -300,6 +319,8 @@ class _PersonalizedBest50PageState extends State<PersonalizedBest50Page> {
 
   void _applyResult(
     String type,
+    String tieScopeKey,
+    String accountKey,
     List<Map<String, dynamic>> songs,
     List<Map<String, dynamic>> remaining,
     String? remainingLabel, {
@@ -312,14 +333,23 @@ class _PersonalizedBest50PageState extends State<PersonalizedBest50Page> {
       _remainingSongs = tiePool != null ? tiePool.remaining : remaining;
       _remainingLabel = remainingLabel;
       _resultType = type;
+      _resultTieScopeKey = tieScopeKey;
+      _resultAccountKey = accountKey;
       _resultVersion++;
       _isLoading = false;
     });
   }
 
   Future<void> _pickTies() async {
+    if (_tieInteractionLocked) return;
     final pool = _tiePool;
     if (pool == null || !pool.hasTies || pool.shown.isEmpty) return;
+    // 在弹窗前锁定本次候选所属的账号、筛选键和结果版本，防止切换期间旧选择串写到新列表。
+    final capturedVersion = _resultVersion;
+    final capturedScopeKey = _resultTieScopeKey;
+    final capturedAccountKey =
+        _resultAccountKey.isNotEmpty ? _resultAccountKey : _accountKey;
+    if (capturedScopeKey.isEmpty) return;
     final label = _remainingLabel ??
         (_resultType == 'pc_50'
             ? 'PC ${pool.shown.last['playCount']}'
@@ -333,18 +363,41 @@ class _PersonalizedBest50PageState extends State<PersonalizedBest50Page> {
       slotCount: pool.slotCount,
       label: label,
     );
-    if (chosen == null || !mounted) return;
+    if (chosen == null ||
+        !mounted ||
+        _tieInteractionLocked ||
+        _resultVersion != capturedVersion ||
+        _resultTieScopeKey != capturedScopeKey ||
+        !identical(_tiePool, pool)) {
+      return;
+    }
     final updated = pool.withSelection(chosen);
-    final accountKey =
-        _accountKey.isNotEmpty ? _accountKey : await AccountStore.accountKey();
+    final accountKey = capturedAccountKey.isNotEmpty
+        ? capturedAccountKey
+        : await AccountStore.accountKey();
+    if (!mounted ||
+        _tieInteractionLocked ||
+        _resultVersion != capturedVersion ||
+        _resultTieScopeKey != capturedScopeKey ||
+        !identical(_tiePool, pool)) {
+      return;
+    }
     await Best50TieSelectionStore.saveOrClear(
       accountKey,
-      _tieScopeKey(_resultType),
+      capturedScopeKey,
       updated,
     );
-    if (!mounted) return;
+    if (!mounted ||
+        _tieInteractionLocked ||
+        _resultVersion != capturedVersion ||
+        _resultTieScopeKey != capturedScopeKey ||
+        _resultAccountKey != accountKey ||
+        !identical(_tiePool, pool)) {
+      return;
+    }
     setState(() {
       _accountKey = accountKey;
+      _resultAccountKey = accountKey;
       _tiePool = updated;
       _personalizedSongs = updated.shown;
       _remainingSongs = updated.remaining;
@@ -354,6 +407,8 @@ class _PersonalizedBest50PageState extends State<PersonalizedBest50Page> {
 
   Future<void> _fetchOnce() async {
     final requestType = _selectedType;
+    final requestScopeKey = _tieScopeKey(requestType);
+    var requestAccountKey = _accountKey;
     try {
       final service = PersonalizedBest50Service();
       service.lastRemaining = const [];
@@ -510,11 +565,12 @@ class _PersonalizedBest50PageState extends State<PersonalizedBest50Page> {
         final accountKey = _accountKey.isNotEmpty
             ? _accountKey
             : await AccountStore.accountKey();
+        requestAccountKey = accountKey;
         _accountKey = accountKey;
         final saved = requestType == 'random_50'
             ? null
             : await Best50TieSelectionStore.load(
-                accountKey, _tieScopeKey(requestType));
+                accountKey, requestScopeKey);
         final pool = Best50TiePool<Map<String, dynamic>>.fromSplit(
           defaultShown: enrichedRecords,
           defaultRemaining: enrichedRemaining,
@@ -527,17 +583,19 @@ class _PersonalizedBest50PageState extends State<PersonalizedBest50Page> {
 
         _applyResult(
           requestType,
+          requestScopeKey,
+          accountKey,
           enrichedRecords,
           enrichedRemaining,
           remainingLabel,
           tiePool: pool,
         );
       } else {
-        _applyResult(requestType, [], [], null);
+        _applyResult(requestType, requestScopeKey, requestAccountKey, [], [], null);
       }
     } catch (e) {
       debugPrint('Error fetching personalized data: $e');
-      _applyResult(requestType, [], [], null);
+      _applyResult(requestType, requestScopeKey, requestAccountKey, [], [], null);
     }
   }
 
@@ -634,7 +692,10 @@ class _PersonalizedBest50PageState extends State<PersonalizedBest50Page> {
         extraSectionBuilder: (sheetContext, setSheetState) {
           final pool = _tiePool;
           final items = <Best50ExportTieItem>[
-            if (pool != null && pool.hasTies && pool.shown.isNotEmpty)
+            if (!_tieInteractionLocked &&
+                pool != null &&
+                pool.hasTies &&
+                pool.shown.isNotEmpty)
               Best50ExportTieItem(
                 segment: context.featureText(_options.firstWhere(
                     (o) => o['value'] == _resultType)['label']!),
@@ -827,8 +888,11 @@ class _PersonalizedBest50PageState extends State<PersonalizedBest50Page> {
                         for (final s in _remainingSongs) _cardData(s)
                       ],
                       remainingLabel: _remainingLabel,
-                      onSelectTies:
-                          _tiePool != null && _tiePool!.hasTies ? _pickTies : null,
+                      onSelectTies: !_tieInteractionLocked &&
+                              _tiePool != null &&
+                              _tiePool!.hasTies
+                          ? _pickTies
+                          : null,
                       tieSelectedCount: _tiePool?.slotCount,
                       tieTotalCount: _tiePool?.candidates.length,
                       tieCustomized: _tiePool?.isCustomized ?? false,
@@ -1547,7 +1611,9 @@ class _PersonalizedBest50PageState extends State<PersonalizedBest50Page> {
       items: [for (final s in _personalizedSongs) _cardData(s)],
       remaining: [for (final s in _remainingSongs) _cardData(s)],
       remainingLabel: _remainingLabel,
-      onSelectTies: pool != null && pool.hasTies ? _pickTies : null,
+      onSelectTies: !_tieInteractionLocked && pool != null && pool.hasTies
+          ? _pickTies
+          : null,
       tieSelectedCount: pool?.slotCount,
       tieTotalCount: pool?.candidates.length,
       tieCustomized: pool?.isCustomized ?? false,

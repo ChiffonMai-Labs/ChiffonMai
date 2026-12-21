@@ -81,12 +81,20 @@ class UserBest50Manager {
       final cachedData = prefs.getString(cacheKey);
       if (cachedData == null) return null;
       final cached = json.decode(cachedData) as Map<String, dynamic>;
-      if (cached['order_version'] == _orderVersion &&
-          cached['ap_bonus'] == RatingFormula.apBonusEnabled) return cached;
-
-      // 旧榜单在截断时可能漏掉新的优先项，先尝试用完整成绩重新选曲。
-      final playData = await UserPlayDataManager().getCachedUserPlayData();
       final songs = await MaimaiMusicDataManager().getCachedSongs() ?? <Song>[];
+      final currentSig = songs.isEmpty
+          ? null
+          : MaimaiMusicDataManager.computeCatalogSignature(songs);
+      final sigMatches =
+          currentSig == null || cached['songs_signature'] == currentSig;
+      if (cached['order_version'] == _orderVersion &&
+          cached['ap_bonus'] == RatingFormula.apBonusEnabled &&
+          sigMatches) {
+        return cached;
+      }
+
+      // 排序版本、AP 规则或曲库签名变化时，先尝试用完整成绩按最新曲库重算。
+      final playData = await UserPlayDataManager().getCachedUserPlayData();
       if (prefs.getString('last_used_qq') != lastQQ ||
           prefs.getString(cacheKey) != cachedData) {
         return null;
@@ -94,7 +102,13 @@ class UserBest50Manager {
       final records = playData?['records'];
       if (records is List && records.isNotEmpty && songs.isNotEmpty) {
         try {
-          return {...cached, ..._buildBest50(playData!, songs)};
+          final rebuilt = {...cached, ..._buildBest50(playData!, songs)};
+          // 重算后仅在缓存键未被新数据替换时回写磁盘，避免重启后重复命中过期榜单。
+          if (prefs.getString('last_used_qq') == lastQQ &&
+              prefs.getString(cacheKey) == cachedData) {
+            await prefs.setString(cacheKey, json.encode(rebuilt));
+          }
+          return rebuilt;
         } catch (e) {
           debugPrint('用完整成绩重排旧 Best50 缓存失败: $e');
         }
@@ -173,6 +187,7 @@ class UserBest50Manager {
     return {
       'order_version': _orderVersion,
       'ap_bonus': RatingFormula.apBonusEnabled,
+      'songs_signature': MaimaiMusicDataManager.computeCatalogSignature(songs),
       'rating': [...best35, ...best15].fold<int>(0, (sum, r) => sum + r.ra),
       'additional_rating':
           (playData['additional_rating'] as num?)?.toInt() ?? 0,
@@ -183,8 +198,9 @@ class UserBest50Manager {
     };
   }
 
-  static ({List<RecordItem> best35, List<RecordItem> best15}) selectCharts(
-      List<RecordItem> records, List<Song> songs) {
+  /// 统一执行归档过滤、DX 2027 定数/AP 重算、新旧曲划分与排序，供主榜与并列候选共用。
+  static ({List<RecordItem> oldSongs, List<RecordItem> newSongs})
+      evaluateAndSplitCharts(List<RecordItem> records, List<Song> songs) {
     final byId = {for (final song in songs) song.id: song};
     final recalculate = SongFilterUtil.hasDx2027Catalog(songs);
     final apBonus = RatingFormula.apBonusEnabled;
@@ -199,15 +215,24 @@ class UserBest50Manager {
       if (recalculate) {
         // 仅从当前正式曲库选曲；先按新定数重算再排序，避免给上游已有的 AP 分重复加分。
         final index = record.levelIndex;
-        if (song == null || SongFilterUtil.isExtra(song) ||
-            index < 0 || index >= song.ds.length) continue;
+        if (song == null ||
+            SongFilterUtil.isExtra(song) ||
+            index < 0 ||
+            index >= song.ds.length) continue;
         final ds = song.ds[index];
-        final ra = RatingFormula.singleChartRa(ds, record.achievements.toDouble(),
-            fc: record.fc, apBonusEnabled: apBonus);
+        final ra = RatingFormula.singleChartRa(
+          ds,
+          record.achievements.toDouble(),
+          fc: record.fc,
+          apBonusEnabled: apBonus,
+        );
         final level = index < song.level.length ? song.level[index] : record.level;
         if (ds != record.ds || ra != record.ra || level != record.level) {
           selected = RecordItem.fromJson({
-            ...record.toJson(), 'ds': ds, 'ra': ra, 'level': level,
+            ...record.toJson(),
+            'ds': ds,
+            'ra': ra,
+            'level': level,
           });
         }
       }
@@ -215,9 +240,36 @@ class UserBest50Manager {
     }
     oldSongs.sort(order.compareRecords);
     newSongs.sort(order.compareRecords);
+    return (oldSongs: oldSongs, newSongs: newSongs);
+  }
+
+  /// 将原始成绩映射列表按主榜同一套口径重算并划分为旧曲 / 新曲记录。
+  static ({
+    List<Map<String, dynamic>> oldRecords,
+    List<Map<String, dynamic>> newRecords,
+  }) evaluateAndSplitRawRecords(List<dynamic> rawRecords, List<Song> songs) {
+    final parsed = <RecordItem>[];
+    for (final raw in rawRecords) {
+      if (raw is! Map) continue;
+      try {
+        final map = Map<String, dynamic>.from(raw);
+        if (map['song_id'] is! int || map['ra'] == null) continue;
+        parsed.add(RecordItem.fromJson(map));
+      } catch (_) {}
+    }
+    final split = evaluateAndSplitCharts(parsed, songs);
     return (
-      best35: oldSongs.take(35).toList(),
-      best15: newSongs.take(15).toList()
+      oldRecords: [for (final r in split.oldSongs) r.toJson()],
+      newRecords: [for (final r in split.newSongs) r.toJson()],
+    );
+  }
+
+  static ({List<RecordItem> best35, List<RecordItem> best15}) selectCharts(
+      List<RecordItem> records, List<Song> songs) {
+    final split = evaluateAndSplitCharts(records, songs);
+    return (
+      best35: split.oldSongs.take(35).toList(),
+      best15: split.newSongs.take(15).toList(),
     );
   }
 

@@ -15,6 +15,7 @@ import '../../service/Best50/Best50ConvertToImgService.dart';
 import '../../manager/DivingFish/UserBest50Manager.dart';
 import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
 import '../../manager/DivingFish/UserPlayDataManager.dart';
+import '../../entity/DivingFish/Song.dart';
 import '../../service/AWMC/AwmcChartTagService.dart';
 import '../../entity/DXRating/MaiTagsModel.dart';
 import '../song_info/SongInfoPage.dart';
@@ -52,6 +53,7 @@ class B50Page extends StatefulWidget {
 class _B50PageState extends State<B50Page> {
   Map<String, dynamic>? _b50Data;
   List<Map<String, dynamic>>? _maimaiMusicData;
+  List<Song>? _cachedSongsList;
   List<Map<String, dynamic>> _dxSongs = [];
   List<Map<String, dynamic>> _sdSongs = [];
 
@@ -103,6 +105,22 @@ class _B50PageState extends State<B50Page> {
   void _onRatingRuleChanged() {
     if (!mounted) return;
     _calculateTheoreticalBest50();
+    if (!_viewingSnapshot && widget.b50Data == null) {
+      unawaited(_refreshBest50AndTiesForRuleChange());
+    }
+  }
+
+  Future<void> _refreshBest50AndTiesForRuleChange() async {
+    try {
+      await _loadRecordsForTies();
+      final data = await UserBest50Manager().getBest50ForDisplay();
+      if (!mounted || _viewingSnapshot || widget.b50Data != null) return;
+      if (data != null) {
+        _updateB50Data(data);
+      }
+    } catch (e) {
+      debugPrint('评分规则变化后刷新 Best50 失败: $e');
+    }
   }
 
   @override
@@ -123,6 +141,7 @@ class _B50PageState extends State<B50Page> {
         final songs = await MaimaiMusicDataManager().getCachedSongs();
         if (songs != null) {
           setState(() {
+            _cachedSongsList = songs;
             _maimaiMusicData = songs
                 .map((song) => {
                       'id': song.id,
@@ -155,8 +174,15 @@ class _B50PageState extends State<B50Page> {
         final maimaiJsonData = await decodeJsonInBackground(maimaiContents);
 
         if (!mounted) return;
+        final rawList = maimaiJsonData is List ? maimaiJsonData : const [];
         setState(() {
-          _maimaiMusicData = maimaiJsonData;
+          _maimaiMusicData = rawList
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+          _cachedSongsList = [
+            for (final item in _maimaiMusicData!) Song.fromJson(item),
+          ];
         });
       }
 
@@ -187,16 +213,28 @@ class _B50PageState extends State<B50Page> {
       final data = await UserPlayDataManager().getCachedUserPlayData();
       final records = data?['records'];
       if (records is! List || !mounted) return;
-      final oldRecords = <Map<String, dynamic>>[];
-      final newRecords = <Map<String, dynamic>>[];
-      for (final raw in records) {
-        if (raw is! Map) continue;
-        final record = Map<String, dynamic>.from(raw);
-        final songId = record['song_id'];
-        if (songId is! int ||
-            SongFilterUtil.isUtageSong(songId.toString()) ||
-            record['ra'] == null) continue;
-        (_isSongNew(songId) ? newRecords : oldRecords).add(record);
+      final songs = _cachedSongsList;
+      final List<Map<String, dynamic>> oldRecords;
+      final List<Map<String, dynamic>> newRecords;
+      if (songs != null && songs.isNotEmpty) {
+        // 与主榜共用过滤、定数/AP 重算和新旧曲划分逻辑，避免并列候选口径漂移。
+        final split = UserBest50Manager.evaluateAndSplitRawRecords(records, songs);
+        oldRecords = split.oldRecords;
+        newRecords = split.newRecords;
+      } else {
+        oldRecords = <Map<String, dynamic>>[];
+        newRecords = <Map<String, dynamic>>[];
+        for (final raw in records) {
+          if (raw is! Map) continue;
+          final record = Map<String, dynamic>.from(raw);
+          final songId = record['song_id'];
+          if (songId is! int ||
+              SongFilterUtil.isUtageSong(songId.toString()) ||
+              SongFilterUtil.isArchivedRankingSong(songId,
+                  hasDirectSong: false) ||
+              record['ra'] == null) continue;
+          (_isSongNew(songId) ? newRecords : oldRecords).add(record);
+        }
       }
       setState(() {
         _oldRecords = oldRecords;

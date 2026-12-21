@@ -30,10 +30,42 @@ class MaimaiMusicDataManager {
   Map<(String, String), Song>? _titleTypeIndex;
   int _cachedRevision = -1;
   int _memoryRevision = 0;
+  String? _cachedCatalogSignature;
   Future<List<Song>>? _songLoadFuture;
 
   /// 内存曲库版本号，供下游派生索引感知曲库变更。
   int get cacheRevision => _memoryRevision;
+
+  /// 确定性曲库签名（跨进程稳定，用于派生缓存失效判断）。
+  String? get cachedCatalogSignature => _cachedCatalogSignature;
+
+  static int _fnv1a32(int hash, String text) {
+    var h = hash;
+    for (var i = 0; i < text.length; i++) {
+      h ^= text.codeUnitAt(i);
+      h = (h * 0x01000193) & 0xFFFFFFFF;
+    }
+    return h;
+  }
+
+  /// 基于曲库关键属性计算跨进程稳定的确定性签名（定数、新旧曲、版本、正曲标记）。
+  static String computeCatalogSignature(List<Song> songs) {
+    if (songs.isEmpty) return '';
+    var h1 = 0x811c9dc5;
+    var h2 = 0x9e3779b9;
+    final count = songs.length;
+    h1 = _fnv1a32(h1, '$count');
+    h2 = _fnv1a32(h2, '$count');
+    for (final song in songs) {
+      final hasPositiveCid = song.cids.any((c) => c > 0);
+      final dsPart = song.ds.map((d) => (d * 10).round()).join(',');
+      final token =
+          '${song.id}|${song.basicInfo.isNew ? 1 : 0}|${song.isExtra ? 1 : 0}|${hasPositiveCid ? 1 : 0}|${song.basicInfo.from}|$dsPart;';
+      h1 = _fnv1a32(h1, token);
+      h2 = _fnv1a32(h2, '${song.type}:$token');
+    }
+    return '${count.toRadixString(16)}_${h1.toRadixString(16).padLeft(8, '0')}${h2.toRadixString(16).padLeft(8, '0')}';
+  }
 
   bool get _hasFreshMemorySongs =>
       _cachedSongs != null &&
@@ -50,6 +82,7 @@ class MaimaiMusicDataManager {
       titleType.putIfAbsent((song.basicInfo.title, song.type), () => song);
     }
     _titleTypeIndex = titleType;
+    _cachedCatalogSignature = computeCatalogSignature(_cachedSongs!);
     _cachedRevision = storeRevision ??
         LargeCacheStore.revisionOf(CacheKeyConstant.cachedSongs);
     _memoryRevision++;
@@ -65,6 +98,7 @@ class MaimaiMusicDataManager {
     _cachedSongs = null;
     _cachedSongIndex = null;
     _titleTypeIndex = null;
+    _cachedCatalogSignature = null;
     _cachedRevision = -1;
     _memoryRevision++;
   }
@@ -401,6 +435,7 @@ class MaimaiMusicDataManager {
         _cachedSongs = const <Song>[];
         _cachedSongIndex = const <String, Song>{};
         _titleTypeIndex = const <(String, String), Song>{};
+        _cachedCatalogSignature = null;
         _cachedRevision =
             LargeCacheStore.revisionOf(CacheKeyConstant.cachedSongs);
         return null;
