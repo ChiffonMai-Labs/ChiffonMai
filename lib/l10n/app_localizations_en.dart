@@ -18124,4 +18124,100 @@ class AppLocalizationsEn extends AppLocalizations {
   String flowTagP0P1P2TitleStatistics(String p0, String p1, String p2) {
     return 'Tag $p0 ($p1) $p2 title statistics';
   }
+
+  @override
+  String get customChartBgVideo => 'Background video';
+
+  @override
+  String get customChartSelectBgVideo => 'Select background video';
+
+  @override
+  String get customChartBgVideoDesc =>
+      'Optional, plays inside the circular background (MP4, MOV, WebM, etc.)';
+
+  @override
+  String get customChartBgVideoSelected => 'Background video selected';
+
+  @override
+  String get customChartBgVideoSelectedOriginal =>
+      'Background video selected (using original path)';
+
+  @override
+  String get customChartBgVideoCleared => 'Background video removed';
+
+  @override
+  String get customChartSelectFilesSeparately =>
+      'Or select the files separately';
+
+  @override
+  String get customChartLoadBgVideo => 'Load background video';
+
+  @override
+  String get customChartLoadBgVideoSubtitle =>
+      'Play the selected video inside the circular judge ring';
+
+  @override
+  String customChartImportedWithVideo(String p0, String p1) {
+    return 'Imported chart and background video from $p0 ($p1 difficulties)';
+  }
+
+  @override
+  String get flowRandomDan => 'Random Dan';
+
+  @override
+  String get flowRandomDanCertification => 'Random Dan Certification';
+
+  @override
+  String get flowDataSourcePrefix => 'Data source: ';
+
+  @override
+  String get flowDrawPool => 'Selection pool';
+
+  @override
+  String flowExcludedChartsTitle(String p0) {
+    return 'Excluded charts ($p0)';
+  }
+
+  @override
+  String get flowNoExcludedCharts => 'No excluded charts in this range';
+
+  @override
+  String get flowSimulateRandomDan4Songs => 'Simulate 4 tracks in Random Draw';
+
+  @override
+  String get flowAutoExcludeLockedCharts => 'Auto-exclude locked charts';
+
+  @override
+  String flowRandomNTracks(String p0) {
+    return 'Random $p0 tracks';
+  }
+
+  @override
+  String flowConstantRangeP0(String p0) {
+    return 'Constant $p0';
+  }
+
+  @override
+  String flowChartPoolStats(String p0, String p1) {
+    return '$p0 charts total · $p1 eligible';
+  }
+
+  @override
+  String flowTrackRecoveryRule(String p0, String p1, String p2, String p3) {
+    return '+$p0/track · -$p1/-$p2/-$p3';
+  }
+
+  @override
+  String get flowRandomCourseSourceLabel =>
+      'LXNS maimai DX Score Tracker (Courses)';
+
+  @override
+  String get flowCacheLuoXueSongs => 'Song data (LXNS)';
+
+  @override
+  String get flowCacheLuoXueSongsDesc =>
+      'Release dates & random dan locks (lxns)';
+
+  @override
+  String get flowLuoXueSongsDataRefreshed => 'LXNS song catalog refreshed';
 }

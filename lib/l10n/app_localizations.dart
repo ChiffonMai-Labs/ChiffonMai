@@ -30076,6 +30076,162 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'标签{p0}({p1})的{p2}称号统计'**
   String flowTagP0P1P2TitleStatistics(String p0, String p1, String p2);
+
+  /// No description provided for @customChartBgVideo.
+  ///
+  /// In zh, this message translates to:
+  /// **'背景视频'**
+  String get customChartBgVideo;
+
+  /// No description provided for @customChartSelectBgVideo.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择背景视频'**
+  String get customChartSelectBgVideo;
+
+  /// No description provided for @customChartBgVideoDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'可选，作为判定圈背景播放（MP4 / MOV / WebM 等）'**
+  String get customChartBgVideoDesc;
+
+  /// No description provided for @customChartBgVideoSelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选择背景视频'**
+  String get customChartBgVideoSelected;
+
+  /// No description provided for @customChartBgVideoSelectedOriginal.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选择背景视频（使用原始路径）'**
+  String get customChartBgVideoSelectedOriginal;
+
+  /// No description provided for @customChartBgVideoCleared.
+  ///
+  /// In zh, this message translates to:
+  /// **'已移除背景视频'**
+  String get customChartBgVideoCleared;
+
+  /// No description provided for @customChartSelectFilesSeparately.
+  ///
+  /// In zh, this message translates to:
+  /// **'或分别选择以下文件'**
+  String get customChartSelectFilesSeparately;
+
+  /// No description provided for @customChartLoadBgVideo.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载背景视频'**
+  String get customChartLoadBgVideo;
+
+  /// No description provided for @customChartLoadBgVideoSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'将所选视频裁剪为圆形判定圈背景播放'**
+  String get customChartLoadBgVideoSubtitle;
+
+  /// No description provided for @customChartImportedWithVideo.
+  ///
+  /// In zh, this message translates to:
+  /// **'已从 {p0} 导入谱面与背景视频，解析到 {p1} 个难度'**
+  String customChartImportedWithVideo(String p0, String p1);
+
+  /// No description provided for @flowRandomDan.
+  ///
+  /// In zh, this message translates to:
+  /// **'随机段位'**
+  String get flowRandomDan;
+
+  /// No description provided for @flowRandomDanCertification.
+  ///
+  /// In zh, this message translates to:
+  /// **'随机段位认定'**
+  String get flowRandomDanCertification;
+
+  /// No description provided for @flowDataSourcePrefix.
+  ///
+  /// In zh, this message translates to:
+  /// **'数据来源：'**
+  String get flowDataSourcePrefix;
+
+  /// No description provided for @flowDrawPool.
+  ///
+  /// In zh, this message translates to:
+  /// **'抽选范围'**
+  String get flowDrawPool;
+
+  /// No description provided for @flowExcludedChartsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'排除曲目（{p0} 张谱面）'**
+  String flowExcludedChartsTitle(String p0);
+
+  /// No description provided for @flowNoExcludedCharts.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前范围无排除曲目'**
+  String get flowNoExcludedCharts;
+
+  /// No description provided for @flowSimulateRandomDan4Songs.
+  ///
+  /// In zh, this message translates to:
+  /// **'去随机抽歌模拟 4 首'**
+  String get flowSimulateRandomDan4Songs;
+
+  /// No description provided for @flowAutoExcludeLockedCharts.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动排除锁定谱面'**
+  String get flowAutoExcludeLockedCharts;
+
+  /// No description provided for @flowRandomNTracks.
+  ///
+  /// In zh, this message translates to:
+  /// **'随机 {p0} 首'**
+  String flowRandomNTracks(String p0);
+
+  /// No description provided for @flowConstantRangeP0.
+  ///
+  /// In zh, this message translates to:
+  /// **'定数 {p0}'**
+  String flowConstantRangeP0(String p0);
+
+  /// No description provided for @flowChartPoolStats.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {p0} 张谱面 · 可抽选 {p1} 张'**
+  String flowChartPoolStats(String p0, String p1);
+
+  /// No description provided for @flowTrackRecoveryRule.
+  ///
+  /// In zh, this message translates to:
+  /// **'每曲 +{p0} · -{p1}/-{p2}/-{p3}'**
+  String flowTrackRecoveryRule(String p0, String p1, String p2, String p3);
+
+  /// No description provided for @flowRandomCourseSourceLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'落雪咖啡屋 maimai DX 查分器（段位查询）'**
+  String get flowRandomCourseSourceLabel;
+
+  /// No description provided for @flowCacheLuoXueSongs.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌曲数据（落雪）'**
+  String get flowCacheLuoXueSongs;
+
+  /// No description provided for @flowCacheLuoXueSongsDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新日期与随机段位锁定信息（lxns）'**
+  String get flowCacheLuoXueSongsDesc;
+
+  /// No description provided for @flowLuoXueSongsDataRefreshed.
+  ///
+  /// In zh, this message translates to:
+  /// **'落雪曲库数据已刷新'**
+  String get flowLuoXueSongsDataRefreshed;
 }
 
 class _AppLocalizationsDelegate

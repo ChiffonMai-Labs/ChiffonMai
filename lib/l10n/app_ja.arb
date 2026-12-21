@@ -5182,5 +5182,31 @@
         "type": "String"
       }
     }
-  }
+  },
+  "customChartBgVideo": "背景動画",
+  "customChartSelectBgVideo": "背景動画を選択",
+  "customChartBgVideoDesc": "任意・判定円の背景として再生（MP4 / MOV / WebM など）",
+  "customChartBgVideoSelected": "背景動画を選択しました",
+  "customChartBgVideoSelectedOriginal": "背景動画を選択しました（元のパスを使用）",
+  "customChartBgVideoCleared": "背景動画を解除しました",
+  "customChartSelectFilesSeparately": "または各ファイルを個別に選択",
+  "customChartLoadBgVideo": "背景動画を読み込む",
+  "customChartLoadBgVideoSubtitle": "選択した動画を円形判定リングの背景として再生",
+  "customChartImportedWithVideo": "{p0} から譜面と背景動画を読み込みました（{p1} 難易度）",
+  "flowRandomDan": "ランダム段位",
+  "flowRandomDanCertification": "ランダム段位認定",
+  "flowDataSourcePrefix": "データ出典：",
+  "flowDrawPool": "選出範囲",
+  "flowExcludedChartsTitle": "除外曲（{p0} 譜面）",
+  "flowNoExcludedCharts": "この範囲に除外曲はありません",
+  "flowSimulateRandomDan4Songs": "ランダム選曲で 4 曲シミュレート",
+  "flowAutoExcludeLockedCharts": "解禁必須譜面を自動除外",
+  "flowRandomNTracks": "ランダム {p0} 曲",
+  "flowConstantRangeP0": "定数 {p0}",
+  "flowChartPoolStats": "全 {p0} 譜面 · 抽選対象 {p1} 譜面",
+  "flowTrackRecoveryRule": "1曲毎 +{p0} · -{p1}/-{p2}/-{p3}",
+  "flowRandomCourseSourceLabel": "LXNS maimai DX スコアトラッカー（段位）",
+  "flowCacheLuoXueSongs": "楽曲データ（LXNS）",
+  "flowCacheLuoXueSongsDesc": "追加日・ランダム段位解禁情報（lxns）",
+  "flowLuoXueSongsDataRefreshed": "LXNS 楽曲データを更新しました"
 }

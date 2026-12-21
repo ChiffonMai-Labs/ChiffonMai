@@ -11834,5 +11834,88 @@
         "type": "String"
       }
     }
-  }
+  },
+  "customChartBgVideo": "背景视频",
+  "customChartSelectBgVideo": "选择背景视频",
+  "customChartBgVideoDesc": "可选，作为判定圈背景播放（MP4 / MOV / WebM 等）",
+  "customChartBgVideoSelected": "已选择背景视频",
+  "customChartBgVideoSelectedOriginal": "已选择背景视频（使用原始路径）",
+  "customChartBgVideoCleared": "已移除背景视频",
+  "customChartSelectFilesSeparately": "或分别选择以下文件",
+  "customChartLoadBgVideo": "加载背景视频",
+  "customChartLoadBgVideoSubtitle": "将所选视频裁剪为圆形判定圈背景播放",
+  "customChartImportedWithVideo": "已从 {p0} 导入谱面与背景视频，解析到 {p1} 个难度",
+  "@customChartImportedWithVideo": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      },
+      "p1": {
+        "type": "String"
+      }
+    }
+  },
+  "flowRandomDan": "随机段位",
+  "flowRandomDanCertification": "随机段位认定",
+  "flowDataSourcePrefix": "数据来源：",
+  "flowDrawPool": "抽选范围",
+  "flowExcludedChartsTitle": "排除曲目（{p0} 张谱面）",
+  "@flowExcludedChartsTitle": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "flowNoExcludedCharts": "当前范围无排除曲目",
+  "flowSimulateRandomDan4Songs": "去随机抽歌模拟 4 首",
+  "flowAutoExcludeLockedCharts": "自动排除锁定谱面",
+  "flowRandomNTracks": "随机 {p0} 首",
+  "@flowRandomNTracks": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "flowConstantRangeP0": "定数 {p0}",
+  "@flowConstantRangeP0": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "flowChartPoolStats": "共 {p0} 张谱面 · 可抽选 {p1} 张",
+  "@flowChartPoolStats": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      },
+      "p1": {
+        "type": "String"
+      }
+    }
+  },
+  "flowTrackRecoveryRule": "每曲 +{p0} · -{p1}/-{p2}/-{p3}",
+  "@flowTrackRecoveryRule": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      },
+      "p1": {
+        "type": "String"
+      },
+      "p2": {
+        "type": "String"
+      },
+      "p3": {
+        "type": "String"
+      }
+    }
+  },
+  "flowRandomCourseSourceLabel": "落雪咖啡屋 maimai DX 查分器（段位查询）",
+  "flowCacheLuoXueSongs": "歌曲数据（落雪）",
+  "flowCacheLuoXueSongsDesc": "更新日期与随机段位锁定信息（lxns）",
+  "flowLuoXueSongsDataRefreshed": "落雪曲库数据已刷新"
 }

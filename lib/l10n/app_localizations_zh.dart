@@ -17119,6 +17119,96 @@ class AppLocalizationsZh extends AppLocalizations {
   String flowTagP0P1P2TitleStatistics(String p0, String p1, String p2) {
     return '标签$p0($p1)的$p2称号统计';
   }
+
+  @override
+  String get customChartBgVideo => '背景视频';
+
+  @override
+  String get customChartSelectBgVideo => '选择背景视频';
+
+  @override
+  String get customChartBgVideoDesc => '可选，作为判定圈背景播放（MP4 / MOV / WebM 等）';
+
+  @override
+  String get customChartBgVideoSelected => '已选择背景视频';
+
+  @override
+  String get customChartBgVideoSelectedOriginal => '已选择背景视频（使用原始路径）';
+
+  @override
+  String get customChartBgVideoCleared => '已移除背景视频';
+
+  @override
+  String get customChartSelectFilesSeparately => '或分别选择以下文件';
+
+  @override
+  String get customChartLoadBgVideo => '加载背景视频';
+
+  @override
+  String get customChartLoadBgVideoSubtitle => '将所选视频裁剪为圆形判定圈背景播放';
+
+  @override
+  String customChartImportedWithVideo(String p0, String p1) {
+    return '已从 $p0 导入谱面与背景视频，解析到 $p1 个难度';
+  }
+
+  @override
+  String get flowRandomDan => '随机段位';
+
+  @override
+  String get flowRandomDanCertification => '随机段位认定';
+
+  @override
+  String get flowDataSourcePrefix => '数据来源：';
+
+  @override
+  String get flowDrawPool => '抽选范围';
+
+  @override
+  String flowExcludedChartsTitle(String p0) {
+    return '排除曲目（$p0 张谱面）';
+  }
+
+  @override
+  String get flowNoExcludedCharts => '当前范围无排除曲目';
+
+  @override
+  String get flowSimulateRandomDan4Songs => '去随机抽歌模拟 4 首';
+
+  @override
+  String get flowAutoExcludeLockedCharts => '自动排除锁定谱面';
+
+  @override
+  String flowRandomNTracks(String p0) {
+    return '随机 $p0 首';
+  }
+
+  @override
+  String flowConstantRangeP0(String p0) {
+    return '定数 $p0';
+  }
+
+  @override
+  String flowChartPoolStats(String p0, String p1) {
+    return '共 $p0 张谱面 · 可抽选 $p1 张';
+  }
+
+  @override
+  String flowTrackRecoveryRule(String p0, String p1, String p2, String p3) {
+    return '每曲 +$p0 · -$p1/-$p2/-$p3';
+  }
+
+  @override
+  String get flowRandomCourseSourceLabel => '落雪咖啡屋 maimai DX 查分器（段位查询）';
+
+  @override
+  String get flowCacheLuoXueSongs => '歌曲数据（落雪）';
+
+  @override
+  String get flowCacheLuoXueSongsDesc => '更新日期与随机段位锁定信息（lxns）';
+
+  @override
+  String get flowLuoXueSongsDataRefreshed => '落雪曲库数据已刷新';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -34241,4 +34331,94 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String flowTagP0P1P2TitleStatistics(String p0, String p1, String p2) {
     return '標籤$p0($p1)的$p2稱號統計';
   }
+
+  @override
+  String get customChartBgVideo => '背景影片';
+
+  @override
+  String get customChartSelectBgVideo => '選擇背景影片';
+
+  @override
+  String get customChartBgVideoDesc => '可選，作為判定圈背景播放（MP4 / MOV / WebM 等）';
+
+  @override
+  String get customChartBgVideoSelected => '已選擇背景影片';
+
+  @override
+  String get customChartBgVideoSelectedOriginal => '已選擇背景影片（使用原始路徑）';
+
+  @override
+  String get customChartBgVideoCleared => '已移除背景影片';
+
+  @override
+  String get customChartSelectFilesSeparately => '或分別選擇以下檔案';
+
+  @override
+  String get customChartLoadBgVideo => '載入背景影片';
+
+  @override
+  String get customChartLoadBgVideoSubtitle => '將所選影片裁切為圓形判定圈背景播放';
+
+  @override
+  String customChartImportedWithVideo(String p0, String p1) {
+    return '已從 $p0 匯入譜面與背景影片，解析到 $p1 個難度';
+  }
+
+  @override
+  String get flowRandomDan => '隨機段位';
+
+  @override
+  String get flowRandomDanCertification => '隨機段位認定';
+
+  @override
+  String get flowDataSourcePrefix => '資料來源：';
+
+  @override
+  String get flowDrawPool => '抽選範圍';
+
+  @override
+  String flowExcludedChartsTitle(String p0) {
+    return '排除曲目（$p0 張譜面）';
+  }
+
+  @override
+  String get flowNoExcludedCharts => '目前範圍無排除曲目';
+
+  @override
+  String get flowSimulateRandomDan4Songs => '前往隨機抽歌模擬 4 首';
+
+  @override
+  String get flowAutoExcludeLockedCharts => '自動排除鎖定譜面';
+
+  @override
+  String flowRandomNTracks(String p0) {
+    return '隨機 $p0 首';
+  }
+
+  @override
+  String flowConstantRangeP0(String p0) {
+    return '定數 $p0';
+  }
+
+  @override
+  String flowChartPoolStats(String p0, String p1) {
+    return '共 $p0 張譜面 · 可抽選 $p1 張';
+  }
+
+  @override
+  String flowTrackRecoveryRule(String p0, String p1, String p2, String p3) {
+    return '每曲 +$p0 · -$p1/-$p2/-$p3';
+  }
+
+  @override
+  String get flowRandomCourseSourceLabel => '落雪咖啡屋 maimai DX 查分器（段位查詢）';
+
+  @override
+  String get flowCacheLuoXueSongs => '歌曲資料（落雪）';
+
+  @override
+  String get flowCacheLuoXueSongsDesc => '更新日期與隨機段位鎖定資訊（lxns）';
+
+  @override
+  String get flowLuoXueSongsDataRefreshed => '落雪曲庫資料已重新整理';
 }

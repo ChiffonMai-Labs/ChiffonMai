@@ -5182,5 +5182,31 @@
         "type": "String"
       }
     }
-  }
+  },
+  "customChartBgVideo": "背景影片",
+  "customChartSelectBgVideo": "選擇背景影片",
+  "customChartBgVideoDesc": "可選，作為判定圈背景播放（MP4 / MOV / WebM 等）",
+  "customChartBgVideoSelected": "已選擇背景影片",
+  "customChartBgVideoSelectedOriginal": "已選擇背景影片（使用原始路徑）",
+  "customChartBgVideoCleared": "已移除背景影片",
+  "customChartSelectFilesSeparately": "或分別選擇以下檔案",
+  "customChartLoadBgVideo": "載入背景影片",
+  "customChartLoadBgVideoSubtitle": "將所選影片裁切為圓形判定圈背景播放",
+  "customChartImportedWithVideo": "已從 {p0} 匯入譜面與背景影片，解析到 {p1} 個難度",
+  "flowRandomDan": "隨機段位",
+  "flowRandomDanCertification": "隨機段位認定",
+  "flowDataSourcePrefix": "資料來源：",
+  "flowDrawPool": "抽選範圍",
+  "flowExcludedChartsTitle": "排除曲目（{p0} 張譜面）",
+  "flowNoExcludedCharts": "目前範圍無排除曲目",
+  "flowSimulateRandomDan4Songs": "前往隨機抽歌模擬 4 首",
+  "flowAutoExcludeLockedCharts": "自動排除鎖定譜面",
+  "flowRandomNTracks": "隨機 {p0} 首",
+  "flowConstantRangeP0": "定數 {p0}",
+  "flowChartPoolStats": "共 {p0} 張譜面 · 可抽選 {p1} 張",
+  "flowTrackRecoveryRule": "每曲 +{p0} · -{p1}/-{p2}/-{p3}",
+  "flowRandomCourseSourceLabel": "落雪咖啡屋 maimai DX 查分器（段位查詢）",
+  "flowCacheLuoXueSongs": "歌曲資料（落雪）",
+  "flowCacheLuoXueSongsDesc": "更新日期與隨機段位鎖定資訊（lxns）",
+  "flowLuoXueSongsDataRefreshed": "落雪曲庫資料已重新整理"
 }

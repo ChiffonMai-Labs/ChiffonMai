@@ -17457,4 +17457,94 @@ class AppLocalizationsJa extends AppLocalizations {
   String flowTagP0P1P2TitleStatistics(String p0, String p1, String p2) {
     return 'タグ「$p0」($p1)の$p2プレート統計';
   }
+
+  @override
+  String get customChartBgVideo => '背景動画';
+
+  @override
+  String get customChartSelectBgVideo => '背景動画を選択';
+
+  @override
+  String get customChartBgVideoDesc => '任意・判定円の背景として再生（MP4 / MOV / WebM など）';
+
+  @override
+  String get customChartBgVideoSelected => '背景動画を選択しました';
+
+  @override
+  String get customChartBgVideoSelectedOriginal => '背景動画を選択しました（元のパスを使用）';
+
+  @override
+  String get customChartBgVideoCleared => '背景動画を解除しました';
+
+  @override
+  String get customChartSelectFilesSeparately => 'または各ファイルを個別に選択';
+
+  @override
+  String get customChartLoadBgVideo => '背景動画を読み込む';
+
+  @override
+  String get customChartLoadBgVideoSubtitle => '選択した動画を円形判定リングの背景として再生';
+
+  @override
+  String customChartImportedWithVideo(String p0, String p1) {
+    return '$p0 から譜面と背景動画を読み込みました（$p1 難易度）';
+  }
+
+  @override
+  String get flowRandomDan => 'ランダム段位';
+
+  @override
+  String get flowRandomDanCertification => 'ランダム段位認定';
+
+  @override
+  String get flowDataSourcePrefix => 'データ出典：';
+
+  @override
+  String get flowDrawPool => '選出範囲';
+
+  @override
+  String flowExcludedChartsTitle(String p0) {
+    return '除外曲（$p0 譜面）';
+  }
+
+  @override
+  String get flowNoExcludedCharts => 'この範囲に除外曲はありません';
+
+  @override
+  String get flowSimulateRandomDan4Songs => 'ランダム選曲で 4 曲シミュレート';
+
+  @override
+  String get flowAutoExcludeLockedCharts => '解禁必須譜面を自動除外';
+
+  @override
+  String flowRandomNTracks(String p0) {
+    return 'ランダム $p0 曲';
+  }
+
+  @override
+  String flowConstantRangeP0(String p0) {
+    return '定数 $p0';
+  }
+
+  @override
+  String flowChartPoolStats(String p0, String p1) {
+    return '全 $p0 譜面 · 抽選対象 $p1 譜面';
+  }
+
+  @override
+  String flowTrackRecoveryRule(String p0, String p1, String p2, String p3) {
+    return '1曲毎 +$p0 · -$p1/-$p2/-$p3';
+  }
+
+  @override
+  String get flowRandomCourseSourceLabel => 'LXNS maimai DX スコアトラッカー（段位）';
+
+  @override
+  String get flowCacheLuoXueSongs => '楽曲データ（LXNS）';
+
+  @override
+  String get flowCacheLuoXueSongsDesc => '追加日・ランダム段位解禁情報（lxns）';
+
+  @override
+  String get flowLuoXueSongsDataRefreshed => 'LXNS 楽曲データを更新しました';
 }
