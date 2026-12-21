@@ -44,12 +44,15 @@ extension _SongInfoTables on _SongInfoPageState {
     final headerRow = Row(
       children: [
         Expanded(
-          child: Text(
-            l.flowConstantHistory,
-            style: AppTheme.number(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: colorScheme.onSurfaceVariant,
+          child: Semantics(
+            header: true,
+            child: Text(
+              l.flowConstantHistory,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: colorScheme.onSurface,
+              ),
             ),
           ),
         ),

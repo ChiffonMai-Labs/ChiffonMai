@@ -609,7 +609,8 @@ extension _SongInfoWidgets on _SongInfoPageState {
       {Color? valueColor,
       bool scrollable = true,
       String? dialogValue,
-      VoidCallback? onTap}) {
+      VoidCallback? onTap,
+      bool showTrailingChevron = false}) {
     // 2026-11：数值放在白卡片上，统一用正文色；标签用次要文字色。
     // （难度色只留给头图和难度切换，避免浅色难度色在白底上看不清）
     final scheme = Theme.of(context).colorScheme;
@@ -618,6 +619,14 @@ extension _SongInfoWidgets on _SongInfoPageState {
       fontWeight: FontWeight.w700,
       color: valueColor ?? scheme.onSurface,
     );
+    // 放不下时横向滚动；不能滚动的内容缩小字号，保持一行显示完整
+    final valueWidget = !scrollable
+        ? FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(value, style: textStyle, maxLines: 1),
+          )
+        : MarqueeText(text: value, style: textStyle);
 
     return Expanded(
       child: Padding(
@@ -636,15 +645,22 @@ extension _SongInfoWidgets on _SongInfoPageState {
                 ),
               ),
               const SizedBox(height: 4),
-              // 放不下时横向滚动；不能滚动的内容缩小字号，保持一行显示完整
-              if (!scrollable)
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(value, style: textStyle, maxLines: 1),
+              if (showTrailingChevron)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Flexible(child: valueWidget),
+                    const SizedBox(width: 2),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 16,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ],
                 )
               else
-                MarqueeText(text: value, style: textStyle),
+                valueWidget,
             ],
           ),
         ),

@@ -1823,6 +1823,7 @@ extension _SongInfoLayout on _SongInfoPageState {
                 _buildStatItem(
                   context.l10n.flowCharter,
                   rawCharter.isEmpty ? '-' : rawCharter,
+                  showTrailingChevron: credit != null,
                   onTap: credit == null
                       ? null
                       : () {
@@ -1836,7 +1837,6 @@ extension _SongInfoLayout on _SongInfoPageState {
                 _buildNoteDensityStat(currentChart),
               ],
             ),
-            if (credit != null) CharterCreditLine(credit),
             const SizedBox(height: 12),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1934,7 +1934,7 @@ extension _SongInfoLayout on _SongInfoPageState {
       if (hasDxHistory) ...[
         const SizedBox(height: 12),
         AppCard(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: _buildConstantHistory(),
         ),
       ],
@@ -2203,6 +2203,13 @@ extension _SongInfoLayout on _SongInfoPageState {
     final isLoadingDx = _tagSource == SongDetailTagSource.dxrating &&
         _dxRatingTagsLoading &&
         _dxRatingTagsEntity == null;
+    final hasTags = groupedTags.values.any((tags) => tags.isNotEmpty);
+    // AnimatedSize 不能用 Duration.zero：子项尺寸一变，它会在自己的布局过程里
+    // 同步把动画跑完并再次标脏，因此无动画时用 1 微秒代替。
+    const instant = Duration(microseconds: 1);
+    final motion =
+        AppDesignTokens.motion(context, AppDesignTokens.mediumMotion);
+    final sizeMotion = motion == Duration.zero ? instant : motion;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -2235,47 +2242,59 @@ extension _SongInfoLayout on _SongInfoPageState {
             ],
           ),
         ),
-        // 不分行显示分类，所有标签按顺序铺开，满了换行
-        FadeSwitcher(
-          value: (_tagSource, isLoadingDx, _currentDiffIndex),
-          child: isLoadingDx
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ExpressiveLoadingIndicator(
-                        size: 16,
-                        color: scheme.primary,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        context.l10n.flowLoading2,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: scheme.onSurfaceVariant,
+        // 不分行显示分类，所有标签按顺序铺开，满了换行；外层平滑过渡高度，避免居中闪回缩。
+        ClipRect(
+          child: AnimatedSize(
+            duration: sizeMotion,
+            curve: AppDesignTokens.emphasizedCurve,
+            alignment: Alignment.topCenter,
+            child: SizedBox(
+              width: double.infinity,
+              child: FadeSwitcher(
+                value: (_tagSource, isLoadingDx, _currentDiffIndex, hasTags),
+                alignment: AlignmentDirectional.topStart,
+                sizeFollowsCurrent: true,
+                child: isLoadingDx
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ExpressiveLoadingIndicator(
+                              size: 16,
+                              color: scheme.primary,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              context.l10n.flowLoading2,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
-                  ),
-                )
-              : groupedTags.values.every((tags) => tags.isEmpty)
-                  ? Text(
-                      context.l10n.flowNoTagsYet,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    )
-                  : Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final group in groupedTags.entries)
-                          for (final tag in group.value)
-                            _buildTagChip(tag, group.key, brightness),
-                      ],
-                    ),
+                      )
+                    : !hasTags
+                        ? Text(
+                            context.l10n.flowNoTagsYet,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          )
+                        : Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final group in groupedTags.entries)
+                                for (final tag in group.value)
+                                  _buildTagChip(tag, group.key, brightness),
+                            ],
+                          ),
+              ),
+            ),
+          ),
         ),
         const SizedBox(height: 12),
         _buildCustomTagsRow(),
