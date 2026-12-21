@@ -43,12 +43,14 @@ class ChartPlayPage extends StatefulWidget {
   final String songType;
   final String? selectedInote;
   final String? bgImagePath;
+  /// 本地背景视频文件路径（用于自定义谱面播放）。
+  final String? bgVideoPath;
   final String? audioFilePath;
 
   /// 是否在创建播放器时查找并加载音频。默认保持原有行为。
   final bool loadAudio;
 
-  /// 是否在创建播放器时尝试加载 PV 作为机台圆形背景。
+  /// 是否在创建播放器时尝试加载 PV 或本地视频作为机台圆形背景。
   final bool loadPv;
 
   const ChartPlayPage({
@@ -59,6 +61,7 @@ class ChartPlayPage extends StatefulWidget {
     required this.songType,
     this.selectedInote,
     this.bgImagePath,
+    this.bgVideoPath,
     this.audioFilePath,
     this.loadAudio = true,
     this.loadPv = false,
@@ -159,7 +162,17 @@ class _ChartPlayPageState extends State<ChartPlayPage>
       widget.songType.toUpperCase() == 'UTAGE' ||
       (_trimmedSongId.length == 6 && _hasNumericSongId);
 
+  String? get _trimmedBgVideoPath {
+    final path = widget.bgVideoPath?.trim();
+    return (path != null && path.isNotEmpty) ? path : null;
+  }
+
+  bool get _hasLocalBgVideo => _trimmedBgVideoPath != null;
+
   bool get _canLoadRemotePv => widget.loadPv && _hasNumericSongId;
+
+  bool get _canLoadPv =>
+      widget.loadPv && (_hasLocalBgVideo || _hasNumericSongId);
 
   bool _inPvSeekGraceWindow() =>
       _pvLastSeekAt != null &&
@@ -182,7 +195,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
   void _showMediaLoadFailureHintsIfNeeded() {
     if (!mounted || _isLeaving) return;
     final audioFailed = _audioLoadFailed;
-    final pvFailed = _canLoadRemotePv && _pvLoadingFailed;
+    final pvFailed = _canLoadPv && _pvLoadingFailed;
     if (audioFailed && pvFailed) {
       AppToast.show(
         '${context.l10n.chartPlayAudioLoadFailedHint}\n'
@@ -558,10 +571,10 @@ class _ChartPlayPageState extends State<ChartPlayPage>
   }
 
   Future<void> _loadPvBackground() async {
-    if (!_canLoadRemotePv || _isLeaving) return;
+    if (!_canLoadPv || _isLeaving) return;
     final gen = ++_pvLoadGen;
     final songId = _trimmedSongId;
-    final pvUrl = ApiUrls.wmcPvUrl(songId);
+    final localVideoPath = _trimmedBgVideoPath;
     _setPvLoadingStatus(
       appL10n.chartPlayPreparingPv,
       progress: null,
@@ -574,16 +587,11 @@ class _ChartPlayPageState extends State<ChartPlayPage>
     var sourceLabel = '';
     try {
       final options = VideoPlayerOptions(mixWithOthers: true);
-      try {
-        final pvFile = await SongMediaCache.instance.ensurePv(
-          songId,
-          url: pvUrl,
-          headers: _pvHeaders,
-          onProgress: (progress, speed, status) {
-            if (!mounted || _isLeaving || gen != _pvLoadGen) return;
-            _setPvLoadingStatus(status, progress: progress, speed: speed);
-          },
-        );
+      if (localVideoPath != null) {
+        final pvFile = File(localVideoPath);
+        if (!await pvFile.exists()) {
+          throw FileSystemException('本地背景视频文件不存在', localVideoPath);
+        }
         if (!mounted || _isLeaving || gen != _pvLoadGen) return;
         _pvCachedFilePath = pvFile.path;
         _setPvLoadingStatus(
@@ -596,39 +604,65 @@ class _ChartPlayPageState extends State<ChartPlayPage>
           videoPlayerOptions: options,
           viewType: VideoViewType.textureView,
         );
-        sourceLabel = 'path=${pvFile.path}';
-      } catch (cacheError) {
-        if (!mounted || _isLeaving || gen != _pvLoadGen) return;
-        if (_isPvNotFoundError(cacheError)) rethrow;
-        // 非 404 缓存下载失败时，自动回退到本地 Range 代理流式初始化，避免整文件断流直接跳过 PV。
-        debugPrint('[ChartPlay] PV 缓存下载失败，回退流式加载: $cacheError');
-        _setPvLoadingStatus(
-          appL10n.chartPlayPvStreamingFallback,
-          progress: null,
-          speed: 0,
-        );
-        final pvUri = Uri.parse(pvUrl);
-        var streamUri = pvUri;
-        final proxy = PvVideoStream(pvUri, _pvHeaders);
+        sourceLabel = 'local-path=${pvFile.path}';
+      } else {
+        final pvUrl = ApiUrls.wmcPvUrl(songId);
         try {
-          streamUri = await proxy.open();
-          if (!mounted || _isLeaving || gen != _pvLoadGen) {
+          final pvFile = await SongMediaCache.instance.ensurePv(
+            songId,
+            url: pvUrl,
+            headers: _pvHeaders,
+            onProgress: (progress, speed, status) {
+              if (!mounted || _isLeaving || gen != _pvLoadGen) return;
+              _setPvLoadingStatus(status, progress: progress, speed: speed);
+            },
+          );
+          if (!mounted || _isLeaving || gen != _pvLoadGen) return;
+          _pvCachedFilePath = pvFile.path;
+          _setPvLoadingStatus(
+            appL10n.chartPlayInitializingPv,
+            progress: 1.0,
+            speed: 0,
+          );
+          pv = VideoPlayerController.file(
+            pvFile,
+            videoPlayerOptions: options,
+            viewType: VideoViewType.textureView,
+          );
+          sourceLabel = 'path=${pvFile.path}';
+        } catch (cacheError) {
+          if (!mounted || _isLeaving || gen != _pvLoadGen) return;
+          if (_isPvNotFoundError(cacheError)) rethrow;
+          // 非 404 缓存下载失败时，自动回退到本地 Range 代理流式初始化，避免整文件断流直接跳过 PV。
+          debugPrint('[ChartPlay] PV 缓存下载失败，回退流式加载: $cacheError');
+          _setPvLoadingStatus(
+            appL10n.chartPlayPvStreamingFallback,
+            progress: null,
+            speed: 0,
+          );
+          final pvUri = Uri.parse(pvUrl);
+          var streamUri = pvUri;
+          final proxy = PvVideoStream(pvUri, _pvHeaders);
+          try {
+            streamUri = await proxy.open();
+            if (!mounted || _isLeaving || gen != _pvLoadGen) {
+              proxy.close();
+              return;
+            }
+            stream = proxy;
+          } catch (proxyError) {
             proxy.close();
-            return;
+            debugPrint('[ChartPlay] 启动 PV 本地代理失败，改用直连流式加载: $proxyError');
           }
-          stream = proxy;
-        } catch (proxyError) {
-          proxy.close();
-          debugPrint('[ChartPlay] 启动 PV 本地代理失败，改用直连流式加载: $proxyError');
+          pv = VideoPlayerController.networkUrl(
+            streamUri,
+            httpHeaders: stream == null ? _pvHeaders : const <String, String>{},
+            videoPlayerOptions: options,
+            viewType: VideoViewType.textureView,
+          );
+          sourceLabel =
+              stream != null ? 'stream-proxy=$pvUrl' : 'stream-direct=$pvUrl';
         }
-        pv = VideoPlayerController.networkUrl(
-          streamUri,
-          httpHeaders: stream == null ? _pvHeaders : const <String, String>{},
-          videoPlayerOptions: options,
-          viewType: VideoViewType.textureView,
-        );
-        sourceLabel =
-            stream != null ? 'stream-proxy=$pvUrl' : 'stream-direct=$pvUrl';
       }
 
       await pv.initialize();
@@ -1023,8 +1057,17 @@ class _ChartPlayPageState extends State<ChartPlayPage>
     return _downloadAudioFromUrls(_audioUrls, reportLoadingProgress: false);
   }
 
-  /// 检查本地是否已缓存当前曲目的完整 PV 文件。
+  /// 检查本地是否已提供自定义背景视频或已缓存当前曲目的完整 PV 文件。
   Future<String?> _checkVideoExportCachedPv() async {
+    final localVideoPath = _trimmedBgVideoPath;
+    if (localVideoPath != null) {
+      try {
+        if (await File(localVideoPath).exists()) {
+          _pvCachedFilePath = localVideoPath;
+          return localVideoPath;
+        }
+      } catch (_) {}
+    }
     if (!_hasNumericSongId) return null;
     final recorded = _pvCachedFilePath;
     if (recorded != null && recorded.isNotEmpty) {
@@ -1311,7 +1354,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
     unawaited(RefreshRateUtil.setKeepScreenOn(_keepScreenOn));
     debugPrint('[ChartPlay] settings-ready');
     final Future<void>? pvLoadFuture =
-        _canLoadRemotePv ? _loadPvBackground() : null;
+        _canLoadPv ? _loadPvBackground() : null;
 
     _audioLoadFailed = false;
     if (widget.loadAudio) {
@@ -1545,8 +1588,9 @@ class _ChartPlayPageState extends State<ChartPlayPage>
             checkCachedPvFilePath: _checkVideoExportCachedPv,
             downloadPvFilePath: _downloadVideoExportPv,
             pvPreviewBuilder: _buildVideoExportPvPreview,
-            initialUsePvBackground: widget.loadPv,
-            initialPvVideoPath: widget.loadPv ? _pvCachedFilePath : null,
+            initialUsePvBackground: _canLoadPv,
+            initialPvVideoPath:
+                _canLoadPv ? (_pvCachedFilePath ?? _trimmedBgVideoPath) : null,
             task: task,
             displayFont: AppTheme.font(fontWeight: FontWeight.w700),
             textStyleResolver: _resolveChartTextStyle,
@@ -2350,9 +2394,10 @@ E
                 onExitGameplay: _handleExitGameplay,
                 backgroundVideo: _buildPvBackground(),
                 hasPvBackground: _pvReady,
-                initialExportUsePvBackground: widget.loadPv,
-                initialExportPvVideoPath:
-                    widget.loadPv ? _pvCachedFilePath : null,
+                initialExportUsePvBackground: _canLoadPv,
+                initialExportPvVideoPath: _canLoadPv
+                    ? (_pvCachedFilePath ?? _trimmedBgVideoPath)
+                    : null,
                 videoExportMetadata: _videoMetadata,
                 videoExportOptions: _videoExportOptions,
                 videoExportSettings:
@@ -2464,7 +2509,7 @@ E
                         style: AppTheme.number(
                             color: Colors.white70, fontSize: 12)),
                   ],
-                  if (_canLoadRemotePv) ...[
+                  if (_canLoadPv) ...[
                     const SizedBox(height: 20),
                     Container(
                       width: double.infinity,

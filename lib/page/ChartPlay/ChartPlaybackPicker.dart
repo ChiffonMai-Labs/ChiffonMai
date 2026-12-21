@@ -52,6 +52,8 @@ Future<ChartPlaybackChoice?> showChartDifficultyDialog(
   bool showPvOption = false,
   bool initialLoadPv = false,
   ValueChanged<bool>? onLoadPvChanged,
+  String? pvOptionTitle,
+  String? pvOptionSubtitle,
   bool pvCellularWarning = false,
   bool showCredit = true,
   Future<({bool loadAudio, bool loadPv, bool pvCellularWarning})> Function()?
@@ -70,6 +72,8 @@ Future<ChartPlaybackChoice?> showChartDifficultyDialog(
       showPvOption: showPvOption,
       initialLoadPv: initialLoadPv,
       onLoadPvChanged: onLoadPvChanged,
+      pvOptionTitle: pvOptionTitle,
+      pvOptionSubtitle: pvOptionSubtitle,
       pvCellularWarning: pvCellularWarning,
       showCredit: showCredit,
       loadInitialOptions: loadInitialOptions,
@@ -88,6 +92,8 @@ class _ChartDifficultyDialog extends StatefulWidget {
   final bool showPvOption;
   final bool initialLoadPv;
   final ValueChanged<bool>? onLoadPvChanged;
+  final String? pvOptionTitle;
+  final String? pvOptionSubtitle;
   final bool pvCellularWarning;
   final bool showCredit;
   final Future<({bool loadAudio, bool loadPv, bool pvCellularWarning})>
@@ -104,6 +110,8 @@ class _ChartDifficultyDialog extends StatefulWidget {
     required this.showPvOption,
     required this.initialLoadPv,
     required this.onLoadPvChanged,
+    this.pvOptionTitle,
+    this.pvOptionSubtitle,
     required this.pvCellularWarning,
     required this.showCredit,
     this.loadInitialOptions,
@@ -383,8 +391,9 @@ class _ChartDifficultyDialogState extends State<_ChartDifficultyDialog> {
                   _optionRow(
                     context,
                     icon: Icons.ondemand_video_rounded,
-                    title: l10n.chartPlayLoadPv,
-                    subtitle: l10n.chartPlayLoadPvSubtitle,
+                    title: widget.pvOptionTitle ?? l10n.chartPlayLoadPv,
+                    subtitle:
+                        widget.pvOptionSubtitle ?? l10n.chartPlayLoadPvSubtitle,
                     value: _loadPv,
                     onToggle: (value) {
                       setState(() {

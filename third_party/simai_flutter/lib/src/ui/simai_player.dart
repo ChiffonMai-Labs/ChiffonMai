@@ -78,7 +78,10 @@ enum SimaiBackgroundMode {
   buddies('BUDDiES', 'BUDDiES', 'Outline_15.png'),
 
   /// maimai DX PRiSM
-  prism('PRiSM', 'PRiSM', 'Outline_16.png');
+  prism('PRiSM', 'PRiSM', 'Outline_16.png'),
+
+  /// maimai DX CiRCLE
+  circle('CiRCLE', 'CiRCLE', 'Outline_17.png');
 
   const SimaiBackgroundMode(this.label, this.shortLabel, this.outlineAssetFile);
 
@@ -1721,8 +1724,8 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
   bool _videoExportAvailable = false;
   bool _videoExportSupportChecking = false;
   bool _videoExportInProgress = false;
-  bool _drawerVisualExpanded = false;
-  bool _drawerAudioExpanded = false;
+  bool _drawerVisualExpanded = true;
+  bool _drawerAudioExpanded = true;
   int _videoSupportGeneration = 0;
   SimaiGameplayController? _ownedGameplayController;
   late final GlobalKey<_SimaiPlayerState> _playerKey;

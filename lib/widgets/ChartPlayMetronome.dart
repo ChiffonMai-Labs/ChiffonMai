@@ -590,15 +590,12 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
             if (enabled) ...[
               const SizedBox(width: 8),
               Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      if (bpm != null) ...[
-                        Row(
+                child: bpm == null
+                    ? const SizedBox.shrink()
+                    : FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.baseline,
                           textBaseline: TextBaseline.alphabetic,
@@ -619,49 +616,7 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
                                 )),
                           ],
                         ),
-                        const SizedBox(width: 10),
-                      ],
-                      Tooltip(
-                        message: l10n.chartMetronomeSpeed,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 7, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: scheme.surfaceContainerHighest
-                                .withValues(alpha: 0.65),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color:
-                                  scheme.outlineVariant.withValues(alpha: 0.45),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                l10n.chartMetronomeSpeed,
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                '${widget.speed.toStringAsFixed(1)}x',
-                                style: AppTheme.number(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: scheme.primary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
                       ),
-                    ],
-                  ),
-                ),
               ),
               IconButton(
                 tooltip: _soundUnavailable

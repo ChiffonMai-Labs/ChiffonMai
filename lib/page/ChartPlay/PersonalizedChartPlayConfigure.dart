@@ -52,7 +52,19 @@ const _kChartAudioExtensions = <String>[
   'flac',
 ];
 
-/// 从压缩包里挑出来的谱面三件套（原始字节，还没落盘）
+/// 按优先级排列：靠前的视频格式优先被选中
+const _kChartVideoExtensions = <String>[
+  'mp4',
+  'm4v',
+  'mov',
+  'webm',
+  'mkv',
+];
+
+/// 常用背景视频主文件名优先级（命中者优先于其他视频）
+const _kChartVideoPreferredStems = <String>['pv', 'bg', 'mv'];
+
+/// 从压缩包里挑出来的谱面资源（原始字节，还没落盘）
 class _ExtractedChartPackage {
   final String maidataFileName;
   final Uint8List maidataBytes;
@@ -65,6 +77,10 @@ class _ExtractedChartPackage {
   final String? audioFileName;
   final Uint8List? audioBytes;
 
+  /// 背景视频文件名（可能为 null，表示压缩包里没有视频）
+  final String? videoFileName;
+  final Uint8List? videoBytes;
+
   const _ExtractedChartPackage({
     required this.maidataFileName,
     required this.maidataBytes,
@@ -72,6 +88,8 @@ class _ExtractedChartPackage {
     this.imageBytes,
     this.audioFileName,
     this.audioBytes,
+    this.videoFileName,
+    this.videoBytes,
   });
 }
 
@@ -82,13 +100,27 @@ String _extensionOf(String path) {
   return base.substring(dot + 1).toLowerCase();
 }
 
-/// 在所有候选里挑一个：先按扩展名优先级，再按路径深度浅的优先。
+String _stemOf(String path) {
+  final base = path.split('/').last;
+  final dot = base.lastIndexOf('.');
+  return (dot < 0 ? base : base.substring(0, dot)).toLowerCase();
+}
+
+/// 在所有候选里挑一个：可选先按常用主文件名排序，再按扩展名优先级，最后按路径深度浅的优先。
 ArchiveFile? _pickArchiveFile(
   List<ArchiveFile> candidates,
-  List<String> preferredExtensions,
-) {
+  List<String> preferredExtensions, {
+  List<String> preferredStems = const <String>[],
+}) {
   if (candidates.isEmpty) return null;
   final sorted = [...candidates]..sort((a, b) {
+      if (preferredStems.isNotEmpty) {
+        final asi = preferredStems.indexOf(_stemOf(a.name));
+        final bsi = preferredStems.indexOf(_stemOf(b.name));
+        final asr = asi < 0 ? preferredStems.length : asi;
+        final bsr = bsi < 0 ? preferredStems.length : bsi;
+        if (asr != bsr) return asr.compareTo(bsr);
+      }
       final ai = preferredExtensions.indexOf(_extensionOf(a.name));
       final bi = preferredExtensions.indexOf(_extensionOf(b.name));
       final ar = ai < 0 ? preferredExtensions.length : ai;
@@ -168,6 +200,11 @@ _ExtractedChartPackage? _extractChartPackage(Uint8List bytes) {
     pickFrom((n) => _kChartAudioExtensions.contains(_extensionOf(n))),
     _kChartAudioExtensions,
   );
+  final videoEntry = _pickArchiveFile(
+    pickFrom((n) => _kChartVideoExtensions.contains(_extensionOf(n))),
+    _kChartVideoExtensions,
+    preferredStems: _kChartVideoPreferredStems,
+  );
 
   return _ExtractedChartPackage(
     maidataFileName: maidataEntry.name.split('/').last,
@@ -176,6 +213,8 @@ _ExtractedChartPackage? _extractChartPackage(Uint8List bytes) {
     imageBytes: imageEntry?.readBytes(),
     audioFileName: audioEntry?.name.split('/').last,
     audioBytes: audioEntry?.readBytes(),
+    videoFileName: videoEntry?.name.split('/').last,
+    videoBytes: videoEntry?.readBytes(),
   );
 }
 
@@ -206,9 +245,11 @@ class _PersonalizedChartPlayConfigureState
     extends State<PersonalizedChartPlayConfigure> {
   String? _maidataContent;
   String? _bgImagePath; // 已复制到应用内部目录的路径
+  String? _bgVideoPath; // 已复制到应用内部目录或用户选中的背景视频路径
   String? _audioFilePath; // 已复制到应用内部目录的路径
   bool _loadAudio = true;
   bool _loadAudioTouched = false;
+  bool _loadBgVideo = true;
   List<String> _inoteList = [];
   Directory? _workDir;
 
@@ -395,6 +436,75 @@ class _PersonalizedChartPlayConfigureState
     }
   }
 
+  /// 清理应用工作目录中的旧文件，避免反复替换大体积视频时占满空间。
+  void _deleteIfInWorkDir(String? path) {
+    final workDir = _workDir;
+    if (path == null || path.isEmpty || workDir == null) return;
+    final normalizedPath = path.replaceAll('\\', '/');
+    final normalizedWorkDir = workDir.path.replaceAll('\\', '/');
+    if (!normalizedPath.startsWith('$normalizedWorkDir/')) return;
+    try {
+      final file = File(path);
+      if (file.existsSync()) file.deleteSync();
+    } catch (e) {
+      debugPrint('清理旧工作目录文件失败: $e');
+    }
+  }
+
+  Future<void> _selectBgVideo() async {
+    try {
+      final result = await FilePicker.pickFiles(
+        type: FileType.video,
+        // 视频文件体积较大，避免经 MethodChannel 传 ByteArray 引发内存崩溃。
+        withData: false,
+      );
+      if (result == null || result.files.isEmpty || !mounted) return;
+      final pickedPath = result.files.single.path;
+      if (pickedPath == null || pickedPath.isEmpty) {
+        AppToast.show(context.l10n.flowCouldNotReadThisFileTryAnother,
+            tone: AppToastTone.warning);
+        return;
+      }
+      final sourceFile = File(pickedPath);
+      final previousPath = _bgVideoPath;
+      try {
+        final appPath = await _copyToAppDir(sourceFile, 'pv');
+        if (!mounted) return;
+        _deleteIfInWorkDir(previousPath);
+        setState(() {
+          _bgVideoPath = appPath;
+          _loadBgVideo = true;
+        });
+        AppToast.show(context.l10n.customChartBgVideoSelected,
+            tone: AppToastTone.success);
+      } catch (e) {
+        debugPrint('bg video copy error: $e');
+        if (!mounted) return;
+        _deleteIfInWorkDir(previousPath);
+        setState(() {
+          _bgVideoPath = sourceFile.path;
+          _loadBgVideo = true;
+        });
+        AppToast.show(context.l10n.customChartBgVideoSelectedOriginal,
+            tone: AppToastTone.success);
+      }
+    } catch (e, stack) {
+      debugPrint('视频选择失败: $e');
+      if (mounted) {
+        AppToast.showError(e, stack: stack, stage: '选择背景视频');
+      }
+    }
+  }
+
+  void _removeBgVideo() {
+    final previousPath = _bgVideoPath;
+    if (previousPath == null) return;
+    _deleteIfInWorkDir(previousPath);
+    setState(() => _bgVideoPath = null);
+    AppToast.show(context.l10n.customChartBgVideoCleared,
+        tone: AppToastTone.success);
+  }
+
   /// 从历史记录里一键重新解析某个谱面包。
   Future<void> _reparseFromHistory(ChartPackageHistoryEntry entry) async {
     if (_isImporting || _historyBusyPath != null) return;
@@ -555,12 +665,21 @@ class _PersonalizedChartPlayConfigureState
         await dest.writeAsBytes(extracted.audioBytes!);
         audioPath = dest.path;
       }
+      String? videoPath;
+      if (extracted.videoBytes != null && extracted.videoFileName != null) {
+        final ext = _extensionOf(extracted.videoFileName!);
+        final dest = File('${workDir.path}/pv_$stamp.$ext');
+        await dest.writeAsBytes(extracted.videoBytes!);
+        videoPath = dest.path;
+      }
 
       if (!mounted) return;
       setState(() {
         _maidataContent = maidataContent;
         _inoteList = _parseInoteList(maidataContent);
         _bgImagePath = bgPath;
+        _bgVideoPath = videoPath;
+        if (videoPath != null) _loadBgVideo = true;
         _audioFilePath = audioPath;
       });
 
@@ -586,8 +705,11 @@ class _PersonalizedChartPlayConfigureState
       if (!mounted) return;
       AppToast.show(
           missing.isEmpty
-              ? context.l10n.flowImportedAllThreeFilesFromP0Found(
-                  (fileName).toString(), (_inoteList.length).toString())
+              ? (videoPath != null
+                  ? context.l10n.customChartImportedWithVideo(
+                      fileName, (_inoteList.length).toString())
+                  : context.l10n.flowImportedAllThreeFilesFromP0Found(
+                      (fileName).toString(), (_inoteList.length).toString()))
               : context.l10n.flowImportedMaidataP0DifficultiesNoP1In(
                   (_inoteList.length).toString(),
                   (missing.join(context.l10n.flowAnd)).toString()),
@@ -603,7 +725,10 @@ class _PersonalizedChartPlayConfigureState
       path.split(RegExp(r'[/\\]')).last;
 
   bool get _hasAnySelection =>
-      _maidataContent != null || _bgImagePath != null || _audioFilePath != null;
+      _maidataContent != null ||
+      _bgImagePath != null ||
+      _bgVideoPath != null ||
+      _audioFilePath != null;
 
   /// 「使用说明」弹窗（替代旧版页面底部大段说明卡片）。
   void _showInstructionsDialog() {
@@ -729,6 +854,8 @@ class _PersonalizedChartPlayConfigureState
                             context.l10n.flowCoverArt, _bgImagePath != null),
                         statusBadge(
                             context.l10n.flowAudio, _audioFilePath != null),
+                        statusBadge(context.l10n.customChartBgVideo,
+                            _bgVideoPath != null),
                       ],
                     ),
                   ],
@@ -902,6 +1029,8 @@ class _PersonalizedChartPlayConfigureState
     final songTitle = MaidataDecodeUtil.quickExtractTitle(_maidataContent!) ??
         context.l10n.flowCustomChart2;
 
+    final hasLocalVideo =
+        _bgVideoPath != null && _bgVideoPath!.trim().isNotEmpty;
     Future<void>? pendingAudioSave;
     final choice = await showChartDifficultyDialog(
       context,
@@ -916,7 +1045,12 @@ class _PersonalizedChartPlayConfigureState
         _loadAudio = value;
         pendingAudioSave = ChartPlayAudioPreference.save(value);
       },
-      showPvOption: false,
+      showPvOption: hasLocalVideo,
+      initialLoadPv: _loadBgVideo,
+      onLoadPvChanged: (value) => _loadBgVideo = value,
+      pvOptionTitle: context.l10n.customChartLoadBgVideo,
+      pvOptionSubtitle: context.l10n.customChartLoadBgVideoSubtitle,
+      pvCellularWarning: false,
       showCredit: false,
     );
     if (pendingAudioSave != null) {
@@ -927,6 +1061,7 @@ class _PersonalizedChartPlayConfigureState
         _audioFilePath != null && _audioFilePath!.trim().isNotEmpty;
     // 本地谱面未选择音频文件时关闭音频加载，避免远端误查 custom。
     final shouldLoadAudio = choice.loadAudio && hasLocalAudio;
+    final shouldLoadPv = hasLocalVideo && choice.loadPv;
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -937,8 +1072,10 @@ class _PersonalizedChartPlayConfigureState
           songType: 'custom',
           selectedInote: choice.inote,
           bgImagePath: _bgImagePath,
+          bgVideoPath: shouldLoadPv ? _bgVideoPath : null,
           audioFilePath: shouldLoadAudio ? _audioFilePath : null,
           loadAudio: shouldLoadAudio,
+          loadPv: shouldLoadPv,
         ),
       ),
     );
@@ -948,6 +1085,7 @@ class _PersonalizedChartPlayConfigureState
     setState(() {
       _maidataContent = null;
       _bgImagePath = null;
+      _bgVideoPath = null;
       _audioFilePath = null;
       _inoteList = [];
       _isImporting = false;
@@ -1091,7 +1229,7 @@ class _PersonalizedChartPlayConfigureState
                     _buildHistoryCard(brightness),
                   ],
 
-                  // 分别选择三件套（单张聚合卡片 + 细分隔线）
+                  // 分别选择文件（单张聚合卡片 + 细分隔线）
                   const SizedBox(height: AppDesignTokens.cardGap),
                   AppCard(
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
@@ -1099,7 +1237,7 @@ class _PersonalizedChartPlayConfigureState
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         AppSectionHeader(
-                          title: context.l10n.flowOrSelectTheThreeFilesSeparately,
+                          title: context.l10n.customChartSelectFilesSeparately,
                           padding: const EdgeInsets.only(bottom: 6),
                         ),
                         _buildFileSelectorRow(
@@ -1143,6 +1281,22 @@ class _PersonalizedChartPlayConfigureState
                               ? _fileBaseName(_audioFilePath!)
                               : null,
                           onPressed: _selectAudioFile,
+                          required: false,
+                        ),
+                        Divider(
+                          height: 1,
+                          indent: 48,
+                          color: AppSurfaces.hairline(context),
+                        ),
+                        _buildFileSelectorRow(
+                          title: context.l10n.customChartSelectBgVideo,
+                          description: context.l10n.customChartBgVideoDesc,
+                          icon: Icons.videocam_outlined,
+                          selectedFile: _bgVideoPath != null
+                              ? _fileBaseName(_bgVideoPath!)
+                              : null,
+                          onPressed: _selectBgVideo,
+                          onClear: _bgVideoPath != null ? _removeBgVideo : null,
                           required: false,
                         ),
                       ],
@@ -1189,6 +1343,7 @@ class _PersonalizedChartPlayConfigureState
     required IconData icon,
     String? selectedFile,
     required VoidCallback onPressed,
+    VoidCallback? onClear,
     required bool required,
   }) {
     final scheme = Theme.of(context).colorScheme;
@@ -1259,7 +1414,20 @@ class _PersonalizedChartPlayConfigureState
             ),
           ),
           const SizedBox(width: 10),
-          if (isSelected)
+          if (isSelected) ...[
+            if (onClear != null) ...[
+              IconButton(
+                tooltip: context.l10n.flowRemove,
+                onPressed: onClear,
+                visualDensity: VisualDensity.compact,
+                icon: Icon(
+                  Icons.close_rounded,
+                  size: 18,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(width: 2),
+            ],
             OutlinedButton(
               onPressed: onPressed,
               style: OutlinedButton.styleFrom(
@@ -1268,8 +1436,8 @@ class _PersonalizedChartPlayConfigureState
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               child: Text(context.l10n.flowChooseAgain2),
-            )
-          else
+            ),
+          ] else
             FilledButton.tonal(
               onPressed: onPressed,
               style: FilledButton.styleFrom(
