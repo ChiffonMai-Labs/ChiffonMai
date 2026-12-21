@@ -24,6 +24,8 @@ class RandomChartService {
     List<String>? genres,
     bool requireMaster = false,
     bool excludeSixDigitId = false,
+    Set<int>? requiredDifficulties,
+    Set<(String songId, int levelIndex)>? excludedCharts,
     ValueChanged<List<Song>>? onPreviewCandidates,
   }) async {
     if (count < minimumDrawCount || count > maximumDrawCount) {
@@ -34,9 +36,12 @@ class RandomChartService {
     final manager = MaimaiMusicDataManager();
     final allSongs = await manager.getCachedSongs();
 
+    final effectiveDifficulties = requiredDifficulties ??
+        (requireMaster ? const {ChartDifficulty.master, ChartDifficulty.reMaster} : null);
+
     debugPrint('[RandomChartService] randomDrawSongs - 开始随机抽歌');
     debugPrint(
-        '[RandomChartService] 筛选条件: count=$count, minDs=$minDs, maxDs=$maxDs, requireMaster=$requireMaster, excludeSixDigitId=$excludeSixDigitId');
+        '[RandomChartService] 筛选条件: count=$count, minDs=$minDs, maxDs=$maxDs, requireMaster=$requireMaster, difficulties=$effectiveDifficulties, excludeSixDigitId=$excludeSixDigitId, excludedCharts=${excludedCharts?.length ?? 0}');
     debugPrint('[RandomChartService] 版本筛选: ${versions?.length ?? 0} 个版本');
     debugPrint('[RandomChartService] 流派筛选: ${genres?.length ?? 0} 个流派');
 
@@ -61,37 +66,32 @@ class RandomChartService {
         }
       }
 
-      // 如果要求MASTER难度，检查ds[3]或ds[4]是否存在且满足定数范围
-      if (requireMaster) {
-        bool hasValidMasterDs = false;
-
-        // 检查MASTER难度（索引3）
-        if (song.ds.length > 3) {
-          double masterDs = song.ds[3];
-          bool meetsMin = minDs == null || masterDs >= minDs;
-          bool meetsMax = maxDs == null || masterDs <= maxDs;
+      // 若指定难度集合（如随机段位 EXPERT / MASTER+Re:MASTER），仅匹配对应难度且未排除的谱面
+      if (effectiveDifficulties != null) {
+        var hasValidChart = false;
+        for (var i = 0; i < song.ds.length; i++) {
+          if (!effectiveDifficulties.contains(i)) continue;
+          if (excludedCharts != null && excludedCharts.contains((song.id, i))) {
+            continue;
+          }
+          final ds = song.ds[i];
+          final meetsMin = minDs == null || ds >= minDs;
+          final meetsMax = maxDs == null || ds <= maxDs;
           if (meetsMin && meetsMax) {
-            hasValidMasterDs = true;
+            hasValidChart = true;
+            break;
           }
         }
-
-        // 如果MASTER不满足，检查Re:MASTER难度（索引4）
-        if (!hasValidMasterDs && song.ds.length > 4) {
-          double remasterDs = song.ds[4];
-          bool meetsMin = minDs == null || remasterDs >= minDs;
-          bool meetsMax = maxDs == null || remasterDs <= maxDs;
-          if (meetsMin && meetsMax) {
-            hasValidMasterDs = true;
-          }
-        }
-
-        if (!hasValidMasterDs) {
+        if (!hasValidChart) {
           return false;
         }
       } else if (minDs != null || maxDs != null) {
-        // 非MASTER模式下的定数过滤
+        // 未限定难度时的定数过滤
         bool hasValidDs = false;
         for (int i = 0; i < song.ds.length; i++) {
+          if (excludedCharts != null && excludedCharts.contains((song.id, i))) {
+            continue;
+          }
           double ds = song.ds[i];
           bool meetsMin = minDs == null || ds >= minDs;
           bool meetsMax = maxDs == null || ds <= maxDs;

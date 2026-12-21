@@ -112,6 +112,8 @@ class ApiUrls {
   static const String AwmcCollectionExportUrl = 'https://api.wmc.pub/api/collection/export';
   static const String LuoXueSongsApi =
       'https://maimai.lxns.net/api/v0/maimai/song/list';
+  static const String LuoXueCoursesApi =
+      'https://maimai.lxns.net/api/v0/maimai/course/list';
 
   // ── AWMC NET 查分器（直连） ───────────────────────────────────────────
   // 官网 https://net.wmc.pub/ ，API 文档 https://net.wmc.pub/docs

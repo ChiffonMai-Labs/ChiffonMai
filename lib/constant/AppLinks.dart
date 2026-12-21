@@ -16,6 +16,8 @@ class AppLinks {
   static const String divingFishRegistrationUrl =
       'https://maimai.diving-fish.com/';
   static const String luoXueRegistrationUrl = 'https://maimai.lxns.net/';
+  static const String luoXueRandomCoursesUrl =
+      'https://maimai.lxns.net/courses?tab=random&game=maimai';
   static const String michaelwucocGitHubUrl = 'https://github.com/Michaelwucoc';
   static const String simaiFlutterCreditName = 'simai_flutter · Project Fukakai';
   static const String simaiFlutterProjectUrl =

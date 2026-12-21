@@ -2,6 +2,11 @@ import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:flutter/material.dart';
 import 'package:my_first_flutter_app/utils/AppTheme.dart';
 import 'package:my_first_flutter_app/service/RankTable/RankTableService.dart';
+import 'package:my_first_flutter_app/constant/AppLinks.dart';
+import 'package:my_first_flutter_app/entity/LuoXue/LuoXueSongEntity.dart';
+import 'package:my_first_flutter_app/manager/LuoXue/LuoXueSongsManager.dart';
+import 'package:my_first_flutter_app/page/Recommend/RandomChartPage.dart';
+import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
 import 'package:my_first_flutter_app/utils/CoverUtil.dart';
 import 'package:my_first_flutter_app/manager/DivingFish/UserPlayDataManager.dart';
 import 'package:my_first_flutter_app/manager/DivingFish/MaimaiMusicDataManager.dart';
@@ -13,7 +18,9 @@ import '../../service/RankTable/RankTableExportService.dart';
 import '../../service/System/BackgroundExportService.dart';
 import '../../utils/ExportQualitySelector.dart';
 import '../../utils/ImageEncodeUtil.dart';
+import '../../widgets/DifficultyConstantLabel.dart';
 import '../../widgets/EmptyState.dart';
+import '../../widgets/GuideLinkText.dart';
 import '../../widgets/RankCompletionButton.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../widgets/AppUi.dart';
@@ -37,12 +44,36 @@ class _RankDetailPageState extends State<RankDetailPage> {
   Map<String, dynamic>? _userPlayData;
   List<Song>? _songs;
   bool _isLoading = true;
+  LuoXueSongEntity? _luoXueSongs;
+  bool _loadingRandomPool = false;
 
   @override
   void initState() {
     super.initState();
     RankCompletionStore.instance.load();
-    _loadData();
+    if (RankListService().getRandomCourse(widget.rankName) != null) {
+      _isLoading = false;
+      _loadRandomPool();
+    } else {
+      _loadData();
+    }
+  }
+
+  Future<void> _loadRandomPool() async {
+    if (!mounted) return;
+    setState(() => _loadingRandomPool = true);
+    try {
+      final entity =
+          await LuoXueSongsManager().getLuoXueSongsEnsuringLockType();
+      if (!mounted) return;
+      setState(() => _luoXueSongs = entity);
+    } catch (e) {
+      debugPrint('加载随机段位曲池失败: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _loadingRandomPool = false);
+      }
+    }
   }
 
   Future<void> _loadData() async {
@@ -53,6 +84,7 @@ class _RankDetailPageState extends State<RankDetailPage> {
     try {
       final playData = await _userPlayDataManager.getCachedUserPlayData();
       final songs = await _musicDataManager.getCachedSongs();
+      if (!mounted) return;
 
       setState(() {
         _userPlayData = playData;
@@ -61,9 +93,11 @@ class _RankDetailPageState extends State<RankDetailPage> {
     } catch (e) {
       debugPrint('加载数据时出错: $e');
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -256,7 +290,24 @@ class _RankDetailPageState extends State<RankDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    final rankData = RankListService().getRankData(widget.rankName);
+    final service = RankListService();
+    final randomCourse = service.getRandomCourse(widget.rankName);
+    if (randomCourse != null) {
+      final pool = _luoXueSongs != null
+          ? service.computeRandomCoursePool(randomCourse, _luoXueSongs!)
+          : null;
+      return BackgroundPageScaffold(
+        title: widget.rankName,
+        contentPadding:
+            EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(AppDesignTokens.gutter, 8,
+              AppDesignTokens.gutter, AppDesignTokens.gutter),
+          child: _buildRandomContent(randomCourse, pool),
+        ),
+      );
+    }
+    final rankData = service.getRankData(widget.rankName);
     final isNormalRank = [
       '初段',
       '二段',
@@ -283,7 +334,121 @@ class _RankDetailPageState extends State<RankDetailPage> {
       contentPadding:
           EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
       child: _isLoading
-          ? const Center(child: ExpressiveLoadingIndicator.contained(size: 48))
+          ? SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(AppDesignTokens.gutter, 8,
+                  AppDesignTokens.gutter, AppDesignTokens.gutter),
+              child: rankData != null
+                  ? SkeletonPulse(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _buildHero(rankData, isNormalRank),
+                          const SizedBox(height: 10),
+                          _buildCompletionRow(),
+                          const SizedBox(height: 10),
+                          const AppCard(
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      SkeletonBox(width: 60, height: 11),
+                                      SizedBox(height: 8),
+                                      SkeletonBox(width: 96, height: 22),
+                                    ],
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      SkeletonBox(width: 60, height: 11),
+                                      SizedBox(height: 8),
+                                      SkeletonBox(width: 80, height: 22),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          AppSectionHeader(
+                              title: context.l10n.flowDanCourseSongs),
+                          for (var index = 0; index < 4; index++)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: AppCard(
+                                radius: AppDesignTokens.radiusMedium,
+                                padding: const EdgeInsets.all(12),
+                                child: const Row(
+                                  children: [
+                                    SkeletonBox(
+                                        width: 48,
+                                        height: 48,
+                                        radius: AppDesignTokens.radiusSmall),
+                                    SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          SkeletonBox(width: 150, height: 14),
+                                          SizedBox(height: 6),
+                                          SkeletonBox(width: 90, height: 11),
+                                        ],
+                                      ),
+                                    ),
+                                    SizedBox(width: 8),
+                                    SkeletonBox(width: 60, height: 18),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          const SizedBox(height: 6),
+                          _buildHpSettings(rankData),
+                        ],
+                      ),
+                    )
+                  : SkeletonPulse(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SkeletonBox(
+                              height: 92, radius: AppDesignTokens.radiusLarge),
+                          const SizedBox(height: 12),
+                          for (var i = 0; i < 4; i++) ...[
+                            if (i > 0) const SizedBox(height: 10),
+                            const AppCard(
+                              radius: AppDesignTokens.radiusMedium,
+                              child: Row(
+                                children: [
+                                  SkeletonBox(
+                                      width: 48,
+                                      height: 48,
+                                      radius: AppDesignTokens.radiusSmall),
+                                  SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        SkeletonBox(width: 140, height: 14),
+                                        SizedBox(height: 6),
+                                        SkeletonBox(width: 80, height: 11),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+            )
           : SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(AppDesignTokens.gutter, 8,
                   AppDesignTokens.gutter, AppDesignTokens.gutter),
@@ -638,7 +803,324 @@ class _RankDetailPageState extends State<RankDetailPage> {
     );
   }
 
-  Widget _buildHpSettings(RankData rankData) {
+  Widget _buildRandomContent(
+    RandomRankCourse course,
+    ({int totalCharts, List<RandomRankExcludedChart> excluded})? pool,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildRandomHero(course),
+        const SizedBox(height: 10),
+        _buildRandomSource(),
+        const SizedBox(height: 10),
+        _buildCompletionRow(),
+        const SizedBox(height: AppDesignTokens.cardGap),
+        _buildRandomPoolCard(course, pool),
+        const SizedBox(height: AppDesignTokens.cardGap),
+        _buildHpSettingsValues(
+          initialHp: course.initialHp,
+          greatDamage: course.greatDamage,
+          goodDamage: course.goodDamage,
+          missDamage: course.missDamage,
+          healAmount: course.healAmount,
+        ),
+        const SizedBox(height: 16),
+        _buildExcludedChartsSection(pool),
+      ],
+    );
+  }
+
+  Widget _buildRandomHero(RandomRankCourse course) {
+    final brightness = Theme.of(context).brightness;
+    final background = AppColors.difficultyForegroundByIndex(
+      course.isExpert ? ChartDifficulty.expert : ChartDifficulty.master,
+      brightness: brightness,
+    );
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusLarge),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            context.l10n.flowRandomDanCertification,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: Colors.white.withValues(alpha: 0.85),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            course.name,
+            style: const TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRandomSource() {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: GuideLinkText(
+        before: context.l10n.flowDataSourcePrefix,
+        label: context.l10n.flowRandomCourseSourceLabel,
+        url: AppLinks.luoXueRandomCoursesUrl,
+        style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+      ),
+    );
+  }
+
+  Widget _buildRandomPoolCard(
+    RandomRankCourse course,
+    ({int totalCharts, List<RandomRankExcludedChart> excluded})? pool,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    final eligible = pool == null
+        ? null
+        : (pool.totalCharts - pool.excluded.length).clamp(0, pool.totalCharts);
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppSectionHeader(
+            title: context.l10n.flowDrawPool,
+            padding: const EdgeInsets.only(bottom: 10),
+            trailing: Text(
+              context.l10n.flowRandomNTracks(course.trackCount.toString()),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: scheme.primary,
+              ),
+            ),
+          ),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final diff in course.difficulties)
+                ChartDifficultyBadge(
+                  levelIndex: diff,
+                  songId: '0',
+                  fontSize: 11,
+                ),
+              AppBadge(
+                text: context.l10n.flowConstantRangeP0(course.levelRangeText),
+                background: AppSurfaces.inset(context),
+                foreground: scheme.onSurface,
+                fontSize: 11.5,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (pool != null && eligible != null)
+            Text(
+              context.l10n.flowChartPoolStats(
+                pool.totalCharts.toString(),
+                eligible.toString(),
+              ),
+              style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+            )
+          else if (_loadingRandomPool)
+            const SkeletonPulse(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: SkeletonBox(width: 170, height: 14),
+              ),
+            ),
+          const SizedBox(height: 12),
+          FilledButton.tonalIcon(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => RandomChartPage(initialRandomCourse: course),
+                ),
+              );
+            },
+            icon: const Icon(Icons.casino_outlined, size: 18),
+            label: Text(context.l10n.flowSimulateRandomDan4Songs),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildExcludedChartsSection(
+    ({int totalCharts, List<RandomRankExcludedChart> excluded})? pool,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    final excluded = pool?.excluded ?? const <RandomRankExcludedChart>[];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppSectionHeader(
+          title: pool != null
+              ? context.l10n.flowExcludedChartsTitle(
+                  excluded.length.toString(),
+                )
+              : context.l10n.flowExcludedChartsTitle('—'),
+        ),
+        if (_loadingRandomPool && pool == null)
+          SkeletonPulse(
+            child: Column(
+              children: [
+                for (var i = 0; i < 3; i++)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 10),
+                    child: AppCard(
+                      radius: AppDesignTokens.radiusMedium,
+                      padding: EdgeInsets.all(10),
+                      child: Row(
+                        children: [
+                          SkeletonBox(
+                            width: 48,
+                            height: 48,
+                            radius: AppDesignTokens.radiusSmall,
+                          ),
+                          SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SkeletonBox(width: 150, height: 14),
+                                SizedBox(height: 6),
+                                SkeletonBox(width: 96, height: 12),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          )
+        else if (excluded.isEmpty)
+          AppCard(
+            child: Text(
+              context.l10n.flowNoExcludedCharts,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+            ),
+          )
+        else
+          for (var i = 0; i < excluded.length; i++)
+            EntranceAnimation(
+              index: i,
+              duration: const Duration(milliseconds: 280),
+              offset: const Offset(0, 8),
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _buildExcludedChartCard(excluded[i]),
+              ),
+            ),
+      ],
+    );
+  }
+
+  Widget _buildExcludedChartCard(RandomRankExcludedChart item) {
+    final scheme = Theme.of(context).colorScheme;
+    return AppCard(
+      radius: AppDesignTokens.radiusMedium,
+      padding: const EdgeInsets.all(10),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => SongInfoPage(
+              songId: item.songId,
+              initialLevelIndex: item.levelIndex,
+            ),
+          ),
+        );
+      },
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+            child: CoverUtil.buildCoverWidgetWithContext(
+              context,
+              item.songId,
+              48,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.lock_outline_rounded,
+                      size: 14,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: MarqueeText(
+                        text: item.title,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                Row(
+                  children: [
+                    SongTypeBadge(songId: item.songId, type: item.type),
+                    const SizedBox(width: 5),
+                    ChartDifficultyBadge(
+                      levelIndex: item.levelIndex,
+                      songId: item.songId,
+                    ),
+                    const SizedBox(width: 5),
+                    DifficultyConstantLabel(
+                      constant: item.levelValue,
+                      difficultyIndex: item.levelIndex,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHpSettings(RankData rankData) => _buildHpSettingsValues(
+        initialHp: rankData.initialHp,
+        greatDamage: rankData.greatDamage,
+        goodDamage: rankData.goodDamage,
+        missDamage: rankData.missDamage,
+        healAmount: rankData.healAmount,
+      );
+
+  Widget _buildHpSettingsValues({
+    required int initialHp,
+    required int greatDamage,
+    required int goodDamage,
+    required int missDamage,
+    required int healAmount,
+  }) {
     final brightness = Theme.of(context).brightness;
     final success = AppColors.successGreen(brightness);
     final warning = AppColors.warningOrange(brightness);
@@ -649,42 +1131,42 @@ class _RankDetailPageState extends State<RankDetailPage> {
         children: [
           AppSectionHeader(
             title: context.l10n.flowLifeSettings,
-            padding: EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: 10),
           ),
           Row(
             children: [
               Expanded(
                 child: StatTile(
                   label: context.l10n.flowStartingLife,
-                  value: '${rankData.initialHp}',
+                  value: '$initialHp',
                   valueColor: success,
                 ),
               ),
               Expanded(
                 child: StatTile(
                   label: 'GREAT',
-                  value: '-${rankData.greatDamage}',
+                  value: '-$greatDamage',
                   valueColor: warning,
                 ),
               ),
               Expanded(
                 child: StatTile(
                   label: 'GOOD',
-                  value: '-${rankData.goodDamage}',
+                  value: '-$goodDamage',
                   valueColor: error,
                 ),
               ),
               Expanded(
                 child: StatTile(
                   label: 'MISS',
-                  value: '-${rankData.missDamage}',
+                  value: '-$missDamage',
                   valueColor: error,
                 ),
               ),
               Expanded(
                 child: StatTile(
                   label: context.l10n.flowClearRecovery,
-                  value: '+${rankData.healAmount}',
+                  value: '+$healAmount',
                   valueColor: success,
                 ),
               ),

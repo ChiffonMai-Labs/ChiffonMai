@@ -1,3 +1,12 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+
+import '../../api/ApiUrls.dart';
+import '../../entity/LuoXue/LuoXueSongEntity.dart';
+import '../../utils/ApiClient.dart';
+import '../../utils/JsonIsolate.dart';
+
 class RankData {
   final String name;
   final List<String> songIds;
@@ -20,7 +29,379 @@ class RankData {
   });
 }
 
+/// 随机段位认定的定数与难度抽选范围。
+@immutable
+class RandomRankLevelRange {
+  final double minLevel;
+  final double maxLevel;
+  final List<int> difficulties;
+
+  const RandomRankLevelRange({
+    required this.minLevel,
+    required this.maxLevel,
+    required this.difficulties,
+  });
+
+  factory RandomRankLevelRange.fromJson(Map<String, dynamic> json) =>
+      RandomRankLevelRange(
+        minLevel: (json['min_level'] as num).toDouble(),
+        maxLevel: (json['max_level'] as num).toDouble(),
+        difficulties: (json['difficulties'] as List<dynamic>)
+            .map((e) => (e as num).toInt())
+            .toList(growable: false),
+      );
+}
+
+/// 落雪查分器「随机段位认定」档位定义。
+@immutable
+class RandomRankCourse {
+  final int id;
+  final String name;
+  final int initialHp;
+  final int greatDamage;
+  final int goodDamage;
+  final int missDamage;
+  final int healAmount;
+  final int trackCount;
+  final List<RandomRankLevelRange> levelRanges;
+
+  const RandomRankCourse({
+    required this.id,
+    required this.name,
+    required this.initialHp,
+    required this.greatDamage,
+    required this.goodDamage,
+    required this.missDamage,
+    required this.healAmount,
+    this.trackCount = 4,
+    required this.levelRanges,
+  });
+
+  double get minLevel => levelRanges.isEmpty
+      ? 0
+      : levelRanges.map((r) => r.minLevel).reduce((a, b) => a < b ? a : b);
+
+  double get maxLevel => levelRanges.isEmpty
+      ? 0
+      : levelRanges.map((r) => r.maxLevel).reduce((a, b) => a > b ? a : b);
+
+  List<int> get difficulties {
+    final result = <int>[];
+    for (final range in levelRanges) {
+      for (final d in range.difficulties) {
+        if (!result.contains(d)) result.add(d);
+      }
+    }
+    result.sort();
+    return result;
+  }
+
+  bool get isExpert {
+    final diffs = difficulties;
+    return diffs.contains(2) && !diffs.contains(3) && !diffs.contains(4);
+  }
+
+  bool get isMaster {
+    final diffs = difficulties;
+    return diffs.contains(3) || diffs.contains(4);
+  }
+
+  String get levelRangeText =>
+      '${minLevel.toStringAsFixed(1)}–${maxLevel.toStringAsFixed(1)}';
+
+  /// 紧凑显示用等级名（如 `EXPERT初級` -> `初級`）。
+  String get tierShortLabel {
+    for (final suffix in const ['超上級', '超上级', '上級', '上级', '中級', '中级', '初級', '初级']) {
+      if (name.endsWith(suffix)) return suffix;
+    }
+    return name;
+  }
+
+  static RandomRankCourse? tryFromJson(Map<String, dynamic> json) {
+    try {
+      final id = (json['id'] as num).toInt();
+      final name = json['name'] as String;
+      final damage = json['damage'] as Map<String, dynamic>;
+      final rawRanges = json['level_ranges'] as List<dynamic>;
+      final ranges = rawRanges
+          .map((e) => RandomRankLevelRange.fromJson(e as Map<String, dynamic>))
+          .toList(growable: false);
+      if (ranges.isEmpty) return null;
+      return RandomRankCourse(
+        id: id,
+        name: name,
+        initialHp: (json['life'] as num).toInt(),
+        greatDamage: (damage['great'] as num).toInt(),
+        goodDamage: (damage['good'] as num).toInt(),
+        missDamage: (damage['miss'] as num).toInt(),
+        healAmount: (json['recover'] as num).toInt(),
+        levelRanges: ranges,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// 随机段位池中被排除的锁定谱面。
+@immutable
+class RandomRankExcludedChart {
+  /// 项目内统一歌曲 ID（DX 谱带 1xxxx 前缀）。
+  final String songId;
+  final int lxnsSongId;
+  final String title;
+  final String type;
+  final int levelIndex;
+  final double levelValue;
+  final int? lockType;
+
+  const RandomRankExcludedChart({
+    required this.songId,
+    required this.lxnsSongId,
+    required this.title,
+    required this.type,
+    required this.levelIndex,
+    required this.levelValue,
+    this.lockType,
+  });
+}
+
 class RankListService {
+  /// 舞萌DX 2027（CiRCLE）落雪查分器「随机段位认定」内置默认数据（离线立即可用）。
+  static const List<RandomRankCourse> defaultRandomCourses = [
+    RandomRankCourse(
+      id: 602201,
+      name: 'EXPERT初級',
+      initialHp: 700,
+      greatDamage: 2,
+      goodDamage: 2,
+      missDamage: 5,
+      healAmount: 50,
+      levelRanges: [
+        RandomRankLevelRange(minLevel: 7.0, maxLevel: 9.6, difficulties: [2]),
+      ],
+    ),
+    RandomRankCourse(
+      id: 602202,
+      name: 'EXPERT中級',
+      initialHp: 600,
+      greatDamage: 2,
+      goodDamage: 2,
+      missDamage: 5,
+      healAmount: 50,
+      levelRanges: [
+        RandomRankLevelRange(minLevel: 9.7, maxLevel: 11.6, difficulties: [2]),
+      ],
+    ),
+    RandomRankCourse(
+      id: 602203,
+      name: 'EXPERT上級',
+      initialHp: 500,
+      greatDamage: 2,
+      goodDamage: 2,
+      missDamage: 5,
+      healAmount: 50,
+      levelRanges: [
+        RandomRankLevelRange(minLevel: 11.7, maxLevel: 12.5, difficulties: [2]),
+      ],
+    ),
+    RandomRankCourse(
+      id: 602204,
+      name: 'EXPERT超上級',
+      initialHp: 400,
+      greatDamage: 2,
+      goodDamage: 2,
+      missDamage: 5,
+      healAmount: 50,
+      levelRanges: [
+        RandomRankLevelRange(minLevel: 12.6, maxLevel: 13.9, difficulties: [2]),
+      ],
+    ),
+    RandomRankCourse(
+      id: 602301,
+      name: 'MASTER初級',
+      initialHp: 700,
+      greatDamage: 2,
+      goodDamage: 2,
+      missDamage: 5,
+      healAmount: 50,
+      levelRanges: [
+        RandomRankLevelRange(
+            minLevel: 10.0, maxLevel: 11.9, difficulties: [3, 4]),
+      ],
+    ),
+    RandomRankCourse(
+      id: 602302,
+      name: 'MASTER中級',
+      initialHp: 500,
+      greatDamage: 2,
+      goodDamage: 2,
+      missDamage: 5,
+      healAmount: 50,
+      levelRanges: [
+        RandomRankLevelRange(
+            minLevel: 12.0, maxLevel: 13.2, difficulties: [3, 4]),
+      ],
+    ),
+    RandomRankCourse(
+      id: 602303,
+      name: 'MASTER上級',
+      initialHp: 300,
+      greatDamage: 2,
+      goodDamage: 2,
+      missDamage: 5,
+      healAmount: 20,
+      levelRanges: [
+        RandomRankLevelRange(
+            minLevel: 13.3, maxLevel: 14.4, difficulties: [3, 4]),
+      ],
+    ),
+    RandomRankCourse(
+      id: 602304,
+      name: 'MASTER超上級',
+      initialHp: 100,
+      greatDamage: 2,
+      goodDamage: 3,
+      missDamage: 5,
+      healAmount: 20,
+      levelRanges: [
+        RandomRankLevelRange(
+            minLevel: 14.5, maxLevel: 14.9, difficulties: [3, 4]),
+      ],
+    ),
+  ];
+
+  static List<RandomRankCourse>? _remoteRandomCourses;
+  static Future<List<RandomRankCourse>>? _randomCoursesFetch;
+
+  List<RandomRankCourse> getRandomCourses() =>
+      _remoteRandomCourses ?? defaultRandomCourses;
+
+  List<String> getRandomRankOptions() =>
+      [for (final course in getRandomCourses()) course.name];
+
+  RandomRankCourse? getRandomCourse(String rankName) {
+    for (final course in getRandomCourses()) {
+      if (course.name == rankName) return course;
+    }
+    return null;
+  }
+
+  /// 从落雪查分器拉取最新「随机段位认定」定义，失败时静默回退内置默认数据。
+  Future<List<RandomRankCourse>> fetchRandomCourses() {
+    final cached = _remoteRandomCourses;
+    if (cached != null) return Future.value(cached);
+    final inFlight = _randomCoursesFetch;
+    if (inFlight != null) return inFlight;
+
+    final future = () async {
+      try {
+        final response = await ApiClient.get(
+          Uri.parse(ApiUrls.LuoXueCoursesApi),
+          timeout: const Duration(seconds: 6),
+        );
+        if (response.statusCode != 200) return getRandomCourses();
+        final decoded =
+            await decodeJsonInBackground(utf8.decode(response.bodyBytes));
+        if (decoded is! Map || decoded['courses'] is! List) {
+          return getRandomCourses();
+        }
+        final parsed = <RandomRankCourse>[];
+        for (final raw in decoded['courses'] as List<dynamic>) {
+          if (raw is! Map) continue;
+          final map = Map<String, dynamic>.from(raw);
+          if (map['category'] != '随机段位认定') continue;
+          final course = RandomRankCourse.tryFromJson(map);
+          if (course != null) parsed.add(course);
+        }
+        if (parsed.isNotEmpty) {
+          _remoteRandomCourses = List<RandomRankCourse>.unmodifiable(parsed);
+        }
+      } catch (e) {
+        debugPrint('[RankListService] 拉取落雪随机段位失败，使用内置数据: $e');
+      }
+      return getRandomCourses();
+    }();
+    _randomCoursesFetch = future;
+    return future.whenComplete(() => _randomCoursesFetch = null);
+  }
+
+  /// 按落雪随机段位规则统计曲池谱面总数与被排除的锁定谱面（lock_type 为 2 或 4）。
+  ({int totalCharts, List<RandomRankExcludedChart> excluded})
+      computeRandomCoursePool(
+    RandomRankCourse course,
+    LuoXueSongEntity entity,
+  ) {
+    var totalCharts = 0;
+    final excluded = <RandomRankExcludedChart>[];
+
+    bool matches(int difficulty, double levelValue) {
+      for (final range in course.levelRanges) {
+        if (range.difficulties.contains(difficulty) &&
+            levelValue >= range.minLevel - 1e-6 &&
+            levelValue <= range.maxLevel + 1e-6) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    void scan(
+      LuoXueSong song,
+      String songId,
+      String type,
+      List<LuoXueSongDifficulty>? charts,
+    ) {
+      for (final chart in charts ?? const <LuoXueSongDifficulty>[]) {
+        final lv = chart.levelValue.toDouble();
+        if (!matches(chart.difficulty, lv)) continue;
+        totalCharts++;
+        // 与落雪前端一致：仅将 locked 且 lock_type 为 2 / 4 的谱面列入排除曲目。
+        if (chart.locked == true &&
+            (chart.lockType == 2 || chart.lockType == 4)) {
+          excluded.add(
+            RandomRankExcludedChart(
+              songId: songId,
+              lxnsSongId: song.id,
+              title: song.title,
+              type: type,
+              levelIndex: chart.difficulty,
+              levelValue: lv,
+              lockType: chart.lockType,
+            ),
+          );
+        }
+      }
+    }
+
+    for (final song in entity.songs) {
+      if (song.disabled == true) continue;
+      final id = song.id;
+      scan(song, '$id', 'SD', song.difficulties.standard);
+      final dxSongId = '${id < 10000 ? id + 10000 : id}';
+      scan(song, dxSongId, 'DX', song.difficulties.dx);
+    }
+
+    excluded.sort((a, b) {
+      final idCmp = a.lxnsSongId.compareTo(b.lxnsSongId);
+      if (idCmp != 0) return idCmp;
+      final typeCmp = a.type.compareTo(b.type);
+      return typeCmp != 0 ? typeCmp : a.levelIndex.compareTo(b.levelIndex);
+    });
+    return (totalCharts: totalCharts, excluded: excluded);
+  }
+
+  /// 返回该随机段位需排除的 `(songId, levelIndex)` 键集合。
+  Set<(String songId, int levelIndex)> excludedChartKeys(
+    RandomRankCourse course,
+    LuoXueSongEntity entity,
+  ) {
+    final pool = computeRandomCoursePool(course, entity);
+    return {
+      for (final item in pool.excluded) (item.songId, item.levelIndex),
+    };
+  }
+
   List<String> getRankOptions() {
     return [
       '初段',

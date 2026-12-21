@@ -34,6 +34,9 @@ class _RankListPageState extends State<RankListPage> {
     super.initState();
     _completion.addListener(_changed);
     _completion.load();
+    _service.fetchRandomCourses().then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   void _changed() {
@@ -52,13 +55,14 @@ class _RankListPageState extends State<RankListPage> {
         status == RankCompletion.redPassed;
   }
 
-  /// 段位 / 真段位两组（两个皆传归在真段位），顺序跟着 [RankListService.getRankOptions]。
+  /// 段位 / 真段位 / 随机段位三组（两个皆传归在真段位）。
   List<(String, List<String>)> _groups() {
     final options = _service.getRankOptions();
     bool isShin(String rank) => rank.startsWith('真') || rank.endsWith('皆传');
     return [
       ('段位', options.where((r) => !isShin(r)).toList()),
       ('真段位', options.where(isShin).toList()),
+      ('随机段位', _service.getRandomRankOptions()),
     ];
   }
 
@@ -75,6 +79,9 @@ class _RankListPageState extends State<RankListPage> {
     final rankDataMap = {
       for (final r in allRanks) r: _service.getRankData(r),
     };
+    final randomCourses = {
+      for (final course in _service.getRandomCourses()) course.name: course,
+    };
     final quality = await ExportQualitySelector.show(
       context,
       estimatedPngSize: ImageEncodeUtil.estimatePngSize(
@@ -89,6 +96,7 @@ class _RankListPageState extends State<RankListPage> {
         groups: groups,
         completions: completions,
         rankDataMap: rankDataMap,
+        randomCourses: randomCourses,
         theme: previewQuality.theme,
         background: previewQuality.background,
       ),
@@ -101,6 +109,7 @@ class _RankListPageState extends State<RankListPage> {
         groups: groups,
         completions: completions,
         rankDataMap: rankDataMap,
+        randomCourses: randomCourses,
         theme: quality.theme,
         background: quality.background,
         jpegQuality: quality.jpegQuality,
@@ -135,7 +144,9 @@ class _RankListPageState extends State<RankListPage> {
               items: [
                 for (final (label, members) in groups)
                   SegmentedTabItem(
-                    '${context.featureText(label)} ${members.where(_isCleared).length}/${members.length}',
+                    context.featureText(label),
+                    caption:
+                        '${members.where(_isCleared).length}/${members.length}',
                   ),
               ],
               selectedIndex: _group,
@@ -163,7 +174,10 @@ class _RankListPageState extends State<RankListPage> {
 
   Widget _buildSummary() {
     final scheme = Theme.of(context).colorScheme;
-    final options = _service.getRankOptions();
+    final options = [
+      ..._service.getRankOptions(),
+      ..._service.getRandomRankOptions(),
+    ];
     final cleared = options.where(_isCleared).length;
     final red = options
         .where((r) => _completion.status(r) == RankCompletion.redPassed)
@@ -234,11 +248,19 @@ class _RankListPageState extends State<RankListPage> {
     final scheme = theme.colorScheme;
     final brightness = theme.brightness;
     final rankData = _service.getRankData(rank);
-    final accent = switch (_group) {
-      0 => AppColors.medalColor('bronze'),
-      _ => AppColors.difficultyForegroundByIndex(ChartDifficulty.master,
-          brightness: brightness),
-    };
+    final randomCourse = _service.getRandomCourse(rank);
+    final accent = randomCourse != null
+        ? AppColors.difficultyForegroundByIndex(
+            randomCourse.isExpert
+                ? ChartDifficulty.expert
+                : ChartDifficulty.master,
+            brightness: brightness,
+          )
+        : switch (_group) {
+            0 => AppColors.medalColor('bronze'),
+            _ => AppColors.difficultyForegroundByIndex(ChartDifficulty.master,
+                brightness: brightness),
+          };
     final tint = switch (_completion.status(rank)) {
       RankCompletion.passed => AppColors.successGreen(brightness),
       RankCompletion.failed => AppColors.errorRed(brightness),
@@ -279,6 +301,16 @@ class _RankListPageState extends State<RankListPage> {
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
+              ] else if (randomCourse != null) ...[
+                const SizedBox(width: 8),
+                Text(
+                  'HP ${randomCourse.initialHp}',
+                  style: AppTheme.number(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
               ],
               const Spacer(),
               RankCompletionButton(rank: rank, showAchievement: false),
@@ -298,6 +330,43 @@ class _RankListPageState extends State<RankListPage> {
                   ),
                 ],
               ],
+            ),
+          ] else if (randomCourse != null) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                for (final diff in randomCourse.difficulties)
+                  ChartDifficultyBadge(
+                    levelIndex: diff,
+                    songId: '0',
+                    fontSize: 11,
+                  ),
+                Text(
+                  '${context.l10n.flowConstantRangeP0(randomCourse.levelRangeText)} · ${context.l10n.flowRandomNTracks(randomCourse.trackCount.toString())}',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              context.l10n.flowTrackRecoveryRule(
+                randomCourse.healAmount.toString(),
+                randomCourse.greatDamage.toString(),
+                randomCourse.goodDamage.toString(),
+                randomCourse.missDamage.toString(),
+              ),
+              style: AppTheme.number(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: scheme.onSurfaceVariant,
+              ),
             ),
           ],
         ],

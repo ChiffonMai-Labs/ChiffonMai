@@ -65,6 +65,7 @@ class RankTableExportService {
     required List<(String label, List<String> ranks)> groups,
     required Map<String, RankCompletion> completions,
     required Map<String, RankData?> rankDataMap,
+    Map<String, RandomRankCourse> randomCourses = const {},
     ExportImageTheme theme = ExportImageTheme.light,
     Best50ExportBackground background = Best50ExportBackground.none,
     int? jpegQuality,
@@ -86,6 +87,7 @@ class RankTableExportService {
           groups: groups,
           completions: completions,
           rankDataMap: rankDataMap,
+          randomCourses: randomCourses,
           theme: theme,
           background: background,
         ),
@@ -151,6 +153,7 @@ class RankTableExportService {
     required List<(String label, List<String> ranks)> groups,
     required Map<String, RankCompletion> completions,
     required Map<String, RankData?> rankDataMap,
+    Map<String, RandomRankCourse> randomCourses = const {},
     ExportImageTheme theme = ExportImageTheme.light,
     Best50ExportBackground background = Best50ExportBackground.none,
   }) {
@@ -236,7 +239,13 @@ class RankTableExportService {
                 ExportSectionTitle(
                     '$groupLabel · ${ranks.where((r) => _isCleared(completions[r])).length}/${ranks.length}'),
                 const SizedBox(height: 12),
-                _rankGrid(context, ranks, completions, rankDataMap),
+                _rankGrid(
+                  context,
+                  ranks,
+                  completions,
+                  rankDataMap,
+                  randomCourses,
+                ),
               ],
             ],
           );
@@ -250,6 +259,7 @@ class RankTableExportService {
     List<String> ranks,
     Map<String, RankCompletion> completions,
     Map<String, RankData?> rankDataMap,
+    Map<String, RandomRankCourse> randomCourses,
   ) {
     final c = ExportPalette.of(context);
     final rows = <List<String>>[];
@@ -271,6 +281,7 @@ class RankTableExportService {
                           row[i],
                           completions[row[i]] ?? RankCompletion.unplayed,
                           rankDataMap[row[i]],
+                          randomCourses[row[i]],
                           c,
                         )
                       : const SizedBox.shrink(),
@@ -288,6 +299,7 @@ class RankTableExportService {
     String rank,
     RankCompletion status,
     RankData? data,
+    RandomRankCourse? randomCourse,
     ExportPalette c,
   ) {
     final statusColor = _completionColor(c, status);
@@ -368,6 +380,44 @@ class RankTableExportService {
                   ),
                 ],
               ],
+            ),
+          ] else if (randomCourse != null) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Text(
+                  'HP ${randomCourse.initialHp}',
+                  style: AppTheme.number(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: c.ink,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    randomCourse.isExpert ? 'EXPERT' : 'MASTER+',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.difficultyForegroundByIndex(
+                        randomCourse.isExpert ? 2 : 3,
+                        brightness: c.brightness,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              context.l10n.flowConstantRangeP0(randomCourse.levelRangeText),
+              style: TextStyle(
+                fontSize: 13,
+                color: c.muted,
+              ),
             ),
           ],
         ],

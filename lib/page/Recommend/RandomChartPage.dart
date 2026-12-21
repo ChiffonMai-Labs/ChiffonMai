@@ -6,6 +6,8 @@ import '../../widgets/NumberStepper.dart';
 import '../../widgets/DifficultyConstantLabel.dart';
 import 'package:flutter/material.dart';
 import 'package:my_first_flutter_app/service/Recommend/RandomChartService.dart';
+import 'package:my_first_flutter_app/service/RankTable/RankTableService.dart';
+import 'package:my_first_flutter_app/manager/LuoXue/LuoXueSongsManager.dart';
 import 'package:my_first_flutter_app/entity/DivingFish/Song.dart';
 import 'package:my_first_flutter_app/utils/CoverUtil.dart';
 import 'package:my_first_flutter_app/page/song_info/SongInfoPage.dart';
@@ -23,7 +25,9 @@ import '../../widgets/AppToast.dart';
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 class RandomChartPage extends StatefulWidget {
-  const RandomChartPage({super.key});
+  final RandomRankCourse? initialRandomCourse;
+
+  const RandomChartPage({super.key, this.initialRandomCourse});
 
   @override
   State<RandomChartPage> createState() => _RandomChartPageState();
@@ -67,6 +71,8 @@ class _RandomChartPageState extends State<RandomChartPage> {
   List<String> _selectedGenres = [];
   bool _requireMaster = false;
   bool _excludeSixDigitId = false;
+  RandomRankCourse? _activeRandomCourse;
+  Set<int>? _requiredDifficulties;
 
   // 版本和流派列表
   List<String> _versionList = [];
@@ -81,12 +87,28 @@ class _RandomChartPageState extends State<RandomChartPage> {
   void initState() {
     super.initState();
     _drawCountController = TextEditingController(text: '$_drawCount');
-    _loadFilterOptions();
+    final initialCourse = widget.initialRandomCourse;
+    final optionsTask = _loadFilterOptions();
+    if (initialCourse != null) {
+      optionsTask.then((_) {
+        if (!mounted) return;
+        _applyRandomCoursePreset(initialCourse);
+      });
+    }
+    RankListService().fetchRandomCourses().then((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  void _clearRandomCourse() {
+    _activeRandomCourse = null;
+    _requiredDifficulties = null;
   }
 
   void _onDrawCountChanged(String raw) {
     final count = int.tryParse(raw);
     setState(() {
+      _clearRandomCourse();
       if (count == null) {
         _drawCountError = context.l10n.flowEnterAnIntegerFrom2To100;
       } else if (count < RandomChartService.minimumDrawCount ||
@@ -107,6 +129,7 @@ class _RandomChartPageState extends State<RandomChartPage> {
       selection: TextSelection.collapsed(offset: '$count'.length),
     );
     setState(() {
+      _clearRandomCourse();
       _drawCount = count;
       _drawCountError = null;
     });
@@ -135,7 +158,7 @@ class _RandomChartPageState extends State<RandomChartPage> {
     return _filterOptionsLoading!;
   }
 
-  Future<void> _applyMasterPreset({required bool advanced}) async {
+  Future<void> _applyRandomCoursePreset(RandomRankCourse course) async {
     if (_isDrawing || _isApplyingPreset) return;
     FocusManager.instance.primaryFocus?.unfocus();
     final request = ++_presetRequest;
@@ -146,12 +169,14 @@ class _RandomChartPageState extends State<RandomChartPage> {
       }
       if (!mounted || request != _presetRequest) return;
       setState(() {
-        _drawCount = RandomChartService.masterPresetCount;
+        _activeRandomCourse = course;
+        _requiredDifficulties = course.difficulties.toSet();
+        _drawCount = course.trackCount;
         _drawCountController.text = '$_drawCount';
         _drawCountError = null;
-        _minDsController.text = advanced ? '14.5' : '13.2';
-        _maxDsController.text = advanced ? '14.9' : '14.4';
-        _requireMaster = true;
+        _minDsController.text = course.minLevel.toStringAsFixed(1);
+        _maxDsController.text = course.maxLevel.toStringAsFixed(1);
+        _requireMaster = course.isMaster;
         _excludeSixDigitId = true;
         _selectedVersions = List.from(_versionList);
         _selectedGenres = _genreList.where((genre) => genre != '宴会场').toList();
@@ -177,11 +202,25 @@ class _RandomChartPageState extends State<RandomChartPage> {
     final count = _drawCount;
     final versions = List<String>.from(_selectedVersions);
     final genres = List<String>.from(_selectedGenres);
+    final activeRandomCourse = _activeRandomCourse;
+    final requiredDifficulties = _requiredDifficulties == null
+        ? null
+        : Set<int>.from(_requiredDifficulties!);
     var candidates = <Song>[];
     setState(() => _isDrawing = true);
     try {
       _minDs = double.tryParse(_minDsController.text.trim().replaceAll(',', '.'));
       _maxDs = double.tryParse(_maxDsController.text.trim().replaceAll(',', '.'));
+      Set<(String songId, int levelIndex)>? excludedCharts;
+      if (activeRandomCourse != null) {
+        final entity =
+            await LuoXueSongsManager().getLuoXueSongsEnsuringLockType();
+        if (!mounted || request != _drawRequest) return;
+        if (entity != null) {
+          excludedCharts = RankListService()
+              .excludedChartKeys(activeRandomCourse, entity);
+        }
+      }
       final songs = await _service.randomDrawSongs(
         count: count,
         minDs: _minDs,
@@ -190,6 +229,8 @@ class _RandomChartPageState extends State<RandomChartPage> {
         genres: genres.isEmpty ? null : genres,
         requireMaster: _requireMaster,
         excludeSixDigitId: _excludeSixDigitId,
+        requiredDifficulties: requiredDifficulties,
+        excludedCharts: excludedCharts,
         onPreviewCandidates: (value) => candidates = value,
       );
       if (!mounted ||
@@ -314,6 +355,7 @@ class _RandomChartPageState extends State<RandomChartPage> {
             TextButton(
               onPressed: () {
                 setState(() {
+                  _clearRandomCourse();
                   _selectedVersions = tempSelected;
                 });
                 Navigator.of(context).pop();
@@ -398,6 +440,7 @@ class _RandomChartPageState extends State<RandomChartPage> {
             TextButton(
               onPressed: () {
                 setState(() {
+                  _clearRandomCourse();
                   _selectedGenres = tempSelected;
                 });
                 Navigator.of(context).pop();
@@ -487,6 +530,152 @@ class _RandomChartPageState extends State<RandomChartPage> {
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       style: const TextStyle(fontSize: 14),
       decoration: recommendInputDecoration(context, hint: hint),
+      onChanged: (_) {
+        if (_activeRandomCourse != null || _requiredDifficulties != null) {
+          setState(_clearRandomCourse);
+        }
+      },
+    );
+  }
+
+  Widget _buildRandomCoursePresetRow({
+    required String label,
+    required int difficultyIndex,
+    required List<RandomRankCourse> courses,
+    required bool busy,
+  }) {
+    final brightness = Theme.of(context).brightness;
+    final scheme = Theme.of(context).colorScheme;
+    final accent = AppColors.difficultyForegroundByIndex(
+      difficultyIndex,
+      brightness: brightness,
+    );
+    return Row(
+      children: [
+        SizedBox(
+          width: 62,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: accent,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Row(
+            children: [
+              for (var i = 0; i < courses.length; i++) ...[
+                if (i > 0) const SizedBox(width: 5),
+                Expanded(
+                  child: _buildRandomCourseButton(
+                    courses[i],
+                    accent: accent,
+                    selected: _activeRandomCourse?.id == courses[i].id,
+                    busy: busy,
+                    fallbackBorder: scheme.outlineVariant,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRandomCourseButton(
+    RandomRankCourse course, {
+    required Color accent,
+    required bool selected,
+    required bool busy,
+    required Color fallbackBorder,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: selected
+          ? accent.withValues(alpha: 0.16)
+          : AppSurfaces.inset(context),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+        side: BorderSide(
+          color: selected ? accent : fallbackBorder.withValues(alpha: 0.55),
+          width: selected ? 1.2 : 0.8,
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+        onTap: busy ? null : () => _applyRandomCoursePreset(course),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              course.tierShortLabel,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                color: selected ? accent : scheme.onSurface,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActiveRandomCourseHint(RandomRankCourse course) {
+    final brightness = Theme.of(context).brightness;
+    final scheme = Theme.of(context).colorScheme;
+    final accent = AppColors.difficultyForegroundByIndex(
+      course.isExpert ? ChartDifficulty.expert : ChartDifficulty.master,
+      brightness: brightness,
+    );
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: 0.09),
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+        border: Border.all(color: accent.withValues(alpha: 0.28)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.verified_outlined, size: 15, color: accent),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              '${course.name} · ${context.l10n.flowConstantRangeP0(course.levelRangeText)} · HP ${course.initialHp} · ${context.l10n.flowAutoExcludeLockedCharts}',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: scheme.onSurface,
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: context.l10n.featureCancel,
+            visualDensity: VisualDensity.compact,
+            iconSize: 16,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(width: 28, height: 28),
+            onPressed: _isDrawing ? null : () => setState(_clearRandomCourse),
+            icon: Icon(Icons.close_rounded, color: scheme.onSurfaceVariant),
+          ),
+        ],
+      ),
     );
   }
 
@@ -609,33 +798,40 @@ class _RandomChartPageState extends State<RandomChartPage> {
                   ),
                   const SizedBox(height: 12),
 
-                  // 快捷选项
-                   ProgressFieldLabel(context.l10n.flowQuickOptions),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton.tonal(
-                          onPressed: busy
-                              ? null
-                              : () => _applyMasterPreset(advanced: false),
-                          child:  FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(context.l10n.flowAdvancedMASTER)),
+                  // 随机段位认定快捷预设（对齐落雪 8 档）
+                  Builder(builder: (context) {
+                    final randomCourses = RankListService().getRandomCourses();
+                    final expertCourses =
+                        randomCourses.where((c) => c.isExpert).toList();
+                    final masterCourses =
+                        randomCourses.where((c) => c.isMaster).toList();
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ProgressFieldLabel(
+                          context.l10n.flowRandomDanCertification,
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: FilledButton.tonal(
-                          onPressed: busy
-                              ? null
-                              : () => _applyMasterPreset(advanced: true),
-                          child:  FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(context.l10n.flowExpertMASTER)),
-                        ),
-                      ),
-                    ],
-                  ),
+                        if (expertCourses.isNotEmpty)
+                          _buildRandomCoursePresetRow(
+                            label: 'EXPERT',
+                            difficultyIndex: ChartDifficulty.expert,
+                            courses: expertCourses,
+                            busy: busy,
+                          ),
+                        if (expertCourses.isNotEmpty && masterCourses.isNotEmpty)
+                          const SizedBox(height: 6),
+                        if (masterCourses.isNotEmpty)
+                          _buildRandomCoursePresetRow(
+                            label: 'MASTER',
+                            difficultyIndex: ChartDifficulty.master,
+                            courses: masterCourses,
+                            busy: busy,
+                          ),
+                        if (_activeRandomCourse != null)
+                          _buildActiveRandomCourseHint(_activeRandomCourse!),
+                      ],
+                    );
+                  }),
                   const SizedBox(height: 14),
 
                   // 抽奖按钮
