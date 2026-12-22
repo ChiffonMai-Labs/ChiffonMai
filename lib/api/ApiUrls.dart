@@ -430,13 +430,27 @@ class ApiUrls {
       '$MaimaiHubBaseUrl/me/score-exports/version';
 
   // ── OCR / 结算画面识别 ──
-  // maimai Score Hub 的 OCR 是独立 FastAPI 服务（仓库 ocr-api/），只监听 127.0.0.1:19100，
-  // **App 无法直连**，必须经 backend 的 /me/ocr/recognize 代理，用 maimai Score Hub 用户 token 鉴权。
+  // maimai Score Hub 已将图片识别迁移为「阿里云 OSS 直传 + 异步任务轮询」：
+  //   1. POST /me/ocr/upload-grants   申请短期 PostObject 上传凭证（单张 ≤4 MiB，1..20 张）
+  //   2. POST <grant.uploadUrl>       客户端直传 OSS（fields 在前，file 必须在表单末尾）
+  //   3. POST /me/ocr/jobs/from-oss   提交已上传对象，返回 202 与 jobId
+  //   4. GET  /me/ocr/jobs/:jobId     轮询任务状态直至 completed / failed
+  // 若服务端未启用 OSS 直传（404/501）或压缩后仍超 4 MiB，回退 multipart /me/ocr/jobs；
+  // 若 /me/ocr/jobs 返回 404，再兜底走旧同步接口 /me/ocr/recognize。
   //
-  // 注意：这条路径**不在 maimaihubapi.yaml 里**——ts-rest 代码生成不覆盖 multipart 接口，
-  // 所以 spec 里搜不到 ocr，但接口是真实存在的（无 token 时返回 401 "Missing bearer token"）。
-  //
-  /// 结算画面识别：multipart/form-data，字段名 `images`（可重复，1..20 张，单张 ≤8MiB）
+  // 注：这些路径不在旧版 maimaihubapi.yaml 里，均使用 maimai Score Hub 用户 Bearer token 鉴权。
+  /// 申请阿里云 OSS 直传凭证：JSON `{ files: [{ filename, contentType, sizeBytes }] }`
+  static const String MaimaiHubOcrUploadGrantsUrl =
+      '$MaimaiHubBaseUrl/me/ocr/upload-grants';
+
+  /// 从已直传的 OSS 对象创建异步识别任务：JSON `{ jobId, objects: [...] }`
+  static const String MaimaiHubOcrJobsFromOssUrl =
+      '$MaimaiHubBaseUrl/me/ocr/jobs/from-oss';
+
+  /// 异步识别任务接口：POST 创建 multipart 回退任务，GET `/:jobId` 查询进度与结果
+  static const String MaimaiHubOcrJobsUrl = '$MaimaiHubBaseUrl/me/ocr/jobs';
+
+  /// 旧版同步结算画面识别（仅作回退）：multipart/form-data，字段名 `images`（1..20 张，单张 ≤8MiB）
   static const String MaimaiHubOcrRecognizeUrl =
       '$MaimaiHubBaseUrl/me/ocr/recognize';
 

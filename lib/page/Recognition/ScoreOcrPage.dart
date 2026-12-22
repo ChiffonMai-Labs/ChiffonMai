@@ -45,7 +45,8 @@ import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 /// 流程：
 ///   1. 拍照 / 从相册选图
 ///   2. 手动框选裁剪
-///   3. 调 maimai Score Hub `POST /api/v1/me/ocr/recognize`（**需先登录 maimai Score Hub**）
+///   3. 调 maimai Score Hub 阿里云 OSS 直传 + 异步任务轮询识别（**需先登录 maimai Score Hub**；
+///      服务端未启用 OSS 直传或单图超 4 MiB 时自动回退 multipart 任务接口）
 ///   4. 渲染识别出的曲名候选 / 达成率 / DX分 / 难度 / FC / FS
 ///
 /// 识别由 maimai Score Hub 的专用模型完成（曲绘 ArcFace + 标题分类双路匹配），
@@ -193,6 +194,9 @@ class _ScoreOcrPageState extends State<ScoreOcrPage> {
 
   /// maimai Score Hub 登录态；null 表示还没查完
   bool? _loggedIn;
+
+  /// 识别请求代数；离页、重置或换图时递增，旧请求返回后直接丢弃。
+  int _recognizeGeneration = 0;
 
   /// 识别结果里每张图匹配到的本地曲库数据，key 是 [MaimaiHubOcrItem.index]。
   /// 匹配不到就是没有这一项（曲库未刷新 / OCR 出的曲名跟曲库对不上）。
@@ -646,6 +650,7 @@ class _ScoreOcrPageState extends State<ScoreOcrPage> {
         );
         if (!mounted) return;
         if (cropped != null) {
+          _recognizeGeneration++;
           setState(() {
             _photoPath = cropped;
             _result = null;
@@ -653,6 +658,7 @@ class _ScoreOcrPageState extends State<ScoreOcrPage> {
           });
         } else {
           // 用户取消裁剪，回退到原图
+          _recognizeGeneration++;
           setState(() {
             _photoPath = photo.path;
             _result = null;
@@ -670,6 +676,7 @@ class _ScoreOcrPageState extends State<ScoreOcrPage> {
   Future<void> _recognize() async {
     final p = _photoPath;
     if (p == null) return;
+    final generation = ++_recognizeGeneration;
     setState(() {
       _isRecognizing = true;
       _error = null;
@@ -678,8 +685,11 @@ class _ScoreOcrPageState extends State<ScoreOcrPage> {
       _edits.clear();
     });
     try {
-      final result = await _service.recognize([File(p)]);
-      if (!mounted) return;
+      final result = await _service.recognize(
+        [File(p)],
+        isCancelled: () => !mounted || generation != _recognizeGeneration,
+      );
+      if (!mounted || generation != _recognizeGeneration) return;
       setState(() {
         _result = result;
         _isRecognizing = false;
@@ -688,13 +698,13 @@ class _ScoreOcrPageState extends State<ScoreOcrPage> {
       // 用本地曲库补全曲绘 / 版本 / 流派 / 定数。识别本身不依赖它，
       // 所以单独 await，失败也不影响成绩展示。
       await _resolveMatchedSongs(result);
-      if (!mounted) return;
+      if (!mounted || generation != _recognizeGeneration) return;
       if (!result.hasAnySuccess) {
         AppToast.show(context.l10n.flowNoScoreRecognizedCropCloserToThe,
             tone: AppToastTone.warning);
       }
     } on MaimaiHubOcrException catch (e, stack) {
-      if (!mounted) return;
+      if (e.cancelled || !mounted || generation != _recognizeGeneration) return;
       final mapped = AppErrorMapper.from(e, stack: stack, stage: '识别结算画面');
       setState(() {
         _error = mapped.userMessage;
@@ -704,7 +714,7 @@ class _ScoreOcrPageState extends State<ScoreOcrPage> {
       });
       AppToast.showError(mapped);
     } catch (e, stack) {
-      if (!mounted) return;
+      if (!mounted || generation != _recognizeGeneration) return;
       final mapped = AppErrorMapper.from(e, stack: stack, stage: '识别结算画面');
       setState(() {
         _error = mapped.userMessage;
@@ -790,14 +800,17 @@ class _ScoreOcrPageState extends State<ScoreOcrPage> {
     return pool.first;
   }
 
-  void _reset() => setState(() {
-        _photoPath = null;
-        _result = null;
-        _error = null;
-        _songLibraryEmpty = false;
-        _matchedSongs.clear();
-        _edits.clear();
-      });
+  void _reset() {
+    _recognizeGeneration++;
+    setState(() {
+      _photoPath = null;
+      _result = null;
+      _error = null;
+      _songLibraryEmpty = false;
+      _matchedSongs.clear();
+      _edits.clear();
+    });
+  }
 
   // ========== 结果修正 ==========
 

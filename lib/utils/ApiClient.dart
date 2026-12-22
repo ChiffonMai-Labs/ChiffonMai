@@ -376,13 +376,25 @@ class ApiClient {
   }
 
   /// 发送 multipart/form-data POST 请求。
-  /// 用于图片上传等需要带二进制文件的场景（如 OCR 上传截图）。
+  /// 用于图片上传等需要带二进制文件的场景（如 OCR 直传 OSS 或表单上传）。
   ///
-  /// [fields] 为普通表单字段；[files] 为 (字段名, 本地文件路径, mimeType) 三元组列表。
+  /// [fields] 为普通表单字段；[files] 为 (字段名, 本地文件路径, mimeType) 三元组列表；
+  /// [byteFiles] 为内存字节文件列表。
+  ///
+  /// 注意：`fields` 会先于 `files` / `byteFiles` 写入请求体，
+  /// 满足阿里云 OSS `PostObject` 要求 `file` 位于表单末尾的约束。
   static Future<http.Response> postMultipart(
     Uri url, {
     Map<String, String>? fields,
     List<({String field, String filePath, MediaType contentType})>? files,
+    List<
+            ({
+              String field,
+              List<int> bytes,
+              String filename,
+              MediaType contentType,
+            })>?
+        byteFiles,
     Map<String, String>? headers,
     Duration timeout = _defaultTimeout,
   }) async {
@@ -396,6 +408,18 @@ class ApiClient {
           await http.MultipartFile.fromPath(
             f.field,
             f.filePath,
+            contentType: f.contentType,
+          ),
+        );
+      }
+    }
+    if (byteFiles != null) {
+      for (final f in byteFiles) {
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            f.field,
+            f.bytes,
+            filename: f.filename,
             contentType: f.contentType,
           ),
         );

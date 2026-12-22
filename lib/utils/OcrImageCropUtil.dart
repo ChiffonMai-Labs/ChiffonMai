@@ -27,6 +27,48 @@ class OcrImageCropUtil {
       'maxOutputDimension': maxOutputDimension,
     });
   }
+
+  /// 将超过 OCR 直传上限的图片在后台 isolate 压缩为不超过 [maxBytes] 的 JPEG。
+  ///
+  /// 解码失败或所有质量档位仍超限时返回 `null`。
+  static Future<Uint8List?> compressForOcrAsync(
+    Uint8List bytes, {
+    int maxBytes = 4 * 1024 * 1024,
+    int maxOutputDimension = 2560,
+  }) {
+    return compute(_compressForOcrWorker, <String, dynamic>{
+      'bytes': bytes,
+      'maxBytes': maxBytes,
+      'maxOutputDimension': maxOutputDimension,
+    });
+  }
+}
+
+Uint8List? _compressForOcrWorker(Map<String, dynamic> args) {
+  final decoded = img.decodeImage(args['bytes'] as Uint8List);
+  if (decoded == null || decoded.width <= 0 || decoded.height <= 0) {
+    return null;
+  }
+
+  var working = decoded;
+  final maxDimension = args['maxOutputDimension'] as int;
+  if (maxDimension > 0 &&
+      math.max(working.width, working.height) > maxDimension) {
+    working = img.copyResize(
+      working,
+      width: working.width >= working.height ? maxDimension : null,
+      height: working.height > working.width ? maxDimension : null,
+    );
+  }
+
+  final maxBytes = args['maxBytes'] as int;
+  for (final quality in const [85, 75, 65, 55]) {
+    final encoded = Uint8List.fromList(img.encodeJpg(working, quality: quality));
+    if (encoded.isNotEmpty && encoded.length <= maxBytes) {
+      return encoded;
+    }
+  }
+  return null;
 }
 
 Uint8List? _cropAndEncodeWorker(Map<String, dynamic> args) {
