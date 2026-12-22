@@ -138,7 +138,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
   }
 
   Key _playerKey = UniqueKey();
-  String? _timedNotesKey;
+  ChartTimedNotesController? _timedNotesController;
   final _metronomeKey = GlobalKey();
   String? _audioUrl;
   List<String> _audioUrls = const <String>[];
@@ -1595,7 +1595,8 @@ class _ChartPlayPageState extends State<ChartPlayPage>
         _practicePvHidden = practice.disablePv;
         _lastCorrection = practice.correction;
         _chartOffset = offset;
-        _timedNotesKey = notesKey;
+        _timedNotesController?.dispose();
+        _timedNotesController = null;
         _controller?.removeListener(_scheduleSettingsSave);
         _controller?.removeListener(_onControllerChangedForPv);
         _controller?.timeNotifier.removeListener(_onChartTimeChangedForPv);
@@ -1606,6 +1607,10 @@ class _ChartPlayPageState extends State<ChartPlayPage>
           ..mvWait = videoCommand('mv_wait')
           ..mvSeek = videoCommand('mv_seek');
         _controller = controller;
+        _timedNotesController = ChartTimedNotesController(
+          controller: controller,
+          storageKey: notesKey,
+        );
         // 控制器就绪后立即停止加载文案轮播，防止每 3 秒触发整页 setState 导致图集重建。
         _loadingTipTimer?.cancel();
         _loadingTipTimer = null;
@@ -1962,7 +1967,8 @@ E
       setState(() {
         _practice = null;
         _chartOffset = 0.0;
-        _timedNotesKey = null;
+        _timedNotesController?.dispose();
+        _timedNotesController = null;
         _controller?.removeListener(_scheduleSettingsSave);
         _controller?.removeListener(_onControllerChangedForPv);
         _controller?.timeNotifier.removeListener(_onChartTimeChangedForPv);
@@ -2040,6 +2046,8 @@ E
     pvStream?.close();
     _gameplayController?.removeListener(_onGameplayControllerChanged);
     _gameplayController?.dispose();
+    _timedNotesController?.dispose();
+    _timedNotesController = null;
     _controller?.dispose();
     _refreshRateVerifyTimer?.cancel();
     _metronomeSpeedNotifier.dispose();
@@ -2500,6 +2508,14 @@ E
               child: SimaiPlayerPage(
                 key: _playerKey,
                 controller: _controller!,
+                notesAction: _timedNotesController == null
+                    ? null
+                    : (style) => ChartTimedNotesAction(
+                          style: style,
+                          notesController: _timedNotesController!,
+                          canInteract: () =>
+                              mounted && !_isLeaving && !_inGameplay,
+                        ),
                 practiceAction: _practice == null
                     ? null
                     : (style) => ChartPracticeAction(
@@ -2509,13 +2525,11 @@ E
                           hasPv: _pvReady,
                           onChanged: _practiceChanged,
                         ),
-                previewTitle: _timedNotesKey == null
+                previewTitle: _timedNotesController == null
                     ? null
                     : ChartTimedNotes(
-                        key: ObjectKey(_controller),
-                        storageKey: _timedNotesKey!,
-                        controller: _controller!,
-                        canInteract: () => mounted && !_isLeaving && !_inGameplay,
+                        key: ObjectKey(_timedNotesController),
+                        notesController: _timedNotesController!,
                       ),
                 gameplayController: _gameplayController,
                 onEnterGameplay: _handleEnterGameplay,

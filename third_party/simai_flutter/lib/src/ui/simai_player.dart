@@ -1882,6 +1882,7 @@ class SimaiPlayerPage extends StatefulWidget {
   final String? title;
   /// 竖屏预览标题栏扩展，不改变游玩和导出使用的曲名。
   final Widget? previewTitle;
+  final Widget Function(ButtonStyle style)? notesAction;
   final Widget Function(ButtonStyle style)? practiceAction;
   final VoidCallback? onBack;
   final bool disposeController;
@@ -1923,6 +1924,7 @@ class SimaiPlayerPage extends StatefulWidget {
     this.gameplayController,
     this.title,
     this.previewTitle,
+    this.notesAction,
     this.practiceAction,
     this.onBack,
     this.disposeController = true,
@@ -4226,6 +4228,10 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
               )
             : null,
         actions: [
+          if (widget.notesAction != null) ...[
+            Center(child: widget.notesAction!(barButtonStyle)),
+            const SizedBox(width: 8),
+          ],
           if (widget.practiceAction != null) ...[
             Center(child: widget.practiceAction!(barButtonStyle)),
             const SizedBox(width: 8),

@@ -60,17 +60,177 @@ class ChartTimedNote {
   int get hashCode => Object.hash(start, end, text);
 }
 
-class ChartTimedNotes extends StatefulWidget {
-  const ChartTimedNotes({
-    super.key,
+/// 谱面时间段笔记状态与交互控制器，供标题跑马灯与 AppBar 操作按钮共享。
+class ChartTimedNotesController extends ChangeNotifier {
+  ChartTimedNotesController({
     required this.controller,
     required this.storageKey,
-    required this.canInteract,
-  });
+  }) {
+    controller.timeNotifier.addListener(_onTime);
+    _load();
+  }
 
   final SimaiPlayerController controller;
   final String storageKey;
-  final bool Function() canInteract;
+
+  final List<ChartTimedNote> _notes = <ChartTimedNote>[];
+  ChartTimedNote? _active;
+  bool _busy = false;
+  bool _loaded = false;
+  bool _disposed = false;
+
+  List<ChartTimedNote> get notes => List.unmodifiable(_notes);
+  ChartTimedNote? get active => _active;
+  bool get loaded => _loaded;
+
+  bool _available(bool Function() canInteract) => !_disposed && canInteract();
+
+  @override
+  void dispose() {
+    _disposed = true;
+    controller.timeNotifier.removeListener(_onTime);
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (_disposed) return;
+      final raw = prefs.getString(storageKey);
+      if (raw != null && raw.isNotEmpty) {
+        final entries = (jsonDecode(raw) as List)
+            .map((e) =>
+                ChartTimedNote.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList()
+          ..sort((a, b) => a.start.compareTo(b.start));
+        _notes
+          ..clear()
+          ..addAll(entries);
+      }
+      _loaded = true;
+      _active = _noteAt(controller.timeNotifier.value);
+      notifyListeners();
+    } catch (_) {
+      if (!_disposed) {
+        AppToast.show('未能读取时间段笔记，请重新打开谱面', tone: AppToastTone.error);
+      }
+    }
+  }
+
+  // 播放时只在跨过笔记边界时通知标题与按钮重建，不重建游戏和时间轴。
+  ChartTimedNote? _noteAt(double time) {
+    int low = 0, high = _notes.length;
+    while (low < high) {
+      final mid = (low + high) ~/ 2;
+      if (_notes[mid].start <= time) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    if (low == 0) return null;
+    final note = _notes[low - 1];
+    return time < note.end ? note : null;
+  }
+
+  void _onTime() {
+    if (_disposed || _notes.isEmpty) return;
+    final now = controller.timeNotifier.value;
+    final active = _active;
+    if (active != null && now >= active.start && now < active.end) return;
+    final next = _noteAt(now);
+    if (next != active) {
+      _active = next;
+      notifyListeners();
+    }
+  }
+
+  Future<void> manage(
+    BuildContext context, {
+    required bool Function() canInteract,
+  }) async {
+    if (!_loaded || _busy || !_available(canInteract)) return;
+    final total = controller.chartInfo.totalDuration;
+    if (!total.isFinite || total <= 0) return;
+    _busy = true;
+    final playing = controller.isPlaying;
+    var loopStarted = false;
+    try {
+      await controller.pause();
+      if (!context.mounted || !_available(canInteract)) return;
+      final now = controller.chartTime.clamp(0.0, total).toDouble();
+      final activeLoop = controller.loop;
+      final action = await showDialog<({double? jump, ChartTimedNote? loop})>(
+        context: context,
+        builder: (_) => _NoteDialog(
+          notes: List.of(_notes),
+          now: now,
+          total: total,
+          storageKey: storageKey,
+          activeLoop: activeLoop,
+          onSaved: (notes) {
+            if (!_available(canInteract)) return;
+            _notes
+              ..clear()
+              ..addAll(notes);
+            _active = _noteAt(controller.chartTime);
+            notifyListeners();
+          },
+        ),
+      );
+      if (action != null && _available(canInteract)) {
+        if (action.loop != null) {
+          final target = action.loop!;
+          final hasNotes = controller.chart.noteCollections.any(
+            (n) => n.isNotEmpty && n.time >= target.start && n.time < target.end,
+          );
+          if (hasNotes) {
+            loopStarted = true;
+            await controller.startLoop(
+              target.start,
+              target.end,
+              controller.playbackRate,
+              controller.progressive,
+              twoBeats: controller.leadIn,
+            );
+            if (context.mounted && !_disposed) {
+              AppToast.show(
+                context.l10n.chartTimedNoteLoopStarted,
+                tone: AppToastTone.success,
+              );
+            }
+          } else if (context.mounted && !_disposed) {
+            AppToast.show(
+              context.l10n.chartPracticeNoNotes,
+              tone: AppToastTone.warning,
+            );
+          }
+        } else if (action.jump != null) {
+          await controller.seek(action.jump!);
+        }
+      }
+    } finally {
+      _busy = false;
+      if (!loopStarted &&
+          playing &&
+          context.mounted &&
+          _available(canInteract) &&
+          ModalRoute.of(context)?.isCurrent == true &&
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        await controller.play();
+      }
+    }
+  }
+}
+
+/// 谱面播放器预览标题栏：平时显示曲名，播放至笔记区间时滚动显示笔记内容。
+class ChartTimedNotes extends StatelessWidget {
+  const ChartTimedNotes({
+    super.key,
+    required this.notesController,
+  });
+
+  final ChartTimedNotesController notesController;
 
   static String storageKeyFor({
     required String songId,
@@ -103,159 +263,13 @@ class ChartTimedNotes extends StatefulWidget {
   }
 
   @override
-  State<ChartTimedNotes> createState() => _ChartTimedNotesState();
-}
-
-class _ChartTimedNotesState extends State<ChartTimedNotes> {
-  final _notes = <ChartTimedNote>[];
-  ChartTimedNote? _active;
-  bool _busy = false;
-  bool _loaded = false;
-  bool get _available => mounted && widget.canInteract();
-
-  @override
-  void initState() {
-    super.initState();
-    widget.controller.timeNotifier.addListener(_onTime);
-    _load();
-  }
-
-  @override
-  void dispose() {
-    widget.controller.timeNotifier.removeListener(_onTime);
-    super.dispose();
-  }
-
-  Future<void> _load() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      if (!mounted) return;
-      final raw = prefs.getString(widget.storageKey);
-      if (raw != null) {
-        final entries = (jsonDecode(raw) as List)
-            .map((e) =>
-                ChartTimedNote.fromJson(Map<String, dynamic>.from(e as Map)))
-            .toList()
-          ..sort((a, b) => a.start.compareTo(b.start));
-        _notes.addAll(entries);
-      }
-      setState(() {
-        _loaded = true;
-        _active = _noteAt(widget.controller.timeNotifier.value);
-      });
-    } catch (error) {
-      if (mounted) AppToast.show('未能读取时间段笔记，请重新打开谱面', tone: AppToastTone.error);
-    }
-  }
-
-  // 播放时只在跨过笔记边界时重建标题，不重建游戏和时间轴。
-  ChartTimedNote? _noteAt(double time) {
-    int low = 0, high = _notes.length;
-    while (low < high) {
-      final mid = (low + high) ~/ 2;
-      if (_notes[mid].start <= time) {
-        low = mid + 1;
-      } else {
-        high = mid;
-      }
-    }
-    if (low == 0) return null;
-    final note = _notes[low - 1];
-    return time < note.end ? note : null;
-  }
-
-  void _onTime() {
-    if (_notes.isEmpty || !_available) return;
-    final now = widget.controller.timeNotifier.value;
-    final active = _active;
-    if (active != null && now >= active.start && now < active.end) return;
-    final next = _noteAt(now);
-    if (next != active) setState(() => _active = next);
-  }
-
-  Future<void> _manage() async {
-    if (!_loaded || _busy || !_available) return;
-    final controller = widget.controller;
-    final total = controller.chartInfo.totalDuration;
-    if (!total.isFinite || total <= 0) return;
-    _busy = true;
-    final playing = controller.isPlaying;
-    var loopStarted = false;
-    try {
-      await controller.pause();
-      if (!mounted || !widget.canInteract()) return;
-      final now = controller.chartTime.clamp(0.0, total).toDouble();
-      final activeLoop = controller.loop;
-      final action = await showDialog<({double? jump, ChartTimedNote? loop})>(
-        context: context,
-        builder: (_) => _NoteDialog(
-          notes: List.of(_notes),
-          now: now,
-          total: total,
-          storageKey: widget.storageKey,
-          activeLoop: activeLoop,
-          onSaved: (notes) {
-            if (!_available) return;
-            setState(() {
-              _notes
-                ..clear()
-                ..addAll(notes);
-              _active = _noteAt(controller.chartTime);
-            });
-          },
-        ),
-      );
-      if (action != null && _available) {
-        if (action.loop != null) {
-          final target = action.loop!;
-          final hasNotes = controller.chart.noteCollections.any(
-            (n) => n.isNotEmpty && n.time >= target.start && n.time < target.end,
-          );
-          if (hasNotes) {
-            loopStarted = true;
-            await controller.startLoop(
-              target.start,
-              target.end,
-              controller.playbackRate,
-              controller.progressive,
-              twoBeats: controller.leadIn,
-            );
-            if (mounted) {
-              AppToast.show(
-                context.l10n.chartTimedNoteLoopStarted,
-                tone: AppToastTone.success,
-              );
-            }
-          } else if (mounted) {
-            AppToast.show(
-              context.l10n.chartPracticeNoNotes,
-              tone: AppToastTone.warning,
-            );
-          }
-        } else if (action.jump != null) {
-          await controller.seek(action.jump!);
-        }
-      }
-    } finally {
-      _busy = false;
-      if (!loopStarted &&
-          playing &&
-          mounted &&
-          widget.canInteract() &&
-          ModalRoute.of(context)?.isCurrent == true &&
-          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
-        await controller.play();
-      }
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final note = _active;
-    final title = widget.controller.title ?? '';
-    return Row(children: [
-      Expanded(
-        child: note == null
+    return ListenableBuilder(
+      listenable: notesController,
+      builder: (context, _) {
+        final note = notesController.active;
+        final title = notesController.controller.title ?? '';
+        return note == null
             ? MarqueeText(
                 text: title,
                 style: DefaultTextStyle.of(context).style,
@@ -264,27 +278,71 @@ class _ChartTimedNotesState extends State<ChartTimedNotes> {
                 key: ValueKey(note),
                 text: note.text,
                 style: const TextStyle(
-                    color: Colors.amberAccent,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700),
+                  color: Colors.amberAccent,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
                 pauseDuration: const Duration(milliseconds: 350),
                 scrollDuration: Duration(
-                    milliseconds: ((note.end - note.start) * 800)
-                        .round()
-                        .clamp(900, 6500)
-                        .toInt()),
-              ),
-      ),
-      IconButton(
-        tooltip: '时间段笔记',
-        onPressed: _loaded ? _manage : null,
-        color: note == null ? Colors.white : Colors.amberAccent,
-        icon: Icon(_notes.isEmpty
-            ? Icons.note_add_outlined
-            : Icons.sticky_note_2_outlined),
-      ),
-    ]);
+                  milliseconds: ((note.end - note.start) * 800)
+                      .round()
+                      .clamp(900, 6500)
+                      .toInt(),
+                ),
+              );
+      },
+    );
   }
+}
+
+/// 谱面播放器 AppBar 右侧「谱面笔记」操作按钮，样式与练习/源码/设置按钮一致。
+class ChartTimedNotesAction extends StatelessWidget {
+  const ChartTimedNotesAction({
+    super.key,
+    required this.style,
+    required this.notesController,
+    required this.canInteract,
+  });
+
+  final ButtonStyle style;
+  final ChartTimedNotesController notesController;
+  final bool Function() canInteract;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: notesController,
+        builder: (context, _) {
+          final hasActive = notesController.active != null;
+          final buttonStyle = hasActive
+              ? style.copyWith(
+                  foregroundColor:
+                      const WidgetStatePropertyAll(Colors.amberAccent),
+                  backgroundColor: WidgetStatePropertyAll(
+                    Colors.amberAccent.withValues(alpha: 0.16),
+                  ),
+                )
+              : style;
+          return SizedBox.square(
+            dimension: 38,
+            child: IconButton(
+              style: buttonStyle,
+              tooltip: context.l10n.flowChartNotes,
+              icon: Icon(
+                notesController.notes.isEmpty
+                    ? Icons.note_add_outlined
+                    : Icons.sticky_note_2_outlined,
+                size: 20,
+              ),
+              onPressed: notesController.loaded
+                  ? () => notesController.manage(
+                        context,
+                        canInteract: canInteract,
+                      )
+                  : null,
+            ),
+          );
+        },
+      );
 }
 
 class _NoteDialog extends StatefulWidget {
