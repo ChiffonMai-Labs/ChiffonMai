@@ -172,7 +172,7 @@ void _drawSlideHeadVectorPass(
       scale: state.drawScale,
       alpha: alpha,
       rotation: rotation,
-      noteScale: game.noteScale,
+      noteScale: game.slideNoteScale,
       noteStyle: game.slideStyle,
     );
   }
@@ -227,7 +227,7 @@ void _drawSlideFanTracksVectorPass(
     );
     _fanArrowPaint
       ..color = effectiveColor.withAlpha(trackAlpha)
-      ..strokeWidth = 12.0 * game.noteScale;
+      ..strokeWidth = 12.0 * game.slideNoteScale;
 
     // 在循环外一次性获取滑星 runtime 句柄，循环内 O(1) 判定分组消除状态。
     final Object? slideRuntime = session?.findSlideRuntime(
@@ -280,10 +280,10 @@ void _drawSlideFanTracksVectorPass(
       final Offset pRight =
           Offset(fanRightX[i], fanRightY[i]) * drawScale + game.chartCenter;
       // WiFi 滑条轨道统一使用经典（机台）黑底描边样式，不受音符样式设置影响。
-      final double mainW = 12.0 * game.noteScale;
+      final double mainW = 12.0 * game.slideNoteScale;
       _fanArrowPaint
         ..color = Colors.black.withAlpha((trackAlpha * 0.45).round())
-        ..strokeWidth = mainW + 4.0 * game.noteScale;
+        ..strokeWidth = mainW + 4.0 * game.slideNoteScale;
       canvas.drawLine(pLeft, pCenter, _fanArrowPaint);
       canvas.drawLine(pCenter, pRight, _fanArrowPaint);
       _fanArrowPaint
@@ -360,7 +360,7 @@ void _drawSlideArrowsSpritePass(
     final arrowAngles = precalcData.arrowAngles!;
     final arrowGroupIds = precalcData.gameplay.arrowGroupIds;
 
-    final double arrowScale = game.noteScale;
+    final double arrowScale = game.slideNoteScale;
     final double spriteSize = NoteAssetManager.slideArrowSpriteSize(arrowScale);
     final bool useBreakDualArrow =
         effectiveColor == SimaiColors.slideBreak &&
@@ -458,7 +458,7 @@ void _drawSlideStarsSpritePass(
         scale: state.drawScale,
         alpha: alpha,
         rotation: rotation,
-        noteScale: game.noteScale,
+        noteScale: game.slideNoteScale,
         highlight: false,
         isDouble: note.slidePaths.length >= 2,
         drawBundledEx: drawBundledEx,
@@ -541,7 +541,7 @@ void _drawSlideStarsSpritePass(
         scale: starScale,
         alpha: starAlpha,
         rotation: game.rotateSlideStar ? -angleCenter : -pi / 2,
-        noteScale: game.noteScale,
+        noteScale: game.slideNoteScale,
       );
 
       final Offset posLeft =
@@ -561,7 +561,7 @@ void _drawSlideStarsSpritePass(
         scale: starScale,
         alpha: starAlpha,
         rotation: game.rotateSlideStar ? -angleLeft : -pi / 2,
-        noteScale: game.noteScale,
+        noteScale: game.slideNoteScale,
       );
 
       final Offset posRight =
@@ -581,7 +581,7 @@ void _drawSlideStarsSpritePass(
         scale: starScale,
         alpha: starAlpha,
         rotation: game.rotateSlideStar ? -angleRight : -pi / 2,
-        noteScale: game.noteScale,
+        noteScale: game.slideNoteScale,
       );
     } else {
       double p = 0.0;
@@ -609,7 +609,7 @@ void _drawSlideStarsSpritePass(
         scale: starScale,
         alpha: starAlpha,
         rotation: game.rotateSlideStar ? -angle : -pi / 2,
-        noteScale: game.noteScale,
+        noteScale: game.slideNoteScale,
       );
     }
   }

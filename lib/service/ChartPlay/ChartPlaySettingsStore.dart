@@ -73,6 +73,13 @@ enum HighRefreshCompatibility { auto, force, off }
 class ChartPlaySettings {
   // ---- 显示设置 ----
   final SimaiMirrorMode mirrorMode;
+  final int rotationSteps;
+  final SimaiSlidePathStyle slidePathStyle;
+  final double noteAppearRate;
+  final double tapScale;
+  final double holdScale;
+  final double touchScale;
+  final double slideScale;
   final SimaiBackgroundMode backgroundMode;
   final double backgroundOpacity;
   final double speed;
@@ -84,6 +91,8 @@ class ChartPlaySettings {
   final bool pinkSlideStar;
   final bool standardBreakSlide;
   final bool hideSlideTrack;
+  final bool hideSlideHead;
+  final SimaiNoteMask noteMask;
   final bool showApproachLine;
   final bool showHitEffects;
   final SimaiHitEffectStyle hitEffectStyle;
@@ -121,6 +130,13 @@ class ChartPlaySettings {
   /// 首次进入谱面播放页时应用的默认设置。
   const ChartPlaySettings({
     this.mirrorMode = SimaiMirrorMode.none,
+    this.rotationSteps = 0,
+    this.slidePathStyle = SimaiSlidePathStyle.classic,
+    this.noteAppearRate = NoteMotion.defaultNoteAppearRate,
+    this.tapScale = 1.0,
+    this.holdScale = 1.0,
+    this.touchScale = 1.0,
+    this.slideScale = 1.0,
     this.backgroundMode = SimaiBackgroundMode.judgeLine,
     // 与 SimaiGame.defaultBackgroundOpacity 保持一致。
     this.backgroundOpacity = 0.35,
@@ -133,6 +149,8 @@ class ChartPlaySettings {
     this.pinkSlideStar = false,
     this.standardBreakSlide = false,
     this.hideSlideTrack = false,
+    this.hideSlideHead = false,
+    this.noteMask = SimaiNoteMask.none,
     this.showApproachLine = true,
     this.showHitEffects = true,
     this.hitEffectStyle = SimaiHitEffectStyle.ring,
@@ -181,17 +199,26 @@ class ChartPlaySettings {
         : 1.0;
     return ChartPlaySettings(
       mirrorMode: c.mirrorMode,
+      rotationSteps: c.rotationSteps,
+      slidePathStyle: c.slidePathStyle,
+      noteAppearRate: c.noteAppearRate,
+      tapScale: c.tapScale,
+      holdScale: c.holdScale,
+      touchScale: c.touchScale,
+      slideScale: c.slideScale,
       backgroundMode: c.backgroundMode,
       backgroundOpacity: c.backgroundOpacity,
       speed: c.speed,
       touchSpeed: c.touchSpeed,
       slideDisplayTiming: c.slideDisplayTiming,
       autoPlayMode: c.autoPlayMode,
-      playbackRate: c.playbackRate,
+      playbackRate: c.preferredRate,
       rotateSlideStar: c.rotateSlideStar,
       pinkSlideStar: c.pinkSlideStar,
       standardBreakSlide: c.standardBreakSlide,
       hideSlideTrack: c.hideSlideTrack,
+      hideSlideHead: c.hideSlideHead,
+      noteMask: c.noteMask,
       showApproachLine: c.showApproachLine,
       showHitEffects: c.showHitEffects,
       hitEffectStyle: c.hitEffectStyle,
@@ -231,6 +258,13 @@ class ChartPlaySettings {
   /// 控制器的 setter 自带「值没变就直接 return」，所以这里整体套用不会产生多余的重建。
   void apply(SimaiPlayerController c) {
     c.mirrorMode = mirrorMode;
+    c.rotationSteps = rotationSteps;
+    c.slidePathStyle = slidePathStyle;
+    c.noteAppearRate = noteAppearRate;
+    c.tapScale = tapScale;
+    c.holdScale = holdScale;
+    c.touchScale = touchScale;
+    c.slideScale = slideScale;
     c.backgroundMode = backgroundMode;
     c.backgroundOpacity = backgroundOpacity;
     c.speed = speed;
@@ -241,7 +275,8 @@ class ChartPlaySettings {
     c.rotateSlideStar = rotateSlideStar;
     c.pinkSlideStar = pinkSlideStar;
     c.standardBreakSlide = standardBreakSlide;
-    c.hideSlideTrack = hideSlideTrack;
+    c.setReadingAids(
+        head: hideSlideHead, track: hideSlideTrack, mask: noteMask);
     c.showApproachLine = showApproachLine;
     c.showHitEffects = showHitEffects;
     c.hitEffectStyle = hitEffectStyle;
@@ -271,6 +306,13 @@ class ChartPlaySettings {
 
   Map<String, dynamic> toJson() => {
         'mirrorMode': mirrorMode.name,
+        'rotationSteps': rotationSteps,
+        'slidePathStyle': slidePathStyle.name,
+        'noteAppearRate': noteAppearRate,
+        'tapScale': tapScale,
+        'holdScale': holdScale,
+        'touchScale': touchScale,
+        'slideScale': slideScale,
         'backgroundMode': backgroundMode.name,
         'backgroundOpacity': backgroundOpacity,
         'speed': speed,
@@ -282,6 +324,8 @@ class ChartPlaySettings {
         'pinkSlideStar': pinkSlideStar,
         'standardBreakSlide': standardBreakSlide,
         'hideSlideTrack': hideSlideTrack,
+        'hideSlideHead': hideSlideHead,
+        'noteMask': noteMask.name,
         'showApproachLine': showApproachLine,
         'showHitEffects': showHitEffects,
         'hitEffectStyle': hitEffectStyle.name,
@@ -337,6 +381,30 @@ class ChartPlaySettings {
     return ChartPlaySettings(
       mirrorMode: _enumByName(
           SimaiMirrorMode.values, json['mirrorMode'], fallback.mirrorMode),
+      rotationSteps:
+          _clampInt(json['rotationSteps'], -4, 4, fallback.rotationSteps),
+      slidePathStyle: SimaiSlidePathStyle.fromJson(json['slidePathStyle']),
+      noteAppearRate: NoteMotion.normalizeNoteAppearRate(
+        json['noteAppearRate'] is num
+            ? (json['noteAppearRate'] as num).toDouble()
+            : fallback.noteAppearRate,
+      ),
+      tapScale: NoteMotion.normalizeTypeScale(
+        json['tapScale'] is num ? (json['tapScale'] as num).toDouble() : 1.0,
+      ),
+      holdScale: NoteMotion.normalizeTypeScale(
+        json['holdScale'] is num ? (json['holdScale'] as num).toDouble() : 1.0,
+      ),
+      touchScale: NoteMotion.normalizeTypeScale(
+        json['touchScale'] is num
+            ? (json['touchScale'] as num).toDouble()
+            : 1.0,
+      ),
+      slideScale: NoteMotion.normalizeTypeScale(
+        json['slideScale'] is num
+            ? (json['slideScale'] as num).toDouble()
+            : 1.0,
+      ),
       backgroundMode: SimaiBackgroundMode.fromName(
         json['backgroundMode']?.toString(),
         fallback: fallback.backgroundMode,
@@ -364,8 +432,11 @@ class ChartPlaySettings {
       pinkSlideStar: _bool(json['pinkSlideStar'], fallback.pinkSlideStar),
       standardBreakSlide:
           _bool(json['standardBreakSlide'], fallback.standardBreakSlide),
-      hideSlideTrack:
-          _bool(json['hideSlideTrack'], fallback.hideSlideTrack),
+      hideSlideTrack: _bool(json['hideSlideTrack'], fallback.hideSlideTrack),
+      hideSlideHead: _bool(json['hideSlideHead'], false),
+      noteMask: SimaiNoteMask.values.firstWhere(
+          (v) => v.name == json['noteMask'],
+          orElse: () => SimaiNoteMask.none),
       showApproachLine:
           _bool(json['showApproachLine'], fallback.showApproachLine),
       showHitEffects: _bool(json['showHitEffects'], fallback.showHitEffects),
@@ -686,6 +757,13 @@ class ChartVideoExportSettingsStore {
         'showHeader': s.showHeader,
         'includeMusic': s.includeMusic,
         'mirrorMode': s.mirrorMode.name,
+        'rotationSteps': s.rotationSteps,
+        'slidePathStyle': s.slidePathStyle.name,
+        'noteAppearRate': s.noteAppearRate,
+        'tapScale': s.tapScale,
+        'holdScale': s.holdScale,
+        'touchScale': s.touchScale,
+        'slideScale': s.slideScale,
         'backgroundMode': s.backgroundMode.name,
         'backgroundOpacity': s.backgroundOpacity,
         'speed': s.speed,
@@ -750,6 +828,30 @@ class ChartVideoExportSettingsStore {
           ChartPlaySettings._bool(json['includeMusic'], fallback.includeMusic),
       mirrorMode: ChartPlaySettings._enumByName(
           SimaiMirrorMode.values, json['mirrorMode'], fallback.mirrorMode),
+      rotationSteps: ChartPlaySettings._clampInt(
+          json['rotationSteps'], -4, 4, fallback.rotationSteps),
+      slidePathStyle: SimaiSlidePathStyle.fromJson(json['slidePathStyle']),
+      noteAppearRate: NoteMotion.normalizeNoteAppearRate(
+        json['noteAppearRate'] is num
+            ? (json['noteAppearRate'] as num).toDouble()
+            : fallback.noteAppearRate,
+      ),
+      tapScale: NoteMotion.normalizeTypeScale(
+        json['tapScale'] is num ? (json['tapScale'] as num).toDouble() : 1.0,
+      ),
+      holdScale: NoteMotion.normalizeTypeScale(
+        json['holdScale'] is num ? (json['holdScale'] as num).toDouble() : 1.0,
+      ),
+      touchScale: NoteMotion.normalizeTypeScale(
+        json['touchScale'] is num
+            ? (json['touchScale'] as num).toDouble()
+            : 1.0,
+      ),
+      slideScale: NoteMotion.normalizeTypeScale(
+        json['slideScale'] is num
+            ? (json['slideScale'] as num).toDouble()
+            : 1.0,
+      ),
       backgroundMode: SimaiBackgroundMode.fromName(
         json['backgroundMode']?.toString(),
         fallback: fallback.backgroundMode,

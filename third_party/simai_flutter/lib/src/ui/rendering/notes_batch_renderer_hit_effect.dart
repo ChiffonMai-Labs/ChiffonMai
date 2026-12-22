@@ -121,9 +121,10 @@ void _drawCollectedHitEffect(
   final baseRadius = game.chartRadius * NoteGeometry.tapStarHoldRadiusRatio;
   if (!baseRadius.isFinite || baseRadius <= 0) return;
 
-  final mirroredLocation = NoteUtils.mirrorLocation(
+  final mirroredLocation = NoteUtils.transformLocation(
     note.location,
     game.mirrorMode,
+    rotationSteps: game.rotationSteps,
   );
   final position = NoteUtils.getTouchPosition(
     game.chartCenter,

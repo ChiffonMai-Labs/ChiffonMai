@@ -14,6 +14,7 @@ import '../ui/note_style.dart';
 import '../ui/simai_game.dart'
     show simaiDefaultHitSoundVolume, simaiMaxHitSoundVolume;
 import '../ui/simai_mirror.dart';
+import '../ui/slide_path_style.dart';
 import '../ui/simai_player.dart' show SimaiBackgroundMode;
 
 enum SimaiJudgeGrade { criticalPerfect, perfect, great, good, miss }
@@ -204,11 +205,16 @@ enum SimaiHitErrorBarPosition {
 }
 
 /// 轨道跳过条件（含固定失误容错计数）。
+enum SimaiFailureAction { skip, retry, practice }
+
 enum SimaiTrackSkipMode {
   off('关'),
   s('S'),
   ss('SS'),
   sss('SSS'),
+  sssPlus('SSS+'),
+  fc('FC'),
+  best('BEST'),
   ap('AP'),
   life('LIFE');
 
@@ -248,6 +254,142 @@ enum SimaiTouchJudgementPosition {
   final String label;
 }
 
+/// 训练向随机谱面模式。
+enum SimaiGameplayRandomMode {
+  off('关'),
+  random('随机'),
+  sRandom('S-随机');
+
+  const SimaiGameplayRandomMode(this.label);
+  final String label;
+}
+
+/// 判定严格度档位（默认 / MAJI / GACHI / GORI）。
+enum SimaiJudgeStyle {
+  normal('默认'),
+  maji('MAJI'),
+  gachi('GACHI'),
+  gori('GORI');
+
+  const SimaiJudgeStyle(this.label);
+  final String label;
+}
+
+/// 触摸反馈分区可视化分级。
+enum SimaiTouchFeedbackLevel {
+  all('全部'),
+  outerOnly('仅外圈'),
+  innerOnly('仅内屏'),
+  off('关闭');
+
+  const SimaiTouchFeedbackLevel(this.label);
+  final String label;
+}
+
+/// A/B/C/D/E 五个传感区的独立接触半径补偿（以盘面半径比例计，`-0.10 ~ +0.20`）。
+@immutable
+class SimaiTouchZoneRadiusOffsets {
+  const SimaiTouchZoneRadiusOffsets({
+    this.a = 0.0,
+    this.b = 0.0,
+    this.c = 0.0,
+    this.d = 0.0,
+    this.e = 0.0,
+  });
+
+  static const SimaiTouchZoneRadiusOffsets zero = SimaiTouchZoneRadiusOffsets();
+  static const double minOffset = -0.10;
+  static const double maxOffset = 0.20;
+  static const int divisions = 30;
+
+  final double a;
+  final double b;
+  final double c;
+  final double d;
+  final double e;
+
+  bool get isZero =>
+      a == 0.0 && b == 0.0 && c == 0.0 && d == 0.0 && e == 0.0;
+
+  double get maxPositive => max(0.0, [a, b, c, d, e].reduce(max));
+
+  double bonusForGroup(NoteGroup group) => switch (group) {
+    NoteGroup.aSensor => a,
+    NoteGroup.bSensor => b,
+    NoteGroup.cSensor => c,
+    NoteGroup.dSensor => d,
+    NoteGroup.eSensor => e,
+    NoteGroup.tap => 0.0,
+  };
+
+  SimaiTouchZoneRadiusOffsets normalized() {
+    double norm(double v) {
+      final safe = v.isFinite ? v : 0.0;
+      final clamped = safe.clamp(minOffset, maxOffset).toDouble();
+      final q = (clamped * 100.0).round() / 100.0;
+      return q.abs() < 1e-6 ? 0.0 : q;
+    }
+
+    return SimaiTouchZoneRadiusOffsets(
+      a: norm(a),
+      b: norm(b),
+      c: norm(c),
+      d: norm(d),
+      e: norm(e),
+    );
+  }
+
+  SimaiTouchZoneRadiusOffsets copyWith({
+    double? a,
+    double? b,
+    double? c,
+    double? d,
+    double? e,
+  }) => SimaiTouchZoneRadiusOffsets(
+    a: a ?? this.a,
+    b: b ?? this.b,
+    c: c ?? this.c,
+    d: d ?? this.d,
+    e: e ?? this.e,
+  );
+
+  Map<String, dynamic> toJson() {
+    final safe = normalized();
+    return <String, dynamic>{
+      'a': safe.a,
+      'b': safe.b,
+      'c': safe.c,
+      'd': safe.d,
+      'e': safe.e,
+    };
+  }
+
+  factory SimaiTouchZoneRadiusOffsets.fromJson(Object? raw) {
+    if (raw is! Map) return zero;
+    double read(Object? v) => v is num && v.isFinite ? v.toDouble() : 0.0;
+    return SimaiTouchZoneRadiusOffsets(
+      a: read(raw['a']),
+      b: read(raw['b']),
+      c: read(raw['c']),
+      d: read(raw['d']),
+      e: read(raw['e']),
+    ).normalized();
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SimaiTouchZoneRadiusOffsets &&
+          a == other.a &&
+          b == other.b &&
+          c == other.c &&
+          d == other.d &&
+          e == other.e;
+
+  @override
+  int get hashCode => Object.hash(a, b, c, d, e);
+}
+
 @immutable
 class SimaiGameplaySettings {
   const SimaiGameplaySettings({
@@ -269,12 +411,20 @@ class SimaiGameplaySettings {
     this.contactRadiusScale = 1.0,
     this.chartScale = 0.86,
     this.noteSizeScale = 1.0,
+    this.tapScale = 1.0,
+    this.holdScale = 1.0,
+    this.touchScale = 1.0,
+    this.slideScale = 1.0,
+    this.noteAppearRate = NoteMotion.defaultNoteAppearRate,
     this.stageVerticalOffsetRatio = 0.0,
     this.slideTrackOpacity = 1.0,
     this.backgroundOpacity = 0.35,
     this.mirrorMode = SimaiMirrorMode.none,
+    this.rotationSteps = 0,
+    this.slidePathStyle = SimaiSlidePathStyle.classic,
     this.backgroundMode = SimaiBackgroundMode.judgeLine,
     this.judgementDisplayMode = SimaiJudgementDisplayMode.twoB,
+    this.displayBreakScore = false,
     this.centerDisplayMode = SimaiGameplayCenterDisplayMode.achievementAdd,
     this.topRightDisplayMode = SimaiGameplayCenterDisplayMode.none,
     this.noteStyle = SimaiNoteStyle.simple,
@@ -289,12 +439,14 @@ class SimaiGameplaySettings {
     this.showApproachLine = true,
     this.showHitEffects = true,
     this.hitEffectStyle = SimaiHitEffectStyle.ring,
-    this.showInputPartitions = false,
+    this.touchFeedbackLevel = SimaiTouchFeedbackLevel.all,
+    this.touchZoneRadiusOffsets = SimaiTouchZoneRadiusOffsets.zero,
     this.showTouchIndicators = true,
     this.orientation = SimaiGameplayOrientation.landscape,
     this.hitErrorBarPosition = SimaiHitErrorBarPosition.bottom,
     this.trackSkipMode = SimaiTrackSkipMode.off,
     this.trackSkipLife = 10,
+    this.failureAction = SimaiFailureAction.skip,
     this.countdownSeconds = 3,
     this.pauseTriggerMode = SimaiPauseTriggerMode.doubleTap,
     this.tapJudgementPosition = SimaiTapJudgementPosition.inner,
@@ -302,6 +454,11 @@ class SimaiGameplaySettings {
     this.showHudProgressBar = true,
     this.showHudSongInfo = true,
     this.showHudStats = true,
+    this.modAllEx = false,
+    this.modAllBreak = false,
+    this.randomMode = SimaiGameplayRandomMode.off,
+    this.judgeStyle = SimaiJudgeStyle.normal,
+    this.subdivideSlideJudgeGrade = false,
   });
 
   final double noteSpeed;
@@ -340,6 +497,13 @@ class SimaiGameplaySettings {
 
   /// 音符视觉大小倍率（0.80 ~ 1.20，仅作用于显示，不改变触控判定尺寸）。
   final double noteSizeScale;
+  final double tapScale;
+  final double holdScale;
+  final double touchScale;
+  final double slideScale;
+
+  /// 音符淡入到开始外飞的进度比例（0.10 ~ 0.90，默认 0.50）。
+  final double noteAppearRate;
 
   /// 盘面垂直偏移比例（-0.10 ~ +0.10）。
   final double stageVerticalOffsetRatio;
@@ -351,8 +515,11 @@ class SimaiGameplaySettings {
   final double backgroundOpacity;
 
   final SimaiMirrorMode mirrorMode;
+  final int rotationSteps;
+  final SimaiSlidePathStyle slidePathStyle;
   final SimaiBackgroundMode backgroundMode;
   final SimaiJudgementDisplayMode judgementDisplayMode;
+  final bool displayBreakScore;
   final SimaiGameplayCenterDisplayMode centerDisplayMode;
   final SimaiGameplayCenterDisplayMode topRightDisplayMode;
   final SimaiNoteStyle noteStyle;
@@ -367,12 +534,16 @@ class SimaiGameplaySettings {
   final bool showApproachLine;
   final bool showHitEffects;
   final SimaiHitEffectStyle hitEffectStyle;
-  final bool showInputPartitions;
+  final SimaiTouchFeedbackLevel touchFeedbackLevel;
+  final SimaiTouchZoneRadiusOffsets touchZoneRadiusOffsets;
+  bool get showInputPartitions =>
+      touchFeedbackLevel != SimaiTouchFeedbackLevel.off;
   final bool showTouchIndicators;
   final SimaiGameplayOrientation orientation;
   final SimaiHitErrorBarPosition hitErrorBarPosition;
   final SimaiTrackSkipMode trackSkipMode;
   final int trackSkipLife;
+  final SimaiFailureAction failureAction;
   final int countdownSeconds;
   final SimaiPauseTriggerMode pauseTriggerMode;
   final SimaiTapJudgementPosition tapJudgementPosition;
@@ -380,6 +551,18 @@ class SimaiGameplaySettings {
   final bool showHudProgressBar;
   final bool showHudSongInfo;
   final bool showHudStats;
+  final bool modAllEx;
+  final bool modAllBreak;
+  final SimaiGameplayRandomMode randomMode;
+  final SimaiJudgeStyle judgeStyle;
+  final bool subdivideSlideJudgeGrade;
+
+  int get activeModCount =>
+      (modAllEx ? 1 : 0) +
+      (modAllBreak ? 1 : 0) +
+      (randomMode != SimaiGameplayRandomMode.off ? 1 : 0) +
+      (judgeStyle != SimaiJudgeStyle.normal ? 1 : 0) +
+      (subdivideSlideJudgeGrade ? 1 : 0);
 
   /// 统一与预览页一致的 TAP/HOLD 音符流速公式。
   double get approachTime => NoteMotion.approachTimeForSpeed(noteSpeed);
@@ -436,6 +619,13 @@ class SimaiGameplaySettings {
       noteSizeScale: (noteSizeScale.isFinite ? noteSizeScale : 1.0)
           .clamp(0.8, 1.2)
           .toDouble(),
+      tapScale: NoteMotion.normalizeTypeScale(tapScale),
+      holdScale: NoteMotion.normalizeTypeScale(holdScale),
+      touchScale: NoteMotion.normalizeTypeScale(touchScale),
+      slideScale: NoteMotion.normalizeTypeScale(slideScale),
+      noteAppearRate: NoteMotion.normalizeNoteAppearRate(noteAppearRate),
+      rotationSteps: SimaiMirrorUtils.normalizeRotationSteps(rotationSteps),
+      touchZoneRadiusOffsets: touchZoneRadiusOffsets.normalized(),
       stageVerticalOffsetRatio:
           (stageVerticalOffsetRatio.isFinite ? stageVerticalOffsetRatio : 0.0)
               .clamp(-0.10, 0.10)
@@ -473,12 +663,20 @@ class SimaiGameplaySettings {
     double? contactRadiusScale,
     double? chartScale,
     double? noteSizeScale,
+    double? tapScale,
+    double? holdScale,
+    double? touchScale,
+    double? slideScale,
+    double? noteAppearRate,
     double? stageVerticalOffsetRatio,
     double? slideTrackOpacity,
     double? backgroundOpacity,
     SimaiMirrorMode? mirrorMode,
+    int? rotationSteps,
+    SimaiSlidePathStyle? slidePathStyle,
     SimaiBackgroundMode? backgroundMode,
     SimaiJudgementDisplayMode? judgementDisplayMode,
+    bool? displayBreakScore,
     SimaiGameplayCenterDisplayMode? centerDisplayMode,
     SimaiGameplayCenterDisplayMode? topRightDisplayMode,
     SimaiNoteStyle? noteStyle,
@@ -493,12 +691,14 @@ class SimaiGameplaySettings {
     bool? showApproachLine,
     bool? showHitEffects,
     SimaiHitEffectStyle? hitEffectStyle,
-    bool? showInputPartitions,
+    SimaiTouchFeedbackLevel? touchFeedbackLevel,
+    SimaiTouchZoneRadiusOffsets? touchZoneRadiusOffsets,
     bool? showTouchIndicators,
     SimaiGameplayOrientation? orientation,
     SimaiHitErrorBarPosition? hitErrorBarPosition,
     SimaiTrackSkipMode? trackSkipMode,
     int? trackSkipLife,
+    SimaiFailureAction? failureAction,
     int? countdownSeconds,
     SimaiPauseTriggerMode? pauseTriggerMode,
     SimaiTapJudgementPosition? tapJudgementPosition,
@@ -506,6 +706,11 @@ class SimaiGameplaySettings {
     bool? showHudProgressBar,
     bool? showHudSongInfo,
     bool? showHudStats,
+    bool? modAllEx,
+    bool? modAllBreak,
+    SimaiGameplayRandomMode? randomMode,
+    SimaiJudgeStyle? judgeStyle,
+    bool? subdivideSlideJudgeGrade,
   }) {
     return SimaiGameplaySettings(
       noteSpeed: noteSpeed ?? this.noteSpeed,
@@ -531,13 +736,21 @@ class SimaiGameplaySettings {
       contactRadiusScale: contactRadiusScale ?? this.contactRadiusScale,
       chartScale: chartScale ?? this.chartScale,
       noteSizeScale: noteSizeScale ?? this.noteSizeScale,
+      tapScale: tapScale ?? this.tapScale,
+      holdScale: holdScale ?? this.holdScale,
+      touchScale: touchScale ?? this.touchScale,
+      slideScale: slideScale ?? this.slideScale,
+      noteAppearRate: noteAppearRate ?? this.noteAppearRate,
       stageVerticalOffsetRatio:
           stageVerticalOffsetRatio ?? this.stageVerticalOffsetRatio,
       slideTrackOpacity: slideTrackOpacity ?? this.slideTrackOpacity,
       backgroundOpacity: backgroundOpacity ?? this.backgroundOpacity,
       mirrorMode: mirrorMode ?? this.mirrorMode,
+      rotationSteps: rotationSteps ?? this.rotationSteps,
+      slidePathStyle: slidePathStyle ?? this.slidePathStyle,
       backgroundMode: backgroundMode ?? this.backgroundMode,
       judgementDisplayMode: judgementDisplayMode ?? this.judgementDisplayMode,
+      displayBreakScore: displayBreakScore ?? this.displayBreakScore,
       centerDisplayMode: centerDisplayMode ?? this.centerDisplayMode,
       topRightDisplayMode: topRightDisplayMode ?? this.topRightDisplayMode,
       noteStyle: noteStyle ?? this.noteStyle,
@@ -554,12 +767,15 @@ class SimaiGameplaySettings {
       showApproachLine: showApproachLine ?? this.showApproachLine,
       showHitEffects: showHitEffects ?? this.showHitEffects,
       hitEffectStyle: hitEffectStyle ?? this.hitEffectStyle,
-      showInputPartitions: showInputPartitions ?? this.showInputPartitions,
+      touchFeedbackLevel: touchFeedbackLevel ?? this.touchFeedbackLevel,
+      touchZoneRadiusOffsets:
+          touchZoneRadiusOffsets ?? this.touchZoneRadiusOffsets,
       showTouchIndicators: showTouchIndicators ?? this.showTouchIndicators,
       orientation: orientation ?? this.orientation,
       hitErrorBarPosition: hitErrorBarPosition ?? this.hitErrorBarPosition,
       trackSkipMode: trackSkipMode ?? this.trackSkipMode,
       trackSkipLife: trackSkipLife ?? this.trackSkipLife,
+      failureAction: failureAction ?? this.failureAction,
       countdownSeconds: countdownSeconds ?? this.countdownSeconds,
       pauseTriggerMode: pauseTriggerMode ?? this.pauseTriggerMode,
       tapJudgementPosition: tapJudgementPosition ?? this.tapJudgementPosition,
@@ -568,6 +784,12 @@ class SimaiGameplaySettings {
       showHudProgressBar: showHudProgressBar ?? this.showHudProgressBar,
       showHudSongInfo: showHudSongInfo ?? this.showHudSongInfo,
       showHudStats: showHudStats ?? this.showHudStats,
+      modAllEx: modAllEx ?? this.modAllEx,
+      modAllBreak: modAllBreak ?? this.modAllBreak,
+      randomMode: randomMode ?? this.randomMode,
+      judgeStyle: judgeStyle ?? this.judgeStyle,
+      subdivideSlideJudgeGrade:
+          subdivideSlideJudgeGrade ?? this.subdivideSlideJudgeGrade,
     );
   }
 
@@ -595,12 +817,20 @@ class SimaiGameplaySettings {
       'contactRadiusScale': safe.contactRadiusScale,
       'chartScale': safe.chartScale,
       'noteSizeScale': safe.noteSizeScale,
+      'tapScale': safe.tapScale,
+      'holdScale': safe.holdScale,
+      'touchScale': safe.touchScale,
+      'slideScale': safe.slideScale,
+      'noteAppearRate': safe.noteAppearRate,
       'stageVerticalOffsetRatio': safe.stageVerticalOffsetRatio,
       'slideTrackOpacity': safe.slideTrackOpacity,
       'backgroundOpacity': safe.backgroundOpacity,
       'mirrorMode': safe.mirrorMode.name,
+      'rotationSteps': safe.rotationSteps,
+      'slidePathStyle': safe.slidePathStyle.name,
       'backgroundMode': safe.backgroundMode.name,
       'judgementDisplayMode': safe.judgementDisplayMode.name,
+      'displayBreakScore': safe.displayBreakScore,
       'centerDisplayMode': safe.centerDisplayMode.name,
       'topRightDisplayMode': safe.topRightDisplayMode.name,
       'noteStyle': safe.noteStyle.name,
@@ -616,12 +846,16 @@ class SimaiGameplaySettings {
       'showApproachLine': safe.showApproachLine,
       'showHitEffects': safe.showHitEffects,
       'hitEffectStyle': safe.hitEffectStyle.name,
+      'touchFeedbackLevel': safe.touchFeedbackLevel.name,
+      if (!safe.touchZoneRadiusOffsets.isZero)
+        'touchZoneRadiusOffsets': safe.touchZoneRadiusOffsets.toJson(),
       'showInputPartitions': safe.showInputPartitions,
       'showTouchIndicators': safe.showTouchIndicators,
       'orientation': safe.orientation.name,
       'hitErrorBarPosition': safe.hitErrorBarPosition.name,
       'trackSkipMode': safe.trackSkipMode.name,
       'trackSkipLife': safe.trackSkipLife,
+      'failureAction': safe.failureAction.name,
       'countdownSeconds': safe.countdownSeconds,
       'pauseTriggerMode': safe.pauseTriggerMode.name,
       'tapJudgementPosition': safe.tapJudgementPosition.name,
@@ -629,6 +863,11 @@ class SimaiGameplaySettings {
       'showHudProgressBar': safe.showHudProgressBar,
       'showHudSongInfo': safe.showHudSongInfo,
       'showHudStats': safe.showHudStats,
+      'modAllEx': safe.modAllEx,
+      'modAllBreak': safe.modAllBreak,
+      'randomMode': safe.randomMode.name,
+      'judgeStyle': safe.judgeStyle.name,
+      'subdivideSlideJudgeGrade': safe.subdivideSlideJudgeGrade,
     };
   }
 
@@ -695,6 +934,14 @@ class SimaiGameplaySettings {
       ),
       chartScale: _readDouble(json['chartScale'], defaults.chartScale),
       noteSizeScale: _readDouble(json['noteSizeScale'], defaults.noteSizeScale),
+      tapScale: _readDouble(json['tapScale'], defaults.tapScale),
+      holdScale: _readDouble(json['holdScale'], defaults.holdScale),
+      touchScale: _readDouble(json['touchScale'], defaults.touchScale),
+      slideScale: _readDouble(json['slideScale'], defaults.slideScale),
+      noteAppearRate: _readDouble(
+        json['noteAppearRate'],
+        defaults.noteAppearRate,
+      ),
       stageVerticalOffsetRatio: _readDouble(
         json['stageVerticalOffsetRatio'],
         defaults.stageVerticalOffsetRatio,
@@ -712,6 +959,8 @@ class SimaiGameplaySettings {
         SimaiMirrorMode.values,
         defaults.mirrorMode,
       ),
+      rotationSteps: _readInt(json['rotationSteps'], defaults.rotationSteps),
+      slidePathStyle: SimaiSlidePathStyle.fromJson(json['slidePathStyle']),
       backgroundMode: json['backgroundMode'] is String
           ? SimaiBackgroundMode.fromName(
               json['backgroundMode'] as String,
@@ -726,6 +975,10 @@ class SimaiGameplaySettings {
         json['judgementDisplayMode'],
         SimaiJudgementDisplayMode.values,
         defaults.judgementDisplayMode,
+      ),
+      displayBreakScore: _readBool(
+        json['displayBreakScore'],
+        defaults.displayBreakScore,
       ),
       centerDisplayMode: SimaiGameplayCenterDisplayMode.fromNameOrLegacy(
         json['centerDisplayMode'],
@@ -777,9 +1030,17 @@ class SimaiGameplaySettings {
         json['hitEffectStyle'],
         fallback: defaults.hitEffectStyle,
       ),
-      showInputPartitions: _readBool(
-        json['showInputPartitions'],
-        defaults.showInputPartitions,
+      touchFeedbackLevel: json.containsKey('touchFeedbackLevel')
+          ? _readEnum(
+              json['touchFeedbackLevel'],
+              SimaiTouchFeedbackLevel.values,
+              defaults.touchFeedbackLevel,
+            )
+          : (_readBool(json['showInputPartitions'], false)
+                ? SimaiTouchFeedbackLevel.all
+                : SimaiTouchFeedbackLevel.off),
+      touchZoneRadiusOffsets: SimaiTouchZoneRadiusOffsets.fromJson(
+        json['touchZoneRadiusOffsets'],
       ),
       showTouchIndicators: _readBool(
         json['showTouchIndicators'],
@@ -801,6 +1062,11 @@ class SimaiGameplaySettings {
         defaults.trackSkipMode,
       ),
       trackSkipLife: _readInt(json['trackSkipLife'], defaults.trackSkipLife),
+      failureAction: _readEnum(
+        json['failureAction'],
+        SimaiFailureAction.values,
+        defaults.failureAction,
+      ),
       countdownSeconds: _readInt(
         json['countdownSeconds'],
         defaults.countdownSeconds,
@@ -829,6 +1095,22 @@ class SimaiGameplaySettings {
         defaults.showHudSongInfo,
       ),
       showHudStats: _readBool(json['showHudStats'], defaults.showHudStats),
+      modAllEx: _readBool(json['modAllEx'], defaults.modAllEx),
+      modAllBreak: _readBool(json['modAllBreak'], defaults.modAllBreak),
+      randomMode: _readEnum(
+        json['randomMode'],
+        SimaiGameplayRandomMode.values,
+        defaults.randomMode,
+      ),
+      judgeStyle: _readEnum(
+        json['judgeStyle'],
+        SimaiJudgeStyle.values,
+        defaults.judgeStyle,
+      ),
+      subdivideSlideJudgeGrade: _readBool(
+        json['subdivideSlideJudgeGrade'],
+        defaults.subdivideSlideJudgeGrade,
+      ),
     ).normalized();
   }
 
@@ -893,12 +1175,20 @@ class SimaiGameplaySettings {
           contactRadiusScale == other.contactRadiusScale &&
           chartScale == other.chartScale &&
           noteSizeScale == other.noteSizeScale &&
+          tapScale == other.tapScale &&
+          holdScale == other.holdScale &&
+          touchScale == other.touchScale &&
+          slideScale == other.slideScale &&
+          noteAppearRate == other.noteAppearRate &&
           stageVerticalOffsetRatio == other.stageVerticalOffsetRatio &&
           slideTrackOpacity == other.slideTrackOpacity &&
           backgroundOpacity == other.backgroundOpacity &&
           mirrorMode == other.mirrorMode &&
+          rotationSteps == other.rotationSteps &&
+          slidePathStyle == other.slidePathStyle &&
           backgroundMode == other.backgroundMode &&
           judgementDisplayMode == other.judgementDisplayMode &&
+          displayBreakScore == other.displayBreakScore &&
           centerDisplayMode == other.centerDisplayMode &&
           topRightDisplayMode == other.topRightDisplayMode &&
           noteStyle == other.noteStyle &&
@@ -913,19 +1203,26 @@ class SimaiGameplaySettings {
           showApproachLine == other.showApproachLine &&
           showHitEffects == other.showHitEffects &&
           hitEffectStyle == other.hitEffectStyle &&
-          showInputPartitions == other.showInputPartitions &&
+          touchFeedbackLevel == other.touchFeedbackLevel &&
+          touchZoneRadiusOffsets == other.touchZoneRadiusOffsets &&
           showTouchIndicators == other.showTouchIndicators &&
           orientation == other.orientation &&
           hitErrorBarPosition == other.hitErrorBarPosition &&
           trackSkipMode == other.trackSkipMode &&
           trackSkipLife == other.trackSkipLife &&
+          failureAction == other.failureAction &&
           countdownSeconds == other.countdownSeconds &&
           pauseTriggerMode == other.pauseTriggerMode &&
           tapJudgementPosition == other.tapJudgementPosition &&
           touchJudgementPosition == other.touchJudgementPosition &&
           showHudProgressBar == other.showHudProgressBar &&
           showHudSongInfo == other.showHudSongInfo &&
-          showHudStats == other.showHudStats;
+          showHudStats == other.showHudStats &&
+          modAllEx == other.modAllEx &&
+          modAllBreak == other.modAllBreak &&
+          randomMode == other.randomMode &&
+          judgeStyle == other.judgeStyle &&
+          subdivideSlideJudgeGrade == other.subdivideSlideJudgeGrade;
 
   @override
   int get hashCode => Object.hashAll([
@@ -947,12 +1244,20 @@ class SimaiGameplaySettings {
     contactRadiusScale,
     chartScale,
     noteSizeScale,
+    tapScale,
+    holdScale,
+    touchScale,
+    slideScale,
+    noteAppearRate,
     stageVerticalOffsetRatio,
     slideTrackOpacity,
     backgroundOpacity,
     mirrorMode,
+    rotationSteps,
+    slidePathStyle,
     backgroundMode,
     judgementDisplayMode,
+    displayBreakScore,
     centerDisplayMode,
     topRightDisplayMode,
     noteStyle,
@@ -967,12 +1272,14 @@ class SimaiGameplaySettings {
     showApproachLine,
     showHitEffects,
     hitEffectStyle,
-    showInputPartitions,
+    touchFeedbackLevel,
+    touchZoneRadiusOffsets,
     showTouchIndicators,
     orientation,
     hitErrorBarPosition,
     trackSkipMode,
     trackSkipLife,
+    failureAction,
     countdownSeconds,
     pauseTriggerMode,
     tapJudgementPosition,
@@ -980,6 +1287,11 @@ class SimaiGameplaySettings {
     showHudProgressBar,
     showHudSongInfo,
     showHudStats,
+    modAllEx,
+    modAllBreak,
+    randomMode,
+    judgeStyle,
+    subdivideSlideJudgeGrade,
   ]);
 }
 
@@ -1094,7 +1406,11 @@ class SimaiTapJudgementRules {
 
   const SimaiTapJudgementRules._();
 
-  static SimaiTapJudgement? judge(double offsetSeconds, {bool isEx = false}) {
+  static SimaiTapJudgement? judge(
+    double offsetSeconds, {
+    bool isEx = false,
+    SimaiJudgeStyle judgeStyle = SimaiJudgeStyle.normal,
+  }) {
     if (!offsetSeconds.isFinite) return null;
     final absolute = offsetSeconds.abs();
     const epsilon = 1e-9;
@@ -1115,7 +1431,15 @@ class SimaiTapJudgementRules {
         ? SimaiJudgeTiming.late
         : SimaiJudgeTiming.none;
 
-    if (absolute <= frameSeconds + epsilon) {
+    final (cpF, p1F, p2F, g1F, g2F, g3F, goodF) = switch (judgeStyle) {
+      SimaiJudgeStyle.normal => (1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 9.0),
+      SimaiJudgeStyle.maji => (1.0, 1.5, 2.0, 2.75, 3.5, 4.0, 6.0),
+      SimaiJudgeStyle.gachi => (0.5, 0.75, 1.0, 1.35, 1.7, 2.0, 4.0),
+      SimaiJudgeStyle.gori => (0.5, 0.5, 0.5, 0.7, 0.85, 1.0, 2.0),
+    };
+    if (absolute > goodF * frameSeconds + epsilon) return null;
+
+    if (absolute <= cpF * frameSeconds + epsilon) {
       return SimaiTapJudgement(
         grade: SimaiJudgeGrade.criticalPerfect,
         band: SimaiJudgeBand.criticalPerfect,
@@ -1124,15 +1448,17 @@ class SimaiTapJudgementRules {
       );
     }
 
-    final frame = (absolute / frameSeconds - epsilon).ceil();
-    final (grade, band) = switch (frame) {
-      2 => (SimaiJudgeGrade.perfect, SimaiJudgeBand.perfect1),
-      3 => (SimaiJudgeGrade.perfect, SimaiJudgeBand.perfect2),
-      4 => (SimaiJudgeGrade.great, SimaiJudgeBand.great1),
-      5 => (SimaiJudgeGrade.great, SimaiJudgeBand.great2),
-      6 => (SimaiJudgeGrade.great, SimaiJudgeBand.great3),
-      _ => (SimaiJudgeGrade.good, SimaiJudgeBand.good),
-    };
+    final (grade, band) = absolute <= p1F * frameSeconds + epsilon
+        ? (SimaiJudgeGrade.perfect, SimaiJudgeBand.perfect1)
+        : absolute <= p2F * frameSeconds + epsilon
+        ? (SimaiJudgeGrade.perfect, SimaiJudgeBand.perfect2)
+        : absolute <= g1F * frameSeconds + epsilon
+        ? (SimaiJudgeGrade.great, SimaiJudgeBand.great1)
+        : absolute <= g2F * frameSeconds + epsilon
+        ? (SimaiJudgeGrade.great, SimaiJudgeBand.great2)
+        : absolute <= g3F * frameSeconds + epsilon
+        ? (SimaiJudgeGrade.great, SimaiJudgeBand.great3)
+        : (SimaiJudgeGrade.good, SimaiJudgeBand.good);
     return SimaiTapJudgement(
       grade: grade,
       band: band,
@@ -1150,14 +1476,25 @@ class SimaiTouchJudgementRules {
 
   const SimaiTouchJudgementRules._();
 
-  static SimaiTapJudgement? judge(double offsetSeconds) {
+  static SimaiTapJudgement? judge(
+    double offsetSeconds, {
+    SimaiJudgeStyle judgeStyle = SimaiJudgeStyle.normal,
+  }) {
     if (!offsetSeconds.isFinite) return null;
     const epsilon = 1e-9;
-    if (offsetSeconds < -earlyWindowSeconds - epsilon ||
-        offsetSeconds > maximumLateWindowSeconds + epsilon) {
+    final scale = switch (judgeStyle) {
+      SimaiJudgeStyle.normal => 1.0,
+      SimaiJudgeStyle.maji => 0.75,
+      SimaiJudgeStyle.gachi => 0.55,
+      SimaiJudgeStyle.gori => 0.40,
+    };
+    final early = earlyWindowSeconds * scale;
+    final lateMax = maximumLateWindowSeconds * scale;
+    if (offsetSeconds < -early - epsilon ||
+        offsetSeconds > lateMax + epsilon) {
       return null;
     }
-    if (offsetSeconds <= 9 * SimaiTapJudgementRules.frameSeconds + epsilon) {
+    if (offsetSeconds <= 9 * SimaiTapJudgementRules.frameSeconds * scale + epsilon) {
       return SimaiTapJudgement(
         grade: SimaiJudgeGrade.criticalPerfect,
         band: SimaiJudgeBand.criticalPerfect,
@@ -1165,7 +1502,7 @@ class SimaiTouchJudgementRules {
         offsetSeconds: offsetSeconds,
       );
     }
-    if (offsetSeconds <= 12 * SimaiTapJudgementRules.frameSeconds + epsilon) {
+    if (offsetSeconds <= 12 * SimaiTapJudgementRules.frameSeconds * scale + epsilon) {
       return SimaiTapJudgement(
         grade: SimaiJudgeGrade.perfect,
         band: SimaiJudgeBand.perfect1,
@@ -1173,7 +1510,7 @@ class SimaiTouchJudgementRules {
         offsetSeconds: offsetSeconds,
       );
     }
-    if (offsetSeconds <= 15 * SimaiTapJudgementRules.frameSeconds + epsilon) {
+    if (offsetSeconds <= 15 * SimaiTapJudgementRules.frameSeconds * scale + epsilon) {
       return SimaiTapJudgement(
         grade: SimaiJudgeGrade.great,
         band: SimaiJudgeBand.great1,
@@ -1199,6 +1536,8 @@ class SimaiSlideJudgementRules {
   static SimaiTapJudgement? judge(
     double offsetSeconds, {
     required double finalZoneDwellSeconds,
+    SimaiJudgeStyle judgeStyle = SimaiJudgeStyle.normal,
+    bool subdivideGrade = false,
   }) {
     if (!offsetSeconds.isFinite || !finalZoneDwellSeconds.isFinite) {
       return null;
@@ -1206,11 +1545,30 @@ class SimaiSlideJudgementRules {
     const epsilon = 1e-9;
     if (offsetSeconds > maximumWindowSeconds + epsilon) return null;
 
+    final scale = switch (judgeStyle) {
+      SimaiJudgeStyle.normal => 1.0,
+      SimaiJudgeStyle.maji => 0.75,
+      SimaiJudgeStyle.gachi => 0.55,
+      SimaiJudgeStyle.gori => 0.40,
+    };
     final frame = SimaiTapJudgementRules.frameSeconds;
     final extensionFrames = max(0.0, finalZoneDwellSeconds / frame) / 4.0;
-    final cpFrames = min(36.0, 14.0 + extensionFrames);
+    final cpFrames = min(36.0, 14.0 + extensionFrames) * scale;
     final cpSeconds = cpFrames * frame;
+    final timing = offsetSeconds < -epsilon
+        ? SimaiJudgeTiming.fast
+        : offsetSeconds > epsilon
+        ? SimaiJudgeTiming.late
+        : SimaiJudgeTiming.none;
     if (offsetSeconds.abs() <= cpSeconds + epsilon) {
+      if (subdivideGrade && offsetSeconds.abs() > cpSeconds * 0.55 + epsilon) {
+        return SimaiTapJudgement(
+          grade: SimaiJudgeGrade.perfect,
+          band: SimaiJudgeBand.perfect1,
+          timing: timing,
+          offsetSeconds: offsetSeconds,
+        );
+      }
       return SimaiTapJudgement(
         grade: SimaiJudgeGrade.criticalPerfect,
         band: SimaiJudgeBand.criticalPerfect,
@@ -1219,10 +1577,7 @@ class SimaiSlideJudgementRules {
       );
     }
 
-    final timing = offsetSeconds < 0
-        ? SimaiJudgeTiming.fast
-        : SimaiJudgeTiming.late;
-    if (offsetSeconds.abs() <= 26 * frame + epsilon) {
+    if (offsetSeconds.abs() <= 26 * frame * scale + epsilon) {
       return SimaiTapJudgement(
         grade: SimaiJudgeGrade.great,
         band: SimaiJudgeBand.great1,
@@ -1431,6 +1786,7 @@ class _NormalizedGameplayInputRegion {
 class _FastSensorPolygon {
   _FastSensorPolygon({
     required this.visualBit,
+    required this.group,
     required this.bonusRadius,
     required this.polygon,
   }) : left = _minX(polygon),
@@ -1439,6 +1795,7 @@ class _FastSensorPolygon {
        bottom = _maxY(polygon);
 
   final int visualBit;
+  final NoteGroup group;
   final double bonusRadius;
   final List<Offset> polygon;
   final double left;
@@ -1607,6 +1964,7 @@ class SimaiGameplayInputMapper {
     required Offset center,
     required double radius,
     required SimaiMirrorMode mirrorMode,
+    int rotationSteps = 0,
   }) {
     if (!radius.isFinite || radius <= 0) return null;
     final delta = position - center;
@@ -1617,10 +1975,11 @@ class SimaiGameplayInputMapper {
       final visualTarget = _outerRingTargetAt(normalized);
       if (visualTarget is! SimaiGameplayOuterButtonTarget) return null;
       return SimaiGameplayOuterButtonTarget(
-        mirrorLocation(
-          Location(visualTarget.lane, NoteGroup.tap),
+        SimaiMirrorUtils.inverseTransformTapLane(
+          visualTarget.lane,
           mirrorMode,
-        ).index,
+          rotationSteps: rotationSteps,
+        ),
       );
     }
     if (radialRatio > touchPanelOuterRadiusRatio + _radiusEpsilon) {
@@ -1628,17 +1987,31 @@ class SimaiGameplayInputMapper {
       return switch (visualTarget) {
         SimaiGameplayOuterButtonTarget(:final lane) =>
           SimaiGameplaySensorTarget(
-            mirrorLocation(Location(lane, NoteGroup.aSensor), mirrorMode),
+            SimaiMirrorUtils.inverseTransformLocation(
+              Location(lane, NoteGroup.aSensor),
+              mirrorMode,
+              rotationSteps: rotationSteps,
+            ),
           ),
         SimaiGameplaySensorTarget(:final location) => SimaiGameplaySensorTarget(
-          mirrorLocation(location, mirrorMode),
+          SimaiMirrorUtils.inverseTransformLocation(
+            location,
+            mirrorMode,
+            rotationSteps: rotationSteps,
+          ),
         ),
       };
     }
 
     final sensor = sensorForNormalizedPoint(normalized);
     if (sensor == null) return null;
-    return SimaiGameplaySensorTarget(mirrorLocation(sensor, mirrorMode));
+    return SimaiGameplaySensorTarget(
+      SimaiMirrorUtils.inverseTransformLocation(
+        sensor,
+        mirrorMode,
+        rotationSteps: rotationSteps,
+      ),
+    );
   }
 
   /// 将单个内屏传感器索引（0..32）编码为位掩码。
@@ -1677,17 +2050,21 @@ class SimaiGameplayInputMapper {
     required double radius,
     required double contactRadius,
     SimaiMirrorMode mirrorMode = SimaiMirrorMode.none,
+    int rotationSteps = 0,
+    SimaiTouchZoneRadiusOffsets zoneRadiusOffsets =
+        SimaiTouchZoneRadiusOffsets.zero,
   }) {
     if (!radius.isFinite || radius <= 0 || !contactRadius.isFinite) {
       return 0;
     }
     final safeContactRadius = max(0.0, contactRadius);
-    if (safeContactRadius <= _radiusEpsilon) {
+    if (safeContactRadius <= _radiusEpsilon && zoneRadiusOffsets.isZero) {
       final target = targetAt(
         position: position,
         center: center,
         radius: radius,
         mirrorMode: mirrorMode,
+        rotationSteps: rotationSteps,
       );
       return target == null ? 0 : maskForTarget(target);
     }
@@ -1697,19 +2074,25 @@ class SimaiGameplayInputMapper {
     final cy = normalizedCenter.dy;
     final radialDist = sqrt(cx * cx + cy * cy);
     final normalizedRadius = safeContactRadius / radius;
-    final mirrorBits = _mirroredBitMasks[mirrorMode.index];
+    final rotMod = SimaiMirrorUtils.rotationModulo8(rotationSteps);
+    final mirrorBits = _mirroredBitMasks[mirrorMode.index * 8 + rotMod];
     var mask = 0;
 
     // 1. 外圈 24 个扩展/外键环形扇区：极坐标 (r, theta) O(1) 解析求交。
-    final maxOuterBonus = dSensorContactRadiusBonusRatio;
-    if (radialDist + normalizedRadius + maxOuterBonus >=
+    final aExtRadius = max(0.0, normalizedRadius + zoneRadiusOffsets.a);
+    final dRadius = max(
+      0.0,
+      normalizedRadius +
+          dSensorContactRadiusBonusRatio +
+          zoneRadiusOffsets.d,
+    );
+    final maxOuterRadius = max(max(normalizedRadius, aExtRadius), dRadius);
+    if (radialDist + maxOuterRadius >=
             touchPanelOuterRadiusRatio - _radiusEpsilon &&
-        radialDist - normalizedRadius - maxOuterBonus <=
-            maximumRadiusRatio + _radiusEpsilon) {
+        radialDist - maxOuterRadius <= maximumRadiusRatio + _radiusEpsilon) {
       final angle = atan2(cy, cx);
 
       // D 外延环（1.125R ~ 1.20R，半角 8°）
-      final dRadius = normalizedRadius + dSensorContactRadiusBonusRatio;
       if (radialDist + dRadius >= touchPanelOuterRadiusRatio - _radiusEpsilon &&
           radialDist - dRadius <=
               sensorExtensionOuterRadiusRatio + _radiusEpsilon) {
@@ -1750,9 +2133,9 @@ class SimaiGameplayInputMapper {
 
       // A 外延环（1.125R ~ 1.20R）与外圈物理按键环（1.20R ~ 1.35R），半角 14.5°
       final checkAExt =
-          radialDist + normalizedRadius >=
+          radialDist + aExtRadius >=
               touchPanelOuterRadiusRatio - _radiusEpsilon &&
-          radialDist - normalizedRadius <=
+          radialDist - aExtRadius <=
               sensorExtensionOuterRadiusRatio + _radiusEpsilon;
       final checkOuterBtn =
           radialDist + normalizedRadius >=
@@ -1760,14 +2143,14 @@ class SimaiGameplayInputMapper {
           radialDist - normalizedRadius <= maximumRadiusRatio + _radiusEpsilon;
       if (checkAExt || checkOuterBtn) {
         final nearestA = _nearestIndex(angle, firstAngleDegrees: -67.5);
-        if (normalizedRadius >= touchPanelOuterRadiusRatio) {
+        if (max(normalizedRadius, aExtRadius) >= touchPanelOuterRadiusRatio) {
           for (var i = 0; i < 8; i++) {
             final aCenter = (-67.5 + i * 45.0) * pi / 180;
             if (checkAExt &&
                 _circleIntersectsAnnularSector(
                   radialDist,
                   angle,
-                  normalizedRadius,
+                  aExtRadius,
                   touchPanelOuterRadiusRatio,
                   sensorExtensionOuterRadiusRatio,
                   aCenter,
@@ -1796,7 +2179,7 @@ class SimaiGameplayInputMapper {
                 _circleIntersectsAnnularSector(
                   radialDist,
                   angle,
-                  normalizedRadius,
+                  aExtRadius,
                   touchPanelOuterRadiusRatio,
                   sensorExtensionOuterRadiusRatio,
                   aCenter,
@@ -1822,9 +2205,10 @@ class SimaiGameplayInputMapper {
     }
 
     // 2. 内屏 33 个多边形：按 C / B / E / A+D 四层半径范围剪枝。
+    final maxExtraBonus = zoneRadiusOffsets.maxPositive;
     for (var layerIndex = 0; layerIndex < _innerRadialLayers.length; layerIndex++) {
       final layer = _innerRadialLayers[layerIndex];
-      final maxReach = normalizedRadius + layer.maxBonus;
+      final maxReach = normalizedRadius + layer.maxBonus + maxExtraBonus;
       if (radialDist + maxReach < layer.minRadius - _radiusEpsilon ||
           radialDist - maxReach > layer.maxRadius + _radiusEpsilon) {
         continue;
@@ -1834,7 +2218,12 @@ class SimaiGameplayInputMapper {
         final region = polygons[i];
         final mappedBit = mirrorBits[region.visualBit];
         if ((mask & mappedBit) != 0) continue;
-        final regionRadius = normalizedRadius + region.bonusRadius;
+        final regionRadius = max(
+          0.0,
+          normalizedRadius +
+              region.bonusRadius +
+              zoneRadiusOffsets.bonusForGroup(region.group),
+        );
         if (cx + regionRadius < region.left ||
             cx - regionRadius > region.right ||
             cy + regionRadius < region.top ||
@@ -1890,17 +2279,21 @@ class SimaiGameplayInputMapper {
     required double radius,
     required double contactRadius,
     required SimaiMirrorMode mirrorMode,
+    int rotationSteps = 0,
+    SimaiTouchZoneRadiusOffsets zoneRadiusOffsets =
+        SimaiTouchZoneRadiusOffsets.zero,
   }) {
     if (!radius.isFinite || radius <= 0 || !contactRadius.isFinite) {
       return <SimaiGameplayInputTarget>{};
     }
     final safeContactRadius = max(0.0, contactRadius);
-    if (safeContactRadius <= _radiusEpsilon) {
+    if (safeContactRadius <= _radiusEpsilon && zoneRadiusOffsets.isZero) {
       final target = targetAt(
         position: position,
         center: center,
         radius: radius,
         mirrorMode: mirrorMode,
+        rotationSteps: rotationSteps,
       );
       return target == null
           ? <SimaiGameplayInputTarget>{}
@@ -1911,8 +2304,11 @@ class SimaiGameplayInputMapper {
     final normalizedRadius = safeContactRadius / radius;
     final result = <SimaiGameplayInputTarget>{};
     for (final region in _contactRegions) {
-      final regionRadius =
-          normalizedRadius + _contactRadiusBonusRatio(region.visualTarget);
+      final regionRadius = max(
+        0.0,
+        normalizedRadius +
+            _contactRadiusBonusRatio(region.visualTarget, zoneRadiusOffsets),
+      );
       final bounds = region.bounds;
       if (normalizedCenter.dx + regionRadius < bounds.left ||
           normalizedCenter.dx - regionRadius > bounds.right ||
@@ -1927,18 +2323,26 @@ class SimaiGameplayInputMapper {
       )) {
         continue;
       }
-      result.add(_mirrorTarget(region.visualTarget, mirrorMode));
+      result.add(
+        _mirrorTarget(
+          region.visualTarget,
+          mirrorMode,
+          rotationSteps: rotationSteps,
+        ),
+      );
     }
     return result;
   }
 
-  static double _contactRadiusBonusRatio(SimaiGameplayInputTarget target) =>
-      switch (target) {
-        SimaiGameplaySensorTarget(:final location) => _sensorBonusForGroup(
-          location.group,
-        ),
-        SimaiGameplayOuterButtonTarget() => 0.0,
-      };
+  static double _contactRadiusBonusRatio(
+    SimaiGameplayInputTarget target,
+    SimaiTouchZoneRadiusOffsets zoneRadiusOffsets,
+  ) => switch (target) {
+    SimaiGameplaySensorTarget(:final location) =>
+      _sensorBonusForGroup(location.group) +
+          zoneRadiusOffsets.bonusForGroup(location.group),
+    SimaiGameplayOuterButtonTarget() => 0.0,
+  };
 
   static double _sensorBonusForGroup(NoteGroup group) => switch (group) {
     NoteGroup.bSensor => bSensorContactRadiusBonusRatio,
@@ -1975,21 +2379,31 @@ class SimaiGameplayInputMapper {
   }
 
   static List<List<int>> _buildMirroredBitMasks() {
-    return List<List<int>>.unmodifiable(
-      SimaiMirrorMode.values.map((mode) {
+    final tables = <List<int>>[];
+    for (final mode in SimaiMirrorMode.values) {
+      for (var rotMod = 0; rotMod < 8; rotMod++) {
         final table = List<int>.filled(outerLaneBitOffset + 8, 0);
         for (var i = 0; i < sensorBitCount; i++) {
-          final logical = mirrorLocation(sensorForIndex(i), mode);
+          final logical = SimaiMirrorUtils.inverseTransformLocation(
+            sensorForIndex(i),
+            mode,
+            rotationSteps: rotMod > 4 ? rotMod - 8 : rotMod,
+          );
           table[i] = 1 << sensorIndex(logical);
         }
         for (var lane = 0; lane < 8; lane++) {
-          final logicalLane = SimaiMirrorUtils.mirrorTapLane(lane, mode);
+          final logicalLane = SimaiMirrorUtils.inverseTransformTapLane(
+            lane,
+            mode,
+            rotationSteps: rotMod > 4 ? rotMod - 8 : rotMod,
+          );
           table[outerLaneBitOffset + lane] =
               1 << (outerLaneBitOffset + logicalLane);
         }
-        return List<int>.unmodifiable(table);
-      }),
-    );
+        tables.add(List<int>.unmodifiable(table));
+      }
+    }
+    return List<List<int>>.unmodifiable(tables);
   }
 
   static List<_SensorRadialLayer> _buildInnerRadialLayers() {
@@ -2009,6 +2423,7 @@ class SimaiGameplayInputMapper {
             polygons.add(
               _FastSensorPolygon(
                 visualBit: bit,
+                group: group,
                 bonusRadius: bonus,
                 polygon: polygon,
               ),
@@ -2137,14 +2552,23 @@ class SimaiGameplayInputMapper {
 
   static SimaiGameplayInputTarget _mirrorTarget(
     SimaiGameplayInputTarget target,
-    SimaiMirrorMode mirrorMode,
-  ) => switch (target) {
+    SimaiMirrorMode mirrorMode, {
+    int rotationSteps = 0,
+  }) => switch (target) {
     SimaiGameplayOuterButtonTarget(:final lane) =>
       SimaiGameplayOuterButtonTarget(
-        mirrorLocation(Location(lane, NoteGroup.tap), mirrorMode).index,
+        SimaiMirrorUtils.inverseTransformTapLane(
+          lane,
+          mirrorMode,
+          rotationSteps: rotationSteps,
+        ),
       ),
     SimaiGameplaySensorTarget(:final location) => SimaiGameplaySensorTarget(
-      mirrorLocation(location, mirrorMode),
+      SimaiMirrorUtils.inverseTransformLocation(
+        location,
+        mirrorMode,
+        rotationSteps: rotationSteps,
+      ),
     ),
   };
 

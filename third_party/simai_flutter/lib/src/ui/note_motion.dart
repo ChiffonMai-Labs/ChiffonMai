@@ -94,6 +94,29 @@ class NoteMotion {
     return normalized.toStringAsFixed(1);
   }
 
+  /// 音符淡入到开始外飞的进度比例范围（0.10 ~ 0.90，步进 0.05，默认 0.50）。
+  static const double minNoteAppearRate = 0.10;
+  static const double maxNoteAppearRate = 0.90;
+  static const double defaultNoteAppearRate = 0.50;
+  static const int noteAppearRateDivisions = 16;
+
+  static double normalizeNoteAppearRate(double value, {double fallback = defaultNoteAppearRate}) {
+    final safe = value.isFinite ? value : fallback;
+    final clamped = safe.clamp(minNoteAppearRate, maxNoteAppearRate).toDouble();
+    return ((clamped * 20.0).round() / 20.0).clamp(minNoteAppearRate, maxNoteAppearRate).toDouble();
+  }
+
+  /// 分类型音符独立缩放范围（0.50 ~ 1.50，步进 0.05，默认 1.00）。
+  static const double minTypeScale = 0.50;
+  static const double maxTypeScale = 1.50;
+  static const int typeScaleDivisions = 20;
+
+  static double normalizeTypeScale(double value, {double fallback = 1.0}) {
+    final safe = value.isFinite ? value : fallback;
+    final clamped = safe.clamp(minTypeScale, maxTypeScale).toDouble();
+    return ((clamped * 20.0).round() / 20.0).clamp(minTypeScale, maxTypeScale).toDouble();
+  }
+
   /// 计算 SLIDE 轨迹箭头提前于星头判定时间的出现时长（秒）。
   /// - 0.0：与星头同窗淡入（等于 [ringApproachTime]）
   /// - 负值（-1.0）：提早出现，最长扩至 `2.0 * ringApproachTime`

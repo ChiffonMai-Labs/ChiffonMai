@@ -175,8 +175,9 @@ class SimaiJudgementPresentation {
 
   static SimaiJudgementPresentation forRecord(
     SimaiJudgementRecord record,
-    SimaiJudgementDisplayMode mode,
-  ) {
+    SimaiJudgementDisplayMode mode, {
+    bool displayBreakScore = false,
+  }) {
     final allowsTiming = _allowsTiming(record, mode);
     final timingText = switch (record.timing) {
       SimaiJudgeTiming.fast => 'FAST',
@@ -184,11 +185,18 @@ class SimaiJudgementPresentation {
       SimaiJudgeTiming.none => null,
     };
     final bool isBreak = record.scoringType == SimaiGameplayScoringType.breakNote;
-    final gradeText = _gradeText(record, mode);
+    final breakScoreText = displayBreakScore && isBreak
+        ? _breakScoreText(record)
+        : null;
+    final gradeText = breakScoreText ?? _gradeText(record, mode);
     final gradeColor = _gradeColor(record.grade);
-    final gradeKind = isBreak && mode.category == 1 && gradeText == 'PERFECT'
-        ? SimaiJudgementVisualKind.breakMergedCriticalPerfect
-        : _gradeKind(record.grade, gradeText, isBreak: isBreak);
+    final gradeKind = breakScoreText != null
+        ? (record.grade == SimaiJudgeGrade.criticalPerfect
+              ? SimaiJudgementVisualKind.breakCritical
+              : _gradeKind(record.grade, _gradeText(record, mode), isBreak: true))
+        : (isBreak && mode.category == 1 && gradeText == 'PERFECT'
+              ? SimaiJudgementVisualKind.breakMergedCriticalPerfect
+              : _gradeKind(record.grade, gradeText, isBreak: isBreak));
     final timingColor = switch (record.timing) {
       SimaiJudgeTiming.fast => const Color(0xFF36C2FF),
       SimaiJudgeTiming.late => const Color(0xFFFF4F64),
@@ -200,7 +208,7 @@ class SimaiJudgementPresentation {
       SimaiJudgeTiming.none => gradeKind,
     };
     final visibleTiming = allowsTiming ? timingText : null;
-    final showsCritical = gradeText == 'CRITICAL PERFECT';
+    final showsCritical = breakScoreText == null && gradeText == 'CRITICAL PERFECT';
 
     // Critical occupies the same visual row as FAST/LATE while PERFECT stays
     // on the grade row. Variant D still hides C-Perfect as documented.
@@ -307,6 +315,24 @@ class SimaiJudgementPresentation {
         record.scoringType == SimaiGameplayScoringType.breakNote &&
         record.grade == SimaiJudgeGrade.perfect;
   }
+
+  static String _breakScoreText(SimaiJudgementRecord record) =>
+      switch (record.grade) {
+        SimaiJudgeGrade.criticalPerfect => '2600',
+        SimaiJudgeGrade.perfect =>
+          (record.band == SimaiJudgeBand.perfect1 ||
+                  record.offsetSeconds.abs() <=
+                      2 * SimaiTapJudgementRules.frameSeconds + 1e-9)
+              ? '2550'
+              : '2500',
+        SimaiJudgeGrade.great => switch (record.band) {
+          SimaiJudgeBand.great1 => '2000',
+          SimaiJudgeBand.great2 => '1500',
+          _ => '1250',
+        },
+        SimaiJudgeGrade.good => '1000',
+        SimaiJudgeGrade.miss => '0',
+      };
 
   static String _gradeText(
     SimaiJudgementRecord record,

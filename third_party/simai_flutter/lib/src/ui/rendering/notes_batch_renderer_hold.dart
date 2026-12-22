@@ -147,10 +147,10 @@ void _drawHold(
   final double startRadius =
       game.chartRadius * BaseNoteComponent.initialRadiusRatio;
 
-  final double tm = tailProgressRaw < BaseNoteComponent.scaleInProgressRatio
+  final double scaleInRatio = game.noteAppearRate;
+  final double tm = tailProgressRaw < scaleInRatio
       ? 0.0
-      : ((tailProgressRaw - BaseNoteComponent.scaleInProgressRatio) /
-                (1.0 - BaseNoteComponent.scaleInProgressRatio))
+      : ((tailProgressRaw - scaleInRatio) / (1.0 - scaleInRatio))
             .clamp(0.0, 1.0);
   final double tailRadius = startRadius + (game.chartRadius - startRadius) * tm;
 
@@ -185,7 +185,7 @@ void _drawHold(
     color: baseColor,
     scale: state.drawScale,
     alpha: alpha,
-    noteScale: game.noteScale,
+    noteScale: game.holdNoteScale,
     chartRadius: game.chartRadius,
     highlight: isEx,
     holdStyle: game.holdStyle,

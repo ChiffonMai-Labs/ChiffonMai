@@ -10,6 +10,7 @@ import '../ui/auto_play_mode.dart';
 import '../ui/center_display_mode.dart';
 import '../ui/custom_note_skin.dart';
 import '../ui/hit_effect_style.dart';
+import '../ui/note_motion.dart';
 import '../ui/note_style.dart';
 import '../ui/simai_game.dart' show simaiDefaultHitSoundVolume;
 import '../ui/simai_player.dart';
@@ -395,6 +396,13 @@ class SimaiVideoExportSettings {
   final bool showHeader;
   final bool includeMusic;
   final SimaiMirrorMode mirrorMode;
+  final int rotationSteps;
+  final SimaiSlidePathStyle slidePathStyle;
+  final double noteAppearRate;
+  final double tapScale;
+  final double holdScale;
+  final double touchScale;
+  final double slideScale;
   final SimaiBackgroundMode backgroundMode;
   final double backgroundOpacity;
   final double speed;
@@ -438,6 +446,13 @@ class SimaiVideoExportSettings {
     this.showHeader = false,
     this.includeMusic = true,
     this.mirrorMode = SimaiMirrorMode.none,
+    this.rotationSteps = 0,
+    this.slidePathStyle = SimaiSlidePathStyle.classic,
+    this.noteAppearRate = NoteMotion.defaultNoteAppearRate,
+    this.tapScale = 1.0,
+    this.holdScale = 1.0,
+    this.touchScale = 1.0,
+    this.slideScale = 1.0,
     this.backgroundMode = SimaiBackgroundMode.judgeLine,
     this.backgroundOpacity = 0.35,
     this.speed = 8.0,
@@ -490,6 +505,13 @@ class SimaiVideoExportSettings {
       showHeader: showHeader,
       includeMusic: includeMusic,
       mirrorMode: controller.mirrorMode,
+      rotationSteps: controller.rotationSteps,
+      slidePathStyle: controller.slidePathStyle,
+      noteAppearRate: controller.noteAppearRate,
+      tapScale: controller.tapScale,
+      holdScale: controller.holdScale,
+      touchScale: controller.touchScale,
+      slideScale: controller.slideScale,
       backgroundMode: controller.backgroundMode,
       backgroundOpacity: controller.backgroundOpacity,
       speed: controller.speed,
@@ -531,6 +553,13 @@ class SimaiVideoExportSettings {
   void applyTo(SimaiPlayerController controller) {
     controller
       ..mirrorMode = mirrorMode
+      ..rotationSteps = rotationSteps
+      ..slidePathStyle = slidePathStyle
+      ..noteAppearRate = noteAppearRate
+      ..tapScale = tapScale
+      ..holdScale = holdScale
+      ..touchScale = touchScale
+      ..slideScale = slideScale
       ..backgroundMode = backgroundMode
       ..backgroundOpacity = backgroundOpacity
       ..speed = speed

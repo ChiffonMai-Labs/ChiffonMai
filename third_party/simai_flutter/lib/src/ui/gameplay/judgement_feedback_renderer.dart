@@ -415,9 +415,10 @@ class SimaiJudgementFeedbackRenderer {
     if (spec.isEmpty) return;
     final note =
         game.chart.noteCollections[record.collectionIndex][record.noteIndex];
-    final mirroredLocation = NoteUtils.mirrorLocation(
+    final mirroredLocation = NoteUtils.transformLocation(
       note.location,
       game.mirrorMode,
+      rotationSteps: game.rotationSteps,
     );
     final settings = game.gameplaySession?.settings;
     if (settings != null) {
@@ -444,7 +445,10 @@ class SimaiJudgementFeedbackRenderer {
     );
     if (!animation.visible) return;
 
-    final primaryPath = spec.primaryAsset;
+    final showBreakScore =
+        game.displayBreakScore &&
+        record.scoringType == SimaiGameplayScoringType.breakNote;
+    final primaryPath = showBreakScore ? null : spec.primaryAsset;
     if (primaryPath != null) {
       final primaryImg = game.judgementSprites[primaryPath];
       if (primaryImg == null) {
@@ -475,7 +479,11 @@ class SimaiJudgementFeedbackRenderer {
       }
     }
 
-    final presentation = SimaiJudgementPresentation.forRecord(record, mode);
+    final presentation = SimaiJudgementPresentation.forRecord(
+      record,
+      mode,
+      displayBreakScore: game.displayBreakScore,
+    );
     final timingFirst = mirroredLocation.group == NoteGroup.tap
         ? _tapTimingFirst(mirroredLocation.index)
         : position.dy <= game.chartCenter.dy;
@@ -503,9 +511,10 @@ class SimaiJudgementFeedbackRenderer {
     final feedbackLocation = slidePath.segments.isEmpty
         ? note.location
         : slidePath.segments.last.vertices.last;
-    final mirroredLocation = NoteUtils.mirrorLocation(
+    final mirroredLocation = NoteUtils.transformLocation(
       feedbackLocation,
       game.mirrorMode,
+      rotationSteps: game.rotationSteps,
     );
     final position = _feedbackPosition(game, mirroredLocation);
     final age = max(0.0, game.chartTime - record.judgedTime);
@@ -525,7 +534,10 @@ class SimaiJudgementFeedbackRenderer {
     );
     if (spec.isEmpty) return;
 
-    final primaryPath = spec.primaryAsset;
+    final showBreakScore =
+        game.displayBreakScore &&
+        record.scoringType == SimaiGameplayScoringType.breakNote;
+    final primaryPath = showBreakScore ? null : spec.primaryAsset;
     if (primaryPath != null) {
       final primaryImg = game.judgementSprites[primaryPath];
       if (primaryImg == null) {
@@ -563,7 +575,11 @@ class SimaiJudgementFeedbackRenderer {
       }
     }
 
-    final presentation = SimaiJudgementPresentation.forRecord(record, mode);
+    final presentation = SimaiJudgementPresentation.forRecord(
+      record,
+      mode,
+      displayBreakScore: game.displayBreakScore,
+    );
     final timingFirst = mirroredLocation.group == NoteGroup.tap
         ? _tapTimingFirst(mirroredLocation.index)
         : position.dy <= game.chartCenter.dy;

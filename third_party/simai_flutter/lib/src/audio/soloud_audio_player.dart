@@ -306,6 +306,68 @@ class SoLoudAudioPlayer {
     await _replaceSource(() => SoLoudSourcePool.acquireFile(path, _soloud));
   }
 
+  Timer? _preRoll;
+
+  // 只在已加载、尚未开始的音轨上静音预滚。以真实采样推进为准，
+  // 主动播放、定位或离页随时接管，不等待计时器也不发布预滚进度。
+  void prepareFirstBeat() {
+    final source = _source;
+    if (_disposed || source == null || _handle != null || !_sourceLoaded) {
+      return;
+    }
+    try {
+      if (_soloud.getLength(source).inMilliseconds < 1000) return;
+      final voice = _soloud.play(source, paused: true, volume: 0);
+      if (voice.isError) return;
+      _handle = voice;
+      var previous = Duration.zero;
+      var advances = 0;
+      _preRoll = Timer.periodic(const Duration(milliseconds: 16), (timer) {
+        if (_disposed || _handle != voice || !_soloud.isInitialized) {
+          timer.cancel();
+          return;
+        }
+        try {
+          final position = _soloud.getPosition(voice);
+          if (position > previous) advances++;
+          previous = position;
+          if (advances >= 2 || timer.tick >= 12) {
+            if (kDebugMode) {
+              debugPrint(
+                'SimaiPerf: preRoll=${position.inMicroseconds}us samples=$advances',
+              );
+            }
+            _finishPreRoll();
+          }
+        } catch (_) {
+          _finishPreRoll();
+        }
+      });
+      _soloud.setInaudibleBehavior(voice, true, false);
+      _soloud.setPause(voice, false);
+    } catch (_) {
+      _finishPreRoll();
+    }
+  }
+
+  void _finishPreRoll() {
+    if (_preRoll == null) return;
+    _preRoll!.cancel();
+    _preRoll = null;
+    if (_disposed) return;
+    final voice = _handle;
+    if (voice == null || !_soloud.isInitialized) return;
+    try {
+      _soloud.setInaudibleBehavior(voice, false, false);
+      _soloud.setPause(voice, true);
+      _soloud.seek(voice, Duration.zero);
+      _soloud.setProtectVoice(voice, true);
+    } catch (_) {
+      _handle = null;
+      unawaited(_soloud.stop(voice).catchError((Object _) {}));
+    }
+  }
+
   Future<void> play() async {
     _ensureUsable();
     if (!_sourceLoaded) return;
@@ -313,6 +375,8 @@ class SoLoudAudioPlayer {
     final source = _source;
     if (source == null) return;
 
+    if (_disposed || !_sourceLoaded) return;
+    _finishPreRoll();
     var handle = _handle;
     if (handle == null || handle.isError) {
       handle = _soloud.play(source, volume: _volume, paused: true);
@@ -343,6 +407,7 @@ class SoLoudAudioPlayer {
 
   Future<void> pause() async {
     _ensureUsable();
+    _finishPreRoll();
     // 曲终已释放声道并停止轮询，同步完成回调里再次发布暂停会重入广播流。
     if (_handle == null && _latest?.state == SoLoudAudioState.completed) return;
     // 暂停后立即停止 16ms FFI 轮询，防止后台实例持续抢占音频引擎锁。
@@ -367,6 +432,7 @@ class SoLoudAudioPlayer {
 
   Future<void> seek(Duration position) async {
     _ensureUsable();
+    _finishPreRoll();
     _position = position.isNegative ? Duration.zero : position;
     final handle = _handle;
     if (handle != null && !handle.isError && _soloud.isInitialized) {
@@ -383,6 +449,7 @@ class SoLoudAudioPlayer {
 
   Future<void> setRate(double rate) async {
     _ensureUsable();
+    _finishPreRoll();
     _rate = rate.clamp(0.1, 3.0).toDouble();
     final handle = _handle;
     Duration? position;
@@ -398,6 +465,7 @@ class SoLoudAudioPlayer {
   Future<void> setVolume(double volume) async {
     _ensureUsable();
     _volume = volume.clamp(0.0, 1.0).toDouble();
+    if (_preRoll != null) return;
     final handle = _handle;
     if (handle != null && !handle.isError && _soloud.isInitialized) {
       _soloud.setVolume(handle, _volume);
@@ -560,6 +628,12 @@ class SoLoudAudioPlayer {
   void _handleSoundEvent(StreamSoundEvent event) {
     if (_disposed || event.handle != _handle) return;
     if (event.event == SoundEventType.handleIsNoMoreValid) {
+      if (_preRoll != null) {
+        _preRoll!.cancel();
+        _preRoll = null;
+        _handle = null;
+        return;
+      }
       _handle = null;
       _position = Duration.zero;
       _segmentStartPosition = Duration.zero;
@@ -599,6 +673,8 @@ class SoLoudAudioPlayer {
   }
 
   Future<void> _stopHandle() async {
+    _preRoll?.cancel();
+    _preRoll = null;
     final handle = _handle;
     _handle = null;
     _pollTimer?.cancel();
@@ -628,8 +704,15 @@ class SoLoudAudioPlayer {
     final now = _clock.elapsed;
     var anchorPosition = position ?? _position;
     var clockRate = _rate;
+    // 零位置尚无真实推进时不外推，首个非零采样再接管时钟。
+    if (_awaitingFirstNonZeroSample &&
+        anchorPosition == Duration.zero &&
+        state == SoLoudAudioState.playing) {
+      clockRate = 0;
+    }
     final previous = _latest;
-    if (preserveProjectedProgress &&
+    if (clockRate > 0 &&
+        preserveProjectedProgress &&
         state == SoLoudAudioState.playing &&
         previous?.state == SoLoudAudioState.playing) {
       final projected = previous!.positionAt(now);

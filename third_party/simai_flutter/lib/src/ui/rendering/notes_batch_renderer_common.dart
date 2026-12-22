@@ -83,7 +83,11 @@ void _drawTouchFireworksForCollection(
       final Offset pos = NoteUtils.getTouchPosition(
         game.chartCenter,
         game.chartRadius,
-        NoteUtils.mirrorLocation(note.location, game.mirrorMode),
+        NoteUtils.transformLocation(
+          note.location,
+          game.mirrorMode,
+          rotationSteps: game.rotationSteps,
+        ),
       );
       center += pos;
     }

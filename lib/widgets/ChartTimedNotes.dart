@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:simai_flutter/simai_flutter.dart';
 
+import '../l10n/LocalizationsExtension.dart';
 import '../utils/AppDesignTokens.dart';
 import '../utils/AppTheme.dart';
 import '../utils/StringUtil.dart';
@@ -179,17 +180,20 @@ class _ChartTimedNotesState extends State<ChartTimedNotes> {
     if (!total.isFinite || total <= 0) return;
     _busy = true;
     final playing = controller.isPlaying;
+    var loopStarted = false;
     try {
       await controller.pause();
-      if (!_available) return;
+      if (!mounted || !widget.canInteract()) return;
       final now = controller.chartTime.clamp(0.0, total).toDouble();
-      final jump = await showDialog<double>(
+      final activeLoop = controller.loop;
+      final action = await showDialog<({double? jump, ChartTimedNote? loop})>(
         context: context,
         builder: (_) => _NoteDialog(
           notes: List.of(_notes),
           now: now,
           total: total,
           storageKey: widget.storageKey,
+          activeLoop: activeLoop,
           onSaved: (notes) {
             if (!_available) return;
             setState(() {
@@ -201,11 +205,43 @@ class _ChartTimedNotesState extends State<ChartTimedNotes> {
           },
         ),
       );
-      if (jump != null && _available) await controller.seek(jump);
+      if (action != null && _available) {
+        if (action.loop != null) {
+          final target = action.loop!;
+          final hasNotes = controller.chart.noteCollections.any(
+            (n) => n.isNotEmpty && n.time >= target.start && n.time < target.end,
+          );
+          if (hasNotes) {
+            loopStarted = true;
+            await controller.startLoop(
+              target.start,
+              target.end,
+              controller.playbackRate,
+              controller.progressive,
+              twoBeats: controller.leadIn,
+            );
+            if (mounted) {
+              AppToast.show(
+                context.l10n.chartTimedNoteLoopStarted,
+                tone: AppToastTone.success,
+              );
+            }
+          } else if (mounted) {
+            AppToast.show(
+              context.l10n.chartPracticeNoNotes,
+              tone: AppToastTone.warning,
+            );
+          }
+        } else if (action.jump != null) {
+          await controller.seek(action.jump!);
+        }
+      }
     } finally {
       _busy = false;
-      if (playing &&
-          _available &&
+      if (!loopStarted &&
+          playing &&
+          mounted &&
+          widget.canInteract() &&
           ModalRoute.of(context)?.isCurrent == true &&
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
         await controller.play();
@@ -220,7 +256,10 @@ class _ChartTimedNotesState extends State<ChartTimedNotes> {
     return Row(children: [
       Expanded(
         child: note == null
-            ? Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)
+            ? MarqueeText(
+                text: title,
+                style: DefaultTextStyle.of(context).style,
+              )
             : MarqueeText(
                 key: ValueKey(note),
                 text: note.text,
@@ -255,12 +294,14 @@ class _NoteDialog extends StatefulWidget {
     required this.now,
     required this.storageKey,
     required this.onSaved,
+    this.activeLoop,
   });
 
   final List<ChartTimedNote> notes;
   final double total;
   final double now;
   final String storageKey;
+  final ({double start, double end})? activeLoop;
   final ValueChanged<List<ChartTimedNote>> onSaved;
 
   @override
@@ -348,9 +389,9 @@ class _NoteDialogState extends State<_NoteDialog> {
     });
   }
 
-  void _close([double? jump]) {
+  void _close([({double? jump, ChartTimedNote? loop})? result]) {
     FocusManager.instance.primaryFocus?.unfocus();
-    Navigator.of(context).pop(jump);
+    Navigator.of(context).pop(result);
   }
 
   double? _read(TextEditingController field) {
@@ -413,7 +454,8 @@ class _NoteDialogState extends State<_NoteDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope<double>(
+  Widget build(BuildContext context) =>
+      PopScope<({double? jump, ChartTimedNote? loop})>(
         canPop: !_saving,
         child: _buildDialog(context),
       );
@@ -517,9 +559,21 @@ class _NoteDialogState extends State<_NoteDialog> {
                           const SizedBox(width: 8),
                           _timedNoteActionBtn(
                             context: context,
+                            icon: Icons.repeat_rounded,
+                            tooltip: context.l10n.chartTimedNoteLoop,
+                            highlighted: widget.activeLoop != null &&
+                                (widget.activeLoop!.start - note.start).abs() <
+                                    0.05 &&
+                                (widget.activeLoop!.end - note.end).abs() <
+                                    0.05,
+                            onTap: () => _close((jump: null, loop: note)),
+                          ),
+                          const SizedBox(width: 6),
+                          _timedNoteActionBtn(
+                            context: context,
                             icon: Icons.play_arrow_rounded,
                             tooltip: '跳到笔记开头',
-                            onTap: () => _close(note.start),
+                            onTap: () => _close((jump: note.start, loop: null)),
                           ),
                           const SizedBox(width: 6),
                           _timedNoteActionBtn(
@@ -815,6 +869,7 @@ class _NoteDialogState extends State<_NoteDialog> {
     required IconData icon,
     required String tooltip,
     required VoidCallback onTap,
+    bool highlighted = false,
   }) {
     final scheme = Theme.of(context).colorScheme;
     return Tooltip(
@@ -822,6 +877,8 @@ class _NoteDialogState extends State<_NoteDialog> {
       child: PressScale(
         scale: 0.9,
         child: InkWell(
+          splashFactory: NoSplash.splashFactory,
+          highlightColor: Colors.transparent,
           onTap: onTap,
           borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
           child: Container(
@@ -829,10 +886,16 @@ class _NoteDialogState extends State<_NoteDialog> {
             height: 34,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: AppSurfaces.card(context),
+              color: highlighted
+                  ? scheme.primary
+                  : AppSurfaces.card(context),
               borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
             ),
-            child: Icon(icon, size: 18, color: scheme.onSurface),
+            child: Icon(
+              icon,
+              size: 18,
+              color: highlighted ? scheme.onPrimary : scheme.onSurface,
+            ),
           ),
         ),
       ),

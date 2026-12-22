@@ -1064,6 +1064,7 @@ class SimaiGameplaySession {
     final judgement = SimaiTapJudgementRules.judge(
       eventTime - best.headTime,
       isEx: best.note.isEx,
+      judgeStyle: settings.judgeStyle,
     );
     if (judgement == null) return null;
     _resolveHead(best, judgement, displayTime);
@@ -1114,7 +1115,10 @@ class SimaiGameplaySession {
       touchRunOnly: sweep,
     );
     if (best == null) return false;
-    final judgement = SimaiTouchJudgementRules.judge(eventTime - best.headTime);
+    final judgement = SimaiTouchJudgementRules.judge(
+      eventTime - best.headTime,
+      judgeStyle: settings.judgeStyle,
+    );
     if (judgement == null) return false;
     _resolveHead(best, judgement, displayTime);
     return true;
@@ -1575,6 +1579,8 @@ class SimaiGameplaySession {
     final judgement = SimaiSlideJudgementRules.judge(
       eventTime - slide.targetTime,
       finalZoneDwellSeconds: slide.finalZoneDwellSeconds,
+      judgeStyle: settings.judgeStyle,
+      subdivideGrade: settings.subdivideSlideJudgeGrade,
     );
     if (judgement == null) {
       _resolveSlideTimeout(slide, judgedTime: judgedTime);

@@ -74,10 +74,22 @@ class SimaiGame extends FlameGame with KeyboardEvents {
   SimaiBackgroundMode backgroundMode;
   double backgroundOpacity;
   SimaiMirrorMode mirrorMode;
+  int rotationSteps;
+  SimaiSlidePathStyle slidePathStyle;
+  double noteAppearRate;
+  double tapScale;
+  double holdScale;
+  double touchScale;
+  double slideScale;
+  bool displayBreakScore;
   bool rotateSlideStar;
   bool pinkSlideStar;
   bool standardBreakSlide;
   bool hideSlideTrack;
+  double? practiceEnd;
+  VoidCallback? onPracticeEnd;
+  bool hideSlideHead = false;
+  SimaiNoteMask noteMask = SimaiNoteMask.none;
   bool highlightExNotes;
   bool showApproachLine;
   bool showHitEffects;
@@ -85,6 +97,8 @@ class SimaiGame extends FlameGame with KeyboardEvents {
   bool showJudgementDisplay;
   SimaiJudgementDisplayMode judgementDisplayMode;
   bool showGameplayInputPartitions;
+  SimaiTouchFeedbackLevel gameplayTouchFeedbackLevel;
+  SimaiTouchZoneRadiusOffsets gameplayTouchZoneRadiusOffsets;
   bool showGameplayTouchIndicators;
   bool showAchievementRate;
   SimaiCenterDisplayMode centerDisplayMode;
@@ -223,6 +237,10 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       SimaiJudgementSpriteStore(onSpritesUpdated: _onJudgementSpritesUpdated);
   Future<void>? _judgementSpriteLoadTask;
   double noteScale = 1.0;
+  double get tapNoteScale => noteScale * tapScale;
+  double get holdNoteScale => noteScale * holdScale;
+  double get touchNoteScale => noteScale * touchScale;
+  double get slideNoteScale => noteScale * slideScale;
   double chartRadius = 0.0;
   Offset chartCenter = Offset.zero;
   Vector2? _lastGameSize;
@@ -252,6 +270,14 @@ class SimaiGame extends FlameGame with KeyboardEvents {
     this.backgroundMode = SimaiBackgroundMode.judgeLine,
     double backgroundOpacity = defaultBackgroundOpacity,
     this.mirrorMode = SimaiMirrorMode.none,
+    int rotationSteps = 0,
+    this.slidePathStyle = SimaiSlidePathStyle.classic,
+    double noteAppearRate = NoteMotion.defaultNoteAppearRate,
+    double tapScale = 1.0,
+    double holdScale = 1.0,
+    double touchScale = 1.0,
+    double slideScale = 1.0,
+    this.displayBreakScore = false,
     this.rotateSlideStar = true,
     this.pinkSlideStar = false,
     this.standardBreakSlide = false,
@@ -263,6 +289,9 @@ class SimaiGame extends FlameGame with KeyboardEvents {
     this.showJudgementDisplay = false,
     this.judgementDisplayMode = SimaiJudgementDisplayMode.twoB,
     this.showGameplayInputPartitions = false,
+    this.gameplayTouchFeedbackLevel = SimaiTouchFeedbackLevel.all,
+    SimaiTouchZoneRadiusOffsets gameplayTouchZoneRadiusOffsets =
+        SimaiTouchZoneRadiusOffsets.zero,
     this.showGameplayTouchIndicators = true,
     this.showAchievementRate = true,
     this.centerDisplayMode = SimaiCenterDisplayMode.achievementAdd,
@@ -293,7 +322,15 @@ class SimaiGame extends FlameGame with KeyboardEvents {
     this.backgroundImageProvider,
     double initialChartTime = 0.0,
     this.offset = 0.0,
-  }) : slideDisplayTiming = NoteMotion.normalizeSlideDisplayTiming(
+  }) : rotationSteps = SimaiMirrorUtils.normalizeRotationSteps(rotationSteps),
+       noteAppearRate = NoteMotion.normalizeNoteAppearRate(noteAppearRate),
+       tapScale = NoteMotion.normalizeTypeScale(tapScale),
+       holdScale = NoteMotion.normalizeTypeScale(holdScale),
+       touchScale = NoteMotion.normalizeTypeScale(touchScale),
+       slideScale = NoteMotion.normalizeTypeScale(slideScale),
+       gameplayTouchZoneRadiusOffsets =
+           gameplayTouchZoneRadiusOffsets.normalized(),
+       slideDisplayTiming = NoteMotion.normalizeSlideDisplayTiming(
          slideDisplayTiming,
        ),
        holdStyle = SimaiNoteStyle.normalizeForHold(
@@ -890,6 +927,9 @@ class SimaiGame extends FlameGame with KeyboardEvents {
           _audioLoaded = true;
           await audioPlayer.setVolume(musicVolume);
           await audioPlayer.setRate(playbackRate);
+          if (!_isRemoved && !isPlaying) {
+            audioPlayer.prepareFirstBeat();
+          }
           // 处于前奏区（chartTime < offset）时延后起播，防止开局前跳。
           if (isPlaying) {
             if (chartTime < offset) {
@@ -1004,15 +1044,22 @@ class SimaiGame extends FlameGame with KeyboardEvents {
 
   int _precalcGeneration = 0;
   Future<void>? _precalcTask;
-  SimaiMirrorMode? _requestedMirrorMode;
-  final Map<SimaiMirrorMode, PrecalcChartData> _precalcCache = {};
-  static const int _precalcCacheLimit = 2;
+  PrecalcCacheKey? _requestedPrecalcKey;
+  final Map<PrecalcCacheKey, PrecalcChartData> _precalcCache = {};
+  static const int _precalcCacheLimit = 4;
+
+  PrecalcCacheKey get _currentPrecalcKey => (
+    mirrorMode,
+    SimaiMirrorUtils.normalizeRotationSteps(rotationSteps),
+    slidePathStyle,
+  );
 
   Future<void> _startPrecalculation({
-    SimaiMirrorMode? targetMirrorMode,
-    bool atomicMirrorSwap = false,
+    PrecalcCacheKey? targetKey,
+    bool atomicSwap = false,
   }) async {
-    final targetMode = targetMirrorMode ?? mirrorMode;
+    final key = targetKey ?? _currentPrecalcKey;
+    final (targetMode, targetRotation, targetStyle) = key;
     final generation = ++_precalcGeneration;
     final previousTask = _precalcTask;
     if (previousTask != null) {
@@ -1021,17 +1068,28 @@ class SimaiGame extends FlameGame with KeyboardEvents {
     }
 
     final cached =
-        _precalcCache[targetMode] ??
-        PrecalcChartCache.getCached(chart, targetMode);
+        _precalcCache[key] ??
+        PrecalcChartCache.getCached(
+          chart,
+          targetMode,
+          rotationSteps: targetRotation,
+          slidePathStyle: targetStyle,
+        );
     if (cached != null) {
       // 刷新本地 LRU 顺序并同步跨实例共享缓存，避免进游玩与重试重复预计算。
       _precalcCache
-        ..remove(targetMode)
-        ..[targetMode] = cached;
-      PrecalcChartCache.putCached(chart, targetMode, cached);
+        ..remove(key)
+        ..[key] = cached;
+      PrecalcChartCache.putCached(
+        chart,
+        targetMode,
+        cached,
+        rotationSteps: targetRotation,
+        slidePathStyle: targetStyle,
+      );
       _debugPrecalcCompleted = cached.slides.length;
-      if (atomicMirrorSwap) {
-        _commitMirrorPrecalculation(targetMode, cached);
+      if (atomicSwap) {
+        _commitPrecalculation(key, cached);
       } else {
         precalcData = cached;
         invalidateNotes();
@@ -1040,7 +1098,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
     }
 
     final targetData = PrecalcChartData();
-    if (!atomicMirrorSwap) precalcData = targetData;
+    if (!atomicSwap) precalcData = targetData;
 
     final task = progressivePrecalcOnMain(
       chart,
@@ -1049,23 +1107,31 @@ class SimaiGame extends FlameGame with KeyboardEvents {
         if (_precalculationCancelled(generation)) return;
         targetData.merge(message);
         _debugPrecalcCompleted = targetData.slides.length;
-        // 运行时切换镜像保持上一帧完整画面直到新模式预计算完毕；首次加载维持渐进渲染。
-        if (!atomicMirrorSwap) invalidateNotes();
+        // 运行时切换变换或滑条风格保持上一帧完整画面直到新数据就绪；首次加载维持渐进渲染。
+        if (!atomicSwap) invalidateNotes();
       },
       () => _precalculationCancelled(generation),
       priorityTime: chartTime,
+      rotationSteps: targetRotation,
+      slidePathStyle: targetStyle,
     );
     _precalcTask = task;
     await task;
     if (_precalculationCancelled(generation)) return;
-    _precalcCache[targetMode] = targetData;
-    PrecalcChartCache.putCached(chart, targetMode, targetData);
+    _precalcCache[key] = targetData;
+    PrecalcChartCache.putCached(
+      chart,
+      targetMode,
+      targetData,
+      rotationSteps: targetRotation,
+      slidePathStyle: targetStyle,
+    );
     while (_precalcCache.length > _precalcCacheLimit) {
       _precalcCache.remove(_precalcCache.keys.first);
     }
     _debugPrecalcCompleted = targetData.slides.length;
-    if (atomicMirrorSwap) {
-      _commitMirrorPrecalculation(targetMode, targetData);
+    if (atomicSwap) {
+      _commitPrecalculation(key, targetData);
     }
   }
 
@@ -1073,15 +1139,18 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       generation != _precalcGeneration ||
       (headlessExport && (headlessExportCancelled?.call() ?? false));
 
-  void _commitMirrorPrecalculation(
-    SimaiMirrorMode targetMode,
+  void _commitPrecalculation(
+    PrecalcCacheKey targetKey,
     PrecalcChartData targetData,
   ) {
-    if (_requestedMirrorMode != null && _requestedMirrorMode != targetMode) {
+    if (_requestedPrecalcKey != null && _requestedPrecalcKey != targetKey) {
       return;
     }
+    final (targetMode, targetRotation, targetStyle) = targetKey;
     mirrorMode = targetMode;
-    _requestedMirrorMode = null;
+    rotationSteps = targetRotation;
+    slidePathStyle = targetStyle;
+    _requestedPrecalcKey = null;
     precalcData = targetData;
     _notesComponent.clearSlideCaches();
     if (_backgroundReady) {
@@ -1283,22 +1352,55 @@ class SimaiGame extends FlameGame with KeyboardEvents {
     _requestPausedFrame();
   }
 
-  void setMirrorMode(SimaiMirrorMode mode) {
-    if ((_requestedMirrorMode ?? mirrorMode) == mode) return;
-    _requestedMirrorMode = mode;
-    unawaited(
-      _startPrecalculation(targetMirrorMode: mode, atomicMirrorSwap: true),
+  void setSlideTransform({
+    SimaiMirrorMode? mirrorMode,
+    int? rotationSteps,
+    SimaiSlidePathStyle? slidePathStyle,
+  }) {
+    final current = _requestedPrecalcKey ?? _currentPrecalcKey;
+    final next = (
+      mirrorMode ?? current.$1,
+      SimaiMirrorUtils.normalizeRotationSteps(rotationSteps ?? current.$2),
+      slidePathStyle ?? current.$3,
     );
+    if (current == next) return;
+    _requestedPrecalcKey = next;
+    unawaited(_startPrecalculation(targetKey: next, atomicSwap: true));
+  }
+
+  void setMirrorMode(SimaiMirrorMode mode) {
+    setSlideTransform(mirrorMode: mode);
   }
 
   /// 切换镜像模式并等待预计算完成（供无头预览热同步使用）。
   Future<void> setMirrorModeAsync(SimaiMirrorMode mode) async {
-    if ((_requestedMirrorMode ?? mirrorMode) == mode) {
+    final current = _requestedPrecalcKey ?? _currentPrecalcKey;
+    final next = (mode, current.$2, current.$3);
+    if (current == next) {
       await _precalcTask;
       return;
     }
-    _requestedMirrorMode = mode;
-    await _startPrecalculation(targetMirrorMode: mode, atomicMirrorSwap: true);
+    _requestedPrecalcKey = next;
+    await _startPrecalculation(targetKey: next, atomicSwap: true);
+  }
+
+  Future<void> setSlideTransformAsync({
+    SimaiMirrorMode? mirrorMode,
+    int? rotationSteps,
+    SimaiSlidePathStyle? slidePathStyle,
+  }) async {
+    final current = _requestedPrecalcKey ?? _currentPrecalcKey;
+    final next = (
+      mirrorMode ?? current.$1,
+      SimaiMirrorUtils.normalizeRotationSteps(rotationSteps ?? current.$2),
+      slidePathStyle ?? current.$3,
+    );
+    if (current == next) {
+      await _precalcTask;
+      return;
+    }
+    _requestedPrecalcKey = next;
+    await _startPrecalculation(targetKey: next, atomicSwap: true);
   }
 
   void setAudioAsset(String? asset) {
@@ -1395,6 +1497,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       try {
         // 拖动时间轴或跳转音符前先暂停音频，避免异步解码器状态覆盖目标时间。
         await audioPlayer.pause();
+        if (_isRemoved || generation != _seekGeneration) return;
         await audioPlayer.seek(Duration(microseconds: targetAudioUs));
 
         if (generation != _seekGeneration) return;
@@ -1615,6 +1718,15 @@ class SimaiGame extends FlameGame with KeyboardEvents {
         chartTime += dt * playbackRate;
       }
 
+      if (practiceEnd != null &&
+          chartTime >= practiceEnd! &&
+          onPracticeEnd != null) {
+        chartTime = practiceEnd!;
+        setPlaying(false);
+        _anchorChartClock();
+        onPracticeEnd!();
+        return;
+      }
       _anchorChartClock();
       final session = gameplaySession;
       if (session != null) {
@@ -1812,6 +1924,7 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       center: chartCenter,
       radius: chartRadius,
       mirrorMode: mirrorMode,
+      rotationSteps: rotationSteps,
     );
   }
 
@@ -1826,6 +1939,8 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       radius: chartRadius,
       contactRadius: _effectiveGameplayContactRadius,
       mirrorMode: mirrorMode,
+      rotationSteps: rotationSteps,
+      zoneRadiusOffsets: gameplayTouchZoneRadiusOffsets,
     );
   }
 
@@ -1837,6 +1952,8 @@ class SimaiGame extends FlameGame with KeyboardEvents {
       radius: chartRadius,
       contactRadius: _effectiveGameplayContactRadius,
       mirrorMode: mirrorMode,
+      rotationSteps: rotationSteps,
+      zoneRadiusOffsets: gameplayTouchZoneRadiusOffsets,
     );
   }
 
@@ -2604,6 +2721,8 @@ class JudgeBackgroundComponent extends PositionComponent {
   SimaiBackgroundMode? _bakedBgMode;
   bool _bakedHasVideoBg = false;
   SimaiMirrorMode? _bakedPartitionsMirrorMode;
+  int? _bakedPartitionsRotationSteps;
+  SimaiTouchFeedbackLevel? _bakedTouchFeedbackLevel;
   bool _bakedShowPartitions = false;
   ImageStream? _backgroundStream;
   ImageStreamListener? _backgroundStreamListener;
@@ -2955,33 +3074,43 @@ class JudgeBackgroundComponent extends PositionComponent {
     _sensorPressedStroke.strokeWidth = strokeWidth * 1.8;
     _buttonPressedStroke.strokeWidth = strokeWidth * 1.8;
     _contactStroke.strokeWidth = strokeWidth;
-    if (!game.showGameplayInputPartitions) {
+    final feedbackLevel = game.gameplayTouchFeedbackLevel;
+    if (!game.showGameplayInputPartitions ||
+        feedbackLevel == SimaiTouchFeedbackLevel.off) {
       _gameplayInputRegions = const [];
       _bakedShowPartitions = false;
       return;
     }
+    final showOuter = feedbackLevel != SimaiTouchFeedbackLevel.innerOnly;
+    final showInner = feedbackLevel != SimaiTouchFeedbackLevel.outerOnly;
     final regions = <_GameplayInputVisualRegion>[];
 
-    for (final location in SimaiGameplayInputMapper.allSensors()) {
-      final target = SimaiGameplaySensorTarget(
-        SimaiGameplayInputMapper.mirrorLocation(location, game.mirrorMode),
-      );
-      for (final polygon in SimaiGameplayInputMapper.normalizedSensorPolygons(
-        location,
-      )) {
-        regions.add(
-          _GameplayInputVisualRegion(
-            target: target,
-            path: Path()
-              ..addPolygon(
-                polygon
-                    .map((point) => center + point * radius)
-                    .toList(growable: false),
-                true,
-              ),
-            isOuterButton: false,
+    if (showInner) {
+      for (final location in SimaiGameplayInputMapper.allSensors()) {
+        final target = SimaiGameplaySensorTarget(
+          SimaiMirrorUtils.inverseTransformLocation(
+            location,
+            game.mirrorMode,
+            rotationSteps: game.rotationSteps,
           ),
         );
+        for (final polygon in SimaiGameplayInputMapper.normalizedSensorPolygons(
+          location,
+        )) {
+          regions.add(
+            _GameplayInputVisualRegion(
+              target: target,
+              path: Path()
+                ..addPolygon(
+                  polygon
+                      .map((point) => center + point * radius)
+                      .toList(growable: false),
+                  true,
+                ),
+              isOuterButton: false,
+            ),
+          );
+        }
       }
     }
 
@@ -2991,66 +3120,75 @@ class JudgeBackgroundComponent extends PositionComponent {
         SimaiGameplayInputMapper.sensorExtensionOuterRadiusRatio;
     for (var index = 0; index < 8; index++) {
       final dCenter = (-90.0 + index * 45.0) * pi / 180;
-      regions.add(
-        _GameplayInputVisualRegion(
-          target: SimaiGameplaySensorTarget(
-            SimaiGameplayInputMapper.mirrorLocation(
-              Location(index, NoteGroup.dSensor),
-              game.mirrorMode,
+      if (showInner) {
+        regions.add(
+          _GameplayInputVisualRegion(
+            target: SimaiGameplaySensorTarget(
+              SimaiMirrorUtils.inverseTransformLocation(
+                Location(index, NoteGroup.dSensor),
+                game.mirrorMode,
+                rotationSteps: game.rotationSteps,
+              ),
             ),
+            path: _annularSectorPath(
+              center: center,
+              innerRadius: radius * outerInnerRatio,
+              outerRadius: radius * sensorOuterRatio,
+              startAngle: dCenter - 8.0 * pi / 180,
+              sweepAngle: 16.0 * pi / 180,
+            ),
+            isOuterButton: false,
           ),
-          path: _annularSectorPath(
-            center: center,
-            innerRadius: radius * outerInnerRatio,
-            outerRadius: radius * sensorOuterRatio,
-            startAngle: dCenter - 8.0 * pi / 180,
-            sweepAngle: 16.0 * pi / 180,
-          ),
-          isOuterButton: false,
-        ),
-      );
+        );
+      }
 
       final buttonCenter = (-67.5 + index * 45.0) * pi / 180;
-      regions.add(
-        _GameplayInputVisualRegion(
-          target: SimaiGameplaySensorTarget(
-            SimaiGameplayInputMapper.mirrorLocation(
-              Location(index, NoteGroup.aSensor),
-              game.mirrorMode,
+      if (showInner) {
+        regions.add(
+          _GameplayInputVisualRegion(
+            target: SimaiGameplaySensorTarget(
+              SimaiMirrorUtils.inverseTransformLocation(
+                Location(index, NoteGroup.aSensor),
+                game.mirrorMode,
+                rotationSteps: game.rotationSteps,
+              ),
             ),
+            path: _annularSectorPath(
+              center: center,
+              innerRadius: radius * outerInnerRatio,
+              outerRadius: radius * sensorOuterRatio,
+              startAngle: buttonCenter - 14.5 * pi / 180,
+              sweepAngle: 29.0 * pi / 180,
+            ),
+            isOuterButton: false,
           ),
-          path: _annularSectorPath(
-            center: center,
-            innerRadius: radius * outerInnerRatio,
-            outerRadius: radius * sensorOuterRatio,
-            startAngle: buttonCenter - 14.5 * pi / 180,
-            sweepAngle: 29.0 * pi / 180,
+        );
+      }
+      if (showOuter) {
+        regions.add(
+          _GameplayInputVisualRegion(
+            target: SimaiGameplayOuterButtonTarget(
+              SimaiMirrorUtils.inverseTransformTapLane(
+                index,
+                game.mirrorMode,
+                rotationSteps: game.rotationSteps,
+              ),
+            ),
+            path: _annularSectorPath(
+              center: center,
+              innerRadius: radius * sensorOuterRatio,
+              outerRadius: radius * buttonOuterRatio,
+              startAngle: buttonCenter - 14.5 * pi / 180,
+              sweepAngle: 29.0 * pi / 180,
+            ),
+            isOuterButton: true,
           ),
-          isOuterButton: false,
-        ),
-      );
-      regions.add(
-        _GameplayInputVisualRegion(
-          target: SimaiGameplayOuterButtonTarget(
-            SimaiGameplayInputMapper.mirrorLocation(
-              Location(index, NoteGroup.tap),
-              game.mirrorMode,
-            ).index,
-          ),
-          path: _annularSectorPath(
-            center: center,
-            innerRadius: radius * sensorOuterRatio,
-            outerRadius: radius * buttonOuterRatio,
-            startAngle: buttonCenter - 14.5 * pi / 180,
-            sweepAngle: 29.0 * pi / 180,
-          ),
-          isOuterButton: true,
-        ),
-      );
+        );
+      }
     }
     _gameplayInputRegions = regions;
 
-    // 将全部 59 个未按下分区预录进静态 Picture，运行时每帧仅重绘当前按下的活跃区。
+    // 将全部未按下分区预录进静态 Picture，运行时每帧仅重绘当前按下的活跃区。
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
     for (final region in regions) {
@@ -3065,6 +3203,8 @@ class JudgeBackgroundComponent extends PositionComponent {
     }
     _idlePartitionsPicture = recorder.endRecording();
     _bakedPartitionsMirrorMode = game.mirrorMode;
+    _bakedPartitionsRotationSteps = game.rotationSteps;
+    _bakedTouchFeedbackLevel = feedbackLevel;
     _bakedShowPartitions = true;
   }
 
@@ -3072,9 +3212,12 @@ class JudgeBackgroundComponent extends PositionComponent {
     final session = game.gameplaySession;
     if (session == null) return;
 
-    if (game.showGameplayInputPartitions) {
+    if (game.showGameplayInputPartitions &&
+        game.gameplayTouchFeedbackLevel != SimaiTouchFeedbackLevel.off) {
       if (!_bakedShowPartitions ||
           _bakedPartitionsMirrorMode != game.mirrorMode ||
+          _bakedPartitionsRotationSteps != game.rotationSteps ||
+          _bakedTouchFeedbackLevel != game.gameplayTouchFeedbackLevel ||
           _idlePartitionsPicture == null) {
         _rebuildGameplayInputRegions();
       }
@@ -3306,3 +3449,5 @@ class NotesLayerComponent extends PositionComponent with Snapshot {
     super.onRemove();
   }
 }
+
+enum SimaiNoteMask { none, inner, outer }

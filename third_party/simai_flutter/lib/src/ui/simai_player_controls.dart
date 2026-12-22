@@ -335,24 +335,78 @@ class _SimaiTimelineState extends State<_SimaiTimeline> {
             ),
           ),
           Expanded(
-            child: SimaiDensityTimeline(
-              chart: controller.chart,
-              totalDuration: _totalDuration,
-              timeListenable: controller.timeNotifier,
-              isPlaying: controller.isPlaying,
-              onSeek: (time, {bool syncAudio = true}) =>
-                  controller.seek(time, syncAudio: syncAudio),
-              onPause: controller.pause,
-              onPlay: controller.play,
-              height: densityHeight,
-              playbackRate: controller.playbackRate,
-              onDragTimeChanged: (dragTime) {
-                if (!mounted || _dragTime == dragTime) return;
-                setState(() => _dragTime = dragTime);
-              },
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                SimaiDensityTimeline(
+                  chart: controller.chart,
+                  totalDuration: _totalDuration,
+                  timeListenable: controller.timeNotifier,
+                  isPlaying: controller.isPlaying,
+                  onSeek: (time, {bool syncAudio = true}) =>
+                      controller.seek(time, syncAudio: syncAudio),
+                  onPause: controller.pause,
+                  onPlay: controller.play,
+                  height: densityHeight,
+                  playbackRate: controller.playbackRate,
+                  onDragTimeChanged: (dragTime) {
+                    if (!mounted || _dragTime == dragTime) return;
+                    setState(() => _dragTime = dragTime);
+                  },
+                ),
+                if (controller.loop case final range?)
+                  SimaiLoopHighlight(
+                    start: range.start,
+                    end: range.end,
+                    total: _totalDuration,
+                  ),
+              ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 播放页与选段面板共用同一条时间轴的区间标记。
+class SimaiLoopHighlight extends StatelessWidget {
+  const SimaiLoopHighlight({
+    super.key,
+    required this.start,
+    required this.end,
+    required this.total,
+  });
+  final double start;
+  final double end;
+  final double total;
+  @override
+  Widget build(BuildContext context) {
+    if (total <= 0) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    final tint = scheme.brightness == Brightness.dark
+        ? scheme.primary
+        : scheme.primaryContainer;
+    return IgnorePointer(
+      child: LayoutBuilder(
+        builder: (_, box) => Stack(
+          children: [
+            Positioned(
+              left: start / total * box.maxWidth,
+              width: (end - start) / total * box.maxWidth,
+              top: 0,
+              bottom: 0,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: tint.withValues(alpha: .14),
+                  border: Border.symmetric(
+                    vertical: BorderSide(color: tint, width: 2),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

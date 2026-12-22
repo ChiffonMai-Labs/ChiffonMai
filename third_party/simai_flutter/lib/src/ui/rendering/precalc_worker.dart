@@ -9,58 +9,113 @@ import 'precalc_data.dart';
 class PrecalcRequest {
   final MaiChart chart;
   final SimaiMirrorMode mirrorMode;
+  final int rotationSteps;
+  final SimaiSlidePathStyle slidePathStyle;
 
-  PrecalcRequest({required this.chart, required this.mirrorMode});
+  PrecalcRequest({
+    required this.chart,
+    required this.mirrorMode,
+    this.rotationSteps = 0,
+    this.slidePathStyle = SimaiSlidePathStyle.classic,
+  });
 }
+
+/// 预计算缓存键：同时区分镜像、旋转步数与多段滑条箭头风格。
+typedef PrecalcCacheKey = (SimaiMirrorMode, int, SimaiSlidePathStyle);
 
 /// 基于 [Expando] 的谱面预计算缓存，随 [MaiChart] 实例自动回收，
 /// 供预览页、游玩页与再次游玩之间零重复预计算共享结果。
 class PrecalcChartCache {
   const PrecalcChartCache._();
 
-  static final Expando<Map<SimaiMirrorMode, PrecalcChartData>> _cache =
-      Expando<Map<SimaiMirrorMode, PrecalcChartData>>('simai_precalc_chart');
+  static final Expando<Map<PrecalcCacheKey, PrecalcChartData>> _cache =
+      Expando<Map<PrecalcCacheKey, PrecalcChartData>>('simai_precalc_chart');
 
-  /// 读取指定谱面与镜像模式对应的缓存预计算结果。
+  /// 读取指定谱面与变换/滑条风格对应的缓存预计算结果。
   static PrecalcChartData? getCached(
     MaiChart chart,
-    SimaiMirrorMode mirrorMode,
-  ) => _cache[chart]?[mirrorMode];
+    SimaiMirrorMode mirrorMode, {
+    int rotationSteps = 0,
+    SimaiSlidePathStyle slidePathStyle = SimaiSlidePathStyle.classic,
+  }) {
+    final key = (
+      mirrorMode,
+      SimaiMirrorUtils.normalizeRotationSteps(rotationSteps),
+      slidePathStyle,
+    );
+    return _cache[chart]?[key];
+  }
 
-  /// 写入指定谱面与镜像模式对应的完整预计算结果。
+  /// 写入指定谱面与变换/滑条风格对应的完整预计算结果。
   static void putCached(
     MaiChart chart,
     SimaiMirrorMode mirrorMode,
-    PrecalcChartData data,
-  ) {
-    final byMirror = _cache[chart] ??= <SimaiMirrorMode, PrecalcChartData>{};
-    byMirror[mirrorMode] = data;
+    PrecalcChartData data, {
+    int rotationSteps = 0,
+    SimaiSlidePathStyle slidePathStyle = SimaiSlidePathStyle.classic,
+  }) {
+    final key = (
+      mirrorMode,
+      SimaiMirrorUtils.normalizeRotationSteps(rotationSteps),
+      slidePathStyle,
+    );
+    final byKey = _cache[chart] ??= <PrecalcCacheKey, PrecalcChartData>{};
+    byKey[key] = data;
   }
 }
 
 PrecalcSlideData calculateSingleSlideData(
   Note note,
   SlidePath slidePath,
-  SimaiMirrorMode mirrorMode,
-) {
+  SimaiMirrorMode mirrorMode, {
+  int rotationSteps = 0,
+  SimaiSlidePathStyle slidePathStyle = SimaiSlidePathStyle.classic,
+}) {
   const Offset center = Offset.zero;
   const double radius = 300.0;
+  final normalizedRotation = SimaiMirrorUtils.normalizeRotationSteps(
+    rotationSteps,
+  );
 
   final Path p = Path();
-  Location currentStart = NoteUtils.mirrorLocation(note.location, mirrorMode);
+  final List<({List<PathMetric> metrics, double length})> segmentMetas = [];
+  Location currentStart = NoteUtils.transformLocation(
+    note.location,
+    mirrorMode,
+    rotationSteps: normalizedRotation,
+  );
 
   for (final segment in slidePath.segments) {
     final mirroredVertices = segment.vertices
-        .map((v) => NoteUtils.mirrorLocation(v, mirrorMode))
+        .map(
+          (v) => NoteUtils.transformLocation(
+            v,
+            mirrorMode,
+            rotationSteps: normalizedRotation,
+          ),
+        )
         .toList();
+    final slideType = NoteUtils.mirrorSlideType(segment.slideType, mirrorMode);
     SlidePathGenerator.generatePath(
-      NoteUtils.mirrorSlideType(segment.slideType, mirrorMode),
+      slideType,
       currentStart,
       mirroredVertices,
       center,
       radius,
       path: p,
     );
+    if (segment.slideType != SlideType.fan) {
+      final segPath = SlidePathGenerator.generatePath(
+        slideType,
+        currentStart,
+        mirroredVertices,
+        center,
+        radius,
+      );
+      final segMetrics = segPath.computeMetrics().toList();
+      final segLen = segMetrics.fold<double>(0.0, (sum, m) => sum + m.length);
+      segmentMetas.add((metrics: segMetrics, length: segLen));
+    }
     if (mirroredVertices.isNotEmpty) currentStart = mirroredVertices.last;
   }
 
@@ -126,20 +181,65 @@ PrecalcSlideData calculateSingleSlideData(
     }
   } else {
     const double arrowSpacing = 25.0;
-    double currentTotalDist = 0.0;
-
-    for (final metric in metrics) {
-      final double length = metric.length;
-      for (double d = 0; d < length; d += arrowSpacing) {
-        final Tangent? t = metric.getTangentForOffset(d);
-        if (t != null) {
-          arrowDistancesList.add(currentTotalDist + d);
-          arrowXList.add(t.position.dx);
-          arrowYList.add(t.position.dy);
-          arrowAnglesList.add(t.angle);
+    if (slidePathStyle == SimaiSlidePathStyle.perfect ||
+        segmentMetas.length <= 1) {
+      double currentTotalDist = 0.0;
+      for (final metric in metrics) {
+        final double length = metric.length;
+        for (double d = 0; d < length; d += arrowSpacing) {
+          final Tangent? t = metric.getTangentForOffset(d);
+          if (t != null) {
+            arrowDistancesList.add(currentTotalDist + d);
+            arrowXList.add(t.position.dx);
+            arrowYList.add(t.position.dy);
+            arrowAnglesList.add(t.angle);
+          }
         }
+        currentTotalDist += length;
       }
-      currentTotalDist += length;
+    } else {
+      // FESTiVAL 多段连接星：每段独立排布箭头。
+      // classic 在衔接键位处留空形成官机「挖点」视觉；medium 在衔接键位处补一颗箭头。
+      double segStartDist = 0.0;
+      for (int segIdx = 0; segIdx < segmentMetas.length; segIdx++) {
+        final meta = segmentMetas[segIdx];
+        final segLen = meta.length;
+        if (slidePathStyle == SimaiSlidePathStyle.medium &&
+            segIdx > 0 &&
+            meta.metrics.isNotEmpty) {
+          final Tangent? junction = meta.metrics.first.getTangentForOffset(0.0);
+          if (junction != null) {
+            arrowDistancesList.add(segStartDist);
+            arrowXList.add(junction.position.dx);
+            arrowYList.add(junction.position.dy);
+            arrowAnglesList.add(junction.angle);
+          }
+        }
+        if (segLen > 1.0) {
+          var placedInSeg = 0;
+          final double endLimit = segLen - arrowSpacing * 0.55;
+          for (double d = arrowSpacing; d <= endLimit; d += arrowSpacing) {
+            final Tangent? t = _tangentAtDistance(meta.metrics, d);
+            if (t != null) {
+              arrowDistancesList.add(segStartDist + d);
+              arrowXList.add(t.position.dx);
+              arrowYList.add(t.position.dy);
+              arrowAnglesList.add(t.angle);
+              placedInSeg++;
+            }
+          }
+          if (placedInSeg == 0) {
+            final Tangent? mid = _tangentAtDistance(meta.metrics, segLen * 0.5);
+            if (mid != null) {
+              arrowDistancesList.add(segStartDist + segLen * 0.5);
+              arrowXList.add(mid.position.dx);
+              arrowYList.add(mid.position.dy);
+              arrowAnglesList.add(mid.angle);
+            }
+          }
+        }
+        segStartDist += segLen;
+      }
     }
   }
 
@@ -237,6 +337,7 @@ PrecalcSlideData calculateSingleSlideData(
     note: note,
     slidePath: slidePath,
     mirrorMode: mirrorMode,
+    rotationSteps: normalizedRotation,
     metrics: metrics,
     totalLength: totalLength,
     arrowX: arrowXList,
@@ -288,6 +389,7 @@ SimaiGameplaySlideData _compileGameplaySlideData({
   required Note note,
   required SlidePath slidePath,
   required SimaiMirrorMode mirrorMode,
+  required int rotationSteps,
   required List<PathMetric> metrics,
   required double totalLength,
   required List<double> arrowX,
@@ -316,7 +418,12 @@ SimaiGameplaySlideData _compileGameplaySlideData({
     final entryProgresses = <double>[];
     for (var branchIndex = 0; branchIndex < specs.length; branchIndex++) {
       final metric = specs[branchIndex];
-      final groups = _majdataFanInteractionGroups(metric, fanStart, mirrorMode);
+      final groups = _majdataFanInteractionGroups(
+        metric,
+        fanStart,
+        mirrorMode,
+        rotationSteps,
+      );
       for (final group in groups) {
         group.visualGroupId = nextGroupId++;
       }
@@ -332,6 +439,7 @@ SimaiGameplaySlideData _compileGameplaySlideData({
           metric.length,
           groups.last.sensors,
           mirrorMode,
+          rotationSteps,
         ),
       );
     }
@@ -349,18 +457,21 @@ SimaiGameplaySlideData _compileGameplaySlideData({
         fanLeftY,
         mutableBranches[0],
         mirrorMode,
+        rotationSteps,
       ),
       fanCenterGroupIds: _mapPointsToGroups(
         fanCenterX,
         fanCenterY,
         mutableBranches[1],
         mirrorMode,
+        rotationSteps,
       ),
       fanRightGroupIds: _mapPointsToGroups(
         fanRightX,
         fanRightY,
         mutableBranches[2],
         mirrorMode,
+        rotationSteps,
       ),
     );
   }
@@ -369,6 +480,7 @@ SimaiGameplaySlideData _compileGameplaySlideData({
     note: note,
     slidePath: slidePath,
     mirrorMode: mirrorMode,
+    rotationSteps: rotationSteps,
     metrics: metrics,
     totalLength: totalLength,
   );
@@ -399,8 +511,15 @@ SimaiGameplaySlideData _compileGameplaySlideData({
       totalLength,
       groups.last.sensors,
       mirrorMode,
+      rotationSteps,
     ),
-    arrowGroupIds: _mapPointsToGroups(arrowX, arrowY, groups, mirrorMode),
+    arrowGroupIds: _mapPointsToGroups(
+      arrowX,
+      arrowY,
+      groups,
+      mirrorMode,
+      rotationSteps,
+    ),
     fanLeftGroupIds: const <int>[],
     fanCenterGroupIds: const <int>[],
     fanRightGroupIds: const <int>[],
@@ -412,6 +531,7 @@ List<_MutableSlideGroup> _majdataFanInteractionGroups(
   PathMetric metric,
   int start,
   SimaiMirrorMode mirrorMode,
+  int rotationSteps,
 ) {
   int lane(int delta) => (start + delta + 8) % 8;
   _MutableSlideGroup group(Location sensor) =>
@@ -422,7 +542,7 @@ List<_MutableSlideGroup> _majdataFanInteractionGroups(
   final endpoint = metric.getTangentForOffset(metric.length)?.position;
   final logicalEnd = endpoint == null
       ? lane(4)
-      : _logicalSensorAt(endpoint, mirrorMode).index;
+      : _logicalSensorAt(endpoint, mirrorMode, rotationSteps).index;
   if (logicalEnd == lane(3)) {
     return <_MutableSlideGroup>[
       group(Location(start, NoteGroup.aSensor)),
@@ -469,6 +589,7 @@ List<_MutableSlideGroup> _buildGameplayInteractionGroups({
   required Note note,
   required SlidePath slidePath,
   required SimaiMirrorMode mirrorMode,
+  required int rotationSteps,
   required List<PathMetric> metrics,
   required double totalLength,
 }) {
@@ -483,6 +604,7 @@ List<_MutableSlideGroup> _buildGameplayInteractionGroups({
         note: note,
         slidePath: slidePath,
         mirrorMode: mirrorMode,
+        rotationSteps: rotationSteps,
         metrics: metrics,
         totalLength: totalLength,
         isCompound: isCompound,
@@ -517,6 +639,7 @@ List<_MutableSlideGroup> _buildGameplayInteractionGroups({
         start: start,
         segment: segment,
         mirrorMode: mirrorMode,
+        rotationSteps: rotationSteps,
         blockSkip: !isCompound,
       );
     }
@@ -548,11 +671,17 @@ List<_MutableSlideGroup> _sampleFallbackSlide({
   required Note note,
   required SlidePath slidePath,
   required SimaiMirrorMode mirrorMode,
+  required int rotationSteps,
   required List<PathMetric> metrics,
   required double totalLength,
   required bool isCompound,
 }) {
-  final groups = _sampleInteractionGroups(metrics, totalLength, mirrorMode);
+  final groups = _sampleInteractionGroups(
+    metrics,
+    totalLength,
+    mirrorMode,
+    rotationSteps,
+  );
   _applySpecialSlideRules(groups, note, slidePath, blockSkip: !isCompound);
   return groups;
 }
@@ -561,11 +690,22 @@ List<_MutableSlideGroup> _sampleSingleSegmentGroups({
   required Location start,
   required SlideSegment segment,
   required SimaiMirrorMode mirrorMode,
+  required int rotationSteps,
   required bool blockSkip,
 }) {
-  final mirroredStart = NoteUtils.mirrorLocation(start, mirrorMode);
+  final mirroredStart = NoteUtils.transformLocation(
+    start,
+    mirrorMode,
+    rotationSteps: rotationSteps,
+  );
   final mirroredVertices = segment.vertices
-      .map((v) => NoteUtils.mirrorLocation(v, mirrorMode))
+      .map(
+        (v) => NoteUtils.transformLocation(
+          v,
+          mirrorMode,
+          rotationSteps: rotationSteps,
+        ),
+      )
       .toList(growable: false);
   final segmentPath = SlidePathGenerator.generatePath(
     NoteUtils.mirrorSlideType(segment.slideType, mirrorMode),
@@ -583,6 +723,7 @@ List<_MutableSlideGroup> _sampleSingleSegmentGroups({
     segmentMetrics,
     segmentLength,
     mirrorMode,
+    rotationSteps,
   );
   _applySegmentSpecialRules(
     sampled,
@@ -949,6 +1090,7 @@ List<_MutableSlideGroup> _sampleInteractionGroups(
   List<PathMetric> metrics,
   double totalLength,
   SimaiMirrorMode mirrorMode,
+  int rotationSteps,
 ) {
   if (metrics.isEmpty || totalLength <= 0) return <_MutableSlideGroup>[];
   final result = <_MutableSlideGroup>[];
@@ -956,10 +1098,12 @@ List<_MutableSlideGroup> _sampleInteractionGroups(
   for (double distance = 0; distance <= totalLength; distance += spacing) {
     final point = _pointAtDistance(metrics, min(distance, totalLength));
     if (point == null) continue;
-    _appendSensor(result, _logicalSensorAt(point, mirrorMode));
+    _appendSensor(result, _logicalSensorAt(point, mirrorMode, rotationSteps));
   }
   final end = _pointAtDistance(metrics, totalLength);
-  if (end != null) _appendSensor(result, _logicalSensorAt(end, mirrorMode));
+  if (end != null) {
+    _appendSensor(result, _logicalSensorAt(end, mirrorMode, rotationSteps));
+  }
   return result;
 }
 
@@ -1059,12 +1203,17 @@ List<int> _mapPointsToGroups(
   List<double> ys,
   List<_MutableSlideGroup> groups,
   SimaiMirrorMode mirrorMode,
+  int rotationSteps,
 ) {
   if (groups.isEmpty) return List<int>.filled(xs.length, -1);
   final result = <int>[];
   var cursor = 0;
   for (var index = 0; index < min(xs.length, ys.length); index++) {
-    final sensor = _logicalSensorAt(Offset(xs[index], ys[index]), mirrorMode);
+    final sensor = _logicalSensorAt(
+      Offset(xs[index], ys[index]),
+      mirrorMode,
+      rotationSteps,
+    );
     var found = -1;
     for (var groupIndex = cursor; groupIndex < groups.length; groupIndex++) {
       if (groups[groupIndex].contains(sensor)) {
@@ -1091,6 +1240,7 @@ double _finalGroupEntryProgress(
   double totalLength,
   List<Location> finalSensors,
   SimaiMirrorMode mirrorMode,
+  int rotationSteps,
 ) {
   if (metrics.isEmpty || totalLength <= 0 || finalSensors.isEmpty) return 1.0;
   bool isFinal(double progress) {
@@ -1100,7 +1250,11 @@ double _finalGroupEntryProgress(
       point / 300.0,
     );
     if (visual == null) return false;
-    final sensor = SimaiGameplayInputMapper.mirrorLocation(visual, mirrorMode);
+    final sensor = SimaiMirrorUtils.inverseTransformLocation(
+      visual,
+      mirrorMode,
+      rotationSteps: rotationSteps,
+    );
     return finalSensors.any((candidate) => candidate == sensor);
   }
 
@@ -1127,26 +1281,35 @@ double _finalGroupEntryProgress(
   return high.clamp(0.0, 1.0).toDouble();
 }
 
-Offset? _pointAtDistance(List<PathMetric> metrics, double distance) {
+Tangent? _tangentAtDistance(List<PathMetric> metrics, double distance) {
   var remaining = max(0.0, distance);
   for (final metric in metrics) {
     if (remaining <= metric.length) {
-      return metric.getTangentForOffset(remaining)?.position;
+      return metric.getTangentForOffset(remaining);
     }
     remaining -= metric.length;
   }
   if (metrics.isEmpty) return null;
-  return metrics.last.getTangentForOffset(metrics.last.length)?.position;
+  return metrics.last.getTangentForOffset(metrics.last.length);
+}
+
+Offset? _pointAtDistance(List<PathMetric> metrics, double distance) {
+  return _tangentAtDistance(metrics, distance)?.position;
 }
 
 Location _logicalSensorAt(
   Offset normalized300Point,
   SimaiMirrorMode mirrorMode,
+  int rotationSteps,
 ) {
   final visual = SimaiGameplayInputMapper.nearestSensorForNormalizedPoint(
     normalized300Point / 300.0,
   );
-  return SimaiGameplayInputMapper.mirrorLocation(visual, mirrorMode);
+  return SimaiMirrorUtils.inverseTransformLocation(
+    visual,
+    mirrorMode,
+    rotationSteps: rotationSteps,
+  );
 }
 
 class _MutableSlideGroup {
@@ -1178,6 +1341,8 @@ Future<void> progressivePrecalcOnMain(
   void Function(PrecalcChartData) onChunk,
   bool Function() isCancelled, {
   double priorityTime = 0.0,
+  int rotationSteps = 0,
+  SimaiSlidePathStyle slidePathStyle = SimaiSlidePathStyle.classic,
 }) async {
   Map<int, Map<double, int>> currentSlideStartCounts = {};
   Map<String, PrecalcSlideData> currentSlides = {};
@@ -1237,6 +1402,8 @@ Future<void> progressivePrecalcOnMain(
           note,
           slidePath,
           mirrorMode,
+          rotationSteps: rotationSteps,
+          slidePathStyle: slidePathStyle,
         );
       }
     }

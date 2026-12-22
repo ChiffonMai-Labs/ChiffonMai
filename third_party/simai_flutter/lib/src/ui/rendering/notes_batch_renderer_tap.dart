@@ -90,7 +90,7 @@ void _drawTapVectorPass(
     color: baseColor,
     scale: drawScale,
     alpha: alpha,
-    noteScale: game.noteScale,
+    noteScale: game.tapNoteScale,
     noteStyle: game.noteStyle,
     drawAngle: state.drawAngle,
     isBreak:
@@ -137,7 +137,8 @@ void _drawTap(
 
   const int alpha = 255;
   final String key = _resolveTapAssetKey(note, isEach);
-  final double size = NoteAssetManager.cellExtent * game.noteScale * drawScale;
+  final double size =
+      NoteAssetManager.cellExtent * game.tapNoteScale * drawScale;
   final double rotation = state.drawAngle + pi / 2;
 
   if ((note.styles & NoteStyles.ex) != 0 &&
@@ -180,7 +181,7 @@ void _drawTap(
     color: baseColor,
     scale: drawScale,
     alpha: alpha,
-    noteScale: game.noteScale,
+    noteScale: game.tapNoteScale,
     highlight: false,
   );
 }

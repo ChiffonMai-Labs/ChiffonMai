@@ -105,12 +105,21 @@ class SimaiVideoFrameRenderer {
       ..autoPlayMode = source.autoPlayMode
       ..autoPlaySeed = source.autoPlaySeed
       ..mirrorMode = source.mirrorMode
+      ..rotationSteps = source.rotationSteps
+      ..slidePathStyle = source.slidePathStyle
+      ..noteAppearRate = source.noteAppearRate
+      ..tapScale = source.tapScale
+      ..holdScale = source.holdScale
+      ..touchScale = source.touchScale
+      ..slideScale = source.slideScale
       ..backgroundMode = source.backgroundMode
       ..backgroundOpacity = source.backgroundOpacity
       ..rotateSlideStar = source.rotateSlideStar
       ..pinkSlideStar = source.pinkSlideStar
       ..standardBreakSlide = source.standardBreakSlide
       ..hideSlideTrack = source.hideSlideTrack
+      ..hideSlideHead = source.hideSlideHead && !source.hideSlideTrack
+      ..noteMask = source.noteMask
       ..highlightExNotes = source.highlightExNotes
       ..showApproachLine = source.showApproachLine
       ..showHitEffects = source.showHitEffects
@@ -128,10 +137,17 @@ class SimaiVideoFrameRenderer {
     _game
       ..ringApproachTime = source.approachTime
       ..touchApproachTime = source.touchApproachTime
+      ..noteAppearRate = source.noteAppearRate
+      ..tapScale = source.tapScale
+      ..holdScale = source.holdScale
+      ..touchScale = source.touchScale
+      ..slideScale = source.slideScale
       ..rotateSlideStar = source.rotateSlideStar
       ..pinkSlideStar = source.pinkSlideStar
       ..standardBreakSlide = source.standardBreakSlide
       ..hideSlideTrack = source.hideSlideTrack
+      ..hideSlideHead = source.hideSlideHead && !source.hideSlideTrack
+      ..noteMask = source.noteMask
       ..highlightExNotes = source.highlightExNotes
       ..showApproachLine = source.showApproachLine
       ..showHitEffects = source.showHitEffects
@@ -148,6 +164,12 @@ class SimaiVideoFrameRenderer {
     _game.setAutoPlaySeed(source.autoPlaySeed);
     updateFrameRate(frameRate);
 
+    await _game.setSlideTransformAsync(
+      mirrorMode: source.mirrorMode,
+      rotationSteps: source.rotationSteps,
+      slidePathStyle: source.slidePathStyle,
+    );
+    if (_disposed) return;
     await _game.setBackgroundModeAsync(source.backgroundMode);
     if (_disposed) return;
     await _game.setNoteStyleAsync(source.noteStyle);
@@ -225,6 +247,13 @@ class SimaiVideoFrameRenderer {
       pinkSlideStar: controller.pinkSlideStar,
       standardBreakSlide: controller.standardBreakSlide,
       hideSlideTrack: controller.hideSlideTrack,
+      rotationSteps: controller.rotationSteps,
+      slidePathStyle: controller.slidePathStyle,
+      noteAppearRate: controller.noteAppearRate,
+      tapScale: controller.tapScale,
+      holdScale: controller.holdScale,
+      touchScale: controller.touchScale,
+      slideScale: controller.slideScale,
       highlightExNotes: controller.highlightExNotes,
       showApproachLine: controller.showApproachLine,
       showHitEffects: controller.showHitEffects,
@@ -246,6 +275,9 @@ class SimaiVideoFrameRenderer {
       offset: controller.effectiveMusicOffsetSeconds,
       backgroundImageProvider: controller.backgroundImageProvider,
     );
+    _game.hideSlideHead =
+        controller.hideSlideHead && !controller.hideSlideTrack;
+    _game.noteMask = controller.noteMask;
     await _game.prepareHeadlessExport(
       Vector2.all(layout.contentRect.width),
       initialStepDelta: 1.0 / initialFrameRate.fps,

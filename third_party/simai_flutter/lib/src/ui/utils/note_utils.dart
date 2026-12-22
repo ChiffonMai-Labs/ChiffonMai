@@ -8,6 +8,30 @@ class NoteUtils {
     return SimaiMirrorUtils.mirrorLocation(location, mode);
   }
 
+  static Location transformLocation(
+    Location location,
+    SimaiMirrorMode mode, {
+    int rotationSteps = 0,
+  }) {
+    return SimaiMirrorUtils.transformLocation(
+      location,
+      mode,
+      rotationSteps: rotationSteps,
+    );
+  }
+
+  static Location inverseTransformLocation(
+    Location visualLocation,
+    SimaiMirrorMode mode, {
+    int rotationSteps = 0,
+  }) {
+    return SimaiMirrorUtils.inverseTransformLocation(
+      visualLocation,
+      mode,
+      rotationSteps: rotationSteps,
+    );
+  }
+
   static SlideType mirrorSlideType(SlideType type, SimaiMirrorMode mode) {
     return SimaiMirrorUtils.mirrorSlideType(type, mode);
   }

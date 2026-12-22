@@ -18,10 +18,12 @@ export 'src/simai_file.dart';
 export 'src/ui/simai_player.dart';
 export 'src/ui/simai_game.dart'
     show
+        SimaiNoteMask,
         SimaiTextStyleResolver,
         simaiDefaultHitSoundVolume,
         simaiMaxHitSoundVolume;
 export 'src/ui/simai_mirror.dart';
+export 'src/ui/slide_path_style.dart';
 export 'src/ui/auto_play_mode.dart';
 export 'src/ui/note_motion.dart';
 export 'src/ui/note_style.dart';

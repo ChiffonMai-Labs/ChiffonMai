@@ -568,9 +568,7 @@ class SimaiVideoExporter with WidgetsBindingObserver {
           int? pvTimeUs;
           if (hasPvVideo) {
             final chartTime = timeline.chartTimeForFrame(frame);
-            final pvSec =
-                (chartTime - snapshotController.effectiveMusicOffsetSeconds) -
-                (snapshotController.pvOffsetMs / 1000.0);
+            final pvSec = snapshotController.pvTimeAt(chartTime);
             pvTimeUs = (pvSec * 1000000).round();
           }
           final submitFuture = _platform.submitFrame(
@@ -674,7 +672,7 @@ class SimaiVideoExporter with WidgetsBindingObserver {
         timelineStartUs: (timeline.chartStart * 1000000).round(),
         musicOffsetUs:
             (snapshotController.effectiveMusicOffsetSeconds * 1000000).round(),
-        musicVolume: snapshotController.musicVolume.clamp(0.0, 1.0),
+        musicVolume: snapshotController.effectiveMusicVolume.clamp(0.0, 1.0),
         hitSoundVolume: snapshotController.hitSoundVolume
             .clamp(0.0, simaiMaxHitSoundVolume)
             .toDouble(),
@@ -839,6 +837,9 @@ SimaiPlayerController createSimaiVideoExportControllerSnapshot(
     ..hitSoundVolume = source.hitSoundVolume
     ..musicOffsetMs = source.musicOffsetMs
     ..hitSoundOffsetMs = source.hitSoundOffsetMs
+    ..mvWait = source.mvWait
+    ..mvSeek = source.mvSeek
+    ..setChartAudio(source.chartOffsetMs, source.chartVolumeDelta)
     ..pvOffsetMs = source.pvOffsetMs
     ..hitSoundEnabled = source.hitSoundEnabled
     ..judgementSoundEnabled = source.judgementSoundEnabled
@@ -846,10 +847,21 @@ SimaiPlayerController createSimaiVideoExportControllerSnapshot(
     ..backgroundMode = source.backgroundMode
     ..backgroundOpacity = source.backgroundOpacity
     ..mirrorMode = source.mirrorMode
+    ..rotationSteps = source.rotationSteps
+    ..slidePathStyle = source.slidePathStyle
+    ..noteAppearRate = source.noteAppearRate
+    ..tapScale = source.tapScale
+    ..holdScale = source.holdScale
+    ..touchScale = source.touchScale
+    ..slideScale = source.slideScale
     ..rotateSlideStar = source.rotateSlideStar
     ..pinkSlideStar = source.pinkSlideStar
     ..standardBreakSlide = source.standardBreakSlide
-    ..hideSlideTrack = source.hideSlideTrack
+    ..setReadingAids(
+      head: false,
+      track: source.hideSlideTrack,
+      mask: SimaiNoteMask.none,
+    )
     ..highlightExNotes = source.highlightExNotes
     ..showApproachLine = source.showApproachLine
     ..showHitEffects = source.showHitEffects

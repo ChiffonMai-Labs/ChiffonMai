@@ -578,9 +578,7 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
 
   void _syncPreviewPvTime() {
     final settings = _settingsController;
-    _previewPvTimeNotifier.value =
-        (_previewTime - settings.effectiveMusicOffsetSeconds) -
-        (settings.pvOffsetMs / 1000.0);
+    _previewPvTimeNotifier.value = settings.pvTimeAt(_previewTime);
   }
 
   void _handlePreviewTick(Duration elapsed) {
@@ -918,7 +916,7 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
         _loadedPreviewMusicFile == filePath &&
         _loadedPreviewMusicAsset == asset;
     if (alreadyLoaded) {
-      unawaited(_previewMusicPlayer?.setVolume(settings.musicVolume));
+      unawaited(_previewMusicPlayer?.setVolume(settings.effectiveMusicVolume));
       return;
     }
 
@@ -948,7 +946,7 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
       }
       _previewMusicReady = true;
       await player.setRate(1.0);
-      await player.setVolume(settings.musicVolume);
+      await player.setVolume(settings.effectiveMusicVolume);
       if (_previewPlaying && _tabController.index == 1) {
         unawaited(_startPreviewAudioPlayback());
       }
@@ -1057,7 +1055,7 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
       );
       await player.seek(pos);
       if (_disposed || !_previewPlaying || !_includeMusic) return;
-      await player.setVolume(_settingsController.musicVolume);
+      await player.setVolume(_settingsController.effectiveMusicVolume);
       await player.play();
     } catch (e) {
       debugPrint('[VideoExportPreview] 预览音乐播放失败: $e');
@@ -1273,7 +1271,7 @@ class _SimaiVideoExportPageState extends State<SimaiVideoExportPage>
     _rebuildPreviewHitEvents();
     _rebuildPreviewJudgeEvents();
     _syncPreviewPvTime();
-    unawaited(_previewMusicPlayer?.setVolume(controller.musicVolume));
+    unawaited(_previewMusicPlayer?.setVolume(controller.effectiveMusicVolume));
     if (controller.hitSoundEnabled && _includeMusic) {
       unawaited(_preparePreviewHitSound());
     }

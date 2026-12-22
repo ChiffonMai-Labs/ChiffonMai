@@ -13,6 +13,7 @@ import 'rendering/chart_runtime_index.dart';
 import '../internal/syntactic_analysis/serializer.dart';
 
 export 'simai_mirror.dart' show SimaiMirrorMode;
+export 'slide_path_style.dart' show SimaiSlidePathStyle;
 
 class SimaiChartInfo {
   final double totalDuration;
@@ -145,6 +146,13 @@ class SimaiPlayerController extends ChangeNotifier {
   SimaiBackgroundMode _backgroundMode = SimaiBackgroundMode.judgeLine;
   double _backgroundOpacity = SimaiGame.defaultBackgroundOpacity;
   SimaiMirrorMode _mirrorMode = SimaiMirrorMode.none;
+  int _rotationSteps = 0;
+  SimaiSlidePathStyle _slidePathStyle = SimaiSlidePathStyle.classic;
+  double _noteAppearRate = NoteMotion.defaultNoteAppearRate;
+  double _tapScale = 1.0;
+  double _holdScale = 1.0;
+  double _touchScale = 1.0;
+  double _slideScale = 1.0;
   bool _rotateSlideStar = true;
   bool _pinkSlideStar = false;
   bool _standardBreakSlide = false;
@@ -176,6 +184,7 @@ class SimaiPlayerController extends ChangeNotifier {
   late final int _noteCountSnapshot;
   late final List<double> _noteTimes = _buildNoteTimes(chart);
   bool _isDisposed = false;
+  bool get disposed => _isDisposed;
   bool _gameplaySuspended = false;
 
   final ValueNotifier<double> timeNotifier = ValueNotifier<double>(0.0);
@@ -240,6 +249,13 @@ class SimaiPlayerController extends ChangeNotifier {
   SimaiBackgroundMode get backgroundMode => _backgroundMode;
   double get backgroundOpacity => _backgroundOpacity;
   SimaiMirrorMode get mirrorMode => _mirrorMode;
+  int get rotationSteps => _rotationSteps;
+  SimaiSlidePathStyle get slidePathStyle => _slidePathStyle;
+  double get noteAppearRate => _noteAppearRate;
+  double get tapScale => _tapScale;
+  double get holdScale => _holdScale;
+  double get touchScale => _touchScale;
+  double get slideScale => _slideScale;
   bool get rotateSlideStar => _rotateSlideStar;
   bool get pinkSlideStar => _pinkSlideStar;
   bool get standardBreakSlide => _standardBreakSlide;
@@ -288,8 +304,142 @@ class SimaiPlayerController extends ChangeNotifier {
   double get touchApproachTime =>
       NoteMotion.touchApproachTimeForSpeed(_touchSpeed);
 
+  // 单谱修正与全局偏好始终分开，切歌和导出都不能反写全局值。
+  int _chartOffsetMs = 0;
+  double _chartVolumeDelta = 0;
+  int get chartOffsetMs => _chartOffsetMs;
+  double get chartVolumeDelta => _chartVolumeDelta;
+  double get effectiveMusicVolume =>
+      (_musicVolume + _chartVolumeDelta).clamp(0.0, 1.0).toDouble();
+  double mvWait = 0;
+  double mvSeek = 0;
+
+  double pvTimeAt(double time) {
+    final elapsed =
+        time - effectiveMusicOffsetSeconds - pvOffsetMs / 1000 - mvWait;
+    return elapsed < 0 ? elapsed : elapsed + mvSeek;
+  }
+
+  void setChartAudio(int correction, double volumeDelta) {
+    final changed = correction != _chartOffsetMs;
+    if (!changed && volumeDelta == _chartVolumeDelta) return;
+    _chartOffsetMs = correction;
+    _chartVolumeDelta = volumeDelta;
+    _applyToGame(resyncAudio: changed);
+    notifyListeners();
+  }
+
+  bool hideSlideHead = false;
+  SimaiNoteMask noteMask = SimaiNoteMask.none;
+  void setReadingAids({
+    required bool head,
+    required bool track,
+    required SimaiNoteMask mask,
+  }) {
+    hideSlideHead = head;
+    _hideSlideTrack = track && !head;
+    noteMask = mask;
+    _applyToGame();
+    notifyListeners();
+  }
+
+  // 练习区间以谱面原始秒数表示，变速只影响推进速度。
+  ({double start, double end})? _loop;
+  ({double start, double end})? get loop => _loop;
+  bool progressive = false;
+  bool leadIn = false;
+  double get loopEntry {
+    final start = _loop?.start ?? 0;
+    if (!leadIn || chart.timingChanges.isEmpty) return start;
+    return ChartTimingMapper.timeAtBeats(
+      chart,
+      ChartTimingMapper.beatsAtTime(chart, start) - 2,
+    );
+  }
+
+  int rounds = 0;
+  double? _savedRate;
+  double? _loopBaseRate;
+  double get preferredRate => _savedRate ?? playbackRate;
+  double get loopBaseRate => _loopBaseRate ?? playbackRate;
+  bool _rewinding = false;
+
+  void clearLoop() {
+    _loop = null;
+    _loopBaseRate = null;
+    _game?.practiceEnd = null;
+    rounds = 0;
+    final saved = _savedRate;
+    _savedRate = null;
+    if (saved != null) {
+      playbackRate = saved;
+    }
+    notifyListeners();
+  }
+
+  Future<void> startLoop(
+    double start,
+    double end,
+    double rate,
+    bool accelerate, {
+    bool twoBeats = false,
+  }) async {
+    if (!start.isFinite ||
+        !end.isFinite ||
+        start < 0 ||
+        end <= start ||
+        end > chartInfo.totalDuration) {
+      return;
+    }
+    final quantizedRate = (rate.clamp(0.1, 3.0) * 20).round() / 20.0;
+    _savedRate ??= playbackRate;
+    _loop = (start: start, end: end);
+    _loopBaseRate = quantizedRate;
+    _game?.practiceEnd = end;
+    progressive = accelerate;
+    leadIn = twoBeats;
+    rounds = 0;
+    playbackRate = quantizedRate;
+    notifyListeners();
+    final generation = _seekGeneration + 1;
+    await seek(loopEntry);
+    if (!_isDisposed &&
+        _loop != null &&
+        generation == _seekGeneration &&
+        !_gameplaySuspended) {
+      await play();
+    }
+  }
+
+  Future<void> _rewindLoop() async {
+    final range = _loop;
+    if (range == null || _rewinding || !_isPlaying || _gameplaySuspended) {
+      return;
+    }
+    _rewinding = true;
+    try {
+      rounds++;
+      if (progressive && rounds % 3 == 0 && _playbackRate < 1.0) {
+        final next = math.min(1.0, _playbackRate + 0.05);
+        _playbackRate = (next * 20).round() / 20.0;
+      }
+      notifyListeners();
+      final generation = _seekGeneration + 1;
+      await seek(loopEntry);
+      if (!_isDisposed &&
+          _loop != null &&
+          generation == _seekGeneration &&
+          _isPlaying &&
+          !_gameplaySuspended) {
+        _applyToGame();
+      }
+    } finally {
+      _rewinding = false;
+    }
+  }
+
   double get effectiveMusicOffsetSeconds {
-    return initialChartTime + _musicOffsetMs / 1000.0;
+    return initialChartTime + (_musicOffsetMs + _chartOffsetMs) / 1000.0;
   }
 
   set speed(double value) {
@@ -347,6 +497,9 @@ class SimaiPlayerController extends ChangeNotifier {
     final quantized = (clamped * 20).round() / 20.0;
     if (_playbackRate == quantized) return;
     _playbackRate = quantized;
+    if (_loop != null) {
+      _loopBaseRate = quantized;
+    }
     _applyToGame();
     notifyListeners();
   }
@@ -452,6 +605,76 @@ class SimaiPlayerController extends ChangeNotifier {
     notifyListeners();
   }
 
+  set rotationSteps(int value) {
+    final normalized = SimaiMirrorUtils.normalizeRotationSteps(value);
+    if (_rotationSteps == normalized) return;
+    _rotationSteps = normalized;
+    _applyToGame();
+    notifyListeners();
+  }
+
+  set slidePathStyle(SimaiSlidePathStyle value) {
+    if (_slidePathStyle == value) return;
+    _slidePathStyle = value;
+    _applyToGame();
+    notifyListeners();
+  }
+
+  set noteAppearRate(double value) {
+    final normalized = NoteMotion.normalizeNoteAppearRate(value);
+    if (_noteAppearRate == normalized) return;
+    _noteAppearRate = normalized;
+    _applyToGame();
+    notifyListeners();
+  }
+
+  set tapScale(double value) {
+    final normalized = NoteMotion.normalizeTypeScale(value);
+    if (_tapScale == normalized) return;
+    _tapScale = normalized;
+    _applyToGame();
+    notifyListeners();
+  }
+
+  set holdScale(double value) {
+    final normalized = NoteMotion.normalizeTypeScale(value);
+    if (_holdScale == normalized) return;
+    _holdScale = normalized;
+    _applyToGame();
+    notifyListeners();
+  }
+
+  set touchScale(double value) {
+    final normalized = NoteMotion.normalizeTypeScale(value);
+    if (_touchScale == normalized) return;
+    _touchScale = normalized;
+    _applyToGame();
+    notifyListeners();
+  }
+
+  set slideScale(double value) {
+    final normalized = NoteMotion.normalizeTypeScale(value);
+    if (_slideScale == normalized) return;
+    _slideScale = normalized;
+    _applyToGame();
+    notifyListeners();
+  }
+
+  void resetTypeScales() {
+    if (_tapScale == 1.0 &&
+        _holdScale == 1.0 &&
+        _touchScale == 1.0 &&
+        _slideScale == 1.0) {
+      return;
+    }
+    _tapScale = 1.0;
+    _holdScale = 1.0;
+    _touchScale = 1.0;
+    _slideScale = 1.0;
+    _applyToGame();
+    notifyListeners();
+  }
+
   set rotateSlideStar(bool value) {
     if (_rotateSlideStar == value) return;
     _rotateSlideStar = value;
@@ -476,6 +699,7 @@ class SimaiPlayerController extends ChangeNotifier {
   set hideSlideTrack(bool value) {
     if (_hideSlideTrack == value) return;
     _hideSlideTrack = value;
+    if (value) hideSlideHead = false;
     _applyToGame();
     notifyListeners();
   }
@@ -609,9 +833,13 @@ class SimaiPlayerController extends ChangeNotifier {
   Future<void> play() async {
     if (_isPlaying) return;
     final total = chartInfo.totalDuration;
-    if (total > 0 && chartTime >= total - 1e-4) {
+    if (_loop case final range?
+        when chartTime < loopEntry || chartTime >= range.end) {
+      await seek(loopEntry);
+    } else if (total > 0 && chartTime >= total - 1e-4) {
       await seek(0.0, syncAudio: true);
     }
+    if (_isDisposed || _gameplaySuspended) return;
     _isPlaying = true;
     _applyToGame();
     notifyListeners();
@@ -651,7 +879,7 @@ class SimaiPlayerController extends ChangeNotifier {
     _chartTimeSnapshot = clamped;
     timeNotifier.value = clamped;
     await seekFuture;
-    if (generation != _seekGeneration) return;
+    if (_isDisposed || generation != _seekGeneration) return;
     _chartTimeSnapshot = game.chartTime;
     timeNotifier.value = game.chartTime;
     // 仅时间变化不触发 notifyListeners，避免引起整页重建。
@@ -786,6 +1014,7 @@ class SimaiPlayerController extends ChangeNotifier {
     _pollTimer = null;
     _game = game;
     game.onPlaybackCompleted = _handlePlaybackCompleted;
+    game.onPracticeEnd = _rewindLoop;
     _applyToGame();
     _totalDurationSnapshot = game.totalDuration;
     _chartTimeSnapshot = game.chartTime;
@@ -798,6 +1027,7 @@ class SimaiPlayerController extends ChangeNotifier {
   void _detachGame(SimaiGame game) {
     if (!identical(_game, game)) return;
     game.onPlaybackCompleted = null;
+    game.onPracticeEnd = null;
     _pollTimer?.cancel();
     _pollTimer = null;
     _game = null;
@@ -805,6 +1035,10 @@ class SimaiPlayerController extends ChangeNotifier {
 
   void _handlePlaybackCompleted() {
     if (!_isPlaying) return;
+    if (_loop != null && chartTime > _loop!.start && !_gameplaySuspended) {
+      scheduleMicrotask(_rewindLoop);
+      return;
+    }
     _isPlaying = false;
     final game = _game;
     if (game != null) {
@@ -836,15 +1070,27 @@ class SimaiPlayerController extends ChangeNotifier {
     game.setAudioFilePath(audioFilePath);
     game.setBackgroundImageProvider(backgroundImageProvider);
     game.setPlaybackRate(_playbackRate);
-    game.setMusicVolume(_musicVolume);
+    game.setMusicVolume(effectiveMusicVolume);
     game.setHitSoundVolume(_hitSoundVolume);
     game.setBackgroundMode(_backgroundMode);
     game.setBackgroundOpacity(_backgroundOpacity);
-    game.setMirrorMode(_mirrorMode);
+    game.setSlideTransform(
+      mirrorMode: _mirrorMode,
+      rotationSteps: _rotationSteps,
+      slidePathStyle: _slidePathStyle,
+    );
+    game.noteAppearRate = _noteAppearRate;
+    game.tapScale = _tapScale;
+    game.holdScale = _holdScale;
+    game.touchScale = _touchScale;
+    game.slideScale = _slideScale;
     game.rotateSlideStar = _rotateSlideStar;
     game.pinkSlideStar = _pinkSlideStar;
     game.standardBreakSlide = _standardBreakSlide;
     game.hideSlideTrack = _hideSlideTrack;
+    game.practiceEnd = _loop?.end;
+    game.hideSlideHead = hideSlideHead;
+    game.noteMask = noteMask;
     game.highlightExNotes = _highlightExNotes;
     game.showApproachLine = _showApproachLine;
     game.showHitEffects = _showHitEffects;
@@ -912,6 +1158,8 @@ class SimaiPlayerController extends ChangeNotifier {
   void dispose() {
     if (_isDisposed) return;
     _isDisposed = true;
+    _seekGeneration++;
+    _game?.onPracticeEnd = null;
     _isPlaying = false;
     _applyToGame();
     _pollTimer?.cancel();
@@ -978,7 +1226,7 @@ class _SimaiPlayerState extends State<SimaiPlayer> {
       autoPlayMode: controller.autoPlayMode,
       autoPlaySeed: controller.autoPlaySeed,
       playbackRate: controller.playbackRate,
-      musicVolume: controller.musicVolume,
+      musicVolume: controller.effectiveMusicVolume,
       hitSoundVolume: controller.hitSoundVolume,
       hitSoundOffset: controller.hitSoundOffsetMs / 1000.0,
       hitSoundEnabled: controller.hitSoundEnabled,
@@ -1634,6 +1882,7 @@ class SimaiPlayerPage extends StatefulWidget {
   final String? title;
   /// 竖屏预览标题栏扩展，不改变游玩和导出使用的曲名。
   final Widget? previewTitle;
+  final Widget Function(ButtonStyle style)? practiceAction;
   final VoidCallback? onBack;
   final bool disposeController;
   final SimaiVideoMetadata? videoExportMetadata;
@@ -1674,6 +1923,7 @@ class SimaiPlayerPage extends StatefulWidget {
     this.gameplayController,
     this.title,
     this.previewTitle,
+    this.practiceAction,
     this.onBack,
     this.disposeController = true,
     this.videoExportMetadata,
@@ -1726,6 +1976,7 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
   bool _videoExportInProgress = false;
   bool _drawerVisualExpanded = true;
   bool _drawerAudioExpanded = true;
+  bool _drawerTypeScalesExpanded = false;
   int _videoSupportGeneration = 0;
   SimaiGameplayController? _ownedGameplayController;
   late final GlobalKey<_SimaiPlayerState> _playerKey;
@@ -1936,7 +2187,10 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
   }
 
   Future<void> _openGameplayFromDrawer(BuildContext drawerContext) async {
-    final gameplayController = _resolveGameplayController();
+    final gameplayController = _resolveGameplayController()
+      ..preview = widget.controller
+      ..practiceRounds = 0
+      ..failedAt = null;
     Navigator.of(drawerContext).pop();
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) return;
@@ -1956,7 +2210,18 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
         ),
       );
     } finally {
-      widget.controller.setGameplaySuspended(false);
+      if (mounted) widget.controller.setGameplaySuspended(false);
+    }
+    if (!mounted) return;
+    final failed = gameplayController.failedAt;
+    if (failed != null) {
+      final ctrl = widget.controller;
+      await ctrl.startLoop(
+        math.max(0, failed - 5),
+        math.min(ctrl.chartInfo.totalDuration, failed + 10),
+        math.min(1, gameplayController.settings.playbackRate),
+        false,
+      );
     }
   }
 
@@ -2288,6 +2553,18 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
                               ),
                               _buildSliderSetting(
                                 context,
+                                label: '音符出现距离',
+                                icon: Icons.zoom_out_map_rounded,
+                                value: controller.noteAppearRate,
+                                min: NoteMotion.minNoteAppearRate,
+                                max: NoteMotion.maxNoteAppearRate,
+                                divisions: NoteMotion.noteAppearRateDivisions,
+                                onChanged: (v) => controller.noteAppearRate = v,
+                                valueSuffix:
+                                    '${(controller.noteAppearRate * 100).round()}%',
+                              ),
+                              _buildSliderSetting(
+                                context,
                                 label: '播放倍速',
                                 icon: Icons.slow_motion_video_rounded,
                                 value: controller.playbackRate.clamp(0.1, 3.0),
@@ -2372,7 +2649,206 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
                                 ],
                                 onChanged: (v) => controller.mirrorMode = v,
                               ),
-                              const SizedBox(height: 14),
+                              const SizedBox(height: 12),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.rotate_right_rounded,
+                                      size: 20,
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Text(
+                                        '盘面旋转',
+                                        style: theme.textTheme.bodyLarge,
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: '-45°',
+                                      visualDensity: VisualDensity.compact,
+                                      onPressed: controller.rotationSteps <= -4
+                                          ? null
+                                          : () => controller.rotationSteps =
+                                                controller.rotationSteps - 1,
+                                      icon: const Icon(
+                                        Icons.remove_circle_outline_rounded,
+                                        size: 20,
+                                      ),
+                                    ),
+                                    GestureDetector(
+                                      onTap: controller.rotationSteps == 0
+                                          ? null
+                                          : () => controller.rotationSteps = 0,
+                                      child: SizedBox(
+                                        width: 54,
+                                        child: Text(
+                                          '${controller.rotationSteps > 0 ? '+' : ''}${controller.rotationSteps * 45}°',
+                                          textAlign: TextAlign.center,
+                                          style: theme.textTheme.labelLarge
+                                              ?.copyWith(
+                                                color:
+                                                    controller.rotationSteps ==
+                                                        0
+                                                    ? colorScheme
+                                                          .onSurfaceVariant
+                                                    : colorScheme.primary,
+                                                fontWeight: FontWeight.w700,
+                                                fontFeatures: const [
+                                                  FontFeature.tabularFigures(),
+                                                ],
+                                              ),
+                                        ),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: '+45°',
+                                      visualDensity: VisualDensity.compact,
+                                      onPressed: controller.rotationSteps >= 4
+                                          ? null
+                                          : () => controller.rotationSteps =
+                                                controller.rotationSteps + 1,
+                                      icon: const Icon(
+                                        Icons.add_circle_outline_rounded,
+                                        size: 20,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              _buildSegmentedSetting<SimaiSlidePathStyle>(
+                                context,
+                                label: '多段滑条箭头风格',
+                                icon: Icons.linear_scale_rounded,
+                                value: controller.slidePathStyle,
+                                segments: const [
+                                  ButtonSegment(
+                                    value: SimaiSlidePathStyle.classic,
+                                    label: Text('经典'),
+                                  ),
+                                  ButtonSegment(
+                                    value: SimaiSlidePathStyle.medium,
+                                    label: Text('补全'),
+                                  ),
+                                  ButtonSegment(
+                                    value: SimaiSlidePathStyle.perfect,
+                                    label: Text('均匀'),
+                                  ),
+                                ],
+                                onChanged: (v) => controller.slidePathStyle = v,
+                              ),
+                              const SizedBox(height: 8),
+                              ListTile(
+                                dense: true,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
+                                leading: Icon(
+                                  Icons.tune_rounded,
+                                  size: 20,
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                                title: Text(
+                                  '分音符独立缩放',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (controller.tapScale != 1.0 ||
+                                        controller.holdScale != 1.0 ||
+                                        controller.touchScale != 1.0 ||
+                                        controller.slideScale != 1.0)
+                                      TextButton(
+                                        onPressed: controller.resetTypeScales,
+                                        child: const Text('重置'),
+                                      ),
+                                    Icon(
+                                      _drawerTypeScalesExpanded
+                                          ? Icons.expand_less_rounded
+                                          : Icons.expand_more_rounded,
+                                    ),
+                                  ],
+                                ),
+                                onTap: () => setState(
+                                  () => _drawerTypeScalesExpanded =
+                                      !_drawerTypeScalesExpanded,
+                                ),
+                              ),
+                              AnimatedSize(
+                                duration: const Duration(milliseconds: 180),
+                                alignment: Alignment.topCenter,
+                                child: !_drawerTypeScalesExpanded
+                                    ? const SizedBox.shrink()
+                                    : Column(
+                                        children: [
+                                          _buildSliderSetting(
+                                            context,
+                                            label: 'TAP 缩放',
+                                            icon: Icons.circle_outlined,
+                                            value: controller.tapScale,
+                                            min: NoteMotion.minTypeScale,
+                                            max: NoteMotion.maxTypeScale,
+                                            divisions:
+                                                NoteMotion.typeScaleDivisions,
+                                            onChanged: (v) =>
+                                                controller.tapScale = v,
+                                            valueSuffix:
+                                                '${(controller.tapScale * 100).round()}%',
+                                          ),
+                                          _buildSliderSetting(
+                                            context,
+                                            label: 'HOLD 缩放',
+                                            icon: Icons.view_stream_rounded,
+                                            value: controller.holdScale,
+                                            min: NoteMotion.minTypeScale,
+                                            max: NoteMotion.maxTypeScale,
+                                            divisions:
+                                                NoteMotion.typeScaleDivisions,
+                                            onChanged: (v) =>
+                                                controller.holdScale = v,
+                                            valueSuffix:
+                                                '${(controller.holdScale * 100).round()}%',
+                                          ),
+                                          _buildSliderSetting(
+                                            context,
+                                            label: 'TOUCH 缩放',
+                                            icon: Icons.touch_app_rounded,
+                                            value: controller.touchScale,
+                                            min: NoteMotion.minTypeScale,
+                                            max: NoteMotion.maxTypeScale,
+                                            divisions:
+                                                NoteMotion.typeScaleDivisions,
+                                            onChanged: (v) =>
+                                                controller.touchScale = v,
+                                            valueSuffix:
+                                                '${(controller.touchScale * 100).round()}%',
+                                          ),
+                                          _buildSliderSetting(
+                                            context,
+                                            label: 'SLIDE 缩放',
+                                            icon: Icons.star_outline_rounded,
+                                            value: controller.slideScale,
+                                            min: NoteMotion.minTypeScale,
+                                            max: NoteMotion.maxTypeScale,
+                                            divisions:
+                                                NoteMotion.typeScaleDivisions,
+                                            onChanged: (v) =>
+                                                controller.slideScale = v,
+                                            valueSuffix:
+                                                '${(controller.slideScale * 100).round()}%',
+                                          ),
+                                        ],
+                                      ),
+                              ),
+                              const SizedBox(height: 10),
                               Padding(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 16,
@@ -3750,6 +4226,10 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
               )
             : null,
         actions: [
+          if (widget.practiceAction != null) ...[
+            Center(child: widget.practiceAction!(barButtonStyle)),
+            const SizedBox(width: 8),
+          ],
           Center(
             child: SizedBox(
               width: 38,

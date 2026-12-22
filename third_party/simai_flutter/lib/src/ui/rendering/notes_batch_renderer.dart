@@ -98,6 +98,22 @@ class NotesBatchRenderer {
       return game.noteAssets.endFrame();
     }
 
+    // 仅裁剪音符层，保留判定圈、计数、触摸反馈、命中特效与实际判定。
+    final mask = game.noteMask;
+    final double maskRadius = game.chartRadius * .62;
+    bool maskClipped = false;
+    if (mask != SimaiNoteMask.none) {
+      canvas.save();
+      maskClipped = true;
+      final circle = Path()
+        ..addOval(Rect.fromCircle(center: game.chartCenter, radius: maskRadius));
+      if (mask == SimaiNoteMask.inner) {
+        circle
+          ..fillType = PathFillType.evenOdd
+          ..addRect(canvas.getLocalClipBounds().inflate(1));
+      }
+      canvas.clipPath(circle);
+    }
     int noteEntryCount = 0;
     int hitEffectCount = 0;
 
@@ -273,7 +289,7 @@ class NotesBatchRenderer {
               ..noteIndex = nIdx
               ..isEach = isEach
               ..isOpposite = oppositeNoteIndices.contains(nIdx)
-              ..skipHead = isHeadlessSlide
+              ..skipHead = game.hideSlideHead || isHeadlessSlide
               ..approachTime = slideTrackApproachTime
               ..state = state
               ..slideStartCounts = slideStartCounts;
@@ -378,9 +394,13 @@ class NotesBatchRenderer {
               center: NoteUtils.getTouchPosition(
                 game.chartCenter,
                 game.chartRadius,
-                NoteUtils.mirrorLocation(note.location, game.mirrorMode),
+                NoteUtils.transformLocation(
+                  note.location,
+                  game.mirrorMode,
+                  rotationSteps: game.rotationSteps,
+                ),
               ),
-              scale: game.noteScale,
+              scale: game.touchNoteScale * game.holdScale,
               timeUntilHead: entry.noteTime - chartTime,
               approachTime: entry.approachTime,
               duration: note.length ?? 0.0,
@@ -467,6 +487,45 @@ class NotesBatchRenderer {
         }
       }
 
+      // 先冲刷音符批次并解除遮罩裁剪，避免命中光环特效被遮罩裁掉。
+      if (maskClipped) {
+        game.noteAssets.flush(canvas);
+        canvas.restore();
+        maskClipped = false;
+        final hintPath = Path();
+        if (mask == SimaiNoteMask.inner) {
+          hintPath.addOval(
+            Rect.fromCircle(center: game.chartCenter, radius: maskRadius),
+          );
+        } else {
+          hintPath
+            ..fillType = PathFillType.evenOdd
+            ..addOval(
+              Rect.fromCircle(
+                center: game.chartCenter,
+                radius: game.chartRadius,
+              ),
+            )
+            ..addOval(
+              Rect.fromCircle(center: game.chartCenter, radius: maskRadius),
+            );
+        }
+        canvas.drawPath(
+          hintPath,
+          Paint()
+            ..color = const Color(0x38000000)
+            ..style = PaintingStyle.fill,
+        );
+        canvas.drawCircle(
+          game.chartCenter,
+          maskRadius,
+          Paint()
+            ..color = const Color(0x55FFFFFF)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.0,
+        );
+      }
+
       // 统一合批绘制全部命中光环特效。
       for (int i = 0; i < hitEffectCount; i++) {
         final entry = _hitEffectEntries[i];
@@ -480,6 +539,9 @@ class NotesBatchRenderer {
         _hitEffectEntries[i].clearRefs();
       }
       game.noteAssets.flush(canvas);
+      if (maskClipped) {
+        canvas.restore();
+      }
     }
     return game.noteAssets.endFrame();
   }

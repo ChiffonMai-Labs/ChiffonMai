@@ -34,7 +34,11 @@ void _drawTouchSpritePass(
   final Offset h = NoteUtils.getTouchPosition(
     game.chartCenter,
     game.chartRadius,
-    NoteUtils.mirrorLocation(note.location, game.mirrorMode),
+    NoteUtils.transformLocation(
+      note.location,
+      game.mirrorMode,
+      rotationSteps: game.rotationSteps,
+    ),
   );
 
   final double r = approachTime;
@@ -57,9 +61,9 @@ void _drawTouchSpritePass(
   final int petalAlpha = (255 * t).round().clamp(0, 255);
   final int dotAlpha = (255 * a).round().clamp(0, 255);
 
-  final double u = 40.0 * game.noteScale;
+  final double u = 40.0 * game.touchNoteScale;
   final double fEnd = u;
-  final double fStart = u + 18.0 * game.noteScale;
+  final double fStart = u + 18.0 * game.touchNoteScale;
 
   double f = fStart;
   if (n > 0 && n <= r) {
@@ -81,7 +85,7 @@ void _drawTouchSpritePass(
             ? 'touch_break'
             : (isEach ? 'touch_each' : 'touch_normal'));
 
-  final double petalSpriteSize = NoteAssetManager.cellExtent * game.noteScale;
+  final double petalSpriteSize = NoteAssetManager.cellExtent * game.touchNoteScale;
   bool allPetalsBatched = game.noteAssets.hasAsset(petalKey);
   if (allPetalsBatched && petalAlpha > 0) {
     for (int idx = 0; idx < 4; idx++) {
@@ -119,8 +123,8 @@ void _drawTouchSpritePass(
   }
 
   // 中心圆点统一使用经典（机台）样式，通过 'touch_center' 白色精灵染色合批（带外黑环，零额外 flush）。
-  final double dotRadius = 8.0 * game.noteScale;
-  final double outlineWidth = 2.0 * game.noteScale;
+  final double dotRadius = 8.0 * game.touchNoteScale;
+  final double outlineWidth = 2.0 * game.touchNoteScale;
   final Color dotColor = m
       ? const Color(0xFFFFFF00)
       : (isBreak ? SimaiColors.touchBreak : const Color(0xFF00BFFF));
@@ -202,9 +206,9 @@ void _drawTouchPetalsVectorFallback(
   required int petalAlpha,
 }) {
   game.noteAssets.flush(canvas);
-  final double cornerRadius = 8.0 * game.noteScale;
+  final double cornerRadius = 8.0 * game.touchNoteScale;
   final double innerCornerRadius = cornerRadius * 0.4;
-  final double outlineWidth = 3.0 * game.noteScale;
+  final double outlineWidth = 3.0 * game.touchNoteScale;
   final Color g0 = isMulti ? const Color(0xFFFFFF00) : color;
   final Color g1 = isMulti
       ? const Color(0xFFFFD700)

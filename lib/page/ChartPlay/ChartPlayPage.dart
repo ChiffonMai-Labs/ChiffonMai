@@ -35,6 +35,10 @@ import '../../widgets/AppToast.dart';
 import '../../widgets/ChartPlayCustomizationSheets.dart';
 import '../../widgets/ChartPlayMetronome.dart';
 import '../../widgets/ChartTimedNotes.dart';
+import '../../widgets/ChartPracticeSheet.dart';
+import '../../service/ChartPlay/ChartPracticeStore.dart';
+import '../../service/Score/UserScoreSearchService.dart';
+import '../../utils/ChartDifficulty.dart';
 
 class ChartPlayPage extends StatefulWidget {
   final String maidataContent;
@@ -78,6 +82,61 @@ class _ChartPlayPageState extends State<ChartPlayPage>
   SimaiVideoMetadata? _videoMetadata;
   SimaiVideoExportOptions _videoExportOptions = const SimaiVideoExportOptions();
   double _chartOffset = 0.0;
+  ChartPracticeStore? _practice;
+  bool get _pvDisabled => _practice?.disablePv ?? false;
+
+  Future<void> _resolveBest(SimaiGameplayController game, String inote) async {
+    if (!_hasNumericSongId || _isUtageChart) return;
+    final index = ChartDifficulty.fromMaidataIndex(int.tryParse(inote) ?? -1);
+    if (index == null || !ChartDifficulty.isStandard(index)) return;
+    try {
+      final data = await UserScoreSearchService().getUserPlayData();
+      if (!mounted || _isLeaving || game != _gameplayController) return;
+      final records = data?['records'];
+      if (records is! List) return;
+      double? bestScore;
+      final expectedType = widget.songType.isNotEmpty
+          ? StringUtil.formatSongType(widget.songType)
+          : null;
+      for (final row in records.whereType<Map>()) {
+        if (row['song_id'].toString() != _trimmedSongId ||
+            row['level_index'].toString() != '$index') {
+          continue;
+        }
+        final rowType = row['type']?.toString();
+        if (expectedType != null &&
+            rowType != null &&
+            rowType.isNotEmpty &&
+            StringUtil.formatSongType(rowType) != expectedType) {
+          continue;
+        }
+        final score = double.tryParse(row['achievements'].toString());
+        if (score != null && score > (bestScore ?? 0) && score <= 101) {
+          bestScore = score;
+        }
+      }
+      game.setBest(bestScore);
+    } catch (error) {
+      debugPrint('[ChartPlay] 读取个人最佳失败 $error');
+    }
+  }
+
+  bool _practicePvHidden = false;
+  int _lastCorrection = 0;
+  void _practiceChanged() {
+    if (!mounted || _isLeaving) return;
+    final correction = _controller?.chartOffsetMs ?? 0;
+    if (_practicePvHidden == _pvDisabled && correction == _lastCorrection) {
+      return;
+    }
+    _lastCorrection = correction;
+    if (_practicePvHidden != _pvDisabled) {
+      setState(() => _practicePvHidden = _pvDisabled);
+    }
+    _pvForceSeek = true;
+    unawaited(_syncPv());
+  }
+
   Key _playerKey = UniqueKey();
   String? _timedNotesKey;
   final _metronomeKey = GlobalKey();
@@ -168,8 +227,6 @@ class _ChartPlayPageState extends State<ChartPlayPage>
   }
 
   bool get _hasLocalBgVideo => _trimmedBgVideoPath != null;
-
-  bool get _canLoadRemotePv => widget.loadPv && _hasNumericSongId;
 
   bool get _canLoadPv =>
       widget.loadPv && (_hasLocalBgVideo || _hasNumericSongId);
@@ -420,6 +477,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
 
     // 沿用上次的设置（控制器 setter 自带「值没变就 return」，不会有多余重建）
     ChartPlaySettingsStore().applyTo(controller);
+    _practice?.apply(controller);
     _reportChartPlaying(controller.isPlaying);
 
     _lastPvObservedOffsetMs = controller.pvOffsetMs;
@@ -454,6 +512,13 @@ class _ChartPlayPageState extends State<ChartPlayPage>
       customJudgementSounds: controller.customJudgementSounds,
       customHitSoundPath: controller.customHitSoundPath,
       mirrorMode: controller.mirrorMode,
+      rotationSteps: controller.rotationSteps,
+      slidePathStyle: controller.slidePathStyle,
+      noteAppearRate: controller.noteAppearRate,
+      tapScale: controller.tapScale,
+      holdScale: controller.holdScale,
+      touchScale: controller.touchScale,
+      slideScale: controller.slideScale,
       backgroundMode: controller.backgroundMode,
       backgroundOpacity: controller.backgroundOpacity,
       noteStyle: controller.noteStyle,
@@ -510,6 +575,13 @@ class _ChartPlayPageState extends State<ChartPlayPage>
       chartTypeLabel: StringUtil.formatSongType(widget.songType),
       settings: initialSettings,
     );
+    gameplayController.actionLabel = (context, action) => switch (action) {
+          SimaiFailureAction.skip => context.l10n.chartPracticeSkip,
+          SimaiFailureAction.retry => context.l10n.chartPracticeRetry,
+          SimaiFailureAction.practice => context.l10n.chartPracticeMistake,
+        };
+    gameplayController.targetLabel =
+        (context) => context.l10n.chartPracticeTarget;
     gameplayController.addListener(_onGameplayControllerChanged);
     return gameplayController;
   }
@@ -791,14 +863,12 @@ class _ChartPlayPageState extends State<ChartPlayPage>
   void _onChartTimeChangedForPv() {
     final ctrl = _controller;
     final pv = _pvController;
-    if (!_pvReady || ctrl == null || pv == null) return;
+    if (_pvDisabled || !_pvReady || ctrl == null || pv == null) return;
     final nowTime = ctrl.chartTime;
     if (ctrl.isPlaying) {
       _cancelPvPausedSeekThrottle();
       final durationSec = pv.value.duration.inMilliseconds / 1000.0;
-      final targetSec =
-          (nowTime - ctrl.effectiveMusicOffsetSeconds) -
-          (ctrl.pvOffsetMs / 1000.0);
+      final targetSec = ctrl.pvTimeAt(nowTime);
       if (_lastPvObservedTime.isFinite &&
           (nowTime - _lastPvObservedTime).abs() > 0.35) {
         _pvForceSeek = true;
@@ -842,16 +912,22 @@ class _ChartPlayPageState extends State<ChartPlayPage>
         _pvSyncPending = false;
         final ctrl = _controller;
         if (ctrl == null || !_pvReady || !pv.value.isInitialized) break;
+        if (_pvDisabled) {
+          _pvWantPlaying = false;
+          if (pv.value.isPlaying) await pv.pause();
+          continue;
+        }
 
         final durationMs = pv.value.duration.inMilliseconds;
         if (durationMs <= 0) continue;
 
-        final targetSec =
-            (ctrl.chartTime - ctrl.effectiveMusicOffsetSeconds) -
-            (ctrl.pvOffsetMs / 1000.0);
+        final targetSec = ctrl.pvTimeAt(ctrl.chartTime);
         final durationSec = durationMs / 1000.0;
-        final clampedSec = targetSec.clamp(0.0, durationSec).toDouble();
-        final targetDur = Duration(milliseconds: (clampedSec * 1000).round());
+        final pausedTargetSec = (targetSec < 0 ? ctrl.mvSeek : targetSec)
+            .clamp(0.0, durationSec)
+            .toDouble();
+        final targetDur =
+            Duration(milliseconds: (pausedTargetSec * 1000).round());
         final forceSeek = _pvForceSeek;
         _pvForceSeek = false;
 
@@ -880,9 +956,16 @@ class _ChartPlayPageState extends State<ChartPlayPage>
             _pvWantPlaying = false;
           }
           final currentPos = pv.value.position;
-          if (targetSec < 0 && currentPos.inMilliseconds > 80) {
-            await pv.seekTo(Duration.zero);
-            _pvLastSeekAt = DateTime.now();
+          if (targetSec < 0) {
+            final preSeekDur = Duration(
+              milliseconds:
+                  (ctrl.mvSeek.clamp(0.0, durationSec).toDouble() * 1000)
+                      .round(),
+            );
+            if ((currentPos - preSeekDur).abs().inMilliseconds > 80) {
+              await pv.seekTo(preSeekDur);
+              _pvLastSeekAt = DateTime.now();
+            }
           }
           continue;
         }
@@ -900,9 +983,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
           continue;
         }
 
-        final latestTargetSec =
-            (ctrl.chartTime - ctrl.effectiveMusicOffsetSeconds) -
-            (ctrl.pvOffsetMs / 1000.0);
+        final latestTargetSec = ctrl.pvTimeAt(ctrl.chartTime);
         if (latestTargetSec < 0 || latestTargetSec >= durationSec) {
           _pvSyncPending = true;
           continue;
@@ -957,7 +1038,10 @@ class _ChartPlayPageState extends State<ChartPlayPage>
 
   Widget? _buildPvBackground() {
     final pv = _pvController;
-    if (!_pvReady || pv == null || !pv.value.isInitialized) return null;
+    if (_pvDisabled || !_pvReady || pv == null || !pv.value.isInitialized) {
+      return null;
+    }
+    final controller = _controller!;
     final videoSize = pv.value.size;
     final width = videoSize.width > 0 ? videoSize.width : 16.0;
     final height = videoSize.height > 0 ? videoSize.height : 9.0;
@@ -968,7 +1052,19 @@ class _ChartPlayPageState extends State<ChartPlayPage>
       child: SizedBox(
         width: width,
         height: height,
-        child: VideoPlayer(pv),
+        child: controller.mvWait == 0
+            ? VideoPlayer(pv)
+            : ValueListenableBuilder<double>(
+                valueListenable: controller.timeNotifier,
+                child: VideoPlayer(pv),
+                builder: (_, time, child) => Visibility(
+                  visible: controller.pvTimeAt(time) >= 0,
+                  maintainState: true,
+                  maintainSize: true,
+                  maintainAnimation: true,
+                  child: child!,
+                ),
+              ),
       ),
     );
   }
@@ -997,6 +1093,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
 
   /// 立刻落盘（取消未到期的防抖），用于退出页面/切后台。
   void _flushSettingsNow() {
+    _practice?.flush();
     _settingsSaveDebounce?.cancel();
     _settingsSaveDebounce = null;
     _gameplaySettingsSaveDebounce?.cancel();
@@ -1459,6 +1556,20 @@ class _ChartPlayPageState extends State<ChartPlayPage>
           audioPath == null &&
           (_hasNumericSongId || hasExplicitLocalAudio);
 
+      final practice = await ChartPracticeStore.load(
+          _hasNumericSongId
+              ? '$_trimmedSongId-${widget.songType}'
+              : widget.songTitle,
+          '$resolvedInote|$offset|$chartText',
+          audioPath);
+      if (!mounted || _isLeaving) return;
+      double videoCommand(String key) {
+        final value = double.tryParse(simaiFile.getValue(key) ?? '');
+        return value != null && value.isFinite && value >= 0 && value <= 86400
+            ? value
+            : 0;
+      }
+
       final difficulty = _difficultyForInote(resolvedInote);
       final videoMetadata = _buildVideoMetadata(
         simaiFile,
@@ -1480,6 +1591,9 @@ class _ChartPlayPageState extends State<ChartPlayPage>
 
       late final SimaiPlayerController controller;
       setState(() {
+        _practice = practice;
+        _practicePvHidden = practice.disablePv;
+        _lastCorrection = practice.correction;
         _chartOffset = offset;
         _timedNotesKey = notesKey;
         _controller?.removeListener(_scheduleSettingsSave);
@@ -1488,7 +1602,9 @@ class _ChartPlayPageState extends State<ChartPlayPage>
         _controller?.dispose();
         _gameplayController?.removeListener(_onGameplayControllerChanged);
         _gameplayController?.dispose();
-        controller = _createController(chart, audioPath);
+        controller = _createController(chart, audioPath)
+          ..mvWait = videoCommand('mv_wait')
+          ..mvSeek = videoCommand('mv_seek');
         _controller = controller;
         // 控制器就绪后立即停止加载文案轮播，防止每 3 秒触发整页 setState 导致图集重建。
         _loadingTipTimer?.cancel();
@@ -1504,6 +1620,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
         );
         _playerKey = UniqueKey();
       });
+      unawaited(_resolveBest(_gameplayController!, resolvedInote));
       if (_pvReady) {
         _pvForceSeek = true;
         unawaited(_syncPv());
@@ -1843,6 +1960,7 @@ E
       late final SimaiPlayerController controller;
       if (!mounted || _isLeaving) return;
       setState(() {
+        _practice = null;
         _chartOffset = 0.0;
         _timedNotesKey = null;
         _controller?.removeListener(_scheduleSettingsSave);
@@ -1875,6 +1993,7 @@ E
 
   @override
   void dispose() {
+    _practice?.flush();
     _isLeaving = true;
     _inGameplay = false;
     _pvLoadGen++;
@@ -2381,6 +2500,15 @@ E
               child: SimaiPlayerPage(
                 key: _playerKey,
                 controller: _controller!,
+                practiceAction: _practice == null
+                    ? null
+                    : (style) => ChartPracticeAction(
+                          style: style,
+                          controller: _controller!,
+                          store: _practice!,
+                          hasPv: _pvReady,
+                          onChanged: _practiceChanged,
+                        ),
                 previewTitle: _timedNotesKey == null
                     ? null
                     : ChartTimedNotes(
@@ -2393,8 +2521,8 @@ E
                 onEnterGameplay: _handleEnterGameplay,
                 onExitGameplay: _handleExitGameplay,
                 backgroundVideo: _buildPvBackground(),
-                hasPvBackground: _pvReady,
-                initialExportUsePvBackground: _canLoadPv,
+                hasPvBackground: _pvReady && !_pvDisabled,
+                initialExportUsePvBackground: _canLoadPv && !_pvDisabled,
                 initialExportPvVideoPath: _canLoadPv
                     ? (_pvCachedFilePath ?? _trimmedBgVideoPath)
                     : null,

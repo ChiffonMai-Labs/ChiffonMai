@@ -16,10 +16,21 @@ enum SimaiMirrorMode {
   full,
 }
 
-/// Majdata-compatible mirror transforms shared by playback, gameplay input,
-/// slide precomputation and video export.
+/// Majdata-compatible mirror and rotation transforms shared by playback,
+/// gameplay input, slide precomputation and video export.
 class SimaiMirrorUtils {
   const SimaiMirrorUtils._();
+
+  /// 将 45° 步进旋转档位限制在 `-4 ~ +4` 之间。
+  static int normalizeRotationSteps(int steps) {
+    return steps.clamp(-4, 4);
+  }
+
+  /// 将旋转档位转换为顺时针模 8 偏移量（`0..7`）。
+  static int rotationModulo8(int steps) {
+    final normalized = normalizeRotationSteps(steps);
+    return (normalized % 8 + 8) % 8;
+  }
 
   static Location mirrorLocation(Location location, SimaiMirrorMode mode) {
     // 无镜像或中心 C 传感器位置不变，直接返回原对象，消除每帧每音符的无谓构造开销。
@@ -45,6 +56,36 @@ class SimaiMirrorUtils {
     return Location(index, location.group);
   }
 
+  /// 先执行镜像变换，再按 45° 步进旋转（中心 C 传感器不受影响）。
+  static Location transformLocation(
+    Location location,
+    SimaiMirrorMode mode, {
+    int rotationSteps = 0,
+  }) {
+    final mirrored = mirrorLocation(location, mode);
+    final rot = rotationModulo8(rotationSteps);
+    if (rot == 0 || mirrored.group == NoteGroup.cSensor) {
+      return mirrored;
+    }
+    return Location((mirrored.index + rot) % 8, mirrored.group);
+  }
+
+  /// [transformLocation] 的逆变换：先反向旋转，再执行镜像（镜像自身互逆）。
+  static Location inverseTransformLocation(
+    Location visualLocation,
+    SimaiMirrorMode mode, {
+    int rotationSteps = 0,
+  }) {
+    if (visualLocation.group == NoteGroup.cSensor) {
+      return visualLocation;
+    }
+    final rot = rotationModulo8(rotationSteps);
+    final unrotated = rot == 0
+        ? visualLocation
+        : Location((visualLocation.index - rot + 8) % 8, visualLocation.group);
+    return mirrorLocation(unrotated, mode);
+  }
+
   static int mirrorTapLane(int lane, SimaiMirrorMode mode) {
     if (mode == SimaiMirrorMode.none) return lane;
     var index = lane;
@@ -55,6 +96,26 @@ class SimaiMirrorUtils {
       index = const <int>[3, 2, 1, 0, 7, 6, 5, 4][index];
     }
     return index;
+  }
+
+  static int transformTapLane(
+    int lane,
+    SimaiMirrorMode mode, {
+    int rotationSteps = 0,
+  }) {
+    final mirrored = mirrorTapLane(lane, mode);
+    final rot = rotationModulo8(rotationSteps);
+    return rot == 0 ? mirrored : (mirrored + rot) % 8;
+  }
+
+  static int inverseTransformTapLane(
+    int visualLane,
+    SimaiMirrorMode mode, {
+    int rotationSteps = 0,
+  }) {
+    final rot = rotationModulo8(rotationSteps);
+    final unrotated = rot == 0 ? visualLane : (visualLane - rot + 8) % 8;
+    return mirrorTapLane(unrotated, mode);
   }
 
   static SlideType mirrorSlideType(SlideType type, SimaiMirrorMode mode) {

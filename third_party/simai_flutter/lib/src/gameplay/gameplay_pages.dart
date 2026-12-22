@@ -235,19 +235,36 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
     widget.controller.chart,
   );
   _SetupCategory _category = _SetupCategory.speed;
+  bool _typeScalesExpanded = false;
+  bool _touchZonesExpanded = false;
 
   @override
   void initState() {
     super.initState();
     _settings = widget.controller.settings;
+    widget.controller.addListener(_onControllerChanged);
   }
 
   @override
   void didUpdateWidget(SimaiGameplaySetupPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.controller, widget.controller)) {
+      oldWidget.controller.removeListener(_onControllerChanged);
+      widget.controller.addListener(_onControllerChanged);
       _settings = widget.controller.settings;
     }
+  }
+
+  void _onControllerChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onControllerChanged);
+    super.dispose();
   }
 
   void _updateSettings(SimaiGameplaySettings next) {
@@ -342,7 +359,7 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
     if (items.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final selectedIndex = items.indexOf(selected).clamp(0, items.length - 1);
+    final selectedIndex = items.indexOf(selected);
     final disableAnim = MediaQuery.disableAnimationsOf(context);
     final slideDuration =
         disableAnim ? Duration.zero : const Duration(milliseconds: 220);
@@ -361,7 +378,7 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
           final itemWidth = constraints.maxWidth / items.length;
           return Stack(
             children: [
-              Positioned(
+              if (selectedIndex >= 0) Positioned(
                 left: 0,
                 top: 0,
                 bottom: 0,
@@ -616,7 +633,10 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
   Widget _buildSpeedCategory(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final isPracticeRate = (_settings.playbackRate - 1.0).abs() > 0.01;
+    final preview = widget.controller.preview;
+    final range = preview?.loop;
+    final rate = range == null ? _settings.playbackRate : preview!.loopBaseRate;
+    final isPracticeRate = range == null && (rate - 1.0).abs() > 0.01;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -725,6 +745,19 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
             const SizedBox(height: 14),
             Divider(color: colorScheme.outlineVariant, height: 1),
             const SizedBox(height: 12),
+            _SliderSetting(
+              label: '音符出现距离',
+              value: _settings.noteAppearRate,
+              min: NoteMotion.minNoteAppearRate,
+              max: NoteMotion.maxNoteAppearRate,
+              divisions: NoteMotion.noteAppearRateDivisions,
+              valueText: '${(_settings.noteAppearRate * 100).round()}%',
+              onChanged: (v) =>
+                  _updateSettings(_settings.copyWith(noteAppearRate: v)),
+            ),
+            const SizedBox(height: 14),
+            Divider(color: colorScheme.outlineVariant, height: 1),
+            const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -735,7 +768,7 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
                   ),
                 ),
                 Text(
-                  '${_settings.playbackRate.toStringAsFixed(2)}x',
+                  '${rate.toStringAsFixed(2)}x',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colorScheme.primary,
                     fontWeight: FontWeight.w700,
@@ -745,13 +778,47 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
               ],
             ),
             const SizedBox(height: 8),
-            _segmentedBar<double>(
-              items: const [0.5, 0.75, 1.0, 1.25, 1.5],
-              selected: _settings.playbackRate,
-              labelBuilder: (r) => '${r.toStringAsFixed(r == 0.75 || r == 1.25 ? 2 : 1)}x',
-              onSelected: (r) =>
-                  _updateSettings(_settings.copyWith(playbackRate: r)),
-            ),
+            if (range != null)
+              Row(
+                children: [
+                  Icon(
+                    Icons.repeat_rounded,
+                    size: 18,
+                    color: colorScheme.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'A  ${range.start.toStringAsFixed(2)} s   →   B  ${range.end.toStringAsFixed(2)} s',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      minimumSize: const Size(0, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: () {
+                      widget.controller.preview?.clearLoop();
+                      widget.controller.practiceRounds = 0;
+                      setState(() {});
+                    },
+                    child: const Text('退出循环'),
+                  ),
+                ],
+              )
+            else
+              _segmentedBar<double>(
+                items: const [0.5, 0.75, 1.0, 1.25, 1.5],
+                selected: _settings.playbackRate,
+                labelBuilder: (r) =>
+                    '${r.toStringAsFixed(r == 0.75 || r == 1.25 ? 2 : 1)}x',
+                onSelected: (r) =>
+                    _updateSettings(_settings.copyWith(playbackRate: r)),
+              ),
             if (isPracticeRate) ...[
               const SizedBox(height: 8),
               Container(
@@ -935,6 +1002,118 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
                 _settings.copyWith(touchJudgementPosition: p),
               ),
             ),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('绝赞显示分值'),
+              subtitle: const Text('Break 判定直接显示 2600 / 2550 / 2500 等得分'),
+              value: _settings.displayBreakScore,
+              onChanged: (v) =>
+                  _updateSettings(_settings.copyWith(displayBreakScore: v)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _sectionCard(
+          context,
+          title: '训练 Mod · MODS',
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_settings.activeModCount > 0) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorScheme.tertiaryContainer,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '已启 ${_settings.activeModCount}',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colorScheme.onTertiaryContainer,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => _updateSettings(
+                    _settings.copyWith(
+                      modAllEx: false,
+                      modAllBreak: false,
+                      randomMode: SimaiGameplayRandomMode.off,
+                      judgeStyle: SimaiJudgeStyle.normal,
+                      subdivideSlideJudgeGrade: false,
+                    ),
+                  ),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: const Size(0, 28),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: const Text('重置'),
+                ),
+              ],
+            ],
+          ),
+          children: [
+            Text(
+              '随机排布',
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 6),
+            _segmentedBar<SimaiGameplayRandomMode>(
+              items: SimaiGameplayRandomMode.values,
+              selected: _settings.randomMode,
+              labelBuilder: (m) => m.label,
+              onSelected: (m) =>
+                  _updateSettings(_settings.copyWith(randomMode: m)),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '判定严格度',
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 6),
+            _segmentedBar<SimaiJudgeStyle>(
+              items: SimaiJudgeStyle.values,
+              selected: _settings.judgeStyle,
+              labelBuilder: (s) => s.label,
+              onSelected: (s) =>
+                  _updateSettings(_settings.copyWith(judgeStyle: s)),
+            ),
+            const SizedBox(height: 6),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('全 EX 保护'),
+              subtitle: const Text('所有 Tap / Hold / 星头附加 EX 保护，专注手序'),
+              value: _settings.modAllEx,
+              onChanged: (v) =>
+                  _updateSettings(_settings.copyWith(modAllEx: v)),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('全绝赞'),
+              subtitle: const Text('全谱面变为 Break，强化准度练习'),
+              value: _settings.modAllBreak,
+              onChanged: (v) =>
+                  _updateSettings(_settings.copyWith(modAllBreak: v)),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('细分滑条判定'),
+              subtitle: const Text('将滑条 CP 区间拆分为 CP / P（含 FAST/LATE）'),
+              value: _settings.subdivideSlideJudgeGrade,
+              onChanged: (v) => _updateSettings(
+                _settings.copyWith(subdivideSlideJudgeGrade: v),
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -1030,14 +1209,23 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
               onChanged: (v) =>
                   _updateSettings(_settings.copyWith(showHudStats: v)),
             ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('显示判定分区线'),
-              subtitle: const Text('按 A/B/C/D/E 区域与外环 8 键描边辅助练习'),
-              value: _settings.showInputPartitions,
-              onChanged: (v) =>
-                  _updateSettings(_settings.copyWith(showInputPartitions: v)),
+            const SizedBox(height: 6),
+            Text(
+              '触摸反馈可视化分级',
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
+            const SizedBox(height: 6),
+            _segmentedBar<SimaiTouchFeedbackLevel>(
+              items: SimaiTouchFeedbackLevel.values,
+              selected: _settings.touchFeedbackLevel,
+              labelBuilder: (level) => level.label,
+              onSelected: (level) => _updateSettings(
+                _settings.copyWith(touchFeedbackLevel: level),
+              ),
+            ),
+            const SizedBox(height: 6),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('显示按压触点指示器'),
@@ -1127,6 +1315,101 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
               },
               onSelected: (m) =>
                   _updateSettings(_settings.copyWith(mirrorMode: m)),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '盘面旋转 · ROTATION',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _settings.rotationSteps == 0
+                        ? colorScheme.surfaceContainerHighest
+                        : colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '${_settings.rotationSteps > 0 ? '+' : ''}${_settings.rotationSteps * 45}°',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: _settings.rotationSteps == 0
+                          ? colorScheme.onSurfaceVariant
+                          : colorScheme.onPrimaryContainer,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Row(
+              children: [
+                IconButton(
+                  tooltip: '-45°',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _settings.rotationSteps <= -4
+                      ? null
+                      : () => _updateSettings(
+                          _settings.copyWith(
+                            rotationSteps: _settings.rotationSteps - 1,
+                          ),
+                        ),
+                  icon: const Icon(Icons.remove_rounded),
+                ),
+                Expanded(
+                  child: Slider(
+                    value: _settings.rotationSteps.toDouble(),
+                    min: -4,
+                    max: 4,
+                    divisions: 8,
+                    onChanged: (v) => _updateSettings(
+                      _settings.copyWith(rotationSteps: v.round()),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: '+45°',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _settings.rotationSteps >= 4
+                      ? null
+                      : () => _updateSettings(
+                          _settings.copyWith(
+                            rotationSteps: _settings.rotationSteps + 1,
+                          ),
+                        ),
+                  icon: const Icon(Icons.add_rounded),
+                ),
+                if (_settings.rotationSteps != 0)
+                  TextButton(
+                    onPressed: () =>
+                        _updateSettings(_settings.copyWith(rotationSteps: 0)),
+                    child: const Text('0°'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '多段滑条箭头风格（FESTiVAL 分段挖点）',
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 6),
+            _segmentedBar<SimaiSlidePathStyle>(
+              items: SimaiSlidePathStyle.values,
+              selected: _settings.slidePathStyle,
+              labelBuilder: (s) => s.shortLabel,
+              onSelected: (s) =>
+                  _updateSettings(_settings.copyWith(slidePathStyle: s)),
             ),
             const SizedBox(height: 12),
             Text(
@@ -1241,6 +1524,105 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
               valueText: '${(_settings.noteSizeScale * 100).round()}%',
               onChanged: (v) =>
                   _updateSettings(_settings.copyWith(noteSizeScale: v)),
+            ),
+            const SizedBox(height: 4),
+            InkWell(
+              splashFactory: NoSplash.splashFactory,
+              highlightColor: Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+              onTap: () =>
+                  setState(() => _typeScalesExpanded = !_typeScalesExpanded),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    Text(
+                      '分音符独立缩放',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (_settings.tapScale != 1.0 ||
+                        _settings.holdScale != 1.0 ||
+                        _settings.touchScale != 1.0 ||
+                        _settings.slideScale != 1.0)
+                      TextButton(
+                        onPressed: () => _updateSettings(
+                          _settings.copyWith(
+                            tapScale: 1.0,
+                            holdScale: 1.0,
+                            touchScale: 1.0,
+                            slideScale: 1.0,
+                          ),
+                        ),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          minimumSize: const Size(0, 28),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: const Text('重置'),
+                      ),
+                    Icon(
+                      _typeScalesExpanded
+                          ? Icons.expand_less_rounded
+                          : Icons.expand_more_rounded,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 180),
+              alignment: Alignment.topCenter,
+              child: !_typeScalesExpanded
+                  ? const SizedBox.shrink()
+                  : Column(
+                      children: [
+                        _SliderSetting(
+                          label: 'TAP 缩放',
+                          value: _settings.tapScale,
+                          min: NoteMotion.minTypeScale,
+                          max: NoteMotion.maxTypeScale,
+                          divisions: NoteMotion.typeScaleDivisions,
+                          valueText: '${(_settings.tapScale * 100).round()}%',
+                          onChanged: (v) =>
+                              _updateSettings(_settings.copyWith(tapScale: v)),
+                        ),
+                        _SliderSetting(
+                          label: 'HOLD 缩放',
+                          value: _settings.holdScale,
+                          min: NoteMotion.minTypeScale,
+                          max: NoteMotion.maxTypeScale,
+                          divisions: NoteMotion.typeScaleDivisions,
+                          valueText: '${(_settings.holdScale * 100).round()}%',
+                          onChanged: (v) =>
+                              _updateSettings(_settings.copyWith(holdScale: v)),
+                        ),
+                        _SliderSetting(
+                          label: 'TOUCH 缩放',
+                          value: _settings.touchScale,
+                          min: NoteMotion.minTypeScale,
+                          max: NoteMotion.maxTypeScale,
+                          divisions: NoteMotion.typeScaleDivisions,
+                          valueText: '${(_settings.touchScale * 100).round()}%',
+                          onChanged: (v) => _updateSettings(
+                            _settings.copyWith(touchScale: v),
+                          ),
+                        ),
+                        _SliderSetting(
+                          label: 'SLIDE 缩放',
+                          value: _settings.slideScale,
+                          min: NoteMotion.minTypeScale,
+                          max: NoteMotion.maxTypeScale,
+                          divisions: NoteMotion.typeScaleDivisions,
+                          valueText: '${(_settings.slideScale * 100).round()}%',
+                          onChanged: (v) => _updateSettings(
+                            _settings.copyWith(slideScale: v),
+                          ),
+                        ),
+                      ],
+                    ),
             ),
           ],
         ),
@@ -1553,13 +1935,60 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
               ),
             ),
             const SizedBox(height: 6),
-            _segmentedBar<SimaiTrackSkipMode>(
-              items: SimaiTrackSkipMode.values,
-              selected: _settings.trackSkipMode,
-              labelBuilder: (m) => m.label,
-              onSelected: (m) =>
-                  _updateSettings(_settings.copyWith(trackSkipMode: m)),
-            ),
+            for (final row in [
+              const [
+                SimaiTrackSkipMode.off,
+                SimaiTrackSkipMode.s,
+                SimaiTrackSkipMode.ss,
+                SimaiTrackSkipMode.sss,
+                SimaiTrackSkipMode.sssPlus,
+              ],
+              [
+                SimaiTrackSkipMode.fc,
+                SimaiTrackSkipMode.ap,
+                if (widget.controller.best != null &&
+                    widget.controller.preview?.loop == null)
+                  SimaiTrackSkipMode.best,
+                SimaiTrackSkipMode.life,
+              ],
+            ]) ...[
+              _segmentedBar<SimaiTrackSkipMode>(
+                items: row,
+                selected: _settings.trackSkipMode == SimaiTrackSkipMode.best &&
+                        (widget.controller.best == null ||
+                            widget.controller.preview?.loop != null)
+                    ? SimaiTrackSkipMode.off
+                    : _settings.trackSkipMode,
+                labelBuilder: (m) => m.label,
+                onSelected: (m) =>
+                    _updateSettings(_settings.copyWith(trackSkipMode: m)),
+              ),
+              const SizedBox(height: 6),
+            ],
+            if (_settings.trackSkipMode == SimaiTrackSkipMode.best &&
+                widget.controller.best != null &&
+                widget.controller.preview?.loop == null)
+              Text('BEST  ${widget.controller.best!.toStringAsFixed(4)}%'),
+            if (!(_settings.trackSkipMode == SimaiTrackSkipMode.off ||
+                    (_settings.trackSkipMode == SimaiTrackSkipMode.best &&
+                        (widget.controller.best == null ||
+                            widget.controller.preview?.loop != null))) &&
+                widget.controller.actionLabel != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                widget.controller.targetLabel!(context),
+                style: theme.textTheme.bodySmall,
+              ),
+              const SizedBox(height: 6),
+              _segmentedBar<SimaiFailureAction>(
+                items: SimaiFailureAction.values,
+                selected: _settings.failureAction,
+                labelBuilder: (action) =>
+                    widget.controller.actionLabel!(context, action),
+                onSelected: (action) =>
+                    _updateSettings(_settings.copyWith(failureAction: action)),
+              ),
+            ],
             if (_settings.trackSkipMode == SimaiTrackSkipMode.life) ...[
               const SizedBox(height: 8),
               Row(
@@ -1637,6 +2066,103 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
               onChanged: (v) =>
                   _updateSettings(_settings.copyWith(contactRadiusScale: v)),
             ),
+            InkWell(
+              splashFactory: NoSplash.splashFactory,
+              highlightColor: Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+              onTap: () =>
+                  setState(() => _touchZonesExpanded = !_touchZonesExpanded),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    Text(
+                      '五区独立触摸半径补偿 (A–E)',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (!_settings.touchZoneRadiusOffsets.isZero)
+                      TextButton(
+                        onPressed: () => _updateSettings(
+                          _settings.copyWith(
+                            touchZoneRadiusOffsets:
+                                SimaiTouchZoneRadiusOffsets.zero,
+                          ),
+                        ),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          minimumSize: const Size(0, 28),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: const Text('重置'),
+                      ),
+                    Icon(
+                      _touchZonesExpanded
+                          ? Icons.expand_less_rounded
+                          : Icons.expand_more_rounded,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 180),
+              alignment: Alignment.topCenter,
+              child: !_touchZonesExpanded
+                  ? const SizedBox.shrink()
+                  : Column(
+                      children: [
+                        for (final entry in [
+                          (
+                            'A 区（外环按键内）',
+                            _settings.touchZoneRadiusOffsets.a,
+                            (double v) => _settings.touchZoneRadiusOffsets
+                                .copyWith(a: v),
+                          ),
+                          (
+                            'B 区（内环）',
+                            _settings.touchZoneRadiusOffsets.b,
+                            (double v) => _settings.touchZoneRadiusOffsets
+                                .copyWith(b: v),
+                          ),
+                          (
+                            'C 区（中心圆）',
+                            _settings.touchZoneRadiusOffsets.c,
+                            (double v) => _settings.touchZoneRadiusOffsets
+                                .copyWith(c: v),
+                          ),
+                          (
+                            'D 区（外键接缝）',
+                            _settings.touchZoneRadiusOffsets.d,
+                            (double v) => _settings.touchZoneRadiusOffsets
+                                .copyWith(d: v),
+                          ),
+                          (
+                            'E 区（内环接缝）',
+                            _settings.touchZoneRadiusOffsets.e,
+                            (double v) => _settings.touchZoneRadiusOffsets
+                                .copyWith(e: v),
+                          ),
+                        ])
+                          _SliderSetting(
+                            label: entry.$1,
+                            value: entry.$2,
+                            min: SimaiTouchZoneRadiusOffsets.minOffset,
+                            max: SimaiTouchZoneRadiusOffsets.maxOffset,
+                            divisions: SimaiTouchZoneRadiusOffsets.divisions,
+                            valueText:
+                                '${entry.$2 >= 0 ? '+' : ''}${(entry.$2 * 100).round()}%',
+                            onChanged: (v) => _updateSettings(
+                              _settings.copyWith(
+                                touchZoneRadiusOffsets: entry.$3(v),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
           ],
         ),
       ],
@@ -1658,7 +2184,7 @@ class _SimaiGameplaySetupPageState extends State<SimaiGameplaySetupPage> {
                 icon: const Icon(Icons.arrow_back),
               )
             : null,
-        title: const Text('谱面游玩'),
+        title: Text('谱面游玩', style: TextStyle(color: colorScheme.onSurface)),
         actions: [
           IconButton(
             tooltip: '恢复默认设置',
@@ -1779,59 +2305,81 @@ class _SimaiGameplayPageState extends State<SimaiGameplayPage>
     _session = widget.controller.startSession();
     final settings = _session.settings;
     _countdownNotifier.value = settings.countdownSeconds;
-    _game = SimaiGame(
-      chart: widget.controller.chart,
-      gameplaySession: _session,
-      isPlaying: false,
-      ringApproachTime: settings.approachTime,
-      touchApproachTime: settings.touchApproachTime,
-      slideDisplayTiming: settings.slideDisplayTiming,
-      playbackRate: settings.playbackRate,
-      musicVolume: settings.musicVolume,
-      hitSoundOffset: settings.hitSoundOffsetMs / 1000.0,
-      hitSoundVolume: settings.hitSoundVolume,
-      hitSoundEnabled: settings.hitSoundEnabled,
-      gameplayAnswerSoundEnabled: settings.answerSoundEnabled,
-      judgementSoundEnabled: settings.judgementSoundEnabled,
-      judgementSoundVolumes: settings.judgementSoundVolumes,
-      customJudgementSounds: settings.customJudgementSounds,
-      customHitSoundPath: settings.customHitSoundPath,
-      gameplayContactRadiusScale: settings.contactRadiusScale,
-      backgroundMode: settings.backgroundMode,
-      backgroundOpacity: settings.backgroundOpacity,
-      mirrorMode: settings.mirrorMode,
-      noteStyle: settings.noteStyle,
-      holdStyle: settings.holdStyle,
-      slideStyle: settings.slideStyle,
-      customNoteSkin: settings.customNoteSkin,
-      rotateSlideStar: settings.rotateSlideStar,
-      pinkSlideStar: settings.pinkSlideStar,
-      standardBreakSlide: settings.standardBreakSlide,
-      hideSlideTrack: settings.hideSlideTrack,
-      highlightExNotes: settings.highlightExNotes,
-      showApproachLine: settings.showApproachLine,
-      showHitEffects: settings.showHitEffects,
-      hitEffectStyle: settings.hitEffectStyle,
-      showGameplayInputPartitions: settings.showInputPartitions,
-      showGameplayTouchIndicators: settings.showTouchIndicators,
-      showAchievementRate: false,
-      showCornerInfo: false,
-      showFps: false,
-      chartRadiusRatio: settings.chartScale,
-      noteSizeScale: settings.noteSizeScale,
-      stageVerticalOffsetRatio: settings.stageVerticalOffsetRatio,
-      slideTrackOpacity: settings.slideTrackOpacity,
-      isPortraitGameplay:
-          settings.orientation == SimaiGameplayOrientation.portrait,
-      hitErrorBarPosition: settings.hitErrorBarPosition,
-      initialChartTime: widget.controller.initialChartTime,
-      offset:
-          widget.controller.initialChartTime + settings.musicOffsetMs / 1000.0,
-      audioAsset: widget.controller.audioAsset,
-      audioFilePath: widget.controller.audioFilePath,
-      backgroundImageProvider: widget.controller.backgroundImageProvider,
-      onGameplayCompleted: _handleCompleted,
-    );
+    _game =
+        SimaiGame(
+            chart: _session.chart,
+            gameplaySession: _session,
+            isPlaying: false,
+            ringApproachTime: settings.approachTime,
+            touchApproachTime: settings.touchApproachTime,
+            slideDisplayTiming: settings.slideDisplayTiming,
+            playbackRate: settings.playbackRate,
+            musicVolume:
+                (settings.musicVolume +
+                        (widget.controller.preview?.chartVolumeDelta ?? 0))
+                    .clamp(0.0, 1.0)
+                    .toDouble(),
+            hitSoundOffset: settings.hitSoundOffsetMs / 1000.0,
+            hitSoundVolume: settings.hitSoundVolume,
+            hitSoundEnabled: settings.hitSoundEnabled,
+            gameplayAnswerSoundEnabled: settings.answerSoundEnabled,
+            judgementSoundEnabled: settings.judgementSoundEnabled,
+            judgementSoundVolumes: settings.judgementSoundVolumes,
+            customJudgementSounds: settings.customJudgementSounds,
+            customHitSoundPath: settings.customHitSoundPath,
+            gameplayContactRadiusScale: settings.contactRadiusScale,
+            backgroundMode: settings.backgroundMode,
+            backgroundOpacity: settings.backgroundOpacity,
+            mirrorMode: settings.mirrorMode,
+            rotationSteps: settings.rotationSteps,
+            slidePathStyle: settings.slidePathStyle,
+            noteAppearRate: settings.noteAppearRate,
+            tapScale: settings.tapScale,
+            holdScale: settings.holdScale,
+            touchScale: settings.touchScale,
+            slideScale: settings.slideScale,
+            displayBreakScore: settings.displayBreakScore,
+            noteStyle: settings.noteStyle,
+            holdStyle: settings.holdStyle,
+            slideStyle: settings.slideStyle,
+            customNoteSkin: settings.customNoteSkin,
+            rotateSlideStar: settings.rotateSlideStar,
+            pinkSlideStar: settings.pinkSlideStar,
+            standardBreakSlide: settings.standardBreakSlide,
+            hideSlideTrack: settings.hideSlideTrack,
+            highlightExNotes: settings.highlightExNotes,
+            showApproachLine: settings.showApproachLine,
+            showHitEffects: settings.showHitEffects,
+            hitEffectStyle: settings.hitEffectStyle,
+            showGameplayInputPartitions: settings.showInputPartitions,
+            gameplayTouchFeedbackLevel: settings.touchFeedbackLevel,
+            gameplayTouchZoneRadiusOffsets: settings.touchZoneRadiusOffsets,
+            showGameplayTouchIndicators: settings.showTouchIndicators,
+            showAchievementRate: false,
+            showCornerInfo: false,
+            showFps: false,
+            chartRadiusRatio: settings.chartScale,
+            noteSizeScale: settings.noteSizeScale,
+            stageVerticalOffsetRatio: settings.stageVerticalOffsetRatio,
+            slideTrackOpacity: settings.slideTrackOpacity,
+            isPortraitGameplay:
+                settings.orientation == SimaiGameplayOrientation.portrait,
+            hitErrorBarPosition: settings.hitErrorBarPosition,
+            initialChartTime: widget.controller.initialChartTime,
+            offset:
+                widget.controller.initialChartTime +
+                (settings.musicOffsetMs +
+                        (widget.controller.preview?.chartOffsetMs ?? 0)) /
+                    1000.0,
+            audioAsset: widget.controller.audioAsset,
+            audioFilePath: widget.controller.audioFilePath,
+            backgroundImageProvider: widget.controller.backgroundImageProvider,
+            onGameplayCompleted: _handleCompleted,
+          )
+          ..noteMask = widget.controller.preview?.noteMask ?? SimaiNoteMask.none
+          ..hideSlideHead =
+              !settings.hideSlideTrack &&
+              (widget.controller.preview?.hideSlideHead ?? false);
     _hudAndSkipTimer = Timer.periodic(
       const Duration(milliseconds: 120),
       (_) => _onHudAndSkipTick(),
@@ -1841,6 +2389,15 @@ class _SimaiGameplayPageState extends State<SimaiGameplayPage>
         .then((_) async {
           await WidgetsBinding.instance.endOfFrame;
           if (!mounted || _completed || _loadError != null) return;
+          final range = widget.controller.preview?.loop;
+          if (range != null) {
+            final preview = widget.controller.preview!;
+            final entry = preview.leadIn
+                ? preview.loopEntry
+                : range.start - max(1.0, _game.ringApproachTime);
+            await _game.seek(max(0.0, entry));
+            if (!mounted || _completed) return;
+          }
           setState(() => _ready = true);
           _startCountdown();
         })
@@ -1854,6 +2411,16 @@ class _SimaiGameplayPageState extends State<SimaiGameplayPage>
   void _onHudAndSkipTick() {
     if (!mounted || !_ready || _paused || _completed) return;
     _hudTickNotifier.value++;
+    if (!_game.isPlaying) return;
+    final range = widget.controller.preview?.loop;
+    if (range != null &&
+        _game.chartTime >= max(range.end, _session.contentEndTime + .15)) {
+      _checkTrackSkip();
+      if (_completed) return;
+      widget.controller.practiceRounds++;
+      unawaited(_handleRestart());
+      return;
+    }
     _checkTrackSkip();
   }
 
@@ -1865,16 +2432,46 @@ class _SimaiGameplayPageState extends State<SimaiGameplayPage>
         _session.gradeCount(SimaiJudgeGrade.great) +
         _session.gradeCount(SimaiJudgeGrade.good) +
         _session.gradeCount(SimaiJudgeGrade.miss);
+    final best = widget.controller.best;
     final bool shouldSkip = switch (mode) {
       SimaiTrackSkipMode.off => false,
       SimaiTrackSkipMode.s => _session.achievement101Remaining < 97.0,
       SimaiTrackSkipMode.ss => _session.achievement101Remaining < 99.0,
       SimaiTrackSkipMode.sss => _session.achievement101Remaining < 100.0,
+      SimaiTrackSkipMode.sssPlus =>
+        _session.maxAchievement >= 100.5 &&
+            _session.achievement101Remaining < 100.5,
+      SimaiTrackSkipMode.fc => _session.gradeCount(SimaiJudgeGrade.miss) > 0,
+      SimaiTrackSkipMode.best =>
+        widget.controller.preview?.loop == null &&
+            best != null &&
+            best <= _session.maxAchievement &&
+            _session.achievement101Remaining < best,
       SimaiTrackSkipMode.ap => lostCount > 0,
       SimaiTrackSkipMode.life => lostCount >= settings.trackSkipLife,
     };
-    if (!shouldSkip) return;
-    unawaited(_triggerTrackSkip());
+    if (!shouldSkip || _session.committedCount == 0) return;
+    if (settings.failureAction == SimaiFailureAction.retry) {
+      unawaited(_handleRestart());
+    } else if (settings.failureAction == SimaiFailureAction.practice &&
+        widget.controller.preview != null) {
+      widget.controller.failedAt = _game.chartTime;
+      unawaited(_returnToPractice());
+    } else {
+      unawaited(_triggerTrackSkip());
+    }
+  }
+
+  Future<void> _returnToPractice() async {
+    if (_completed) return;
+    _completed = true;
+    _countdownTimer?.cancel();
+    _hudAndSkipTimer?.cancel();
+    _game.setPlaying(false);
+    _game.clearGameplayPointers();
+    widget.controller.abandonSession(_session);
+    await _exitMobileImmersive();
+    if (mounted) Navigator.of(context).pop();
   }
 
   Future<void> _triggerTrackSkip() async {
@@ -2038,6 +2635,12 @@ class _SimaiGameplayPageState extends State<SimaiGameplayPage>
 
   Future<void> _handleCompleted(SimaiGameplayResult result) async {
     if (_completed) return;
+    _checkTrackSkip();
+    if (_completed) return;
+    if (widget.controller.preview?.loop != null) {
+      widget.controller.practiceRounds++;
+      return _handleRestart();
+    }
     _completed = true;
     _countdownTimer?.cancel();
     _hudAndSkipTimer?.cancel();
@@ -2087,6 +2690,8 @@ class _SimaiGameplayPageState extends State<SimaiGameplayPage>
 
   Future<void> _handleRestart() async {
     if (_completed) return;
+    _game.setPlaying(false);
+    _game.clearGameplayPointers();
     _completed = true;
     _countdownTimer?.cancel();
     _hudAndSkipTimer?.cancel();
@@ -2126,8 +2731,11 @@ class _SimaiGameplayPageState extends State<SimaiGameplayPage>
 
   Widget _buildHudOverlay(BuildContext context) {
     final settings = _session.settings;
-    final isPortrait = settings.orientation == SimaiGameplayOrientation.portrait;
-    final startT = widget.controller.initialChartTime;
+    final isPortrait =
+        settings.orientation == SimaiGameplayOrientation.portrait;
+    final startT =
+        widget.controller.preview?.loop?.start ??
+        widget.controller.initialChartTime;
     final totalSpan = max(1.0, _session.contentEndTime - startT);
 
     return Positioned.fill(
@@ -2291,7 +2899,7 @@ class _SimaiGameplayPageState extends State<SimaiGameplayPage>
   Widget _buildSongInfoChip({required bool compact}) {
     final ctrl = widget.controller;
     final bgProvider = ctrl.backgroundImageProvider;
-    final startT = ctrl.initialChartTime;
+    final startT = ctrl.preview?.loop?.start ?? ctrl.initialChartTime;
     final totalSec = max(0.0, _session.contentEndTime - startT);
 
     return Container(
@@ -2840,6 +3448,34 @@ class _SimaiGameplayResultPageState extends State<SimaiGameplayResultPage> {
                     '练习倍速 ${result.settings.playbackRate.toStringAsFixed(2)}x',
                     style: TextStyle(
                       color: colorScheme.onTertiaryContainer,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              for (final badge in [
+                if (result.settings.randomMode != SimaiGameplayRandomMode.off)
+                  result.settings.randomMode.label,
+                if (result.settings.judgeStyle != SimaiJudgeStyle.normal)
+                  result.settings.judgeStyle.label,
+                if (result.settings.modAllEx) 'ALL EX',
+                if (result.settings.modAllBreak) 'ALL BREAK',
+                if (result.settings.subdivideSlideJudgeGrade) '细分滑条',
+              ])
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: colorScheme.outlineVariant),
+                  ),
+                  child: Text(
+                    badge,
+                    style: TextStyle(
+                      color: colorScheme.onSurfaceVariant,
                       fontWeight: FontWeight.w700,
                       fontSize: 12,
                     ),

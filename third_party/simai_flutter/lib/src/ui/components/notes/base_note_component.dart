@@ -3,7 +3,6 @@ import 'dart:ui';
 
 import '../../../../simai_flutter.dart';
 import '../../simai_game.dart';
-import '../../note_motion.dart';
 import '../../utils/note_utils.dart';
 
 class BaseNoteDrawState {
@@ -42,24 +41,26 @@ class BaseNoteComponent {
         1.0 - (noteTime - game.chartTime) / safeApproachTime;
 
     final double startRadius = game.chartRadius * initialRadiusRatio;
+    final double scaleInRatio = game.noteAppearRate;
 
     double currentRadius;
     double drawScale;
-    if (progress < scaleInProgressRatio) {
+    if (progress < scaleInRatio) {
       currentRadius = startRadius;
-      drawScale = (progress / scaleInProgressRatio).clamp(0.0, 1.0);
+      drawScale = (progress / scaleInRatio).clamp(0.0, 1.0);
     } else {
       final double moveProgress =
-          ((progress - scaleInProgressRatio) / (1.0 - scaleInProgressRatio))
+          ((progress - scaleInRatio) / (1.0 - scaleInRatio))
               .clamp(0.0, 1.0);
       currentRadius =
           startRadius + (game.chartRadius - startRadius) * moveProgress;
       drawScale = 1.0;
     }
 
-    final Location mirroredLoc = NoteUtils.mirrorLocation(
+    final Location mirroredLoc = NoteUtils.transformLocation(
       note.location,
       game.mirrorMode,
+      rotationSteps: game.rotationSteps,
     );
     final double drawAngle = (-67.5 + mirroredLoc.index * 45) * pi / 180;
 
