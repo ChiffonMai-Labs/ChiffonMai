@@ -357,6 +357,10 @@ class ApiUrls {
   static const String IssuesBaseUrl = '$BackendBaseUrl/api/issues';
   static const String AdminIssuesBaseUrl = '$BackendBaseUrl/api/admin/issues';
 
+  // 自建问卷调查（Surveys）API 地址（自家后端）
+  static const String SurveysBaseUrl = '$BackendBaseUrl/api/surveys';
+  static const String AdminSurveysBaseUrl = '$BackendBaseUrl/api/admin/surveys';
+
   // B站播放量 Redis 缓存 API（自家后端）
   static const String BiliRedisBaseUrl =
       'https://chiffonmai.cloud/api/bilibili';

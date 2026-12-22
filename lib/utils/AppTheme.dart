@@ -1709,6 +1709,51 @@ class AppColors {
     }
   }
 
+  /// 问卷调查状态色（进行中 / 草稿 / 已结束，自适应明暗主题）。
+  static ({Color background, Color foreground, Color dot}) surveyStatusColors(
+      String status, Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    switch (status) {
+      case 'open':
+        return dark
+            ? (
+                background: const Color(0xFF1B3A26),
+                foreground: const Color(0xFF9BE6B4),
+                dot: const Color(0xFF3FB950),
+              )
+            : (
+                background: const Color(0xFFDDF4E4),
+                foreground: const Color(0xFF116329),
+                dot: const Color(0xFF1A7F37),
+              );
+      case 'draft':
+        return dark
+            ? (
+                background: const Color(0xFF433015),
+                foreground: const Color(0xFFF6CB86),
+                dot: const Color(0xFFD29922),
+              )
+            : (
+                background: const Color(0xFFFBEDD2),
+                foreground: const Color(0xFF7D4E00),
+                dot: const Color(0xFFBF8700),
+              );
+      case 'closed':
+      default:
+        return dark
+            ? (
+                background: const Color(0xFF2D3339),
+                foreground: const Color(0xFFB4BDC6),
+                dot: const Color(0xFF8B949E),
+              )
+            : (
+                background: const Color(0xFFE9EDF1),
+                foreground: const Color(0xFF4B5563),
+                dot: const Color(0xFF6E7781),
+              );
+    }
+  }
+
   /// 问题反馈类型色（Bug / Feature Wish / Other）。
   static ({Color background, Color foreground}) issueTypeColors(
       String type, Brightness brightness) {

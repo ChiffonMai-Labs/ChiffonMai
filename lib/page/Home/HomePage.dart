@@ -1,5 +1,6 @@
 import '../../l10n/LocalizationsExtension.dart';
 import '../../widgets/AccountAuthorizationStatus.dart';
+import '../Community/SurveysHubPage.dart';
 import '../Library/CustomTagsPage.dart';
 import '../../l10n/FeatureLocalizations.dart';
 import '../../service/GuessChartGame/GuessAudioService.dart';
@@ -2998,16 +2999,11 @@ class HomePageState extends State<HomePage> {
       return;
     }
     if (item.title == '问卷调查') {
-      final uri = Uri.parse(AppLinks.surveyUrl);
-      try {
-        if (await ExternalLaunchUtil.open(uri)) {
-          return;
-        }
-      } catch (e) {
-        debugPrint('打开${item.title}链接失败: $e');
-      }
-      if (!mounted) return;
-      launchUrlFallback(uri.toString(), context);
+      FocusManager.instance.primaryFocus?.unfocus();
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const SurveysHubPage()),
+      );
       return;
     }
     if (item.title == '访问官方网站') {

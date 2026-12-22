@@ -24,6 +24,7 @@ import '../System/DataBackupPage.dart';
 import '../Account/AutoSyncPage.dart';
 import '../System/MaimaiServerStatusPage.dart';
 import '../Community/IssuesBoardPage.dart';
+import '../Community/SurveysHubPage.dart';
 import '../Community/RecentCommentsPage.dart';
 import '../Community/RecentRatingsPage.dart';
 import '../About/AboutAppPage.dart';
@@ -1505,7 +1506,10 @@ class SystemHubPageState extends State<SystemHubPage>
           icon: Icons.poll_outlined,
           isFavorited: _isFavorited('问卷调查'),
           onToggleFavorite: () => _toggleFavorite('问卷调查'),
-          onTap: () => _launchExternal(ctx, AppLinks.surveyUrl, '问卷链接'),
+          onTap: () {
+            FocusManager.instance.primaryFocus?.unfocus();
+            _open(ctx, const SurveysHubPage());
+          },
         ),
         HubActionTile(
           title: '支持开发者',
@@ -2195,8 +2199,10 @@ class SystemHubPageState extends State<SystemHubPage>
               ),
               LinkPill(
                 label: context.featureText('问卷调查'),
-                onTap: () =>
-                    _launchExternal(context, AppLinks.surveyUrl, '问卷链接'),
+                onTap: () {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  _open(context, const SurveysHubPage());
+                },
               ),
               LinkPill(
                 label: context.featureText('支持开发者'),
