@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/LocalizationsExtension.dart';
+import '../../utils/AppTheme.dart';
 import '../../utils/CommonWidgetUtil.dart';
 import '../../widgets/AppHeader.dart';
 import '../../widgets/AppDialogs.dart';
@@ -412,7 +413,7 @@ class _WheelPainter extends CustomPainter {
       final painter = TextPainter(
           text: TextSpan(
               text: items[i].name,
-              style: TextStyle(
+              style: AppTheme.font(
                   color: scheme.onSurface,
                   fontSize: fontSize,
                   height: 1,

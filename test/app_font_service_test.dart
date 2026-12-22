@@ -114,4 +114,37 @@ void main() {
     final testBypass = AppTheme.font(fontWeight: FontWeight.w700);
     expect(testBypass.fontFamily, 'NotoSansSC_700');
   });
+
+  test('三套主题经 withGlobalFonts 后滑条气泡、弹窗与 AppBar 均显式注入全局字体', () {
+    AppTheme.debugLocalFontFamily = false;
+    final themes = [
+      AppTheme.lightTheme(),
+      AppTheme.darkTheme(),
+      AppTheme.pureBlackTheme(),
+    ];
+
+    for (final base in themes) {
+      final themed = AppTheme.withGlobalFonts(base);
+
+      final sliderStyle = themed.sliderTheme.valueIndicatorTextStyle;
+      expect(sliderStyle?.fontFamily, AppFontService.primaryFamily);
+      expect(sliderStyle?.fontVariations, const [FontVariation('wght', 700.0)]);
+      expect(sliderStyle?.fontFeatures, const [FontFeature.tabularFigures()]);
+
+      final dialogTitle = themed.dialogTheme.titleTextStyle;
+      expect(dialogTitle?.fontFamily, AppFontService.primaryFamily);
+      expect(dialogTitle?.fontVariations, const [FontVariation('wght', 800.0)]);
+
+      final dialogContent = themed.dialogTheme.contentTextStyle;
+      expect(dialogContent?.fontFamily, AppFontService.primaryFamily);
+      expect(
+        dialogContent?.fontVariations,
+        const [FontVariation('wght', 400.0)],
+      );
+
+      final appBarTitle = themed.appBarTheme.titleTextStyle;
+      expect(appBarTitle?.fontFamily, AppFontService.primaryFamily);
+      expect(appBarTitle?.fontVariations, const [FontVariation('wght', 700.0)]);
+    }
+  });
 }

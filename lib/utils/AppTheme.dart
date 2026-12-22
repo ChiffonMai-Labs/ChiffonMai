@@ -196,11 +196,13 @@ class AppTheme {
     );
   }
 
-  /// 把全局网络字体注入主题（与 [font] 同一个来源）。
+  /// 把全局字体注入主题（与 [font] / [number] 同一个来源）。
   ///
-  /// `textTheme` / `primaryTextTheme` 覆盖掉正文，`appBarTheme.titleTextStyle`
-  /// 单独补族名 —— 否则**标准 `AppBar`（`Scaffold.appBar`）的标题**会被它自己那层
-  /// `DefaultTextStyle` 顶回系统字体（`AppHeader` 不依赖这里，它自己调 [font]）。
+  /// `textTheme` / `primaryTextTheme` 覆盖正文；像 `appBarTheme.titleTextStyle`、
+  /// `sliderTheme.valueIndicatorTextStyle`、`dialogTheme` 这类在主题构造期从裸
+  /// `base.textTheme` 拷贝出的 `TextStyle`（尤其是 `TextPainter` 直接绘制、不继承
+  /// `DefaultTextStyle` 的滑条气泡）必须在这里统一补齐字体族与 `wght` 轴，否则会退回
+  /// 系统默认字体（Roboto）。
   ///
   /// 运行时调用（`build` 里），不要在主题构造期调用。
   static ThemeData withGlobalFonts(ThemeData base) {
@@ -213,36 +215,102 @@ class AppTheme {
             color: style.color,
             height: style.height,
             letterSpacing: style.letterSpacing,
+            fontStyle: style.fontStyle,
+            decoration: style.decoration,
+            decorationStyle: style.decorationStyle,
+            decorationColor: style.decorationColor,
           );
-    final navigationLabel = base.navigationBarTheme.labelTextStyle;
+    TextStyle? withNumber(TextStyle? style) => style == null
+        ? null
+        : number(
+            fontSize: style.fontSize,
+            fontWeight: style.fontWeight,
+            color: style.color,
+            height: style.height,
+            letterSpacing: style.letterSpacing,
+          );
+    WidgetStateProperty<TextStyle?>? withFontProperty(
+      WidgetStateProperty<TextStyle?>? property,
+    ) {
+      if (property == null) return null;
+      return property is WidgetStatePropertyAll<TextStyle?>
+          ? WidgetStatePropertyAll<TextStyle?>(withFont(property.value))
+          : WidgetStateProperty.resolveWith(
+              (states) => withFont(property.resolve(states)),
+            );
+    }
+
+    final sliderIndicatorBase = base.sliderTheme.valueIndicatorTextStyle ??
+        base.textTheme.labelMedium?.copyWith(
+          color: base.colorScheme.onInverseSurface,
+          fontWeight: FontWeight.w700,
+        );
+
     return base.copyWith(
       textTheme: _outfitTextTheme(base.textTheme),
       primaryTextTheme: _outfitTextTheme(base.primaryTextTheme),
+      sliderTheme: base.sliderTheme.copyWith(
+        valueIndicatorTextStyle: withNumber(sliderIndicatorBase),
+      ),
+      dialogTheme: base.dialogTheme.copyWith(
+        titleTextStyle: withFont(base.dialogTheme.titleTextStyle),
+        contentTextStyle: withFont(base.dialogTheme.contentTextStyle),
+      ),
       listTileTheme: base.listTileTheme.copyWith(
         titleTextStyle: withFont(base.listTileTheme.titleTextStyle),
         subtitleTextStyle: withFont(base.listTileTheme.subtitleTextStyle),
+        leadingAndTrailingTextStyle:
+            withFont(base.listTileTheme.leadingAndTrailingTextStyle),
       ),
-      navigationBarTheme: navigationLabel == null
+      navigationBarTheme: base.navigationBarTheme.labelTextStyle == null
           ? base.navigationBarTheme
           : base.navigationBarTheme.copyWith(
-              labelTextStyle: navigationLabel is WidgetStatePropertyAll<TextStyle?>
-                  ? WidgetStatePropertyAll<TextStyle?>(
-                      withFont(navigationLabel.value),
-                    )
-                  : WidgetStateProperty.resolveWith(
-                      (states) => withFont(navigationLabel.resolve(states)),
-                    ),
+              labelTextStyle:
+                  withFontProperty(base.navigationBarTheme.labelTextStyle),
             ),
-      appBarTheme: baseTitle == null
+      tooltipTheme: base.tooltipTheme.textStyle == null
+          ? base.tooltipTheme
+          : base.tooltipTheme.copyWith(
+              textStyle: withFont(base.tooltipTheme.textStyle),
+            ),
+      snackBarTheme: base.snackBarTheme.contentTextStyle == null
+          ? base.snackBarTheme
+          : base.snackBarTheme.copyWith(
+              contentTextStyle: withFont(base.snackBarTheme.contentTextStyle),
+            ),
+      chipTheme: base.chipTheme.labelStyle == null &&
+              base.chipTheme.secondaryLabelStyle == null
+          ? base.chipTheme
+          : base.chipTheme.copyWith(
+              labelStyle: withFont(base.chipTheme.labelStyle),
+              secondaryLabelStyle: withFont(base.chipTheme.secondaryLabelStyle),
+            ),
+      tabBarTheme: base.tabBarTheme.labelStyle == null &&
+              base.tabBarTheme.unselectedLabelStyle == null
+          ? base.tabBarTheme
+          : base.tabBarTheme.copyWith(
+              labelStyle: withFont(base.tabBarTheme.labelStyle),
+              unselectedLabelStyle:
+                  withFont(base.tabBarTheme.unselectedLabelStyle),
+            ),
+      popupMenuTheme: base.popupMenuTheme.textStyle == null &&
+              base.popupMenuTheme.labelTextStyle == null
+          ? base.popupMenuTheme
+          : base.popupMenuTheme.copyWith(
+              textStyle: withFont(base.popupMenuTheme.textStyle),
+              labelTextStyle:
+                  withFontProperty(base.popupMenuTheme.labelTextStyle),
+            ),
+      badgeTheme: base.badgeTheme.textStyle == null
+          ? base.badgeTheme
+          : base.badgeTheme.copyWith(
+              textStyle: withFont(base.badgeTheme.textStyle),
+            ),
+      appBarTheme: baseTitle == null && base.appBarTheme.toolbarTextStyle == null
           ? base.appBarTheme
           : base.appBarTheme.copyWith(
-              titleTextStyle: font(
-                fontSize: baseTitle.fontSize,
-                fontWeight: baseTitle.fontWeight,
-                color: baseTitle.color,
-                height: baseTitle.height,
-                letterSpacing: baseTitle.letterSpacing,
-              ),
+              titleTextStyle: withFont(baseTitle),
+              toolbarTextStyle: withFont(base.appBarTheme.toolbarTextStyle),
             ),
     );
   }
