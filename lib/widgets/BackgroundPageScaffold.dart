@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../utils/AppDesignTokens.dart';
 import 'ThemeAwareBackground.dart';
 import 'AppHeader.dart';
 
@@ -26,6 +28,9 @@ class BackgroundPageScaffold extends StatelessWidget {
   final PreferredSizeWidget? bottom;
   final bool animateTitle;
 
+  /// 正文铺满屏宽，不在 iPad 上限宽居中；有全出血头图的页面使用。
+  final bool fullBleed;
+
   const BackgroundPageScaffold({
     super.key,
     required this.title,
@@ -40,7 +45,20 @@ class BackgroundPageScaffold extends StatelessWidget {
     this.headerOverride,
     this.bottom,
     this.animateTitle = false,
+    this.fullBleed = false,
   });
+
+  /// 仅 iOS 限宽居中（针对 iPad）；安卓保持原布局。
+  Widget _limitWidth(Widget child) =>
+      defaultTargetPlatform == TargetPlatform.iOS && !fullBleed
+          ? Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                    maxWidth: AppDesignTokens.maxPageWidth),
+                child: SizedBox.expand(child: child),
+              ),
+            )
+          : child;
 
   @override
   Widget build(BuildContext context) {
@@ -67,9 +85,11 @@ class BackgroundPageScaffold extends StatelessWidget {
                     animateTitle: animateTitle,
                   ),
               Expanded(
-                child: Padding(
-                  padding: contentPadding,
-                  child: child,
+                child: _limitWidth(
+                  Padding(
+                    padding: contentPadding,
+                    child: child,
+                  ),
                 ),
               ),
             ],

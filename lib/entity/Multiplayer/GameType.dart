@@ -1,5 +1,4 @@
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
-import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 enum GameType {
   info, // 无提示猜歌
   cover, // 根据部分曲绘猜歌

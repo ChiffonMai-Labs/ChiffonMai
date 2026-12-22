@@ -264,40 +264,100 @@ class DailyScoreImprovement {
   }
 }
 
+/// 一次刷新相对已有记录的变化，由 [ScoreImprovementHistory.record] 顺带给出。
+class ScoreRefreshDiff {
+  const ScoreRefreshDiff({
+    required this.baseline,
+    this.knownCount = 0,
+    this.changes = const [],
+    this.firstSssPlus = const {},
+    this.firstAp = const {},
+  });
+
+  /// 之前没有任何记录，本次只建立基线。
+  final bool baseline;
+
+  /// 本次成绩里，刷新前就有记录的谱面数。
+  final int knownCount;
+
+  /// 本次发生变化的谱面，before 是刷新前的记录。
+  final List<DailyScoreImprovement> changes;
+
+  /// 首次达成 SSS+ / AP 的谱面键（[ImprovementScore.key]）。
+  final Set<String> firstSssPlus;
+  final Set<String> firstAp;
+}
+
 class ScoreImprovementHistory {
   int startedAtMs = 0;
   final Map<String, ImprovementScore> current = {};
   final Map<String, DailyScoreImprovement> daily = {};
 
+  static bool _isSssPlus(ImprovementScore? score) =>
+      score != null && !score.isUtage && score.achievement >= 100.5;
+
+  static bool _isAp(ImprovementScore? score) =>
+      score != null &&
+      !score.isUtage &&
+      const {'ap', 'app'}.contains(score.fc);
+
   /// 空响应不清基线；缺失的谱面也保留，避免下次出现时被当作首次游玩。
-  void record(dynamic records,
+  ///
+  /// 返回本次刷新的变化；空响应返回 null。
+  ScoreRefreshDiff? record(dynamic records,
       {required int atMs,
       dynamic previousRecords,
       Map<String, int> maxScores = const {}}) {
     final incoming = ImprovementScore.records(records, maxScores: maxScores);
-    if (incoming.isEmpty) return;
+    if (incoming.isEmpty) return null;
     if (startedAtMs == 0) {
       startedAtMs = atMs;
       current.addAll(
           ImprovementScore.records(previousRecords, maxScores: maxScores));
       if (current.isEmpty) {
         current.addAll(incoming);
-        return;
+        return const ScoreRefreshDiff(baseline: true);
       }
     }
     final date = DateTime.fromMillisecondsSinceEpoch(atMs);
     String two(int v) => v.toString().padLeft(2, '0');
     // 分组日期在采集时冻结，之后切时区不会把旧记录挪到另一天。
     final day = '${date.year}-${two(date.month)}-${two(date.day)}';
+    var knownCount = 0;
+    final changes = <DailyScoreImprovement>[];
+    final firstSssPlus = <String>{};
+    final firstAp = <String>{};
+    // 曾经达成过的谱面；成绩回退后再次达成不算首次。只在出现候选时扫描一次历史。
+    Set<String> reached(bool Function(ImprovementScore?) test) => {
+          for (final e in daily.values)
+            if (test(e.before) || test(e.after)) e.after.key,
+        };
+    late final reachedSssPlus = reached(_isSssPlus);
+    late final reachedAp = reached(_isAp);
     for (final entry in incoming.entries) {
       final old = current[entry.key];
       final score = entry.value;
+      if (old != null) {
+        knownCount++;
+        // 没有旧记录或旧连击未知时依据不足，不判断首次达成。
+        if (_isSssPlus(score) &&
+            !_isSssPlus(old) &&
+            !reachedSssPlus.contains(entry.key)) {
+          firstSssPlus.add(entry.key);
+        }
+        if (_isAp(score) &&
+            old.fc != null &&
+            !_isAp(old) &&
+            !reachedAp.contains(entry.key)) {
+          firstAp.add(entry.key);
+        }
+      }
       final changed = old == null ||
           ImprovementMetric.values.any((metric) {
             // 星数取决于曲库物量，Rating 也可能只因定数修订而变化。
             if (metric == ImprovementMetric.stars ||
                 metric == ImprovementMetric.dxRate) return false;
-            if (metric == ImprovementMetric.rating && old!.ds != score.ds)
+            if (metric == ImprovementMetric.rating && old.ds != score.ds)
               return false;
             return old != null &&
                 metric.value(old) != null &&
@@ -306,6 +366,12 @@ class ScoreImprovementHistory {
           });
       current[entry.key] = score;
       if (!changed) continue;
+      changes.add(DailyScoreImprovement(
+          day: day,
+          before: old,
+          after: score,
+          firstAtMs: atMs,
+          lastAtMs: atMs));
       final key = '$day/${entry.key}';
       daily[key] = daily[key]?.append(score, atMs) ??
           DailyScoreImprovement(
@@ -316,6 +382,13 @@ class ScoreImprovementHistory {
             lastAtMs: atMs,
           );
     }
+    return ScoreRefreshDiff(
+      baseline: false,
+      knownCount: knownCount,
+      changes: changes,
+      firstSssPlus: firstSssPlus,
+      firstAp: firstAp,
+    );
   }
 
   Map<String, dynamic> toJson() => {

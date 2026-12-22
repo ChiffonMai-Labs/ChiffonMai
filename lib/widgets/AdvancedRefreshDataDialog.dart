@@ -1,4 +1,3 @@
-import '../l10n/AppMessages.dart';
 import '../l10n/FeatureLocalizations.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'RankingPrivacyOptions.dart';

@@ -38,9 +38,7 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
-  flutter_spinkit: ^5.2.0 # 美观的加载动画
   google_fonts: ^6.3.0
-  provider: ^6.1.5+1
     # 基础依赖：获取文件路径
   path_provider: ^2.1.2
   # 基础依赖：处理权限（Android 需申请存储权限）
@@ -53,7 +51,6 @@ dependencies:
   fl_chart: ^1.1.1
   archive: ^4.7.1
   marquee: ^2.3.0
-  flutter_screenutil: ^5.2.0 # 屏幕适配
   # 网络连接监听（离线横幅与在线功能门控）
   internet_connection_checker: ^3.0.1
   shared_preferences: ^2.4.1 # 本地存储
@@ -83,10 +80,8 @@ dependencies:
   simai_flutter:
     path: third_party/simai_flutter
   flame: 1.37.0
-  redis: ^4.0.0
   flutter_map: ^7.0.2
   latlong2: ^0.9.1
-  mysql1: ^0.20.0
 
   # flutter_soloud: ^3.4.10
   file_picker: ^11.0.2
@@ -96,7 +91,6 @@ dependencies:
   image: ^4.5.3
   mobile_scanner: 7.2.0
   geolocator: ^14.0.2
-  geocoding: ^5.0.0
   charset: ^2.0.1
   font_awesome_flutter: ^11.0.0  # 适配 Flutter 3.47 的 IconData
   # flutter_colorpicker 已移除：它的取色区宽度写死 300，在手机 AlertDialog

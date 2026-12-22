@@ -1,5 +1,4 @@
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
-import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 /*
  * 歌曲详情页的「播放音乐」页 —— **已经接管到随身听**。
  *

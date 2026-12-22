@@ -1,18 +1,14 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
-import 'package:media_scanner/media_scanner.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:permission_handler/permission_handler.dart';
 
 import '../../l10n/LocalizationsExtension.dart';
 import '../../utils/AppTheme.dart';
 import '../../utils/ExportUserInfoWidget.dart';
 import '../../utils/ImageEncodeUtil.dart';
+import '../../utils/PosterExportUtil.dart';
 import '../../widgets/ExportStatsUi.dart';
 import '../../widgets/HistoryLineChart.dart';
 import 'ChartHistoryCore.dart';
@@ -39,7 +35,8 @@ class RatingHistoryExportService {
     OverlayEntry? overlayEntry;
     var overlayInserted = false;
     try {
-      final status = await _requestStoragePermission();
+      final hasPermission = await PosterExportUtil.requestStoragePermission(
+          includeVideos: true);
       final globalKey = GlobalKey();
       overlayEntry = OverlayEntry(
         builder: (overlayContext) => Positioned(
@@ -73,8 +70,13 @@ class RatingHistoryExportService {
           jpegQuality: jpegQuality);
       overlayEntry.remove();
       overlayInserted = false;
-      return await _saveImage(encoded.bytes, status.isGranted,
-          extension: encoded.extension);
+      return await PosterExportUtil.saveImageToGallery(
+        encoded.bytes,
+        hasPermission,
+        filePrefix: 'chiffonmai_rating_history',
+        extension: encoded.extension,
+        logTag: 'RatingHistoryExport',
+      );
     } catch (e) {
       debugPrint('[RatingHistoryExport] 导出失败: $e');
       if (overlayInserted) overlayEntry?.remove();
@@ -283,85 +285,4 @@ class RatingHistoryExportService {
     return '${d.year}/${_two(d.month)}/${_two(d.day)} '
         '${_two(d.hour)}:${_two(d.minute)}';
   }
-
-  static Future<PermissionStatus> _requestStoragePermission() async {
-    if (Platform.isIOS) return PermissionStatus.denied; // 先保存到应用文档。
-
-    final status = await Permission.storage.status;
-    final photoStatus = await Permission.photos.status;
-    final videoStatus = await Permission.videos.status;
-    if (status.isGranted || photoStatus.isGranted || videoStatus.isGranted) {
-      return status.isGranted ? status : photoStatus;
-    }
-    final results = await [
-      Permission.storage,
-      Permission.photos,
-      Permission.videos,
-    ].request();
-    return results[Permission.storage] ?? PermissionStatus.denied;
-  }
-
-  /// 保存方式与其它导出图片一致：优先 MediaStore 进相册，失败再落到目录。
-  static Future<File?> _saveImage(
-    Uint8List bytes,
-    bool hasPermission, {
-    String extension = 'png',
-  }) async {
-    final fileName =
-        'chiffonmai_rating_history_${DateTime.now().millisecondsSinceEpoch}.$extension';
-    if (Platform.isAndroid && hasPermission) {
-      try {
-        const channel = MethodChannel('com.example.app/media_store');
-        final String? galleryPath = await channel.invokeMethod('saveImage', {
-          'imageBytes': bytes,
-          'fileName': fileName,
-        });
-        if (galleryPath != null) {
-          await _notifySystemGallery(galleryPath);
-          return File(galleryPath);
-        }
-      } catch (e) {
-        debugPrint('[RatingHistoryExport] MediaStore 保存失败: $e');
-      }
-    }
-
-    Directory? directory;
-    if (hasPermission) {
-      try {
-        final pictures = Directory('/storage/emulated/0/Pictures');
-        if (!pictures.existsSync()) pictures.createSync(recursive: true);
-        if (await _checkDirectoryWritable(pictures)) directory = pictures;
-      } catch (e) {
-        debugPrint('[RatingHistoryExport] Pictures 目录不可用: $e');
-      }
-    }
-    directory ??= await getApplicationDocumentsDirectory();
-    if (!directory.existsSync()) directory.createSync(recursive: true);
-    final file = File('${directory.path}/$fileName');
-    await file.writeAsBytes(bytes);
-    if (Platform.isAndroid) await _notifySystemGallery(file.path);
-    return file;
-  }
-
-  static Future<void> _notifySystemGallery(String filePath) async {
-    try {
-      await MediaScanner.loadMedia(path: filePath);
-    } catch (e) {
-      debugPrint('[RatingHistoryExport] MediaScanner 失败: $e');
-    }
-  }
-
-  /// 可写性用探针文件实测，目录存在不代表可写。
-  static Future<bool> _checkDirectoryWritable(Directory directory) async {
-    try {
-      final probe = File(
-          '${directory.path}/test_write_${DateTime.now().millisecondsSinceEpoch}.tmp');
-      await probe.writeAsString('test');
-      await probe.delete();
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
 }

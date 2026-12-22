@@ -1133,16 +1133,19 @@ class _UserScoreSearchPageState extends State<UserScoreSearchPage> {
     );
   }
 
-  // 按需构建曲绘网格（5列）
+  // 按需构建曲绘网格（手机 5 列，宽屏 10 列）
   Widget _buildCoverGridSliver() {
     return SliverPadding(
       padding: const EdgeInsets.all(2),
       sliver: SliverLayoutBuilder(
         builder: (context, constraints) {
-          final itemSize = (constraints.crossAxisExtent - 8) / 5;
+          // 宽屏加倍列数，曲绘保持手机上的大小。
+          final columns = constraints.crossAxisExtent >= 600 ? 10 : 5;
+          final itemSize =
+              (constraints.crossAxisExtent - 2 * (columns - 1)) / columns;
           return SliverGrid.builder(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 5,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
               crossAxisSpacing: 2,
               mainAxisSpacing: 2,
               childAspectRatio: 1.0,

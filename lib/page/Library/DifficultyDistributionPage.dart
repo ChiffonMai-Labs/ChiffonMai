@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
 import 'package:my_first_flutter_app/widgets/AnimatedChoiceLabel.dart';
@@ -8,7 +10,6 @@ import '../../entity/DivingFish/UserPlayDataEntity.dart';
 import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
 import '../../manager/DivingFish/UserPlayDataManager.dart';
 import '../../service/Library/DifficultyDistributionService.dart';
-import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppTheme.dart';
 import '../../widgets/AppUi.dart';
 import '../../utils/CoverUtil.dart';
@@ -16,7 +17,6 @@ import '../../utils/StringUtil.dart';
 import '../song_info/SongInfoPage.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 
-import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 /// 谱面定数分布柱状图页面
 class DifficultyDistributionPage extends StatefulWidget {
   const DifficultyDistributionPage({super.key});
@@ -259,7 +259,8 @@ class _DifficultyDistributionPageState
     final count = _buckets.length;
     // 图表宽度根据柱子数量动态计算，最少填满屏幕
     final chartWidth = (count * (barWidth + 20) + 60)
-        .clamp(MediaQuery.of(context).size.width - 50, 1200.0);
+        .clamp(math.min(MediaQuery.sizeOf(context).width - 50, 1200.0), 1200.0)
+        .toDouble();
 
     final maxY = _buckets
         .map((b) => b.totalCount.toDouble())

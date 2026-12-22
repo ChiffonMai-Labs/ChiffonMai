@@ -1,7 +1,6 @@
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:my_first_flutter_app/widgets/ExportSuccessDialog.dart';
 import 'package:flutter/services.dart';
@@ -774,7 +773,6 @@ class _SongMaidataPageState extends State<SongMaidataPage> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final brightness = Theme.of(context).brightness;
     final hasCode = !_isLoading && _maidataContent.isNotEmpty;
 
     return BackgroundPageScaffold(

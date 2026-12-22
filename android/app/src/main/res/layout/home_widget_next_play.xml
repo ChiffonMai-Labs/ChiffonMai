@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:orientation="vertical"
+    android:padding="14dp">
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+    <TextView
+        android:id="@+id/w_next_title"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:maxLines="1"
+        android:includeFontPadding="false"
+        android:textSize="12sp"
+        android:textColor="@color/widget_muted"
+        android:text="@string/home_widget_next_play_label"
+        android:fontFamily="@font/outfit_medium" />
+    <TextView
+        android:id="@+id/w_next_count"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:includeFontPadding="false"
+        android:textSize="12sp"
+        android:textColor="@color/widget_muted"
+        android:fontFamily="@font/outfit_medium" />
+</LinearLayout>
+<TextView
+    android:id="@+id/w_next_empty"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:gravity="center"
+    android:textSize="13sp"
+    android:textColor="@color/widget_muted"
+    android:text="@string/home_widget_next_play_empty" />
+<LinearLayout
+    android:id="@+id/w_next1"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:visibility="gone">
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+        <TextView
+            android:id="@+id/w_next1_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:textSize="15sp"
+            android:textColor="@color/widget_ink"
+            android:fontFamily="@font/outfit_medium" />
+        <TextView
+            android:id="@+id/w_next1_meta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:textSize="11sp"
+            android:textColor="@color/widget_muted"
+            android:fontFamily="@font/outfit_regular" />
+    </LinearLayout>
+    <ImageView
+        android:id="@+id/w_next1_check"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:padding="10dp"
+        android:src="@drawable/widget_check_off" />
+</LinearLayout>
+<LinearLayout
+    android:id="@+id/w_next2"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:visibility="gone">
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+        <TextView
+            android:id="@+id/w_next2_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:textSize="15sp"
+            android:textColor="@color/widget_ink"
+            android:fontFamily="@font/outfit_medium" />
+        <TextView
+            android:id="@+id/w_next2_meta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:textSize="11sp"
+            android:textColor="@color/widget_muted"
+            android:fontFamily="@font/outfit_regular" />
+    </LinearLayout>
+    <ImageView
+        android:id="@+id/w_next2_check"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:padding="10dp"
+        android:src="@drawable/widget_check_off" />
+</LinearLayout>
+</LinearLayout>

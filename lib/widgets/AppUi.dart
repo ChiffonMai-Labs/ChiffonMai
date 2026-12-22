@@ -970,6 +970,13 @@ class JudgeCountRow extends StatelessWidget {
 // 底部操作栏
 // ---------------------------------------------------------------------------
 
+/// 按屏宽比例算尺寸时用的宽度。手机竖屏就是屏宽；折叠屏展开、平板等宽屏
+/// 固定按普通手机的 393 算，字号、图标和间距不会跟着屏宽放大。
+double phoneLayoutWidth(BuildContext context) {
+  final width = MediaQuery.sizeOf(context).width;
+  return width > 480 ? 393 : width;
+}
+
 /// 贴底操作栏：白底 + 顶部柔和阴影，自动让出系统手势条。
 class BottomActionBar extends StatelessWidget {
   final List<Widget> children;
@@ -980,21 +987,56 @@ class BottomActionBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final bottom = MediaQuery.paddingOf(context).bottom;
-    return Container(
-      decoration: BoxDecoration(
+    return CustomPaint(
+      painter: _BottomBarPainter(
         color: AppSurfaces.card(context),
-        boxShadow: [
-          BoxShadow(
-            color: scheme.shadow.withValues(alpha: 0.08),
-            blurRadius: 20,
-            offset: const Offset(0, -6),
-          ),
-        ],
+        shadow: BoxShadow(
+          color: scheme.shadow.withValues(alpha: 0.08),
+          blurRadius: 20,
+          offset: const Offset(0, -6),
+        ),
+        bleed: MediaQuery.sizeOf(context).width,
       ),
-      padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + bottom),
-      child: Row(children: children),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + bottom),
+        // 底色铺满，按钮在宽屏上限宽居中。
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Row(children: children),
+          ),
+        ),
+      ),
     );
   }
+}
+
+/// 贴底操作栏的底色和投影。页面正文在 iPad 上限宽居中，底色要向两侧延伸到屏幕边缘。
+class _BottomBarPainter extends CustomPainter {
+  const _BottomBarPainter({
+    required this.color,
+    required this.shadow,
+    required this.bleed,
+  });
+
+  final Color color;
+  final BoxShadow shadow;
+  final double bleed;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect =
+        Rect.fromLTRB(-bleed, 0, size.width + bleed, size.height);
+    canvas.drawRect(rect.shift(shadow.offset), shadow.toPaint());
+    canvas.drawRect(rect, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_BottomBarPainter oldDelegate) =>
+      color != oldDelegate.color ||
+      shadow != oldDelegate.shadow ||
+      bleed != oldDelegate.bleed;
 }
 
 /// 计算结果这类「强调卡片」：大圆角卡片，配色跟随明暗模式。

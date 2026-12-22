@@ -208,7 +208,6 @@ class _DailyRecommendPageState extends State<DailyRecommendPage> {
 
   @override
   Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
     final scheme = Theme.of(context).colorScheme;
     return BackgroundPageScaffold(
       title: context.l10n.featureDailyRecommendations,

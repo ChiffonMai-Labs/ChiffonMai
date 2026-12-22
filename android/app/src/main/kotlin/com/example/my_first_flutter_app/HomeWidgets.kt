@@ -6,18 +6,22 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Matrix
+import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
 import java.io.File
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -235,6 +239,25 @@ object HomeWidgetStore {
             NativeL10n.text(context, if (hasRating && ratingMs > 0) "${timeLabel(context, ratingMs)} 更新" else "打开 App 刷新数据")
         )
 
+        // 只有 2×2 的 Rating 小组件有趋势线，有趋势时代替 B35 / B15 比例条
+        if (layout == R.layout.home_widget_rating) {
+            val trend = if (hasRating) drawTrend(store.getString("rating_series", null)) else null
+            views.setViewVisibility(R.id.w_rating_trend, if (trend != null) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.w_rating_bar, if (trend != null) View.GONE else View.VISIBLE)
+            if (trend != null) views.setImageViewBitmap(R.id.w_rating_trend, trend)
+            val delta = store.getLong("rating_delta", 0)
+            if (hasRating && delta != 0L) {
+                views.setTextViewText(
+                    R.id.w_rating_note,
+                    NativeL10n.localizedContext(context).getString(
+                        R.string.home_widget_rating_delta,
+                        if (delta > 0) "+$delta" else "$delta"
+                    )
+                )
+            }
+        }
+        if (layout == R.layout.home_widget_next_play) bindNextPlay(context, views, store)
+
         views.setTextViewText(R.id.w_server, NativeL10n.text(context, store.getString("server", "暂时未知").orEmpty()))
         views.setTextViewText(
             R.id.w_server_detail,
@@ -270,13 +293,134 @@ object HomeWidgetStore {
 
         applyCompactRules(context, views, layout, options)
 
-        views.setOnClickPendingIntent(R.id.w_root, openIntent(context, null))
+        views.setOnClickPendingIntent(
+            R.id.w_root,
+            openIntent(context, if (layout == R.layout.home_widget_next_play) "下次想玩" else null)
+        )
         views.setOnClickPendingIntent(R.id.w_server_area, openIntent(context, "服务器状态"))
         views.setOnClickPendingIntent(R.id.w_sync_area, openIntent(context, "自动同步"))
         views.setOnClickPendingIntent(R.id.w_btn_sync, openIntent(context, "同步成绩到多端"))
         views.setOnClickPendingIntent(R.id.w_btn_ocr, openIntent(context, "结算画面识别"))
         views.setOnClickPendingIntent(R.id.w_btn_player, openIntent(context, "随身听"))
         return views
+    }
+
+    /** 把 Rating 历史画成一条折线；不足两个点时返回 null。 */
+    private fun drawTrend(series: String?): Bitmap? {
+        val values = series.orEmpty().split(",").mapNotNull { it.toIntOrNull() }
+        if (values.size < 2) return null
+        val width = 420f
+        val height = 84f
+        val inset = 9f
+        val low = values.min()
+        val span = (values.max() - low).coerceAtLeast(1)
+        fun x(index: Int) = inset + (width - inset * 2) * index / (values.size - 1)
+        fun y(value: Int) = inset + (height - inset * 2) * (1 - (value - low).toFloat() / span)
+        val path = Path().apply {
+            moveTo(x(0), y(values[0]))
+            for (i in 1 until values.size) lineTo(x(i), y(values[i]))
+        }
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            // 颜色由布局里的 tint 决定，切换深色模式时不用重画
+            color = Color.WHITE
+            style = Paint.Style.STROKE
+            strokeWidth = 7f
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        return Bitmap.createBitmap(width.toInt(), height.toInt(), Bitmap.Config.ARGB_8888).also {
+            Canvas(it).drawPath(path, paint)
+        }
+    }
+
+    // ==================== 下次想玩 ====================
+
+    private const val NEXT_PLAY_DONE = "next_play_done"
+
+    fun nextPlayDone(context: Context): Set<String> =
+        prefs(context).getStringSet(NEXT_PLAY_DONE, emptySet()).orEmpty().toSet()
+
+    /** 勾选只先记下编号，再点一次撤销；App 下次打开时才真正移出队列。 */
+    fun toggleNextPlay(context: Context, id: String) {
+        val done = nextPlayDone(context)
+        prefs(context).edit()
+            .putStringSet(NEXT_PLAY_DONE, if (id in done) done - id else done + id)
+            .apply()
+        refreshAll(context)
+    }
+
+    fun clearNextPlayDone(context: Context, ids: Collection<String>) {
+        prefs(context).edit()
+            .putStringSet(NEXT_PLAY_DONE, nextPlayDone(context) - ids.toSet())
+            .apply()
+        refreshAll(context)
+    }
+
+    private fun bindNextPlay(context: Context, views: RemoteViews, store: SharedPreferences) {
+        val strings = NativeL10n.localizedContext(context)
+        val songs = try {
+            JSONArray(store.getString("next_play", null) ?: "[]")
+        } catch (e: Exception) {
+            JSONArray()
+        }
+        val done = nextPlayDone(context)
+        val total = store.getLong("next_play_total", 0).toInt()
+        val empty = songs.length() == 0
+        views.setTextViewText(R.id.w_next_title, strings.getString(R.string.home_widget_next_play_label))
+        views.setTextViewText(R.id.w_next_empty, strings.getString(R.string.home_widget_next_play_empty))
+        views.setViewVisibility(R.id.w_next_empty, if (empty) View.VISIBLE else View.GONE)
+        views.setTextViewText(
+            R.id.w_next_count,
+            if (empty) "" else strings.getString(
+                R.string.home_widget_next_play_left, maxOf(0, total - done.size)
+            )
+        )
+        val rows = listOf(
+            listOf(R.id.w_next1, R.id.w_next1_title, R.id.w_next1_meta, R.id.w_next1_check),
+            listOf(R.id.w_next2, R.id.w_next2_title, R.id.w_next2_meta, R.id.w_next2_check)
+        )
+        for ((index, row) in rows.withIndex()) {
+            val song = songs.optJSONObject(index)
+            views.setViewVisibility(row[0], if (song == null) View.GONE else View.VISIBLE)
+            if (song == null) continue
+            val id = song.optString("id")
+            val checked = id in done
+            val title = song.optString("title")
+            val meta = song.optString("meta")
+            views.setTextViewText(row[1], title)
+            // 用删除线而不是换字色：字色写死后不会跟着深色模式变
+            views.setInt(
+                row[1],
+                "setPaintFlags",
+                Paint.ANTI_ALIAS_FLAG or (if (checked) Paint.STRIKE_THRU_TEXT_FLAG else 0)
+            )
+            views.setTextViewText(row[2], meta)
+            views.setViewVisibility(row[2], if (meta.isEmpty()) View.GONE else View.VISIBLE)
+            views.setImageViewResource(
+                row[3],
+                if (checked) R.drawable.widget_check_on else R.drawable.widget_check_off
+            )
+            views.setContentDescription(
+                row[3],
+                strings.getString(
+                    if (checked) R.string.home_widget_next_play_undo
+                    else R.string.home_widget_next_play_done,
+                    title
+                )
+            )
+            val intent = Intent(context, HomeWidgetNextPlay::class.java).apply {
+                action = HomeWidgetNextPlay.ACTION_TOGGLE
+                putExtra(HomeWidgetNextPlay.EXTRA_ID, id)
+            }
+            views.setOnClickPendingIntent(
+                row[3],
+                // 每一行用不同的请求码，否则后一行会覆盖前一行的编号
+                PendingIntent.getBroadcast(
+                    context, index + 1, intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+        }
     }
 
     /**
@@ -303,7 +447,7 @@ object HomeWidgetStore {
         } else {
             hideBelow(140, R.id.w_rating_note, R.id.w_b35, R.id.w_b15)
             hideBelow(130, R.id.w_server_detail, R.id.w_sync_detail)
-            hideBelow(115, R.id.w_rating_bar, R.id.w_rating_title)
+            hideBelow(115, R.id.w_rating_bar, R.id.w_rating_trend, R.id.w_rating_title)
         }
     }
 
@@ -313,7 +457,8 @@ object HomeWidgetStore {
             HomeWidgetRating::class.java to R.layout.home_widget_rating,
             HomeWidgetStatus::class.java to R.layout.home_widget_status,
             HomeWidgetMedium::class.java to R.layout.home_widget_medium,
-            HomeWidgetLarge::class.java to R.layout.home_widget_large
+            HomeWidgetLarge::class.java to R.layout.home_widget_large,
+            HomeWidgetNextPlay::class.java to R.layout.home_widget_next_play
         )
         for ((kind, layout) in kinds) {
             for (id in manager.getAppWidgetIds(ComponentName(context, kind))) {
@@ -357,3 +502,25 @@ class HomeWidgetRating : BaseHomeWidget()
 class HomeWidgetStatus : BaseHomeWidget()
 class HomeWidgetMedium : BaseHomeWidget()
 class HomeWidgetLarge : BaseHomeWidget()
+
+/** 「下次想玩」。数据全部由 App 推送，不用联网。 */
+class HomeWidgetNextPlay : AppWidgetProvider() {
+    override fun onUpdate(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray
+    ) = HomeWidgetStore.refreshAll(context)
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == ACTION_TOGGLE) {
+            intent.getStringExtra(EXTRA_ID)?.let { HomeWidgetStore.toggleNextPlay(context, it) }
+            return
+        }
+        super.onReceive(context, intent)
+    }
+
+    companion object {
+        const val ACTION_TOGGLE = "cloud.chiffonmai.app.NEXT_PLAY_TOGGLE"
+        const val EXTRA_ID = "id"
+    }
+}

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../l10n/LocalizationsExtension.dart';
 import '../service/Sync/SyncStatsService.dart' show SyncPlatform;
 import '../utils/AppDesignTokens.dart';
-import '../utils/AppTheme.dart';
 import 'AnimatedReveal.dart';
 import 'AppDialogs.dart';
 import 'ExpressiveLoadingIndicator.dart';

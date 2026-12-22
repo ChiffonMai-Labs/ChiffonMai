@@ -14,7 +14,6 @@ import '../../widgets/CommunityAvatar.dart';
 import '../../utils/CurrentDataSourceNotifier.dart';
 import '../../utils/RankingRowExtent.dart';
 import '../../widgets/RankingUi.dart';
-import '../../widgets/AppUi.dart';
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 class FittedRatingRankingListPage extends StatefulWidget {

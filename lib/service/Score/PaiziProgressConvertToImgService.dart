@@ -8,12 +8,10 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:permission_handler/permission_handler.dart';
-import 'package:media_scanner/media_scanner.dart';
 import 'package:my_first_flutter_app/utils/CoverUtil.dart';
 import 'package:my_first_flutter_app/utils/ColorUtil.dart';
 import 'package:my_first_flutter_app/utils/ImageEncodeUtil.dart';
+import 'package:my_first_flutter_app/utils/PosterExportUtil.dart';
 import 'package:my_first_flutter_app/entity/LuoXue/Collection.dart';
 import 'package:my_first_flutter_app/entity/DivingFish/Song.dart';
 import '../../utils/ExportUserInfoWidget.dart';
@@ -47,9 +45,10 @@ class PaiziProgressConvertToImg {
 
       onProgress?.call(context.l10n.flowRequestingStoragePermission, 0.0);
       debugPrint('Step 1: Requesting storage permission...');
-      PermissionStatus status = await _requestStoragePermission();
-      debugPrint('Step 1 completed: Storage permission status: $status');
-      debugPrint('Is granted: ${status.isGranted}');
+      final hasPermission = await PosterExportUtil.requestStoragePermission(
+          includeVideos: true);
+      debugPrint(
+          'Step 1 completed: Storage permission granted: $hasPermission');
 
       GlobalKey globalKey = GlobalKey();
       final mountedAll = Completer<void>();
@@ -155,96 +154,13 @@ class PaiziProgressConvertToImg {
 
       onProgress?.call(context.l10n.flowSavingImage, 0.8);
 
-      Directory? directory;
-      debugPrint(
-          'Step 4: Saving image. Permission granted: ${status.isGranted}');
-
-      if (status.isGranted) {
-        debugPrint(
-            'Step 4a: Permission granted, trying to use Pictures directory');
-        try {
-          String picturesPath = '/storage/emulated/0/Pictures';
-          directory = Directory(picturesPath);
-          debugPrint('Pictures directory path: $picturesPath');
-
-          bool exists = directory.existsSync();
-          debugPrint('Pictures directory exists: $exists');
-
-          if (!exists) {
-            debugPrint('Creating Pictures directory...');
-            directory.createSync(recursive: true);
-            debugPrint('Created Pictures directory successfully');
-          }
-
-          bool canWrite = await _checkDirectoryWritable(directory);
-          debugPrint('Pictures directory writable: $canWrite');
-
-          if (!canWrite) {
-            debugPrint(
-                'Warning: Pictures directory is not writable, will fall back');
-            directory = null;
-          }
-        } catch (e) {
-          debugPrint('Error getting pictures directory: $e');
-          directory = null;
-        }
-      }
-
-      if (directory == null) {
-        debugPrint('Step 4b: Using fallback directory');
-        try {
-          directory = await getApplicationDocumentsDirectory();
-          debugPrint('Using app documents directory: ${directory.path}');
-        } catch (e) {
-          debugPrint('Error getting application documents directory: $e');
-          try {
-            directory = await getExternalStorageDirectory();
-            debugPrint('Using external storage directory: ${directory?.path}');
-          } catch (e2) {
-            debugPrint('Error getting external storage directory: $e2');
-          }
-        }
-      }
-
-      if (directory == null) {
-        debugPrint('Error: No storage directory found');
-        throw AppError(
-          code: 'EXP-NO-STORAGE-DIR',
-          stage: '选择导出目录',
-          userMessage: appL10n.errExportNoStorageDir,
-          suggestion: appL10n.errSuggestionCheckStorage,
-        );
-      }
-
-      debugPrint('Selected directory: ${directory.path}');
-
-      if (Platform.isAndroid && status.isGranted) {
-        debugPrint('Step 5: Trying to save via MediaStore API...');
-        String? galleryPath = await _saveImageToGallery(finalBytes,
-            'paizi_progress_export_${DateTime.now().millisecondsSinceEpoch}.$extension');
-        if (galleryPath != null) {
-          debugPrint('Image saved to gallery via MediaStore: $galleryPath');
-          await _notifySystemGallery(galleryPath);
-          onProgress?.call(context.l10n.flowExportComplete, 1.0);
-          return File(galleryPath);
-        }
-        debugPrint('MediaStore API failed, falling back to file system');
-      }
-
-      if (!directory.existsSync()) {
-        directory.createSync(recursive: true);
-      }
-
-      final file = File(
-          '${directory.path}/paizi_progress_export_${DateTime.now().millisecondsSinceEpoch}.$extension');
-      await file.writeAsBytes(finalBytes);
-      debugPrint('Image saved to: ${file.path}');
-
-      if (Platform.isAndroid) {
-        await _notifySystemGallery(file.path);
-        debugPrint('Media scanner completed for: ${file.path}');
-      }
-
+      final file = await PosterExportUtil.saveImageToGallery(
+        finalBytes,
+        hasPermission,
+        filePrefix: 'paizi_progress_export',
+        extension: extension,
+        logTag: 'PaiziProgressExport',
+      );
       onProgress?.call(context.l10n.flowExportComplete, 1.0);
       return file;
     } catch (e, stack) {
@@ -550,118 +466,6 @@ class PaiziProgressConvertToImg {
       debugPrint('Paizi progress: preloading images...');
     } catch (e) {
       debugPrint('Error preloading images: $e');
-    }
-  }
-
-
-  static Future<void> _sendMediaScanBroadcast(String filePath) async {
-    try {
-      const MethodChannel channel = MethodChannel('com.example.app/media_scan');
-      await channel.invokeMethod('scanFile', {'path': filePath});
-      debugPrint('Broadcast sent for: $filePath');
-    } catch (e) {
-      debugPrint('Error sending broadcast: $e');
-    }
-  }
-
-  static Future<void> _notifySystemGallery(String filePath) async {
-    try {
-      await MediaScanner.loadMedia(path: filePath);
-      debugPrint('MediaScanner.loadMedia succeeded for: $filePath');
-    } catch (e) {
-      debugPrint('MediaScanner.loadMedia failed: $e');
-    }
-
-    await _sendMediaScanBroadcast(filePath);
-
-    try {
-      const MethodChannel channel = MethodChannel('com.example.app/media_scan');
-      await channel.invokeMethod('scanImage', {'path': filePath});
-      debugPrint('MediaStore scan succeeded for: $filePath');
-    } catch (e) {
-      debugPrint('MediaStore scan failed: $e');
-    }
-  }
-
-  static Future<String?> _saveImageToGallery(
-      Uint8List imageBytes, String fileName) async {
-    try {
-      const MethodChannel channel =
-          MethodChannel('com.example.app/media_store');
-      final String? result = await channel.invokeMethod('saveImage', {
-        'imageBytes': imageBytes,
-        'fileName': fileName,
-      });
-      debugPrint('MediaStore save result: $result');
-      return result;
-    } catch (e) {
-      debugPrint('Error saving image via MediaStore: $e');
-      return null;
-    }
-  }
-
-  static Future<bool> _checkDirectoryWritable(Directory directory) async {
-    try {
-      String testFileName =
-          'test_write_permission_${DateTime.now().millisecondsSinceEpoch}.tmp';
-      File testFile = File('${directory.path}/$testFileName');
-
-      await testFile.writeAsString('test');
-      await testFile.delete();
-
-      debugPrint('Directory writable test passed: ${directory.path}');
-      return true;
-    } catch (e) {
-      debugPrint('Directory writable test failed: $e');
-      return false;
-    }
-  }
-
-  static Future<PermissionStatus> _requestStoragePermission() async {
-    if (Platform.isIOS) return PermissionStatus.denied; // 先保存到应用文档。
-
-    if (Platform.isAndroid) {
-      debugPrint('Android platform detected');
-
-      PermissionStatus storageStatus = await Permission.storage.status;
-      PermissionStatus photosStatus = await Permission.photos.status;
-      PermissionStatus videosStatus = await Permission.videos.status;
-
-      debugPrint('Storage status: $storageStatus');
-      debugPrint('Photos status: $photosStatus');
-      debugPrint('Videos status: $videosStatus');
-
-      if (storageStatus.isGranted ||
-          photosStatus.isGranted ||
-          videosStatus.isGranted) {
-        debugPrint('At least one permission already granted');
-        return PermissionStatus.granted;
-      }
-
-      debugPrint('Requesting storage, photos and videos permissions...');
-      Map<Permission, PermissionStatus> statuses = await [
-        Permission.storage,
-        Permission.photos,
-        Permission.videos,
-      ].request();
-
-      bool storageGranted = statuses[Permission.storage]?.isGranted ?? false;
-      bool photosGranted = statuses[Permission.photos]?.isGranted ?? false;
-      bool videosGranted = statuses[Permission.videos]?.isGranted ?? false;
-
-      debugPrint('Storage granted: $storageGranted');
-      debugPrint('Photos granted: $photosGranted');
-      debugPrint('Videos granted: $videosGranted');
-
-      return (storageGranted || photosGranted || videosGranted)
-          ? PermissionStatus.granted
-          : PermissionStatus.denied;
-    } else {
-      debugPrint(
-          'Non-Android platform detected, requesting storage permission');
-      PermissionStatus status = await Permission.storage.request();
-      debugPrint('Storage permission result: $status');
-      return status;
     }
   }
 }

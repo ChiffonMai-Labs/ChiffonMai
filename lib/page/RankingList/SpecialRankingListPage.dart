@@ -14,9 +14,7 @@ import '../../widgets/RankingUi.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/MarqueeText.dart';
 import '../../widgets/AppDialogs.dart';
-import '../../widgets/RankingUi.dart';
 
-import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 class SpecialRankingListPage extends StatefulWidget {
   const SpecialRankingListPage({super.key});
 

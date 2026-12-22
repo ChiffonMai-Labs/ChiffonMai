@@ -226,7 +226,7 @@ class MultiplayerCloudBaseService {
       await completer.future;
     } finally {
       timer.cancel();
-      await subscription?.cancel();
+      await subscription.cancel();
     }
   }
 

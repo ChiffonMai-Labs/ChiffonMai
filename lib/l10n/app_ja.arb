@@ -5356,5 +5356,19 @@
   "chartPracticeAppearRate": "ノーツ出現距離",
   "chartPracticeTypeScales": "ノーツ別サイズ",
   "chartTimedNoteLoop": "この区間をループ",
-  "chartTimedNoteLoopStarted": "このメモ区間のループを開始しました"
+  "chartTimedNoteLoopStarted": "このメモ区間のループを開始しました",
+  "scoreChangeSinceLast": "前回との比較",
+  "scoreChangeRating": "Rating {before} → {after}（{delta}）",
+  "scoreChangeImproved": "{count} 譜面で記録更新",
+  "scoreChangeEnteredBest50": "{count} 譜面が Best50 入り",
+  "scoreChangeNewCharts": "新規記録 {count} 譜面",
+  "scoreChangeFirstSssPlus": "初 SSS+ {count} 譜面",
+  "scoreChangeFirstAp": "初 AP {count} 譜面",
+  "scoreChangeBaseline": "今回から成績の変化を記録します。次回の更新後に前回との比較を確認できます",
+  "scoreChangeImprovedLabel": "記録更新",
+  "scoreChangeEnteredBest50Label": "Best50 入り",
+  "scoreChangeNewChartsLabel": "新規譜面",
+  "scoreChangeFirstSssPlusLabel": "初 SSS+",
+  "scoreChangeFirstApLabel": "初 AP",
+  "scoreChangeNote": "2 回の更新間のベスト成績の比較で、プレイ回数ではありません"
 }

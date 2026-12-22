@@ -694,7 +694,8 @@ class _UpdateCalendarPageState extends State<UpdateCalendarPage> {
             ? scheme.primary
             : scheme.onSurfaceVariant.withValues(alpha: 0.6);
     final cell = AspectRatio(
-      aspectRatio: 1,
+      // 宽屏的格子压扁，整月不会比屏幕还高。
+      aspectRatio: MediaQuery.sizeOf(context).width > 600 ? 2 : 1,
       child: Container(
         margin: const EdgeInsets.all(2),
         decoration: BoxDecoration(

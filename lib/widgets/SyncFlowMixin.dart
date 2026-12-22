@@ -22,6 +22,7 @@ import '../service/AWMC/AwmcStore.dart';
 import '../utils/SyncRouteNotifier.dart';
 import '../utils/AppTaskActivity.dart';
 import 'RefreshDataDialog.dart' show SharedRefreshData;
+import 'ScoreChangeSummaryUi.dart';
 import '../utils/SecureCredentialStore.dart';
 import 'SyncScoreDialogs.dart'
     show SyncCallbacks, SyncFlowException, SyncScoreDialogs;
@@ -203,10 +204,12 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
     if (!mounted || outcome.cancelled) return;
     if (outcome.ok) {
       ConfettiEffect.show(context);
-      AppToast.show(
-        AwmcSyncFlow.successToast(AwmcSyncTarget.divingFish, outcome),
-        tone: AppToastTone.success,
-      );
+      final message =
+          AwmcSyncFlow.successToast(AwmcSyncTarget.divingFish, outcome);
+      AppToast.show(message, tone: AppToastTone.success);
+      if (outcome.refreshError == null) {
+        unawaited(showScoreChangeSummary(leading: message));
+      }
       if (outcome.refreshError != null && mounted) {
         await showErrorMessageDialog(
           context,
@@ -248,10 +251,12 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
     if (!mounted || outcome.cancelled) return;
     if (outcome.ok) {
       ConfettiEffect.show(context);
-      AppToast.show(
-        AwmcSyncFlow.successToast(AwmcSyncTarget.luoXue, outcome),
-        tone: AppToastTone.success,
-      );
+      final message =
+          AwmcSyncFlow.successToast(AwmcSyncTarget.luoXue, outcome);
+      AppToast.show(message, tone: AppToastTone.success);
+      if (outcome.refreshError == null) {
+        unawaited(showScoreChangeSummary(leading: message));
+      }
       if (outcome.refreshError != null && mounted) {
         await showErrorMessageDialog(
           context,
@@ -295,6 +300,9 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
     if (outcome.ok) {
       ConfettiEffect.show(context);
       AppToast.show(message, tone: AppToastTone.success);
+      if (outcome.refreshError == null) {
+        unawaited(showScoreChangeSummary(leading: message));
+      }
       if (outcome.refreshError != null && mounted) {
         await showErrorMessageDialog(
           context,
@@ -657,12 +665,15 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
           accountReport!,
         ].join('\n'),
       );
+      if (anySynchronized && refreshFailures.isEmpty) {
+        unawaited(showScoreChangeSummary());
+      }
     } else if (failures.isEmpty && refreshFailures.isEmpty) {
-      AppToast.show(
-        context.l10n
-            .flowMultiPlatformSyncCompleteP0((successes.join('、')).toString()),
-        tone: AppToastTone.success,
-      );
+      final message = context.l10n
+          .flowMultiPlatformSyncCompleteP0((successes.join('、')).toString());
+      AppToast.show(message, tone: AppToastTone.success);
+      // 多端依次刷新，只有最后一个平台是当前账号，摘要也只对应它。
+      unawaited(showScoreChangeSummary(leading: message));
     } else {
       await showErrorMessageDialog(
         context,

@@ -417,9 +417,8 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
 
   @override
   Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
     // 初始化尺寸参数
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenWidth = phoneLayoutWidth(context);
     _scaleFactor = screenWidth / 375.0;
     _textSizeM = 12.0 * _scaleFactor;
 

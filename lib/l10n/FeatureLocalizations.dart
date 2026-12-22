@@ -1562,7 +1562,6 @@ String localizeFeatureText(AppLocalizations l10n, String source) =>
         l10n.languageDescription,
       "按北京时间，每天首次启动 App 时检查签到；本机登录或验证账号成功后，也会为当天尚未签到的账号自动签到。\n\n首日 20 经验；连续签到每天多 5 点，第 7 天起每天 50 点。中断后从 20 点重新开始，累计经验保留。\n\nLv.1 升级需 100 经验，之后每级多需 20 点。\n\n成长记录跟随对应数据源账号，同一账号同日只能领取一次。" =>
         l10n.growthRulesBody,
-      "现在可以使用\"同步成绩\"功能一键同步到水鱼了" => l10n.flowYouCanNowSyncScoresToDiving,
       "将清除所有maidata缓存并从服务器重新拉取全部maidata数据，耗时可能较长。\n\n确定要刷新吗？" =>
         l10n.flowThisClearsAllMaidataCachesAndDownloads,
       "输入二维码绑定机台身份后，同步凭据可供三个数据源共用；也可以通过一次普通二维码同步自动完成绑定。各数据源仍需配置各自的个人 key 和账号。\n\n每天在北京时间 08:00–24:00 分时安排快速同步：同一用户的三个数据源共用一份机台成绩读取结果，再分别读取目标成绩并上传变化。\n\n执行中会显示当前阶段、已读取页数、上传与已提交条数、已用时长；遇到上游等待会显示原因和预计重试时间。上轮结果会给出耗时、机台数据采集时间和下次重试时间。\n\n自动同步使用统一的上游请求预算和限流；遇到维护、配额不足或网络错误会暂停并显示原因，不会连续重试。\n\n正在执行时关闭，会停止后续批次，已经提交的成绩会保留；上传结果不确定时会先核对，不盲目重复提交。" =>
@@ -3339,7 +3338,6 @@ String localizeFeatureText(AppLocalizations l10n, String source) =>
       "单人模式、多人联机与游戏设置" => l10n.hubGroupGuessChallengeSubtitle,
       "账号与同步" => l10n.hubGroupAccountAndSync,
       "拉取成绩、同步查分器与管理账号" => l10n.hubGroupAccountAndSyncSubtitle,
-      "成绩同步" => l10n.flowScoreSync,
       "查看各平台同步统计、多端与自动同步" => l10n.hubGroupSyncCenterSubtitle,
       "绑定与授权 · 注册引导 · 删除账号" => l10n.hubGroupAccountAuthSubtitle,
       "设置与工具" => l10n.hubGroupSettingsAndTools,

@@ -8,7 +8,6 @@ import '../../service/System/OnboardingStateStore.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 import '../About/LegalDocumentPage.dart';
 import '../../utils/AppDesignTokens.dart';
-import '../../utils/AppTheme.dart';
 import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/AppUi.dart';
@@ -295,7 +294,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
             Padding(
               padding: EdgeInsets.fromLTRB(AppDesignTokens.gutter, 8,
                   AppDesignTokens.gutter, 16 + safeBottom),
-              child: Row(
+              child: Center(
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: Row(
                 children: [
                   AnimatedSize(
                     duration: AppDesignTokens.motion(
@@ -324,6 +327,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     ),
                   ),
                 ],
+              ),
+                ),
               ),
             ),
           ],

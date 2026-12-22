@@ -6,7 +6,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../constant/CacheKeyConstant.dart';
 import '../manager/DivingFish/DivingFishOAuthManager.dart';
 import '../utils/AppDesignTokens.dart';
-import '../utils/AppTheme.dart';
 import '../utils/SecureCredentialStore.dart';
 import 'AdvancedRefreshDataDialog.dart';
 import 'AppUi.dart' show AnimatedReveal;

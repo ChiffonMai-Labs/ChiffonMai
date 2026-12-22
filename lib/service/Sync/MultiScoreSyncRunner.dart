@@ -1,3 +1,4 @@
+import 'SyncLiveActivity.dart';
 import 'SyncStatsService.dart';
 
 /// 用户主动取消同步流程的强类型信号，严禁通过错误文案字符串推断取消。
@@ -42,8 +43,11 @@ class MultiScoreSyncRunner {
   }) async {
     final results = <MultiScoreSyncResult>[];
     var cancelled = false;
+    final activity =
+        SyncLiveActivity(SyncPlatform.values.where(platforms.contains));
     for (final platform in SyncPlatform.values) {
       if (!platforms.contains(platform)) continue;
+      activity.running(platform);
       try {
         final message = await execute(platform);
         results.add(MultiScoreSyncResult(
@@ -63,7 +67,9 @@ class MultiScoreSyncRunner {
           status: MultiScoreSyncStatus.failed,
         ));
       }
+      activity.settled(platform, ok: results.last.ok);
     }
+    activity.finish(cancelled: cancelled);
     return MultiScoreSyncBatchResult(results: results, cancelled: cancelled);
   }
 

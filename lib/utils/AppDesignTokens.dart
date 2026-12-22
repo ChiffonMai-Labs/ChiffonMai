@@ -36,6 +36,9 @@ class AppDesignTokens {
   static const minTouchTarget = 48.0;
   static const maxContentWidth = 1120.0;
 
+  /// 功能页正文的最大宽度：iPad 横屏上列表和表单不会被拉得过长。
+  static const maxPageWidth = 960.0;
+
   // ===== 动效 =====
   static const fastMotion = Duration(milliseconds: 180);
   static const Duration mediumMotion = Duration(milliseconds: 280);

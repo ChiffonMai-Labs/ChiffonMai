@@ -439,7 +439,7 @@ extension _SongInfoWidgets on _SongInfoPageState {
   // 构建统计项
   // 可游玩地区：使用 dxdata 的 serverIds（cn/jp/intl/usa），命中则点亮
   Widget _buildPlayableRegionStat(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenWidth = phoneLayoutWidth(context);
 
     final serverIds = _findMatchedSheet()?.serverIds ?? const <String>[];
     // 水鱼正曲库中的歌曲默认视为国服可游玩。dxdata 的 serverIds 偶尔会

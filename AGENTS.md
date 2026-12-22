@@ -20,6 +20,7 @@
 | 页面、组件、主题、动画、输入、列表性能、异步加载 | [UI 开发规范](docs/development/ui-guidelines.md) | §7–8、§11、§14–15、§17–19、§22 |
 | 界面文案、服务提示、通知、语言偏好、ARB | [多语言](docs/development/localization.md) | §22.15 |
 | Android 原生、平台通道、更新、签名、返回手势、小组件 | [Android 开发与发布](docs/development/android.md) | §6、§10 |
+| iOS 小组件、锁屏样式、实时活动、App Group | [iOS 小组件](docs/development/ios-widgets.md) | - |
 | 谱面播放、音频初始化、刷新率、播放器依赖 | [谱面播放器](docs/development/chart-player.md) | §5、§16 |
 | 导入导出、谱面包、收藏夹交换与文件关联 | [导入导出](docs/development/import-export.md) | §2–4 |
 

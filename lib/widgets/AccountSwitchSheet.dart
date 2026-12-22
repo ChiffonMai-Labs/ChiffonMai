@@ -294,14 +294,12 @@ Future<void> showAccountSwitchDialog(
 
 class _AccountSwitchSheet extends StatefulWidget {
   final bool dialog;
-  final Map<RefreshDataSource, List<_SwitchAccountEntry>>? initialEntries;
   final Future<void> Function(RefreshDataSource source) onNeedRefresh;
   final ValueChanged<bool>? onBusyChanged;
 
   const _AccountSwitchSheet({
     super.key,
     this.dialog = false,
-    this.initialEntries,
     required this.onNeedRefresh,
     this.onBusyChanged,
   });
@@ -311,9 +309,8 @@ class _AccountSwitchSheet extends StatefulWidget {
 }
 
 class _AccountSwitchSheetState extends State<_AccountSwitchSheet> {
-  late Map<RefreshDataSource, List<_SwitchAccountEntry>> _entries =
-      widget.initialEntries ?? const {};
-  late bool _loading = widget.initialEntries == null;
+  Map<RefreshDataSource, List<_SwitchAccountEntry>> _entries = const {};
+  bool _loading = true;
   bool _busy = false;
 
   /// 正在处理的账号 key（`<source>:<id>`）与动作类型
@@ -324,9 +321,7 @@ class _AccountSwitchSheetState extends State<_AccountSwitchSheet> {
   @override
   void initState() {
     super.initState();
-    if (_loading) {
-      unawaited(_reloadEntries());
-    }
+    unawaited(_reloadEntries());
   }
 
   Future<void> _reloadEntries() async {

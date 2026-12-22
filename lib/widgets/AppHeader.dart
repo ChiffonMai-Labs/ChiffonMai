@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../utils/AppDesignTokens.dart';
 import '../utils/AppTheme.dart';
+import '../utils/SideColumnInsets.dart';
+import '../utils/SideRailActions.dart';
 import 'MarqueeText.dart';
 
 /// 全 App 统一的页面顶部区域。
@@ -40,6 +42,9 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
   /// 标题字符串变化时淡入淡出。
   final bool animateTitle;
 
+  /// iPhone Duo 上把图标按钮移到右侧竖栏；页面自己登记了操作时关掉。
+  final bool actionsInSideRail;
+
   const AppHeader({
     super.key,
     required this.title,
@@ -51,6 +56,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
     this.buttonBackground,
     this.bottom,
     this.animateTitle = false,
+    this.actionsInSideRail = true,
   });
 
   /// 标题字号，与 `appBarTheme.titleTextStyle` 一致。
@@ -86,7 +92,31 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
             text: title,
             style: style.copyWith(color: scheme.onSurface),
           ));
-      return Material(
+      final route = ModalRoute.of(context);
+      final useRail = actionsInSideRail &&
+          route is PageRoute &&
+          !route.isFirst &&
+          SideColumnFrame.activeOf(context);
+      // 只移图标按钮；弹出菜单等依赖页面位置的操作留在标题栏。
+      final railActions = [
+        if (useRail)
+          for (final action in actions.whereType<IconButton>())
+            SideRailAction(
+              icon: action.icon,
+              semanticLabel: action.tooltip,
+              color: action.color,
+              onTap: action.onPressed,
+            ),
+      ];
+      final trailing = useRail
+          ? [
+              for (final action in actions)
+                if (action is! IconButton) action,
+            ]
+          : actions;
+      return SideRailActions(
+        actions: railActions,
+        child: Material(
         color: barBackground ?? Colors.transparent,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ios.CupertinoNavigationBar(
@@ -108,7 +138,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
                         context, AppDesignTokens.fastMotion),
                     child: label)
                 : label,
-            trailing: actions.isEmpty
+            trailing: trailing.isEmpty
                 ? null
                 : Padding(
                     padding: EdgeInsetsDirectional.only(end: actionsEndInset),
@@ -118,12 +148,13 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
                               foregroundColor: scheme.primary,
                               padding: EdgeInsets.zero)),
                       child: Row(
-                          mainAxisSize: MainAxisSize.min, children: actions),
+                          mainAxisSize: MainAxisSize.min, children: trailing),
                     ),
                   ),
           ),
           if (bottom != null) bottom!,
         ]),
+        ),
       );
     }
     final buttonColor = buttonBackground ?? AppSurfaces.card(context);

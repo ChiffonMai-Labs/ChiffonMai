@@ -17,7 +17,6 @@ import '../../entity/Score/MaimaiHubOcrResult.dart';
 import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
 import '../../manager/DivingFish/DivingFishProbeManager.dart';
 import '../../manager/LuoXue/LuoXueOAuthManager.dart';
-import '../../service/Best50/DiffBest50Service.dart';
 import '../../utils/RatingFormula.dart';
 import '../../service/Library/SongSearchService.dart';
 import '../../service/Sync/DivingFishScoreUploadService.dart';
@@ -1409,7 +1408,7 @@ class _ScoreOcrPageState extends State<ScoreOcrPage> {
 
   @override
   Widget build(BuildContext context) {
-    final sw = MediaQuery.sizeOf(context).width;
+    final sw = phoneLayoutWidth(context);
     final c = Theme.of(context).colorScheme.onSurface;
     return BackgroundPageScaffold(
       title: context.l10n.featureResultScreenRecognition,

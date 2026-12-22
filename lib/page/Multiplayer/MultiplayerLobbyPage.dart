@@ -142,7 +142,7 @@ class _MultiplayerLobbyPageState extends State<MultiplayerLobbyPage> {
   /// 但界面上一局已经没了，得给一个明确的入口（不自动跳，避免吓人）。
   Widget _buildReturnRoomBanner(RoomEntity room) {
     final scheme = Theme.of(context).colorScheme;
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenWidth = phoneLayoutWidth(context);
     final scaleFactor = screenWidth / 375.0;
     final paddingM = 12.0 * scaleFactor;
     final borderRadius = 8.0 * scaleFactor;
@@ -246,7 +246,7 @@ class _MultiplayerLobbyPageState extends State<MultiplayerLobbyPage> {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenWidth = phoneLayoutWidth(context);
     final scaleFactor = screenWidth / 375.0;
     final paddingM = 12.0 * scaleFactor;
 

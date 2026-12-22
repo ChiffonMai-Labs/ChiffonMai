@@ -8,4 +8,11 @@
     <string name="home_widget_status_desc">Shows maimai status and automatic sync</string>
     <string name="home_widget_medium_desc">Rating, maimai status and automatic sync</string>
     <string name="home_widget_large_desc">Adds source sync results and quick actions</string>
+    <string name="home_widget_rating_delta">%1$s since last</string>
+    <string name="home_widget_next_play_label">Play next</string>
+    <string name="home_widget_next_play_desc">See your queue and tick off songs you\'ve played</string>
+    <string name="home_widget_next_play_left">%1$d left</string>
+    <string name="home_widget_next_play_empty">No songs yet. Add some in the app.</string>
+    <string name="home_widget_next_play_done">Mark as played: %1$s</string>
+    <string name="home_widget_next_play_undo">Undo played: %1$s</string>
 </resources>

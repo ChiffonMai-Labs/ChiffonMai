@@ -987,7 +987,9 @@ class _RandomChartPageState extends State<RandomChartPage> {
                             padding: EdgeInsets.zero,
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
-                            crossAxisCount: 5,
+                            // 宽屏加倍列数，曲绘保持手机上的大小。
+                            crossAxisCount:
+                                MediaQuery.sizeOf(context).width > 600 ? 10 : 5,
                             crossAxisSpacing: 6,
                             mainAxisSpacing: 6,
                             children: _history[index].map((song) {

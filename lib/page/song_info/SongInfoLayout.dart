@@ -2543,7 +2543,64 @@ extension _SongInfoLayout on _SongInfoPageState {
   // 6. 贴底操作栏
   // -------------------------------------------------------------------------
 
+  /// 正文：窄屏上下排列；宽屏（Duo 内屏、iPad）左边谱面信息，右边四个标签页。
+  Widget _buildSongBody({
+    required List<Widget> info,
+    required List<Widget> detail,
+  }) {
+    Widget column(List<Widget> children) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (!HubAdaptiveColumns.enabled ||
+            constraints.maxWidth < HubAdaptiveColumns.twoColumnMinWidth) {
+          return column([...info, const SizedBox(height: 4), ...detail]);
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: column(info)),
+            const SizedBox(width: AppDesignTokens.gutter),
+            Expanded(child: column(detail)),
+          ],
+        );
+      },
+    );
+  }
+
   Widget _buildSongActionBar(Color accentColor) {
+    // Duo：操作放进右侧竖栏，底部只留安全区，正文多出一整条高度。
+    if (SideColumnFrame.activeOf(context)) {
+      return SideRailActions(
+        actions: [
+          SideRailAction(
+            icon: const Icon(Icons.code_rounded),
+            label: context.l10n.flowChartCode,
+            color: Colors.white,
+            background: _heroColor(accentColor),
+            onTap: _viewMaidata,
+          ),
+          SideRailAction(
+            icon: const Icon(Icons.music_note_rounded),
+            label: context.l10n.flowPreview,
+            onTap: _playMusic,
+          ),
+          SideRailAction(
+            icon: const Icon(Icons.play_circle_outline_rounded),
+            label: 'PV',
+            onTap: _playPv,
+          ),
+          SideRailAction(
+            icon: const Icon(Icons.more_horiz_rounded),
+            label: context.l10n.flowMore,
+            onTap: _showMoreSongActions,
+          ),
+        ],
+        child: const SizedBox.shrink(),
+      );
+    }
     final scheme = Theme.of(context).colorScheme;
 
     Widget iconAction(IconData icon, String label, VoidCallback? onTap) {
@@ -3128,12 +3185,10 @@ class _OpportunityTextSwitcherState extends State<_OpportunityTextSwitcher>
 class _LocalSongAliasesDialog extends StatefulWidget {
   const _LocalSongAliasesDialog({
     required this.songTitle,
-    this.initialAliases = const [],
     this.loadAliases,
   });
 
   final String songTitle;
-  final List<String> initialAliases;
   final Future<List<String>> Function()? loadAliases;
 
   @override
@@ -3145,7 +3200,7 @@ class _LocalSongAliasesDialogState extends State<_LocalSongAliasesDialog> {
   static const int _maxAliases = 16;
   static const int _maxAliasLength = 80;
 
-  late final List<String> _aliases = List<String>.from(widget.initialAliases);
+  late final List<String> _aliases = <String>[];
   late bool _loading = widget.loadAliases != null;
   final TextEditingController _addController = TextEditingController();
   final TextEditingController _editController = TextEditingController();

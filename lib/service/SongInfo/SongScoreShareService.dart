@@ -7,13 +7,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:permission_handler/permission_handler.dart';
-import 'package:media_scanner/media_scanner.dart';
 import 'package:my_first_flutter_app/utils/CoverUtil.dart';
 import 'package:my_first_flutter_app/utils/StringUtil.dart';
 import 'package:my_first_flutter_app/utils/ColorUtil.dart';
 import 'package:my_first_flutter_app/utils/ImageEncodeUtil.dart';
+import 'package:my_first_flutter_app/utils/PosterExportUtil.dart';
 import '../../widgets/LxnsAssetImage.dart';
 import 'package:my_first_flutter_app/widgets/ExportStatsUi.dart';
 
@@ -64,8 +62,9 @@ class SongScoreShareService {
       debugPrint('=== SongScoreShare: STARTING IMAGE CONVERSION ===');
 
       // 请求存储权限
-      final status = await _requestStoragePermission();
-      debugPrint('Storage permission: $status');
+      final hasPermission = await PosterExportUtil.requestStoragePermission(
+          includeVideos: true);
+      debugPrint('Storage permission granted: $hasPermission');
 
       // 统一读取玩家信息（昵称、Rating、头像、数据源、导出时间）
       final userInfo = await ExportUserInfoWidget.loadUserInfo();
@@ -146,8 +145,13 @@ class SongScoreShareService {
       overlayInserted = false;
 
       // 保存图片
-      return await _saveImage(finalBytes, songTitle, status.isGranted,
-          extension: extension);
+      return await PosterExportUtil.saveImageToGallery(
+        finalBytes,
+        hasPermission,
+        filePrefix: 'chiffonmai_${_sanitizeFileName(songTitle)}',
+        extension: extension,
+        logTag: 'SongScoreShare',
+      );
     } catch (e) {
       debugPrint('SongScoreShare: Error: $e');
       if (overlayInserted) overlayEntry?.remove();
@@ -1414,151 +1418,10 @@ class SongScoreShareService {
     }
   }
 
-  // --- 颜色辅助（与 SongInfoPage 一致）---
-
-  // --- 权限和保存逻辑（复用现有模式）---
-
-  static Future<PermissionStatus> _requestStoragePermission() async {
-    if (Platform.isIOS) return PermissionStatus.denied; // 先保存到应用文档。
-
-    final status = await Permission.storage.status;
-    final photoStatus = await Permission.photos.status;
-    final videoStatus = await Permission.videos.status;
-
-    if (status.isGranted || photoStatus.isGranted || videoStatus.isGranted) {
-      return status.isGranted ? status : photoStatus;
-    }
-
-    final results = await [
-      Permission.storage,
-      Permission.photos,
-      Permission.videos,
-    ].request();
-
-    return results[Permission.storage] ?? PermissionStatus.denied;
-  }
-
-  static Future<File?> _saveImage(
-    Uint8List imageBytes,
-    String songTitle,
-    bool hasPermission, {
-    String extension = 'png',
-  }) async {
-    Directory? directory;
-
-    if (hasPermission) {
-      try {
-        String picturesPath = '/storage/emulated/0/Pictures';
-        directory = Directory(picturesPath);
-        if (!directory.existsSync()) {
-          directory.createSync(recursive: true);
-        }
-        bool canWrite = await _checkDirectoryWritable(directory);
-        if (!canWrite) {
-          directory = null;
-        }
-      } catch (e) {
-        debugPrint('SongScoreShare: Pictures dir error: $e');
-        directory = null;
-      }
-    }
-
-    if (directory == null) {
-      try {
-        directory = await getApplicationDocumentsDirectory();
-      } catch (e) {
-        try {
-          directory = await getExternalStorageDirectory();
-        } catch (e2) {
-          debugPrint('SongScoreShare: No storage dir found');
-          return null;
-        }
-      }
-    }
-
-    if (directory == null) return null;
-
-    // Android: 尝试 MediaStore API
-    if (Platform.isAndroid && hasPermission) {
-      String? galleryPath = await _saveImageToGallery(
-        imageBytes,
-        'chiffonmai_${_sanitizeFileName(songTitle)}_${DateTime.now().millisecondsSinceEpoch}.$extension',
-      );
-      if (galleryPath != null) {
-        await _notifySystemGallery(galleryPath);
-        return File(galleryPath);
-      }
-    }
-
-    if (!directory.existsSync()) {
-      directory.createSync(recursive: true);
-    }
-
-    final file = File(
-      '${directory.path}/chiffonmai_${_sanitizeFileName(songTitle)}_${DateTime.now().millisecondsSinceEpoch}.$extension',
-    );
-    await file.writeAsBytes(imageBytes);
-
-    if (Platform.isAndroid) {
-      await _notifySystemGallery(file.path);
-    }
-
-    return file;
-  }
+  // --- 导出文件名 ---
 
   static String _sanitizeFileName(String name) {
     return name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').replaceAll(' ', '_');
-  }
-
-  static Future<String?> _saveImageToGallery(
-    Uint8List imageBytes,
-    String fileName,
-  ) async {
-    try {
-      const MethodChannel channel =
-          MethodChannel('com.example.app/media_store');
-      final String? result = await channel.invokeMethod('saveImage', {
-        'imageBytes': imageBytes,
-        'fileName': fileName,
-      });
-      return result;
-    } catch (e) {
-      debugPrint('SongScoreShare: MediaStore error: $e');
-      return null;
-    }
-  }
-
-  static Future<void> _notifySystemGallery(String filePath) async {
-    try {
-      await MediaScanner.loadMedia(path: filePath);
-    } catch (e) {
-      debugPrint('SongScoreShare: MediaScanner error: $e');
-    }
-    try {
-      const MethodChannel channel = MethodChannel('com.example.app/media_scan');
-      await channel.invokeMethod('scanFile', {'path': filePath});
-    } catch (e) {
-      debugPrint('SongScoreShare: scanFile error: $e');
-    }
-    try {
-      const MethodChannel channel = MethodChannel('com.example.app/media_scan');
-      await channel.invokeMethod('scanImage', {'path': filePath});
-    } catch (e) {
-      debugPrint('SongScoreShare: scanImage error: $e');
-    }
-  }
-
-  static Future<bool> _checkDirectoryWritable(Directory directory) async {
-    try {
-      String testFileName =
-          'test_write_${DateTime.now().millisecondsSinceEpoch}.tmp';
-      File testFile = File('${directory.path}/$testFileName');
-      await testFile.writeAsString('test');
-      await testFile.delete();
-      return true;
-    } catch (e) {
-      return false;
-    }
   }
 }
 

@@ -11,6 +11,7 @@ import '../utils/SongQueryMatcher.dart';
 import 'TouchSearchButton.dart';
 import 'SearchOverlaySurface.dart';
 import '../widgets/AppToast.dart';
+import 'AppUi.dart';
 
 /// 从原输入框展开的临时搜索层。
 class SongSearchOverlay extends StatefulWidget {
@@ -224,7 +225,7 @@ class _SongSearchOverlayState extends State<SongSearchOverlay> {
       ]);
     }
     final colors = Theme.of(context).colorScheme;
-    final screenWidth = MediaQuery.sizeOf(context).width;
+    final screenWidth = phoneLayoutWidth(context);
     return Row(
       children: [
         Expanded(

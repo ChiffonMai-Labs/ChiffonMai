@@ -45,6 +45,8 @@ class LargeCacheStore {
     CacheKeyConstant.luoxueRankingsCache,
     CacheKeyConstant.awmcRankingsCache,
     CacheKeyConstant.avgRankingsCache,
+    CacheKeyConstant.maiTagsCache,
+    CacheKeyConstant.awmcChartTagsBundle,
     'song_aliases',
   };
 
@@ -54,6 +56,7 @@ class LargeCacheStore {
     CacheKeyConstant.fittedRankingsCachePrefix,
     CacheKeyConstant.songCommentsCachePrefix,
     CacheKeyConstant.maidataCachePrefix,
+    CacheKeyConstant.portableSongLibraryPrefix,
   ];
 
   /// 全量榜单和分源榜单缓存会拼接版本号与 `_nonanon` 后缀，在此一并识别。
@@ -198,6 +201,10 @@ class LargeCacheStore {
             return;
           }
           await _atomicWriteFile(file, legacy);
+          // 读回一致后才删旧键；校验不过时保留旧键，下次读取再迁移。
+          if (await file.readAsString() != legacy) {
+            throw StateError('迁移后的文件与原值不一致');
+          }
           await prefs.remove(key);
         });
       } catch (e) {

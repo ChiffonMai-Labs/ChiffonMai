@@ -7,6 +7,8 @@ import '../../constant/CacheKeyConstant.dart';
 import 'package:my_first_flutter_app/utils/ApiClient.dart';
 import '../../service/History/ChartHistoryStore.dart';
 import '../../service/History/ScoreImprovementCore.dart';
+import '../../service/History/ScoreChangeSummary.dart';
+import '../../utils/DivingFishMaskStatus.dart';
 import 'ProberException.dart';
 import '../../utils/CurrentDataSourceNotifier.dart';
 import '../../utils/QuotaRetryHint.dart';
@@ -295,12 +297,27 @@ class UserPlayDataManager {
         : _lastUpdateKey;
     await prefs.setInt(updateKey, DateTime.now().millisecondsSinceEpoch);
     await LargeCacheStore.remove(CacheKeyConstant.recommendationResults);
-    await ChartHistoryStore.instance.recordChartSnapshot(data,
+    if (source == RefreshDataSource.shuiyu) {
+      await DivingFishMaskStatus.instance.load();
+    }
+    final diff = await ChartHistoryStore.instance.recordChartSnapshot(data,
         sourceKey: source.key,
         accountId: accountId,
         reason: 'refresh',
         previousUserData: previousData,
-        maxScores: maxScores);
+        maxScores: maxScores,
+        masked: source == RefreshDataSource.shuiyu &&
+            DivingFishMaskStatus.instance.value);
+    // 只交出原始数据，Best50 对比等刷新结束后再算，不拖慢刷新。
+    PendingScoreChange.latest = diff == null
+        ? null
+        : PendingScoreChange(
+            accountKey: await ChartHistoryStore.storageKey(
+                sourceKey: source.key, accountId: accountId),
+            diff: diff,
+            previousData: previousData,
+            data: data,
+          );
     UserBest50Manager.dataRevision.value++;
   }
 

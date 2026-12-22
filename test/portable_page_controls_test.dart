@@ -117,8 +117,13 @@ void main() {
     // audio_session：just_audio 会读它，缺插件会抛
     _mockChannel('com.ryanheise.audio_session', (call) async => null);
     // path_provider：通知栏曲绘缓存要用；不 mock 会等到 6s 超时才放弃
-    _mockChannel('plugins.flutter.io/path_provider',
-        (call) async => Directory.systemTemp.path);
+    // 曲库缓存存放在应用支持目录的独立文件里，而假时钟下真实文件读写不会完成；
+    // 让支持目录不可用，缓存便退回上面准备好的偏好值。
+    _mockChannel(
+        'plugins.flutter.io/path_provider',
+        (call) async => call.method == 'getApplicationSupportDirectory'
+            ? null
+            : Directory.systemTemp.path);
     addTearDown(() {
       _mockChannel('com.ryanheise.audio_session', null);
       _mockChannel('plugins.flutter.io/path_provider', null);

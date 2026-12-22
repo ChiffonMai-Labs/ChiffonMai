@@ -12206,5 +12206,67 @@
   "chartPracticeAppearRate": "音符出现距离",
   "chartPracticeTypeScales": "分音符独立缩放",
   "chartTimedNoteLoop": "循环练习此段",
-  "chartTimedNoteLoopStarted": "已开始循环练习该笔记区间"
+  "chartTimedNoteLoopStarted": "已开始循环练习该笔记区间",
+  "scoreChangeSinceLast": "与上次相比",
+  "scoreChangeRating": "Rating {before} → {after}（{delta}）",
+  "@scoreChangeRating": {
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      },
+      "delta": {
+        "type": "String"
+      }
+    }
+  },
+  "scoreChangeImproved": "{count} 张谱面刷新纪录",
+  "@scoreChangeImproved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scoreChangeEnteredBest50": "{count} 张进入 Best50",
+  "@scoreChangeEnteredBest50": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scoreChangeNewCharts": "新增 {count} 张谱面记录",
+  "@scoreChangeNewCharts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scoreChangeFirstSssPlus": "首次 SSS+ {count} 张",
+  "@scoreChangeFirstSssPlus": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scoreChangeFirstAp": "首次 AP {count} 张",
+  "@scoreChangeFirstAp": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scoreChangeBaseline": "从本次开始记录成绩变化，下次刷新后可以看到与上次相比的结果",
+  "scoreChangeImprovedLabel": "刷新纪录",
+  "scoreChangeEnteredBest50Label": "进入 Best50",
+  "scoreChangeNewChartsLabel": "新增谱面",
+  "scoreChangeFirstSssPlusLabel": "首次 SSS+",
+  "scoreChangeFirstApLabel": "首次 AP",
+  "scoreChangeNote": "对比两次刷新之间的最佳成绩，不代表游玩次数"
 }
