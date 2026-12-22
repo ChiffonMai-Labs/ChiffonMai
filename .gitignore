@@ -85,6 +85,7 @@ tool/backup/
 /flutter_*.log
 
 # 本地开发工具、批量脚本与测试服务依赖
+/.npm-cache/
 /tool/
 /analyze_maidata.py
 /build_apk.ps1
