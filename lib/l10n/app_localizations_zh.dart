@@ -17749,6 +17749,67 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get scoreChangeNote => '对比两次刷新之间的最佳成绩，不代表游玩次数';
+
+  @override
+  String get dailyRecommendHeroTitle => '今日出勤推荐';
+
+  @override
+  String dailyRecommendRatingSummary(
+      String p0, String p1, String p2, String p3) {
+    return '$p0 首推荐 · 按 Rating $p1 匹配定数 $p2–$p3';
+  }
+
+  @override
+  String dailyRecommendRandomSummary(String p0) {
+    return '$p0 首推荐 · 暂未同步成绩，全曲库随机';
+  }
+
+  @override
+  String get dailyRecommendAllQueue => '全部加入下次想玩';
+
+  @override
+  String get dailyRecommendAllQueued => '已全部加入队列';
+
+  @override
+  String dailyRecommendBatchAdded(String p0) {
+    return '已将 $p0 首谱面加入下次想玩';
+  }
+
+  @override
+  String get dailyRecommendAlreadyInQueue => '已在下次想玩队列中';
+
+  @override
+  String dailyRecommendPickedBadge(String p0, String p1) {
+    return '推荐 $p0 $p1';
+  }
+
+  @override
+  String get randomModeFree => '自由抽歌';
+
+  @override
+  String get randomStartDrawSongs => '开始抽歌';
+
+  @override
+  String get randomStartDrawDan => '开始抽取段位曲目';
+
+  @override
+  String get randomStopReveal => '停！揭晓结果';
+
+  @override
+  String get randomQueueAllShort => '全部入队';
+
+  @override
+  String randomDanRuleMeta(String p0, String p1, String p2) {
+    return '定数 $p0 · 初始血量 $p1 · 随机 $p2 首';
+  }
+
+  @override
+  String get randomDanExcludeHint => '自动排除锁定/禁用与宴会场谱面';
+
+  @override
+  String randomHistoryCollapsedSummary(String p0, String p1) {
+    return '共 $p0 次 · 最近 $p1';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -35501,4 +35562,65 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get scoreChangeNote => '比較兩次重新整理之間的最佳成績，不代表遊玩次數';
+
+  @override
+  String get dailyRecommendHeroTitle => '今日出勤推薦';
+
+  @override
+  String dailyRecommendRatingSummary(
+      String p0, String p1, String p2, String p3) {
+    return '$p0 首推薦 · 按 Rating $p1 配對定數 $p2–$p3';
+  }
+
+  @override
+  String dailyRecommendRandomSummary(String p0) {
+    return '$p0 首推薦 · 尚未同步成績，全曲庫隨機';
+  }
+
+  @override
+  String get dailyRecommendAllQueue => '全部加入下次想玩';
+
+  @override
+  String get dailyRecommendAllQueued => '已全部加入佇列';
+
+  @override
+  String dailyRecommendBatchAdded(String p0) {
+    return '已將 $p0 首譜面加入下次想玩';
+  }
+
+  @override
+  String get dailyRecommendAlreadyInQueue => '已在下次想玩佇列中';
+
+  @override
+  String dailyRecommendPickedBadge(String p0, String p1) {
+    return '推薦 $p0 $p1';
+  }
+
+  @override
+  String get randomModeFree => '自由抽歌';
+
+  @override
+  String get randomStartDrawSongs => '開始抽歌';
+
+  @override
+  String get randomStartDrawDan => '開始抽取段位曲目';
+
+  @override
+  String get randomStopReveal => '停！揭曉結果';
+
+  @override
+  String get randomQueueAllShort => '全部入佇列';
+
+  @override
+  String randomDanRuleMeta(String p0, String p1, String p2) {
+    return '定數 $p0 · 初始血量 $p1 · 隨機 $p2 首';
+  }
+
+  @override
+  String get randomDanExcludeHint => '自動排除鎖定/停用與宴會場譜面';
+
+  @override
+  String randomHistoryCollapsedSummary(String p0, String p1) {
+    return '共 $p0 次 · 最近 $p1';
+  }
 }

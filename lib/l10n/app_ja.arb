@@ -5370,5 +5370,21 @@
   "scoreChangeNewChartsLabel": "新規譜面",
   "scoreChangeFirstSssPlusLabel": "初 SSS+",
   "scoreChangeFirstApLabel": "初 AP",
-  "scoreChangeNote": "2 回の更新間のベスト成績の比較で、プレイ回数ではありません"
+  "scoreChangeNote": "2 回の更新間のベスト成績の比較で、プレイ回数ではありません",
+  "dailyRecommendHeroTitle": "今日のおすすめ",
+  "dailyRecommendRatingSummary": "{p0} 曲おすすめ · Rating {p1} に合わせた定数 {p2}–{p3}",
+  "dailyRecommendRandomSummary": "{p0} 曲おすすめ · 記録未同期のため全曲ランダム",
+  "dailyRecommendAllQueue": "すべて次に遊ぶへ追加",
+  "dailyRecommendAllQueued": "すべて追加済み",
+  "dailyRecommendBatchAdded": "{p0} 譜面を次に遊ぶに追加しました",
+  "dailyRecommendAlreadyInQueue": "すでに次に遊ぶに追加済みです",
+  "dailyRecommendPickedBadge": "おすすめ {p0} {p1}",
+  "randomModeFree": "フリー抽選",
+  "randomStartDrawSongs": "抽選開始",
+  "randomStartDrawDan": "段位曲目を抽選",
+  "randomStopReveal": "ストップ！結果を見る",
+  "randomQueueAllShort": "一括追加",
+  "randomDanRuleMeta": "定数 {p0} · 初期ライフ {p1} · ランダム {p2} 曲",
+  "randomDanExcludeHint": "解禁・削除・宴譜面を自動除外",
+  "randomHistoryCollapsedSummary": "計 {p0} 回 · 最新 {p1}"
 }

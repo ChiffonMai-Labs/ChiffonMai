@@ -5370,5 +5370,21 @@
   "scoreChangeNewChartsLabel": "New charts",
   "scoreChangeFirstSssPlusLabel": "First SSS+",
   "scoreChangeFirstApLabel": "First AP",
-  "scoreChangeNote": "Compares your best scores between two refreshes, not how many times you played"
+  "scoreChangeNote": "Compares your best scores between two refreshes, not how many times you played",
+  "dailyRecommendHeroTitle": "Today's Arcade Picks",
+  "dailyRecommendRatingSummary": "{p0} picks · Matched for Rating {p1} ({p2}–{p3})",
+  "dailyRecommendRandomSummary": "{p0} picks · No synced data yet, fully random",
+  "dailyRecommendAllQueue": "Queue All",
+  "dailyRecommendAllQueued": "All Queued",
+  "dailyRecommendBatchAdded": "Added {p0} charts to Play Next",
+  "dailyRecommendAlreadyInQueue": "Already in Play Next",
+  "dailyRecommendPickedBadge": "Pick {p0} {p1}",
+  "randomModeFree": "Free Draw",
+  "randomStartDrawSongs": "Start Draw",
+  "randomStartDrawDan": "Draw Dan Tracks",
+  "randomStopReveal": "Stop & Reveal",
+  "randomQueueAllShort": "Queue All",
+  "randomDanRuleMeta": "Const {p0} · HP {p1} · {p2} tracks",
+  "randomDanExcludeHint": "Excludes locked, disabled & Utage charts",
+  "randomHistoryCollapsedSummary": "{p0} draws · Latest {p1}"
 }

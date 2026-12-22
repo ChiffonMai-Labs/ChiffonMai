@@ -31205,6 +31205,103 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'对比两次刷新之间的最佳成绩，不代表游玩次数'**
   String get scoreChangeNote;
+
+  /// No description provided for @dailyRecommendHeroTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'今日出勤推荐'**
+  String get dailyRecommendHeroTitle;
+
+  /// No description provided for @dailyRecommendRatingSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0} 首推荐 · 按 Rating {p1} 匹配定数 {p2}–{p3}'**
+  String dailyRecommendRatingSummary(
+      String p0, String p1, String p2, String p3);
+
+  /// No description provided for @dailyRecommendRandomSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0} 首推荐 · 暂未同步成绩，全曲库随机'**
+  String dailyRecommendRandomSummary(String p0);
+
+  /// No description provided for @dailyRecommendAllQueue.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部加入下次想玩'**
+  String get dailyRecommendAllQueue;
+
+  /// No description provided for @dailyRecommendAllQueued.
+  ///
+  /// In zh, this message translates to:
+  /// **'已全部加入队列'**
+  String get dailyRecommendAllQueued;
+
+  /// No description provided for @dailyRecommendBatchAdded.
+  ///
+  /// In zh, this message translates to:
+  /// **'已将 {p0} 首谱面加入下次想玩'**
+  String dailyRecommendBatchAdded(String p0);
+
+  /// No description provided for @dailyRecommendAlreadyInQueue.
+  ///
+  /// In zh, this message translates to:
+  /// **'已在下次想玩队列中'**
+  String get dailyRecommendAlreadyInQueue;
+
+  /// No description provided for @dailyRecommendPickedBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'推荐 {p0} {p1}'**
+  String dailyRecommendPickedBadge(String p0, String p1);
+
+  /// No description provided for @randomModeFree.
+  ///
+  /// In zh, this message translates to:
+  /// **'自由抽歌'**
+  String get randomModeFree;
+
+  /// No description provided for @randomStartDrawSongs.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始抽歌'**
+  String get randomStartDrawSongs;
+
+  /// No description provided for @randomStartDrawDan.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始抽取段位曲目'**
+  String get randomStartDrawDan;
+
+  /// No description provided for @randomStopReveal.
+  ///
+  /// In zh, this message translates to:
+  /// **'停！揭晓结果'**
+  String get randomStopReveal;
+
+  /// No description provided for @randomQueueAllShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部入队'**
+  String get randomQueueAllShort;
+
+  /// No description provided for @randomDanRuleMeta.
+  ///
+  /// In zh, this message translates to:
+  /// **'定数 {p0} · 初始血量 {p1} · 随机 {p2} 首'**
+  String randomDanRuleMeta(String p0, String p1, String p2);
+
+  /// No description provided for @randomDanExcludeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动排除锁定/禁用与宴会场谱面'**
+  String get randomDanExcludeHint;
+
+  /// No description provided for @randomHistoryCollapsedSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {p0} 次 · 最近 {p1}'**
+  String randomHistoryCollapsedSummary(String p0, String p1);
 }
 
 class _AppLocalizationsDelegate

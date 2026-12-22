@@ -179,3 +179,107 @@ class RecommendResultCard extends StatelessWidget {
     );
   }
 }
+
+/// 推荐 / 抽歌卡片使用的两位数序号徽章（如 `01`、`02`）。
+class RecommendIndexBadge extends StatelessWidget {
+  final int index;
+  final bool emphasized;
+
+  const RecommendIndexBadge({
+    super.key,
+    required this.index,
+    this.emphasized = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final numberText = (index + 1).toString().padLeft(2, '0');
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: emphasized
+            ? scheme.primaryContainer
+            : AppSurfaces.inset(context),
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusPill),
+      ),
+      child: Text(
+        numberText,
+        style: AppTheme.number(
+          fontSize: 10.5,
+          fontWeight: FontWeight.w800,
+          color: emphasized ? scheme.primary : scheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+/// 圆形「加入下次想玩」快捷按钮，使用 PressScale 按压反馈且无点击波纹。
+class RecommendQueueButton extends StatelessWidget {
+  final bool queued;
+  final String tooltip;
+  final VoidCallback? onTap;
+
+  const RecommendQueueButton({
+    super.key,
+    required this.queued,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final enabled = onTap != null;
+    final background =
+        queued ? scheme.primaryContainer : AppSurfaces.inset(context);
+    final foreground = !enabled
+        ? scheme.onSurface.withValues(alpha: 0.38)
+        : queued
+            ? scheme.primary
+            : scheme.onSurfaceVariant;
+    final borderColor = queued
+        ? scheme.primary.withValues(alpha: 0.35)
+        : scheme.outlineVariant.withValues(alpha: 0.5);
+
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        enabled: enabled,
+        selected: queued,
+        label: tooltip,
+        onTap: onTap,
+        excludeSemantics: true,
+        child: PressScale(
+          scale: 0.92,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: AnimatedContainer(
+              duration: AppDesignTokens.motion(
+                context,
+                AppDesignTokens.fastMotion,
+              ),
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: background,
+                shape: BoxShape.circle,
+                border: Border.all(color: borderColor, width: 1),
+              ),
+              child: Icon(
+                queued
+                    ? Icons.playlist_add_check_rounded
+                    : Icons.playlist_add_rounded,
+                size: 19,
+                color: foreground,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

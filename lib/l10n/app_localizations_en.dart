@@ -18786,4 +18786,65 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get scoreChangeNote =>
       'Compares your best scores between two refreshes, not how many times you played';
+
+  @override
+  String get dailyRecommendHeroTitle => 'Today\'s Arcade Picks';
+
+  @override
+  String dailyRecommendRatingSummary(
+      String p0, String p1, String p2, String p3) {
+    return '$p0 picks · Matched for Rating $p1 ($p2–$p3)';
+  }
+
+  @override
+  String dailyRecommendRandomSummary(String p0) {
+    return '$p0 picks · No synced data yet, fully random';
+  }
+
+  @override
+  String get dailyRecommendAllQueue => 'Queue All';
+
+  @override
+  String get dailyRecommendAllQueued => 'All Queued';
+
+  @override
+  String dailyRecommendBatchAdded(String p0) {
+    return 'Added $p0 charts to Play Next';
+  }
+
+  @override
+  String get dailyRecommendAlreadyInQueue => 'Already in Play Next';
+
+  @override
+  String dailyRecommendPickedBadge(String p0, String p1) {
+    return 'Pick $p0 $p1';
+  }
+
+  @override
+  String get randomModeFree => 'Free Draw';
+
+  @override
+  String get randomStartDrawSongs => 'Start Draw';
+
+  @override
+  String get randomStartDrawDan => 'Draw Dan Tracks';
+
+  @override
+  String get randomStopReveal => 'Stop & Reveal';
+
+  @override
+  String get randomQueueAllShort => 'Queue All';
+
+  @override
+  String randomDanRuleMeta(String p0, String p1, String p2) {
+    return 'Const $p0 · HP $p1 · $p2 tracks';
+  }
+
+  @override
+  String get randomDanExcludeHint => 'Excludes locked, disabled & Utage charts';
+
+  @override
+  String randomHistoryCollapsedSummary(String p0, String p1) {
+    return '$p0 draws · Latest $p1';
+  }
 }

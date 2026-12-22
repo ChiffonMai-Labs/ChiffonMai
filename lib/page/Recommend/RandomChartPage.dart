@@ -1,29 +1,31 @@
+import 'package:flutter/material.dart';
+import 'package:my_first_flutter_app/entity/DivingFish/Song.dart';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
-import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
-import '../../widgets/EmptyState.dart';
-import '../../widgets/NumberStepper.dart';
-import '../../widgets/DifficultyConstantLabel.dart';
-import 'package:flutter/material.dart';
-import 'package:my_first_flutter_app/service/Recommend/RandomChartService.dart';
-import 'package:my_first_flutter_app/service/RankTable/RankTableService.dart';
 import 'package:my_first_flutter_app/manager/LuoXue/LuoXueSongsManager.dart';
-import 'package:my_first_flutter_app/entity/DivingFish/Song.dart';
-import 'package:my_first_flutter_app/utils/CoverUtil.dart';
 import 'package:my_first_flutter_app/page/song_info/SongInfoPage.dart';
+import 'package:my_first_flutter_app/service/Attendance/NextPlayQueueStore.dart';
+import 'package:my_first_flutter_app/service/RankTable/RankTableService.dart';
+import 'package:my_first_flutter_app/service/Recommend/RandomChartService.dart';
+import 'package:my_first_flutter_app/utils/AppDesignTokens.dart';
+import 'package:my_first_flutter_app/utils/AppTheme.dart';
+import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
+import 'package:my_first_flutter_app/utils/CoverUtil.dart';
 import 'package:my_first_flutter_app/utils/StringUtil.dart';
-import '../../widgets/BackgroundPageScaffold.dart';
-import '../../widgets/RandomChartRollingResults.dart';
-import '../../utils/AppDesignTokens.dart';
-import '../../widgets/AppUi.dart';
-import '../../widgets/MarqueeText.dart';
-import '../../widgets/ProgressUi.dart';
-import '../../widgets/RecommendUi.dart';
-import '../../utils/AppTheme.dart';
+import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
+
 import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppToast.dart';
+import '../../widgets/AppUi.dart';
+import '../../widgets/BackgroundPageScaffold.dart';
+import '../../widgets/EmptyState.dart';
+import '../../widgets/MarqueeText.dart';
+import '../../widgets/NumberStepper.dart';
+import '../../widgets/RandomChartRollingResults.dart';
+import '../../widgets/RecommendUi.dart';
 
-import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
+enum _RandomDrawMode { free, dan }
+
 class RandomChartPage extends StatefulWidget {
   final RandomRankCourse? initialRandomCourse;
 
@@ -35,10 +37,12 @@ class RandomChartPage extends StatefulWidget {
 
 class _RandomChartPageState extends State<RandomChartPage> {
   final RandomChartService _service = RandomChartService();
+  final NextPlayQueueStore _queueStore = NextPlayQueueStore.instance;
 
-  // 状态变量
+  late _RandomDrawMode _mode;
   bool _isDrawing = false;
   bool _isRolling = false;
+  bool _isBatchQueueing = false;
   List<Song> _pendingSongs = const [];
   List<Song> _previewCandidates = const [];
   bool _isApplyingPreset = false;
@@ -48,69 +52,94 @@ class _RandomChartPageState extends State<RandomChartPage> {
   String _emptyMessage = appL10n.flowChooseYourFiltersThenDrawSomeSongs;
   List<Song> _drawnSongs = [];
   List<List<Song>> _history = [];
+  final List<DateTime> _historyTimes = [];
 
-  // 筛选条件
+  // 自由抽歌筛选条件（与随机段位参数完全解耦，避免隐藏约束串扰）
   int _drawCount = RandomChartService.masterPresetCount;
   late final TextEditingController _drawCountController;
   String? _drawCountError;
-  final List<DateTime> _historyTimes = [];
-
-  @override
-  void dispose() {
-    _drawRequest++;
-    _presetRequest++;
-    _minDsController.dispose();
-    _maxDsController.dispose();
-    _drawCountController.dispose();
-    super.dispose();
-  }
-
   double? _minDs;
   double? _maxDs;
   List<String> _selectedVersions = [];
   List<String> _selectedGenres = [];
-  bool _requireMaster = false;
-  bool _excludeSixDigitId = false;
-  RandomRankCourse? _activeRandomCourse;
-  Set<int>? _requiredDifficulties;
+  final TextEditingController _minDsController = TextEditingController();
+  final TextEditingController _maxDsController = TextEditingController();
+
+  // 随机段位选择状态
+  RandomRankCourse? _selectedRandomCourse;
 
   // 版本和流派列表
   List<String> _versionList = [];
   List<String> _genreList = [];
   Future<void>? _filterOptionsLoading;
 
-  // 输入控制器
-  final TextEditingController _minDsController = TextEditingController();
-  final TextEditingController _maxDsController = TextEditingController();
-
   @override
   void initState() {
     super.initState();
     _drawCountController = TextEditingController(text: '$_drawCount');
     final initialCourse = widget.initialRandomCourse;
+    _mode = initialCourse != null ? _RandomDrawMode.dan : _RandomDrawMode.free;
+    _selectedRandomCourse = initialCourse;
+
+    _queueStore.ensureLoaded();
+    _queueStore.addListener(_onQueueChanged);
+
     final optionsTask = _loadFilterOptions();
     if (initialCourse != null) {
       optionsTask.then((_) {
-        if (!mounted) return;
-        _applyRandomCoursePreset(initialCourse);
+        if (!mounted || _mode != _RandomDrawMode.dan) return;
+        _selectRandomCourse(initialCourse);
       });
     }
     RankListService().fetchRandomCourses().then((_) {
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      setState(() {
+        if (_mode == _RandomDrawMode.dan && _selectedRandomCourse == null) {
+          _selectedRandomCourse = _pickDefaultRandomCourse();
+        }
+      });
     });
   }
 
-  void _clearRandomCourse() {
-    _activeRandomCourse = null;
-    _requiredDifficulties = null;
-    _requireMaster = false;
-    _excludeSixDigitId = false;
+  @override
+  void dispose() {
+    _drawRequest++;
+    _presetRequest++;
+    _queueStore.removeListener(_onQueueChanged);
+    _minDsController.dispose();
+    _maxDsController.dispose();
+    _drawCountController.dispose();
+    super.dispose();
+  }
+
+  void _onQueueChanged() {
+    if (mounted) setState(() {});
+  }
+
+  RandomRankCourse? _pickDefaultRandomCourse() {
+    final courses = RankListService().getRandomCourses();
+    if (courses.isEmpty) return null;
+    for (final course in courses) {
+      if (course.isMaster) return course;
+    }
+    return courses.first;
+  }
+
+  void _switchMode(_RandomDrawMode nextMode) {
+    final busy = _isDrawing || _isApplyingPreset;
+    if (busy || nextMode == _mode) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _mode = nextMode;
+      if (nextMode == _RandomDrawMode.dan && _selectedRandomCourse == null) {
+        _selectedRandomCourse = _pickDefaultRandomCourse();
+      }
+    });
   }
 
   void _onDrawCountChanged(String raw) {
     final count = int.tryParse(raw);
     setState(() {
-      _clearRandomCourse();
       if (count == null) {
         _drawCountError = context.l10n.flowEnterAnIntegerFrom2To100;
       } else if (count < RandomChartService.minimumDrawCount ||
@@ -124,20 +153,40 @@ class _RandomChartPageState extends State<RandomChartPage> {
   }
 
   void _setDrawCount(int value) {
-    final count = value.clamp(RandomChartService.minimumDrawCount,
-        RandomChartService.maximumDrawCount);
+    final count = value.clamp(
+      RandomChartService.minimumDrawCount,
+      RandomChartService.maximumDrawCount,
+    );
     _drawCountController.value = TextEditingValue(
       text: '$count',
       selection: TextSelection.collapsed(offset: '$count'.length),
     );
     setState(() {
-      _clearRandomCourse();
       _drawCount = count;
       _drawCountError = null;
     });
   }
 
-  // 加载版本和流派列表
+  void _resetFreeFilters() {
+    if (_isDrawing || _isApplyingPreset) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    const defaultCount = RandomChartService.masterPresetCount;
+    _drawCountController.value = TextEditingValue(
+      text: '$defaultCount',
+      selection: const TextSelection.collapsed(offset: 1),
+    );
+    _minDsController.clear();
+    _maxDsController.clear();
+    setState(() {
+      _drawCount = defaultCount;
+      _drawCountError = null;
+      _minDs = null;
+      _maxDs = null;
+      _selectedVersions = [];
+      _selectedGenres = [];
+    });
+  }
+
   Future<void> _loadFilterOptions() async {
     if (_filterOptionsLoading != null) return _filterOptionsLoading!;
     _filterOptionsLoading = () async {
@@ -160,28 +209,21 @@ class _RandomChartPageState extends State<RandomChartPage> {
     return _filterOptionsLoading!;
   }
 
-  Future<void> _applyRandomCoursePreset(RandomRankCourse course) async {
+  Future<void> _selectRandomCourse(RandomRankCourse course) async {
     if (_isDrawing || _isApplyingPreset) return;
     FocusManager.instance.primaryFocus?.unfocus();
     final request = ++_presetRequest;
-    setState(() => _isApplyingPreset = true);
+    setState(() {
+      _isApplyingPreset = true;
+      _selectedRandomCourse = course;
+    });
     try {
       if (_versionList.isEmpty || _genreList.isEmpty) {
         await _loadFilterOptions();
       }
       if (!mounted || request != _presetRequest) return;
       setState(() {
-        _activeRandomCourse = course;
-        _requiredDifficulties = course.difficulties.toSet();
-        _drawCount = course.trackCount;
-        _drawCountController.text = '$_drawCount';
-        _drawCountError = null;
-        _minDsController.text = course.minLevel.toStringAsFixed(1);
-        _maxDsController.text = course.maxLevel.toStringAsFixed(1);
-        _requireMaster = course.isMaster;
-        _excludeSixDigitId = true;
-        _selectedVersions = List.from(_versionList);
-        _selectedGenres = _genreList.where((genre) => genre != '宴会场').toList();
+        _selectedRandomCourse = course;
       });
     } finally {
       if (mounted && request == _presetRequest) {
@@ -193,31 +235,45 @@ class _RandomChartPageState extends State<RandomChartPage> {
   // 开始时确定本轮结果，轮播期间保持参数锁定，按停后才提交历史。
   Future<void> _drawSongs() async {
     if (_isDrawing || _isApplyingPreset) return;
-    if (_drawCountError != null ||
-        _drawCount < RandomChartService.minimumDrawCount ||
-        _drawCount > RandomChartService.maximumDrawCount) {
-      setState(() => _drawCountError = context.l10n.flowDrawCountMustBeBetween2And);
-      return;
+    final activeRandomCourse =
+        _mode == _RandomDrawMode.dan ? _selectedRandomCourse : null;
+
+    if (activeRandomCourse == null) {
+      if (_drawCountError != null ||
+          _drawCount < RandomChartService.minimumDrawCount ||
+          _drawCount > RandomChartService.maximumDrawCount) {
+        setState(
+          () => _drawCountError = context.l10n.flowDrawCountMustBeBetween2And,
+        );
+        return;
+      }
+    } else if (_versionList.isEmpty || _genreList.isEmpty) {
+      await _loadFilterOptions();
+      if (!mounted) return;
     }
+
     FocusManager.instance.primaryFocus?.unfocus();
     final request = ++_drawRequest;
-    final count = _drawCount;
-    final versions = List<String>.from(_selectedVersions);
-    final genres = List<String>.from(_selectedGenres);
-    final activeRandomCourse = _activeRandomCourse;
-    final requiredDifficulties = _requiredDifficulties == null
-        ? null
-        : Set<int>.from(_requiredDifficulties!);
+    final count = activeRandomCourse?.trackCount ?? _drawCount;
+    final versions = activeRandomCourse != null
+        ? List<String>.from(_versionList)
+        : List<String>.from(_selectedVersions);
+    final genres = activeRandomCourse != null
+        ? _genreList.where((genre) => genre != '宴会场').toList()
+        : List<String>.from(_selectedGenres);
     var candidates = <Song>[];
     setState(() => _isDrawing = true);
     try {
-      _minDs = double.tryParse(_minDsController.text.trim().replaceAll(',', '.'));
-      _maxDs = double.tryParse(_maxDsController.text.trim().replaceAll(',', '.'));
+      _minDs = activeRandomCourse == null
+          ? double.tryParse(_minDsController.text.trim().replaceAll(',', '.'))
+          : null;
+      _maxDs = activeRandomCourse == null
+          ? double.tryParse(_maxDsController.text.trim().replaceAll(',', '.'))
+          : null;
       Set<(String songId, int levelIndex)>? allowedCharts;
       List<RandomRankLevelRange>? levelRanges;
-      var effectiveExcludeSixDigit = _excludeSixDigitId;
+      final effectiveExcludeSixDigit = activeRandomCourse != null;
       if (activeRandomCourse != null) {
-        effectiveExcludeSixDigit = true;
         final entity =
             await LuoXueSongsManager().getLuoXueSongsEnsuringLockType();
         if (!mounted || request != _drawRequest) return;
@@ -239,18 +295,18 @@ class _RandomChartPageState extends State<RandomChartPage> {
         maxDs: allowedCharts != null || levelRanges != null ? null : _maxDs,
         versions: versions.isEmpty ? null : versions,
         genres: genres.isEmpty ? null : genres,
-        requireMaster:
-            allowedCharts != null || levelRanges != null ? false : _requireMaster,
+        requireMaster: false,
         excludeSixDigitId: effectiveExcludeSixDigit,
-        requiredDifficulties:
-            allowedCharts != null || levelRanges != null ? null : requiredDifficulties,
+        requiredDifficulties: null,
         levelRanges: levelRanges,
         allowedCharts: allowedCharts,
         onPreviewCandidates: (value) => candidates = value,
       );
       if (!mounted ||
           request != _drawRequest ||
-          ModalRoute.of(context)?.isCurrent != true) return;
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
       setState(() {
         _pendingSongs = songs;
         _previewCandidates = List<Song>.of(candidates)..shuffle();
@@ -263,7 +319,10 @@ class _RandomChartPageState extends State<RandomChartPage> {
       });
     } catch (error) {
       if (mounted && request == _drawRequest) {
-        AppToast.show(context.l10n.flowDrawFailedP0((error).toString()), tone: AppToastTone.error);
+        AppToast.show(
+          context.l10n.flowDrawFailedP0(error.toString()),
+          tone: AppToastTone.error,
+        );
       }
     } finally {
       if (mounted && request == _drawRequest && !_isRolling) {
@@ -290,7 +349,6 @@ class _RandomChartPageState extends State<RandomChartPage> {
     });
   }
 
-  // 删除历史记录
   void _deleteHistory(int index) {
     setState(() {
       _history.removeAt(index);
@@ -298,7 +356,78 @@ class _RandomChartPageState extends State<RandomChartPage> {
     });
   }
 
-  // 显示版本选择对话框
+  bool _isSongQueued(String songId) =>
+      _queueStore.entries.any((entry) => entry.songId == songId);
+
+  Future<void> _enqueueSong(Song song) async {
+    final l10n = context.l10n;
+    if (_isSongQueued(song.id)) {
+      AppToast.show(l10n.dailyRecommendAlreadyInQueue, tone: AppToastTone.info);
+      return;
+    }
+    try {
+      await _queueStore.add(
+        songId: song.id,
+        title: song.basicInfo.title,
+        artist: song.basicInfo.artist,
+        type: song.type,
+        difficultyIndices: const [],
+        count: 1,
+      );
+      if (!mounted) return;
+      AppToast.show(l10n.flowAddedToPlayNext, tone: AppToastTone.success);
+    } catch (_) {
+      if (!mounted) return;
+      AppToast.show(
+        l10n.flowSaveFailedP0(song.basicInfo.title),
+        tone: AppToastTone.error,
+      );
+    }
+  }
+
+  Future<void> _enqueueAllDrawn() async {
+    if (_drawnSongs.isEmpty || _isBatchQueueing) return;
+    final pending = [
+      for (final song in _drawnSongs)
+        if (!_isSongQueued(song.id)) song,
+    ];
+    final l10n = context.l10n;
+    if (pending.isEmpty) {
+      AppToast.show(l10n.dailyRecommendAlreadyInQueue, tone: AppToastTone.info);
+      return;
+    }
+    setState(() => _isBatchQueueing = true);
+    var added = 0;
+    try {
+      for (final song in pending) {
+        await _queueStore.add(
+          songId: song.id,
+          title: song.basicInfo.title,
+          artist: song.basicInfo.artist,
+          type: song.type,
+          difficultyIndices: const [],
+          count: 1,
+        );
+        added++;
+      }
+      if (!mounted) return;
+      AppToast.show(
+        l10n.dailyRecommendBatchAdded(added.toString()),
+        tone: AppToastTone.success,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      AppToast.show(
+        l10n.flowSaveFailedP0(pending.first.basicInfo.title),
+        tone: AppToastTone.error,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isBatchQueueing = false);
+      }
+    }
+  }
+
   void _showVersionSelector() {
     if (_isDrawing || _isApplyingPreset) return;
     FocusManager.instance.primaryFocus?.unfocus();
@@ -311,13 +440,12 @@ class _RandomChartPageState extends State<RandomChartPage> {
           title: Text(context.l10n.flowSelectVersion),
           content: StatefulBuilder(
             builder: (context, setState) {
-              return Container(
+              return SizedBox(
                 width: double.maxFinite,
                 height: 300,
                 child: SingleChildScrollView(
                   child: Column(
                     children: [
-                      // 全选/全不选按钮
                       Row(
                         children: [
                           Checkbox(
@@ -335,8 +463,7 @@ class _RandomChartPageState extends State<RandomChartPage> {
                           Text(context.l10n.flowSelectAll),
                         ],
                       ),
-                      Divider(),
-                      // 版本列表
+                      const Divider(),
                       Column(
                         children: _versionList.map((version) {
                           return CheckboxListTile(
@@ -362,15 +489,12 @@ class _RandomChartPageState extends State<RandomChartPage> {
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
+              onPressed: () => Navigator.of(context).pop(),
               child: Text(context.l10n.featureCancel),
             ),
             TextButton(
               onPressed: () {
                 setState(() {
-                  _clearRandomCourse();
                   _selectedVersions = tempSelected;
                 });
                 Navigator.of(context).pop();
@@ -383,7 +507,6 @@ class _RandomChartPageState extends State<RandomChartPage> {
     );
   }
 
-  // 显示类型选择对话框
   void _showGenreSelector() {
     if (_isDrawing || _isApplyingPreset) return;
     FocusManager.instance.primaryFocus?.unfocus();
@@ -396,13 +519,12 @@ class _RandomChartPageState extends State<RandomChartPage> {
           title: Text(context.l10n.flowChooseCategory),
           content: StatefulBuilder(
             builder: (context, setState) {
-              return Container(
+              return SizedBox(
                 width: double.maxFinite,
                 height: 300,
                 child: SingleChildScrollView(
                   child: Column(
                     children: [
-                      // 全选/全不选按钮
                       Row(
                         children: [
                           Checkbox(
@@ -420,8 +542,7 @@ class _RandomChartPageState extends State<RandomChartPage> {
                           Text(context.l10n.flowSelectAll),
                         ],
                       ),
-                      Divider(),
-                      // 类型列表
+                      const Divider(),
                       Column(
                         children: _genreList.map((genre) {
                           return CheckboxListTile(
@@ -447,15 +568,12 @@ class _RandomChartPageState extends State<RandomChartPage> {
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
+              onPressed: () => Navigator.of(context).pop(),
               child: Text(context.l10n.featureCancel),
             ),
             TextButton(
               onPressed: () {
                 setState(() {
-                  _clearRandomCourse();
                   _selectedGenres = tempSelected;
                 });
                 Navigator.of(context).pop();
@@ -468,8 +586,17 @@ class _RandomChartPageState extends State<RandomChartPage> {
     );
   }
 
-  Widget _songCard(Song song) {
+  Widget _songCard(Song song, int index) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
+    final isUtage =
+        song.id.length >= 6 || song.type == ChartDifficulty.utageLabel;
+    final validConstants = <num>[
+      for (final value in song.ds)
+        if (value > 0) value,
+    ];
+    final queued = _isSongQueued(song.id);
+
     return AppCard(
       radius: AppDesignTokens.radiusMedium,
       padding: const EdgeInsets.all(10),
@@ -478,81 +605,234 @@ class _RandomChartPageState extends State<RandomChartPage> {
           : () {
               FocusManager.instance.primaryFocus?.unfocus();
               Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) =>
-                          SongInfoPage(songId: song.id)));
-            },
-      child: Row(children: [
-        ClipRRect(
-            borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
-            child: CoverUtil.buildCoverWidgetWithContext(context, song.id, 72)),
-        const SizedBox(width: 12),
-        Expanded(
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-              Row(children: [
-                SongTypeBadge(songId: song.id, type: song.type),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: MarqueeText(
-                    text: song.title,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: scheme.onSurface,
-                    ),
-                  ),
+                context,
+                MaterialPageRoute(
+                  builder: (_) => SongInfoPage(songId: song.id),
                 ),
-              ]),
-              const SizedBox(height: 3),
-              MarqueeText(
-                text: song.basicInfo.artist.isEmpty
-                    ? context.l10n.flowUnknownArtist
-                    : song.basicInfo.artist,
-                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 8),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
+              );
+            },
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+            child: CoverUtil.buildCoverWidgetWithContext(context, song.id, 68),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
                   children: [
-                    for (var index = 0; index < song.ds.length; index++)
-                      Padding(
-                        padding: EdgeInsets.only(
-                            right: index == song.ds.length - 1 ? 0 : 6),
-                        child: DifficultyConstantLabel(
-                            constant: song.ds[index],
-                            difficultyIndex: index,
-                            utage: song.id.length >= 6 ||
-                                song.type == ChartDifficulty.utageLabel),
+                    RecommendIndexBadge(index: index),
+                    const SizedBox(width: 5),
+                    SongTypeBadge(songId: song.id, type: song.type),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: MarqueeText(
+                        text: song.title,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: scheme.onSurface,
+                        ),
                       ),
+                    ),
                   ],
                 ),
-              ),
-            ])),
-      ]),
+                const SizedBox(height: 3),
+                MarqueeText(
+                  text: song.basicInfo.artist.isEmpty
+                      ? l10n.flowUnknownArtist
+                      : song.basicInfo.artist,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                if (validConstants.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  ChartConstantBadges(
+                    constants: validConstants,
+                    isUtage: isUtage,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          RecommendQueueButton(
+            queued: queued,
+            tooltip: queued
+                ? l10n.dailyRecommendAlreadyInQueue
+                : l10n.flowAddToPlayNext,
+            onTap: _isDrawing ? null : () => _enqueueSong(song),
+          ),
+        ],
+      ),
     );
   }
 
-  // 曲绘加载使用CoverPathUtil工具类
-
-  Widget _dsField(TextEditingController controller, String hint, bool busy) {
+  Widget _dsField(TextEditingController controller, String label, bool busy) {
     return TextField(
       enabled: !busy,
       controller: controller,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       style: const TextStyle(fontSize: 14),
-      decoration: recommendInputDecoration(context, hint: hint),
-      onChanged: (_) {
-        if (_activeRandomCourse != null ||
-            _requiredDifficulties != null ||
-            _requireMaster ||
-            _excludeSixDigitId) {
-          setState(_clearRandomCourse);
-        }
-      },
+      decoration: recommendInputDecoration(context, hint: label),
+    );
+  }
+
+  Widget _buildFreeModePanel(BuildContext context, bool busy) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final l10n = context.l10n;
+    final hasCustomFilter = _selectedVersions.isNotEmpty ||
+        _selectedGenres.isNotEmpty ||
+        _minDsController.text.isNotEmpty ||
+        _maxDsController.text.isNotEmpty ||
+        _drawCount != RandomChartService.masterPresetCount;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // 抽取数量
+        Row(
+          children: [
+            Text(
+              l10n.flowNumberToDraw,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurface,
+              ),
+            ),
+            const Spacer(),
+            Theme(
+              data: theme.copyWith(
+                inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+                  filled: true,
+                  fillColor: AppSurfaces.inset(context),
+                ),
+              ),
+              child: NumberStepper(
+                value: _drawCount,
+                suffix: l10n.flowSongs3,
+                controller: _drawCountController,
+                errorText: _drawCountError,
+                onTextChanged: _onDrawCountChanged,
+                minimum: RandomChartService.minimumDrawCount,
+                maximum: RandomChartService.maximumDrawCount,
+                onChanged: busy ? null : _setDrawCount,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+
+        // 紧凑单行定数范围（保持稳定输入树）
+        Row(
+          children: [
+            Expanded(
+              child: _dsField(
+                _minDsController,
+                l10n.flowMinimumConstant,
+                busy,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(
+                '—',
+                style: TextStyle(
+                  color: scheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Expanded(
+              child: _dsField(
+                _maxDsController,
+                l10n.flowMaximumConstant,
+                busy,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+
+        // 横向筛选胶囊 + 无箭头轻量重置按钮
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              FilterPill(
+                label: l10n.flowVersion,
+                value: _selectedVersions.isEmpty
+                    ? null
+                    : _selectedVersions.length.toString(),
+                onTap: busy ? null : _showVersionSelector,
+              ),
+              const SizedBox(width: 8),
+              FilterPill(
+                label: l10n.flowGenre,
+                value: _selectedGenres.isEmpty
+                    ? null
+                    : _selectedGenres.length.toString(),
+                onTap: busy ? null : _showGenreSelector,
+              ),
+              const SizedBox(width: 8),
+              Semantics(
+                button: true,
+                enabled: !busy && hasCustomFilter,
+                label: l10n.flowReset,
+                onTap: busy ? null : _resetFreeFilters,
+                excludeSemantics: true,
+                child: PressScale(
+                  scale: 0.95,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: busy ? null : _resetFreeFilters,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppSurfaces.track(context),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.restart_alt_rounded,
+                            size: 15,
+                            color: hasCustomFilter && !busy
+                                ? scheme.onSurfaceVariant
+                                : scheme.onSurface.withValues(alpha: 0.38),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            l10n.flowReset,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: hasCustomFilter && !busy
+                                  ? scheme.onSurfaceVariant
+                                  : scheme.onSurface.withValues(alpha: 0.38),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -563,19 +843,15 @@ class _RandomChartPageState extends State<RandomChartPage> {
     required bool busy,
   }) {
     final brightness = Theme.of(context).brightness;
-    final scheme = Theme.of(context).colorScheme;
-    final accent = AppColors.difficultyForegroundByIndex(
-      difficultyIndex,
-      brightness: brightness,
-    );
+    final badge = AppColors.difficultyBadge(difficultyIndex, brightness);
     return Row(
       children: [
         SizedBox(
-          width: 62,
+          width: 64,
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+            padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
             decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.14),
+              color: badge.background,
               borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
             ),
             child: FittedBox(
@@ -585,7 +861,7 @@ class _RandomChartPageState extends State<RandomChartPage> {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
-                  color: accent,
+                  color: badge.foreground,
                 ),
               ),
             ),
@@ -596,14 +872,14 @@ class _RandomChartPageState extends State<RandomChartPage> {
           child: Row(
             children: [
               for (var i = 0; i < courses.length; i++) ...[
-                if (i > 0) const SizedBox(width: 5),
+                if (i > 0) const SizedBox(width: 6),
                 Expanded(
                   child: _buildRandomCourseButton(
                     courses[i],
-                    accent: accent,
-                    selected: _activeRandomCourse?.id == courses[i].id,
+                    accent: badge.foreground,
+                    bgAccent: badge.background,
+                    selected: _selectedRandomCourse?.id == courses[i].id,
                     busy: busy,
-                    fallbackBorder: scheme.outlineVariant,
                   ),
                 ),
               ],
@@ -617,35 +893,48 @@ class _RandomChartPageState extends State<RandomChartPage> {
   Widget _buildRandomCourseButton(
     RandomRankCourse course, {
     required Color accent,
+    required Color bgAccent,
     required bool selected,
     required bool busy,
-    required Color fallbackBorder,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: selected
-          ? accent.withValues(alpha: 0.16)
-          : AppSurfaces.inset(context),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
-        side: BorderSide(
-          color: selected ? accent : fallbackBorder.withValues(alpha: 0.55),
-          width: selected ? 1.2 : 0.8,
-        ),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
-        onTap: busy ? null : () => _applyRandomCoursePreset(course),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              course.tierShortLabel,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                color: selected ? accent : scheme.onSurface,
+    return Semantics(
+      button: true,
+      enabled: !busy,
+      selected: selected,
+      label: course.name,
+      onTap: busy ? null : () => _selectRandomCourse(course),
+      excludeSemantics: true,
+      child: PressScale(
+        scale: 0.95,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: busy ? null : () => _selectRandomCourse(course),
+          child: AnimatedContainer(
+            duration: AppDesignTokens.motion(
+              context,
+              AppDesignTokens.fastMotion,
+            ),
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+            decoration: BoxDecoration(
+              color: selected ? bgAccent : AppSurfaces.inset(context),
+              borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+              border: Border.all(
+                color: selected
+                    ? accent.withValues(alpha: 0.85)
+                    : scheme.outlineVariant.withValues(alpha: 0.45),
+                width: selected ? 1.2 : 0.8,
+              ),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                course.tierShortLabel,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  color: selected ? accent : scheme.onSurface,
+                ),
               ),
             ),
           ),
@@ -654,258 +943,394 @@ class _RandomChartPageState extends State<RandomChartPage> {
     );
   }
 
-  Widget _buildActiveRandomCourseHint(RandomRankCourse course) {
-    final brightness = Theme.of(context).brightness;
+  Widget _buildDanModePanel(BuildContext context, bool busy) {
     final scheme = Theme.of(context).colorScheme;
-    final accent = AppColors.difficultyForegroundByIndex(
-      course.isExpert ? ChartDifficulty.expert : ChartDifficulty.master,
-      brightness: brightness,
-    );
-    return Container(
-      margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
-      decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.09),
-        borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
-        border: Border.all(color: accent.withValues(alpha: 0.28)),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.verified_outlined, size: 15, color: accent),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              '${course.name} · ${context.l10n.flowConstantRangeP0(course.levelRangeText)} · HP ${course.initialHp} · ${context.l10n.flowAutoExcludeLockedCharts}',
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: scheme.onSurface,
-              ),
+    final brightness = Theme.of(context).brightness;
+    final l10n = context.l10n;
+    final randomCourses = RankListService().getRandomCourses();
+    final expertCourses = randomCourses.where((c) => c.isExpert).toList();
+    final masterCourses = randomCourses.where((c) => c.isMaster).toList();
+    final course = _selectedRandomCourse ?? _pickDefaultRandomCourse();
+    final accent = course == null
+        ? scheme.primary
+        : AppColors.difficultyBadge(
+            course.isExpert ? ChartDifficulty.expert : ChartDifficulty.master,
+            brightness,
+          ).foreground;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (expertCourses.isNotEmpty)
+          _buildRandomCoursePresetRow(
+            label: 'EXPERT',
+            difficultyIndex: ChartDifficulty.expert,
+            courses: expertCourses,
+            busy: busy,
+          ),
+        if (expertCourses.isNotEmpty && masterCourses.isNotEmpty)
+          const SizedBox(height: 8),
+        if (masterCourses.isNotEmpty)
+          _buildRandomCoursePresetRow(
+            label: 'MASTER',
+            difficultyIndex: ChartDifficulty.master,
+            courses: masterCourses,
+            busy: busy,
+          ),
+        if (course != null) ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppSurfaces.inset(context),
+              borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.verified_outlined, size: 15, color: accent),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        course.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.randomDanRuleMeta(
+                    course.levelRangeText,
+                    course.initialHp.toString(),
+                    course.trackCount.toString(),
+                  ),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${l10n.randomDanExcludeHint} · ${l10n.flowRandomCourseSourceLabel}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
           ),
-          IconButton(
-            tooltip: context.l10n.featureCancel,
-            visualDensity: VisualDensity.compact,
-            iconSize: 16,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints.tightFor(width: 28, height: 28),
-            onPressed: _isDrawing ? null : () => setState(_clearRandomCourse),
-            icon: Icon(Icons.close_rounded, color: scheme.onSurfaceVariant),
-          ),
         ],
+      ],
+    );
+  }
+
+  Widget _buildPrimaryActionButton(BuildContext context, bool busy) {
+    final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
+    final isDan = _mode == _RandomDrawMode.dan;
+    final canStart = isDan
+        ? _selectedRandomCourse != null ||
+            RankListService().getRandomCourses().isNotEmpty
+        : _drawCountError == null;
+
+    return FilledButton(
+      onPressed: _isRolling
+          ? _stopDraw
+          : busy || !canStart
+              ? null
+              : _drawSongs,
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(48),
+        backgroundColor: _isRolling ? scheme.error : scheme.primary,
+        foregroundColor: _isRolling ? scheme.onError : scheme.onPrimary,
+        textStyle: AppTheme.font(fontSize: 15, fontWeight: FontWeight.w700),
+      ),
+      child: _isDrawing && !_isRolling
+          ? Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                ExpressiveLoadingIndicator(
+                  size: 18,
+                  color: scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 8),
+                Text(l10n.flowPreparing),
+              ],
+            )
+          : Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  _isRolling
+                      ? Icons.stop_rounded
+                      : isDan
+                          ? Icons.workspace_premium_outlined
+                          : Icons.casino_outlined,
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  _isRolling
+                      ? l10n.randomStopReveal
+                      : isDan
+                          ? l10n.randomStartDrawDan
+                          : l10n.randomStartDrawSongs,
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _buildQueueAllPill(BuildContext context, List<Song> drawnSongs) {
+    final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
+    final allQueued =
+        drawnSongs.isNotEmpty && drawnSongs.every((s) => _isSongQueued(s.id));
+
+    return Semantics(
+      button: true,
+      enabled: !allQueued && !_isBatchQueueing,
+      label: allQueued ? l10n.dailyRecommendAllQueued : l10n.randomQueueAllShort,
+      onTap: allQueued || _isBatchQueueing ? null : _enqueueAllDrawn,
+      excludeSemantics: true,
+      child: PressScale(
+        scale: 0.95,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: allQueued || _isBatchQueueing ? null : _enqueueAllDrawn,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: allQueued
+                  ? scheme.primaryContainer
+                  : AppSurfaces.card(context),
+              borderRadius: BorderRadius.circular(AppDesignTokens.radiusPill),
+              border: Border.all(
+                color: allQueued
+                    ? scheme.primary.withValues(alpha: 0.35)
+                    : scheme.outlineVariant.withValues(alpha: 0.55),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  allQueued
+                      ? Icons.playlist_add_check_rounded
+                      : Icons.playlist_add_rounded,
+                  size: 15,
+                  color: allQueued ? scheme.primary : scheme.onSurface,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  allQueued
+                      ? l10n.dailyRecommendAllQueued
+                      : l10n.randomQueueAllShort,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: allQueued ? scheme.primary : scheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHistorySection(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
+    if (_history.isEmpty) {
+      return AppCard(
+        radius: AppDesignTokens.radiusMedium,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Text(
+          l10n.flowNoHistoryYet2,
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+        ),
+      );
+    }
+    final latestTime = _historyTimes.first.toString().substring(0, 16);
+    return CollapsibleCard(
+      title: l10n.flowDrawHistory,
+      subtitle: l10n.randomHistoryCollapsedSummary(
+        _history.length.toString(),
+        latestTime,
+      ),
+      initiallyExpanded: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var index = 0; index < _history.length; index++) ...[
+              if (index > 0)
+                Divider(
+                  height: 16,
+                  color: scheme.outlineVariant.withValues(alpha: 0.45),
+                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _historyTimes[index].toString().substring(0, 16),
+                      style: AppTheme.number(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.flowDeleteThisRecord,
+                    onPressed: () => _deleteHistory(index),
+                    icon: const Icon(Icons.delete_outline),
+                    iconSize: 18,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ],
+              ),
+              GridView.count(
+                padding: EdgeInsets.zero,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisCount:
+                    MediaQuery.sizeOf(context).width > 600 ? 10 : 5,
+                crossAxisSpacing: 6,
+                mainAxisSpacing: 6,
+                children: _history[index].map((song) {
+                  return GestureDetector(
+                    onTap: _isDrawing
+                        ? null
+                        : () {
+                            FocusManager.instance.primaryFocus?.unfocus();
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => SongInfoPage(
+                                  songId: song.id.toString(),
+                                ),
+                              ),
+                            );
+                          },
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(
+                        AppDesignTokens.radiusSmall,
+                      ),
+                      child: CoverUtil.buildCoverWidgetWithContext(
+                        context,
+                        song.id,
+                        64,
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final l10n = context.l10n;
     final busy = _isDrawing || _isApplyingPreset;
     // 淡出中的旧列表也继续使用自己的快照，避免新结果更少时越界。
     final drawnSongs = _drawnSongs;
-    final reduceMotion = MediaQuery.disableAnimationsOf(context) ||
-        MediaQuery.accessibleNavigationOf(context);
 
     return BackgroundPageScaffold(
-      title: context.l10n.featureRandomSongs,
-      resizeToAvoidBottomInset: false, // 解决输入法挤压背景的问题
+      title: l10n.featureRandomSongs,
+      resizeToAvoidBottomInset: false,
       contentPadding: EdgeInsets.only(
         bottom: MediaQuery.paddingOf(context).bottom,
       ),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(AppDesignTokens.gutter, 8,
-            AppDesignTokens.gutter, AppDesignTokens.gutter),
+        padding: const EdgeInsets.fromLTRB(
+          AppDesignTokens.gutter,
+          6,
+          AppDesignTokens.gutter,
+          AppDesignTokens.gutter,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // 筛选条件区域
+            // 顶部模式切换 + 筛选控制卡
             AppCard(
+              radius: AppDesignTokens.radiusLarge,
+              padding: const EdgeInsets.all(14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 抽取数量
-                  Row(
-                    children: [
-                      Text(
-                        context.l10n.flowNumberToDraw,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: scheme.onSurface,
+                  IgnorePointer(
+                    ignoring: busy,
+                    child: Opacity(
+                      opacity: busy ? 0.65 : 1,
+                      child: SegmentedTabs(
+                        height: 42,
+                        items: [
+                          SegmentedTabItem(l10n.randomModeFree),
+                          SegmentedTabItem(l10n.flowRandomDan),
+                        ],
+                        selectedIndex:
+                            _mode == _RandomDrawMode.free ? 0 : 1,
+                        onChanged: (index) => _switchMode(
+                          index == 0
+                              ? _RandomDrawMode.free
+                              : _RandomDrawMode.dan,
                         ),
                       ),
-                      const Spacer(),
-                      Theme(
-                        data: theme.copyWith(
-                          inputDecorationTheme:
-                              theme.inputDecorationTheme.copyWith(
-                            filled: true,
-                            fillColor: AppSurfaces.inset(context),
-                          ),
-                        ),
-                        child: NumberStepper(
-                            value: _drawCount,
-                            suffix: context.l10n.flowSongs3,
-                            controller: _drawCountController,
-                            errorText: _drawCountError,
-                            onTextChanged: _onDrawCountChanged,
-                            minimum: RandomChartService.minimumDrawCount,
-                            maximum: RandomChartService.maximumDrawCount,
-                            onChanged: busy ? null : _setDrawCount),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-
-                  // 版本 / 类型筛选
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                             ProgressFieldLabel(context.l10n.flowVersionFilter),
-                            ProgressPickerField(
-                              value: _selectedVersions.isEmpty
-                                  ? context.l10n.flowAllVersions
-                                  : context.l10n.flowP0VersionsSelected(
-                                      _selectedVersions.length.toString()),
-                              onTap: () {
-                                if (!busy) _showVersionSelector();
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                             ProgressFieldLabel(context.l10n.flowTypeFilter),
-                            ProgressPickerField(
-                              value: _selectedGenres.isEmpty
-                                  ? context.l10n.flowAllTypes
-                                  : context.l10n.flowP0TypesSelected(
-                                      _selectedGenres.length.toString()),
-                              onTap: () {
-                                if (!busy) _showGenreSelector();
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-
-                  // 定数范围
-                   ProgressFieldLabel(context.l10n.flowConstantRange),
-                  Row(
-                    children: [
-                      Expanded(child: _dsField(_minDsController, context.l10n.flowMinimum, busy)),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Text('~',
-                            style: TextStyle(color: scheme.onSurfaceVariant)),
-                      ),
-                      Expanded(child: _dsField(_maxDsController, context.l10n.flowMaximum, busy)),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-
-                  // 随机段位认定快捷预设（对齐落雪 8 档）
-                  Builder(builder: (context) {
-                    final randomCourses = RankListService().getRandomCourses();
-                    final expertCourses =
-                        randomCourses.where((c) => c.isExpert).toList();
-                    final masterCourses =
-                        randomCourses.where((c) => c.isMaster).toList();
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ProgressFieldLabel(
-                          context.l10n.flowRandomDanCertification,
-                        ),
-                        if (expertCourses.isNotEmpty)
-                          _buildRandomCoursePresetRow(
-                            label: 'EXPERT',
-                            difficultyIndex: ChartDifficulty.expert,
-                            courses: expertCourses,
-                            busy: busy,
-                          ),
-                        if (expertCourses.isNotEmpty && masterCourses.isNotEmpty)
-                          const SizedBox(height: 6),
-                        if (masterCourses.isNotEmpty)
-                          _buildRandomCoursePresetRow(
-                            label: 'MASTER',
-                            difficultyIndex: ChartDifficulty.master,
-                            courses: masterCourses,
-                            busy: busy,
-                          ),
-                        if (_activeRandomCourse != null)
-                          _buildActiveRandomCourseHint(_activeRandomCourse!),
-                      ],
-                    );
-                  }),
-                  const SizedBox(height: 14),
-
-                  // 抽奖按钮
-                  FilledButton(
-                    onPressed: _isRolling
-                        ? _stopDraw
-                        : busy || _drawCountError != null
-                            ? null
-                            : _drawSongs,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
-                      textStyle: AppTheme.font(
-                          fontSize: 16, fontWeight: FontWeight.w700),
                     ),
-                    child: _isDrawing && !_isRolling
-                        ? Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              ExpressiveLoadingIndicator(size: 18, color: scheme.onSurfaceVariant),
-                              const SizedBox(width: 8),
-                               Text(context.l10n.flowPreparing),
-                            ],
-                          )
-                        : Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(_isRolling
-                                  ? Icons.stop_rounded
-                                  : Icons.casino_outlined),
-                              const SizedBox(width: 8),
-                              Text(_isRolling ? context.l10n.flowStop : context.l10n.flowStartDrawing),
-                            ],
-                          ),
                   ),
+                  const SizedBox(height: 12),
+                  AnimatedSize(
+                    duration: AppDesignTokens.motion(
+                      context,
+                      AppDesignTokens.fastMotion,
+                    ),
+                    curve: Curves.easeOut,
+                    alignment: Alignment.topCenter,
+                    child: _mode == _RandomDrawMode.free
+                        ? _buildFreeModePanel(context, busy)
+                        : _buildDanModePanel(context, busy),
+                  ),
+                  const SizedBox(height: 12),
+                  _buildPrimaryActionButton(context, busy),
                 ],
               ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
 
-            // 歌曲抽取区域
+            // 抽取结果区
             AppSectionHeader(
-              title: context.l10n.flowDrawResults,
+              title: l10n.flowDrawResults,
               trailing: !_isRolling && drawnSongs.isNotEmpty
-                  ? Text(
-                      context.l10n.flowP0SongsDrawn((drawnSongs.length).toString()),
-                      style: TextStyle(
-                          fontSize: 12, color: scheme.onSurfaceVariant),
-                    )
+                  ? _buildQueueAllPill(context, drawnSongs)
                   : null,
             ),
             AnimatedSwitcher(
               reverseDuration: Duration.zero,
-              duration: reduceMotion
-                  ? Duration.zero
-                  : const Duration(milliseconds: 280),
+              duration: AppDesignTokens.motion(
+                context,
+                const Duration(milliseconds: 280),
+              ),
               child: _isRolling
                   ? RandomChartRollingResults(
                       key: ValueKey(_resultRevision),
@@ -915,6 +1340,11 @@ class _RandomChartPageState extends State<RandomChartPage> {
                   : drawnSongs.isEmpty
                       ? AppCard(
                           key: ValueKey(_resultRevision),
+                          radius: AppDesignTokens.radiusMedium,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
                           child: EmptyState(message: _emptyMessage),
                         )
                       : Column(
@@ -924,104 +1354,21 @@ class _RandomChartPageState extends State<RandomChartPage> {
                             for (var i = 0; i < drawnSongs.length; i++)
                               EntranceAnimation(
                                 index: i,
-                                duration: const Duration(milliseconds: 300),
+                                duration: const Duration(milliseconds: 280),
                                 offset: const Offset(0, 8),
                                 child: Padding(
                                   padding: const EdgeInsets.only(bottom: 10),
-                                  child: _songCard(drawnSongs[i]),
+                                  child: _songCard(drawnSongs[i], i),
                                 ),
                               ),
                           ],
                         ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
 
-            // 历史记录区域
-             AppSectionHeader(title: context.l10n.flowDrawHistory),
-            if (_history.isEmpty)
-              AppCard(
-                child: Text(
-                  context.l10n.flowNoHistoryYet2,
-                  textAlign: TextAlign.center,
-                  style:
-                      TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
-                ),
-              )
-            else
-              for (var index = 0; index < _history.length; index++)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: AppCard(
-                    radius: AppDesignTokens.radiusMedium,
-                    padding: const EdgeInsets.fromLTRB(12, 4, 4, 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                _historyTimes[index]
-                                    .toString()
-                                    .substring(0, 16),
-                                style: AppTheme.number(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: context.l10n.flowDeleteThisRecord,
-                              onPressed: () => _deleteHistory(index),
-                              icon: const Icon(Icons.delete_outline),
-                              iconSize: 18,
-                              visualDensity: VisualDensity.compact,
-                            ),
-                          ],
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: GridView.count(
-                            padding: EdgeInsets.zero,
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            // 宽屏加倍列数，曲绘保持手机上的大小。
-                            crossAxisCount:
-                                MediaQuery.sizeOf(context).width > 600 ? 10 : 5,
-                            crossAxisSpacing: 6,
-                            mainAxisSpacing: 6,
-                            children: _history[index].map((song) {
-                              return GestureDetector(
-                                onTap: _isDrawing
-                                    ? null
-                                    : () {
-                                        FocusManager.instance.primaryFocus
-                                            ?.unfocus();
-                                        Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (context) => SongInfoPage(
-                                              songId: song.id.toString(),
-                                            ),
-                                          ),
-                                        );
-                                      },
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(
-                                      AppDesignTokens.radiusSmall),
-                                  child: CoverUtil.buildCoverWidgetWithContext(
-                                      context, song.id, 64),
-                                ),
-                              );
-                            }).toList(),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+            // 历史记录（默认折叠）
+            _buildHistorySection(context),
           ],
         ),
       ),

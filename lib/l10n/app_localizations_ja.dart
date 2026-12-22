@@ -18089,4 +18089,65 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get scoreChangeNote => '2 回の更新間のベスト成績の比較で、プレイ回数ではありません';
+
+  @override
+  String get dailyRecommendHeroTitle => '今日のおすすめ';
+
+  @override
+  String dailyRecommendRatingSummary(
+      String p0, String p1, String p2, String p3) {
+    return '$p0 曲おすすめ · Rating $p1 に合わせた定数 $p2–$p3';
+  }
+
+  @override
+  String dailyRecommendRandomSummary(String p0) {
+    return '$p0 曲おすすめ · 記録未同期のため全曲ランダム';
+  }
+
+  @override
+  String get dailyRecommendAllQueue => 'すべて次に遊ぶへ追加';
+
+  @override
+  String get dailyRecommendAllQueued => 'すべて追加済み';
+
+  @override
+  String dailyRecommendBatchAdded(String p0) {
+    return '$p0 譜面を次に遊ぶに追加しました';
+  }
+
+  @override
+  String get dailyRecommendAlreadyInQueue => 'すでに次に遊ぶに追加済みです';
+
+  @override
+  String dailyRecommendPickedBadge(String p0, String p1) {
+    return 'おすすめ $p0 $p1';
+  }
+
+  @override
+  String get randomModeFree => 'フリー抽選';
+
+  @override
+  String get randomStartDrawSongs => '抽選開始';
+
+  @override
+  String get randomStartDrawDan => '段位曲目を抽選';
+
+  @override
+  String get randomStopReveal => 'ストップ！結果を見る';
+
+  @override
+  String get randomQueueAllShort => '一括追加';
+
+  @override
+  String randomDanRuleMeta(String p0, String p1, String p2) {
+    return '定数 $p0 · 初期ライフ $p1 · ランダム $p2 曲';
+  }
+
+  @override
+  String get randomDanExcludeHint => '解禁・削除・宴譜面を自動除外';
+
+  @override
+  String randomHistoryCollapsedSummary(String p0, String p1) {
+    return '計 $p0 回 · 最新 $p1';
+  }
 }

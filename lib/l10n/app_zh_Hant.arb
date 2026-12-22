@@ -5370,5 +5370,21 @@
   "scoreChangeNewChartsLabel": "新增譜面",
   "scoreChangeFirstSssPlusLabel": "首次 SSS+",
   "scoreChangeFirstApLabel": "首次 AP",
-  "scoreChangeNote": "比較兩次重新整理之間的最佳成績，不代表遊玩次數"
+  "scoreChangeNote": "比較兩次重新整理之間的最佳成績，不代表遊玩次數",
+  "dailyRecommendHeroTitle": "今日出勤推薦",
+  "dailyRecommendRatingSummary": "{p0} 首推薦 · 按 Rating {p1} 配對定數 {p2}–{p3}",
+  "dailyRecommendRandomSummary": "{p0} 首推薦 · 尚未同步成績，全曲庫隨機",
+  "dailyRecommendAllQueue": "全部加入下次想玩",
+  "dailyRecommendAllQueued": "已全部加入佇列",
+  "dailyRecommendBatchAdded": "已將 {p0} 首譜面加入下次想玩",
+  "dailyRecommendAlreadyInQueue": "已在下次想玩佇列中",
+  "dailyRecommendPickedBadge": "推薦 {p0} {p1}",
+  "randomModeFree": "自由抽歌",
+  "randomStartDrawSongs": "開始抽歌",
+  "randomStartDrawDan": "開始抽取段位曲目",
+  "randomStopReveal": "停！揭曉結果",
+  "randomQueueAllShort": "全部入佇列",
+  "randomDanRuleMeta": "定數 {p0} · 初始血量 {p1} · 隨機 {p2} 首",
+  "randomDanExcludeHint": "自動排除鎖定/停用與宴會場譜面",
+  "randomHistoryCollapsedSummary": "共 {p0} 次 · 最近 {p1}"
 }

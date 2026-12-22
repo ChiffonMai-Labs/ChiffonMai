@@ -12268,5 +12268,84 @@
   "scoreChangeNewChartsLabel": "新增谱面",
   "scoreChangeFirstSssPlusLabel": "首次 SSS+",
   "scoreChangeFirstApLabel": "首次 AP",
-  "scoreChangeNote": "对比两次刷新之间的最佳成绩，不代表游玩次数"
+  "scoreChangeNote": "对比两次刷新之间的最佳成绩，不代表游玩次数",
+  "dailyRecommendHeroTitle": "今日出勤推荐",
+  "dailyRecommendRatingSummary": "{p0} 首推荐 · 按 Rating {p1} 匹配定数 {p2}–{p3}",
+  "@dailyRecommendRatingSummary": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      },
+      "p1": {
+        "type": "String"
+      },
+      "p2": {
+        "type": "String"
+      },
+      "p3": {
+        "type": "String"
+      }
+    }
+  },
+  "dailyRecommendRandomSummary": "{p0} 首推荐 · 暂未同步成绩，全曲库随机",
+  "@dailyRecommendRandomSummary": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "dailyRecommendAllQueue": "全部加入下次想玩",
+  "dailyRecommendAllQueued": "已全部加入队列",
+  "dailyRecommendBatchAdded": "已将 {p0} 首谱面加入下次想玩",
+  "@dailyRecommendBatchAdded": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "dailyRecommendAlreadyInQueue": "已在下次想玩队列中",
+  "dailyRecommendPickedBadge": "推荐 {p0} {p1}",
+  "@dailyRecommendPickedBadge": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      },
+      "p1": {
+        "type": "String"
+      }
+    }
+  },
+  "randomModeFree": "自由抽歌",
+  "randomStartDrawSongs": "开始抽歌",
+  "randomStartDrawDan": "开始抽取段位曲目",
+  "randomStopReveal": "停！揭晓结果",
+  "randomQueueAllShort": "全部入队",
+  "randomDanRuleMeta": "定数 {p0} · 初始血量 {p1} · 随机 {p2} 首",
+  "@randomDanRuleMeta": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      },
+      "p1": {
+        "type": "String"
+      },
+      "p2": {
+        "type": "String"
+      }
+    }
+  },
+  "randomDanExcludeHint": "自动排除锁定/禁用与宴会场谱面",
+  "randomHistoryCollapsedSummary": "共 {p0} 次 · 最近 {p1}",
+  "@randomHistoryCollapsedSummary": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      },
+      "p1": {
+        "type": "String"
+      }
+    }
+  }
 }
