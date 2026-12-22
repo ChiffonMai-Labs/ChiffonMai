@@ -4,6 +4,7 @@ import '../entity/Home/FeatureModels.dart';
 import '../utils/AppConstants.dart';
 import 'FavoriteStarButton.dart';
 import 'MarqueeText.dart';
+import 'AppUi.dart';
 
 /// 功能按钮组件：纯 UI，点击行为由父组件通过 onTap 控制
 class FeatureButton extends StatelessWidget {
@@ -41,7 +42,7 @@ class FeatureButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenWidth = phoneLayoutWidth(context);
     final screenHeight = MediaQuery.of(context).size.height;
     final scheme = Theme.of(context).colorScheme;
 

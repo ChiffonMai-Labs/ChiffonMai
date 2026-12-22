@@ -17,6 +17,9 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'dart:math' as math;
+import '../../utils/SideColumnInsets.dart';
+import '../../utils/SideRailActions.dart';
+import '../Hub/HubComponents.dart' show HubAdaptiveColumns;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show compute;
 import '../../widgets/SmoothLinearProgressIndicator.dart';
@@ -550,6 +553,7 @@ class _SongInfoPageState extends State<_SongInfoView> {
       title: title,
       headerOverride: const SizedBox.shrink(),
       resizeToAvoidBottomInset: false,
+      fullBleed: true,
       child: Column(
         children: [
           Expanded(
@@ -627,13 +631,17 @@ class _SongInfoPageState extends State<_SongInfoView> {
                                       ),
                                     ),
                                     Padding(
-                                      padding: const EdgeInsets.fromLTRB(
-                                          16, 0, 16, 0),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          // 玩家最佳成绩
+                                      padding: EdgeInsets.fromLTRB(
+                                          16,
+                                          0,
+                                          16,
+                                          // Duo 没有贴底操作栏，滚到底要让开手势条。
+                                          SideColumnFrame.activeOf(context)
+                                              ? MediaQuery.paddingOf(context)
+                                                  .bottom
+                                              : 0),
+                                      child: _buildSongBody(
+                                        info: [
                                           // 玩家最佳成绩：切难度时数字滚动、文字淡入淡出，
                                           // 卡片本身不重新入场。
                                           _buildBestScoreCard(
@@ -644,7 +652,8 @@ class _SongInfoPageState extends State<_SongInfoView> {
                                           // 物量、基础信息、定数历史、谱面标签
                                           ..._buildChartInfo(basicInfo,
                                               currentChart, accentColor),
-                                          const SizedBox(height: 4),
+                                        ],
+                                        detail: [
                                           _buildDetailTabBar(accentColor),
                                           const SizedBox(height: 12),
                                           _buildDetailTabContent(
@@ -681,6 +690,8 @@ class _SongInfoPageState extends State<_SongInfoView> {
                       child: AppHeader(
                         title: title,
                         barBackground: surface,
+                        // 操作已在 _buildSongActionBar 里登记到竖栏。
+                        actionsInSideRail: false,
                         actions: [
                           if (_canReturnToOriginSearch)
                             IconButton(

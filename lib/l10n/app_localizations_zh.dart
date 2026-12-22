@@ -17695,6 +17695,60 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chartTimedNoteLoopStarted => '已开始循环练习该笔记区间';
+
+  @override
+  String get scoreChangeSinceLast => '与上次相比';
+
+  @override
+  String scoreChangeRating(String before, String after, String delta) {
+    return 'Rating $before → $after（$delta）';
+  }
+
+  @override
+  String scoreChangeImproved(int count) {
+    return '$count 张谱面刷新纪录';
+  }
+
+  @override
+  String scoreChangeEnteredBest50(int count) {
+    return '$count 张进入 Best50';
+  }
+
+  @override
+  String scoreChangeNewCharts(int count) {
+    return '新增 $count 张谱面记录';
+  }
+
+  @override
+  String scoreChangeFirstSssPlus(int count) {
+    return '首次 SSS+ $count 张';
+  }
+
+  @override
+  String scoreChangeFirstAp(int count) {
+    return '首次 AP $count 张';
+  }
+
+  @override
+  String get scoreChangeBaseline => '从本次开始记录成绩变化，下次刷新后可以看到与上次相比的结果';
+
+  @override
+  String get scoreChangeImprovedLabel => '刷新纪录';
+
+  @override
+  String get scoreChangeEnteredBest50Label => '进入 Best50';
+
+  @override
+  String get scoreChangeNewChartsLabel => '新增谱面';
+
+  @override
+  String get scoreChangeFirstSssPlusLabel => '首次 SSS+';
+
+  @override
+  String get scoreChangeFirstApLabel => '首次 AP';
+
+  @override
+  String get scoreChangeNote => '对比两次刷新之间的最佳成绩，不代表游玩次数';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -35393,4 +35447,58 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get chartTimedNoteLoopStarted => '已開始循環練習該筆記區間';
+
+  @override
+  String get scoreChangeSinceLast => '與上次相比';
+
+  @override
+  String scoreChangeRating(String before, String after, String delta) {
+    return 'Rating $before → $after（$delta）';
+  }
+
+  @override
+  String scoreChangeImproved(int count) {
+    return '$count 張譜面刷新紀錄';
+  }
+
+  @override
+  String scoreChangeEnteredBest50(int count) {
+    return '$count 張進入 Best50';
+  }
+
+  @override
+  String scoreChangeNewCharts(int count) {
+    return '新增 $count 張譜面記錄';
+  }
+
+  @override
+  String scoreChangeFirstSssPlus(int count) {
+    return '首次 SSS+ $count 張';
+  }
+
+  @override
+  String scoreChangeFirstAp(int count) {
+    return '首次 AP $count 張';
+  }
+
+  @override
+  String get scoreChangeBaseline => '從本次開始記錄成績變化，下次重新整理後可以看到與上次相比的結果';
+
+  @override
+  String get scoreChangeImprovedLabel => '刷新紀錄';
+
+  @override
+  String get scoreChangeEnteredBest50Label => '進入 Best50';
+
+  @override
+  String get scoreChangeNewChartsLabel => '新增譜面';
+
+  @override
+  String get scoreChangeFirstSssPlusLabel => '首次 SSS+';
+
+  @override
+  String get scoreChangeFirstApLabel => '首次 AP';
+
+  @override
+  String get scoreChangeNote => '比較兩次重新整理之間的最佳成績，不代表遊玩次數';
 }

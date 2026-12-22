@@ -12,14 +12,17 @@ class SceneDelegate: FlutterSceneDelegate {
     options connectionOptions: UIScene.ConnectionOptions
   ) {
     super.scene(scene, willConnectTo: session, options: connectionOptions)
-    for context in connectionOptions.urlContexts {
+    for context in connectionOptions.urlContexts where !HomeWidgetBridge.handle(context.url) {
       _ = AppDelegate.handleIncomingImportURL(context.url)
     }
   }
 
   override func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
-    super.scene(scene, openURLContexts: URLContexts)
-    for context in URLContexts {
+    // 小组件的点击自己处理，不交给 Flutter 当路由
+    let others = URLContexts.filter { !HomeWidgetBridge.handle($0.url) }
+    guard !others.isEmpty else { return }
+    super.scene(scene, openURLContexts: others)
+    for context in others {
       _ = AppDelegate.handleIncomingImportURL(context.url)
     }
   }

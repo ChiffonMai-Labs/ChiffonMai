@@ -110,6 +110,10 @@ class CacheKeyConstant {
   static const String maiTagsCache = 'mai_tags_cache';
   static const String maiTagsCacheTimestamp = 'mai_tags_cache_timestamp';
   static const String maiTagsCacheEtag = 'mai_tags_cache_etag';
+  /// AWMC 单谱标签缓存合集（旧版每张谱面各占一个偏好键，数量会随浏览持续增长）。
+  static const String awmcChartTagsBundle = 'awmc_chart_tags_bundle_v1';
+  /// 随身听曲库映射缓存，后接映射规则版本号。
+  static const String portableSongLibraryPrefix = 'portable_song_library_v';
   /// 用户自定义标签（名称、颜色、谱面），属于用户数据，随备份导出。
   static const String customTags = 'custom_tags_v1';
   /// 谱面代码页的字体选择（默认 / Inconsolata）。

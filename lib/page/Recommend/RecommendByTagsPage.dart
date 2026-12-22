@@ -385,7 +385,7 @@ class _RecommendByTagsState extends State<RecommendByTags> {
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
     final scheme = Theme.of(context).colorScheme;
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenWidth = phoneLayoutWidth(context);
     final screenHeight = MediaQuery.of(context).size.height;
 
     return BackgroundPageScaffold(
@@ -483,7 +483,7 @@ class _RecommendByTagsState extends State<RecommendByTags> {
 
   // 构建推荐内容
   Widget _buildRecommendationContent(Brightness brightness) {
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenWidth = phoneLayoutWidth(context);
     final scheme = Theme.of(context).colorScheme;
     List<RecommendationResult> results = _recommendations[_currentTab] ?? [];
     if (results.isEmpty) {

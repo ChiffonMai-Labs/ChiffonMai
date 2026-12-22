@@ -28,7 +28,8 @@
 
 	<key>NSAppTransportSecurity</key>
 	<dict>
-		<key>NSAllowsArbitraryLoads</key>
+		<!-- 与安卓的 network_security_config 一致：外网只走 HTTPS，仅本机音频代理用明文。 -->
+		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
 
@@ -59,6 +60,12 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<!-- 小组件的 chiffonmai:// 由 SceneDelegate 处理，不让 Flutter 当成路由打开。 -->
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
+	<!-- 多端同步的锁屏进度和灵动岛 -->
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<!--

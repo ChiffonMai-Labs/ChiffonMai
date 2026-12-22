@@ -189,12 +189,6 @@ class _GameRoomPageState extends State<GameRoomPage> {
     return player.nickname;
   }
 
-  // 检查是否所有玩家都投降了
-  bool _isAllPlayersSurrendered() {
-    if (_currentRoom == null) return false;
-    return _currentRoom!.players.every((p) => p.isSurrendered);
-  }
-
   /// 终局横幅：显示本局获胜者（并列则列出所有人），无人得分时显示平局。
   ///
   /// 胜负由服务端 `winners` 下发，客户端不自己排序取第一名：

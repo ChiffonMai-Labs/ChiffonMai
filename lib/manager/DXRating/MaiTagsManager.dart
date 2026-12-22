@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:my_first_flutter_app/api/ApiUrls.dart';
 import 'package:my_first_flutter_app/entity/DXRating/MaiTagsModel.dart';
 import 'package:my_first_flutter_app/utils/ApiClient.dart';
+import 'package:my_first_flutter_app/utils/LargeCacheStore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../constant/CacheKeyConstant.dart';
@@ -113,8 +114,7 @@ class MaiTagsManager {
   Future<bool> _doFetchFromProduction({required bool useEtag}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final existingCache = prefs.getString(CacheKeyConstant.maiTagsCache);
-      final hasCache = existingCache != null && existingCache.isNotEmpty;
+      final hasCache = await hasCachedData();
       final savedEtag = prefs.getString(CacheKeyConstant.maiTagsCacheEtag);
       final headers = <String, String>{
         if (useEtag && hasCache && savedEtag != null && savedEtag.isNotEmpty)
@@ -148,7 +148,8 @@ class MaiTagsManager {
         return false;
       }
 
-      await prefs.setString(CacheKeyConstant.maiTagsCache, mainTagString);
+      await LargeCacheStore.writeString(
+          CacheKeyConstant.maiTagsCache, mainTagString);
       await prefs.setInt(CacheKeyConstant.maiTagsCacheTimestamp, nowMs);
       final nextEtag = response.headers['etag'];
       if (nextEtag != null && nextEtag.isNotEmpty) {
@@ -175,8 +176,7 @@ class MaiTagsManager {
   Future<bool> initializeTags() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final cachedData = prefs.getString(CacheKeyConstant.maiTagsCache);
-      final hasCache = cachedData != null && cachedData.isNotEmpty;
+      final hasCache = await hasCachedData();
       final savedAt = prefs.getInt(CacheKeyConstant.maiTagsCacheTimestamp);
       final nowMs = _nowMs();
       if (hasCache && _isFresh(savedAt, nowMs)) {
@@ -195,7 +195,8 @@ class MaiTagsManager {
     return _diskLoadInflight ??= () async {
       try {
         final prefs = await SharedPreferences.getInstance();
-        final cachedData = prefs.getString(CacheKeyConstant.maiTagsCache);
+        final cachedData =
+            await LargeCacheStore.readString(CacheKeyConstant.maiTagsCache);
         if (cachedData == null || cachedData.isEmpty) return null;
         final savedAt = prefs.getInt(CacheKeyConstant.maiTagsCacheTimestamp);
         final entity = await _parseEntityInBackground(cachedData);
@@ -288,19 +289,13 @@ class MaiTagsManager {
   }
 
   /// 检查本地是否存在 DXRating 标签缓存。
-  Future<bool> hasCachedData() async {
-    final prefs = await SharedPreferences.getInstance();
-    final cachedData = prefs.getString(CacheKeyConstant.maiTagsCache);
-    return cachedData != null && cachedData.isNotEmpty;
-  }
+  Future<bool> hasCachedData() =>
+      LargeCacheStore.hasNonEmpty(CacheKeyConstant.maiTagsCache);
 
   /// 手动刷新 DXRating 标签缓存（带 ETag 校验，生产快照未变时回 304）。
   Future<bool> refreshCache() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final cachedData = prefs.getString(CacheKeyConstant.maiTagsCache);
-      final hasCache = cachedData != null && cachedData.isNotEmpty;
-      return await _fetchFromProduction(useEtag: hasCache);
+      return await _fetchFromProduction(useEtag: await hasCachedData());
     } catch (e) {
       debugPrint('手动刷新 DXRating 标签缓存错误: $e');
       return false;

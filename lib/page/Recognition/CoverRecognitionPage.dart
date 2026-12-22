@@ -232,7 +232,7 @@ class _CoverRecognitionPageState extends State<CoverRecognitionPage> {
 
   @override
   Widget build(BuildContext context) {
-    final sw = MediaQuery.of(context).size.width;
+    final sw = phoneLayoutWidth(context);
     final c = Theme.of(context).colorScheme.onSurface;
     return BackgroundPageScaffold(
       title: context.l10n.featureCoverRecognition,
@@ -352,14 +352,21 @@ class _CoverRecognitionPageState extends State<CoverRecognitionPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AspectRatio(
-            aspectRatio: 1,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
-              child: Image.file(
-                File(_photoPath!),
-                fit: BoxFit.cover,
-                cacheWidth: 1080,
+          // 宽屏按全宽铺方图会比屏幕还高，限宽后居中。
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: ClipRRect(
+                  borderRadius:
+                      BorderRadius.circular(AppDesignTokens.radiusMedium),
+                  child: Image.file(
+                    File(_photoPath!),
+                    fit: BoxFit.cover,
+                    cacheWidth: 1080,
+                  ),
+                ),
               ),
             ),
           ),

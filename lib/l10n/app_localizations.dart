@@ -31121,6 +31121,90 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已开始循环练习该笔记区间'**
   String get chartTimedNoteLoopStarted;
+
+  /// No description provided for @scoreChangeSinceLast.
+  ///
+  /// In zh, this message translates to:
+  /// **'与上次相比'**
+  String get scoreChangeSinceLast;
+
+  /// No description provided for @scoreChangeRating.
+  ///
+  /// In zh, this message translates to:
+  /// **'Rating {before} → {after}（{delta}）'**
+  String scoreChangeRating(String before, String after, String delta);
+
+  /// No description provided for @scoreChangeImproved.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 张谱面刷新纪录'**
+  String scoreChangeImproved(int count);
+
+  /// No description provided for @scoreChangeEnteredBest50.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 张进入 Best50'**
+  String scoreChangeEnteredBest50(int count);
+
+  /// No description provided for @scoreChangeNewCharts.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增 {count} 张谱面记录'**
+  String scoreChangeNewCharts(int count);
+
+  /// No description provided for @scoreChangeFirstSssPlus.
+  ///
+  /// In zh, this message translates to:
+  /// **'首次 SSS+ {count} 张'**
+  String scoreChangeFirstSssPlus(int count);
+
+  /// No description provided for @scoreChangeFirstAp.
+  ///
+  /// In zh, this message translates to:
+  /// **'首次 AP {count} 张'**
+  String scoreChangeFirstAp(int count);
+
+  /// No description provided for @scoreChangeBaseline.
+  ///
+  /// In zh, this message translates to:
+  /// **'从本次开始记录成绩变化，下次刷新后可以看到与上次相比的结果'**
+  String get scoreChangeBaseline;
+
+  /// No description provided for @scoreChangeImprovedLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新纪录'**
+  String get scoreChangeImprovedLabel;
+
+  /// No description provided for @scoreChangeEnteredBest50Label.
+  ///
+  /// In zh, this message translates to:
+  /// **'进入 Best50'**
+  String get scoreChangeEnteredBest50Label;
+
+  /// No description provided for @scoreChangeNewChartsLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增谱面'**
+  String get scoreChangeNewChartsLabel;
+
+  /// No description provided for @scoreChangeFirstSssPlusLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'首次 SSS+'**
+  String get scoreChangeFirstSssPlusLabel;
+
+  /// No description provided for @scoreChangeFirstApLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'首次 AP'**
+  String get scoreChangeFirstApLabel;
+
+  /// No description provided for @scoreChangeNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'对比两次刷新之间的最佳成绩，不代表游玩次数'**
+  String get scoreChangeNote;
 }
 
 class _AppLocalizationsDelegate

@@ -15,9 +15,9 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/ApiUrls.dart';
+import '../../constant/CacheKeyConstant.dart';
 import '../../entity/DivingFish/Song.dart';
 import '../../entity/LuoXue/LuoXueSongEntity.dart';
 import '../../entity/Portable/PortableSong.dart';
@@ -25,6 +25,7 @@ import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
 import '../../manager/LuoXue/LuoXueSongsManager.dart';
 import '../../manager/Song/SongAliasManager.dart';
 import '../../utils/ApiClient.dart';
+import '../../utils/LargeCacheStore.dart';
 import '../../utils/LuoXueSongUtil.dart';
 import '../../utils/SongQueryMatcher.dart';
 import 'PortableSongMapService.dart';
@@ -42,7 +43,8 @@ class PortableSongLibrary {
   /// v5: Union 全量作为 AWMC/落雪之外的补充索引。
   static const int cacheVersion = 5;
 
-  static const String _prefsKey = 'portable_song_library_v$cacheVersion';
+  static const String _cacheKey =
+      '${CacheKeyConstant.portableSongLibraryPrefix}$cacheVersion';
 
   List<PortableSong>? _songs;
   int _skippedCount = 0;
@@ -314,8 +316,7 @@ class PortableSongLibrary {
     _skippedCount = 0;
     _divingFishSongCount = 0;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_prefsKey);
+      await LargeCacheStore.remove(_cacheKey);
     } catch (e) {
       debugPrint('[Portable] 清除曲库缓存失败: $e');
     }
@@ -435,12 +436,11 @@ class PortableSongLibrary {
 
   Future<PortableLibraryResult?> _loadFromDisk() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_prefsKey);
+      final raw = await LargeCacheStore.readString(_cacheKey);
       if (raw == null || raw.isEmpty) return null;
       final parsed = PortableLibraryResult.fromJsonString(raw);
       if (parsed == null) {
-        await prefs.remove(_prefsKey);
+        await LargeCacheStore.remove(_cacheKey);
       }
       return parsed;
     } catch (e) {
@@ -451,8 +451,8 @@ class PortableSongLibrary {
 
   Future<void> _saveToDisk(PortableLibraryResult result) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_prefsKey, json.encode(result.toJson()));
+      await LargeCacheStore.writeString(
+          _cacheKey, json.encode(result.toJson()));
     } catch (e) {
       debugPrint('[Portable] 写入落盘曲库失败: $e');
     }

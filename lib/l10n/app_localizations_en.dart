@@ -18718,4 +18718,72 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chartTimedNoteLoopStarted => 'Looping this note section';
+
+  @override
+  String get scoreChangeSinceLast => 'Since last refresh';
+
+  @override
+  String scoreChangeRating(String before, String after, String delta) {
+    return 'Rating $before → $after ($delta)';
+  }
+
+  @override
+  String scoreChangeImproved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count charts improved',
+      one: '1 chart improved',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scoreChangeEnteredBest50(int count) {
+    return '$count entered Best50';
+  }
+
+  @override
+  String scoreChangeNewCharts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new charts recorded',
+      one: '1 new chart recorded',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scoreChangeFirstSssPlus(int count) {
+    return 'First SSS+: $count';
+  }
+
+  @override
+  String scoreChangeFirstAp(int count) {
+    return 'First AP: $count';
+  }
+
+  @override
+  String get scoreChangeBaseline =>
+      'Score changes are recorded from now on. Your next refresh will show what changed.';
+
+  @override
+  String get scoreChangeImprovedLabel => 'Improved';
+
+  @override
+  String get scoreChangeEnteredBest50Label => 'Entered Best50';
+
+  @override
+  String get scoreChangeNewChartsLabel => 'New charts';
+
+  @override
+  String get scoreChangeFirstSssPlusLabel => 'First SSS+';
+
+  @override
+  String get scoreChangeFirstApLabel => 'First AP';
+
+  @override
+  String get scoreChangeNote =>
+      'Compares your best scores between two refreshes, not how many times you played';
 }

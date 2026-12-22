@@ -21,7 +21,6 @@ import 'package:my_first_flutter_app/widgets/AppUi.dart';
 import 'package:my_first_flutter_app/widgets/MarqueeText.dart';
 import '../../widgets/AppDialogs.dart';
 
-import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 enum _DxScoreDisplayMode {
   starsBonus('星+'),
   nextStar('高一级星-'),

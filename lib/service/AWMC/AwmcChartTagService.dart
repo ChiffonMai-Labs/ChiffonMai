@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -6,15 +7,18 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/ApiUrls.dart';
+import '../../constant/CacheKeyConstant.dart';
 import '../../entity/DXRating/MaiTagsModel.dart';
 import '../../l10n/AppMessages.dart';
 import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
 import '../../utils/ApiClient.dart';
 import '../../utils/AwmcIdMap.dart';
 import '../../utils/ChartDifficulty.dart';
+import '../../utils/LargeCacheStore.dart';
 import '../Library/CustomTagStore.dart';
 
 class AwmcChartTagService {
+  /// 旧版逐谱面偏好键的前缀，只用于迁移与备份排除。
   static const cachePrefix = 'awmc_chart_tags_v1:';
   static const _cacheDuration = Duration(days: 30);
   static const _catalogFileName = 'awmc_tags_catalog_v1.json';
@@ -78,6 +82,133 @@ class AwmcChartTagService {
     _cachedChartKeyToTagIdsMap = null;
   }
 
+  // ── 单谱标签缓存（合并存放在一个独立文件里） ───────────────────────────
+
+  /// chartKey → `{savedAt, tags}` 的 JSON 原文；完整读取成功后才赋值。
+  static Map<String, String>? _chartCache;
+  static Future<Map<String, String>>? _loadingChartCache;
+  static Future<void>? _savingChartCache;
+  static bool _chartCacheDirty = false;
+
+  /// 每行一张谱面：`chartKey<Tab>JSON`。JSON 原文不含裸换行和制表符，
+  /// 追加新谱面时直接拼接即可，不必把全部条目重新编码一遍。
+  static String _encodeChartCache(Map<String, String> entries) =>
+      entries.entries.map((e) => '${e.key}\t${e.value}').join('\n');
+
+  static Map<String, String> _decodeChartCache(String raw) {
+    final result = <String, String>{};
+    for (final line in raw.split('\n')) {
+      final tab = line.indexOf('\t');
+      if (tab > 0) result[line.substring(0, tab)] = line.substring(tab + 1);
+    }
+    return result;
+  }
+
+  static int _savedAtOf(String? raw) {
+    if (raw == null) return -1;
+    try {
+      final decoded = jsonDecode(raw);
+      final saved = decoded is Map ? decoded['savedAt'] : null;
+      return saved is int ? saved : -1;
+    } on FormatException {
+      return -1;
+    }
+  }
+
+  static Future<Map<String, String>> _readChartCache() async {
+    final cached = _chartCache;
+    if (cached != null) return cached;
+    return _loadingChartCache ??=
+        _loadChartCache().whenComplete(() => _loadingChartCache = null);
+  }
+
+  static Future<Map<String, String>> _loadChartCache() async {
+    const bundleKey = CacheKeyConstant.awmcChartTagsBundle;
+    final raw = await LargeCacheStore.readString(bundleKey);
+    // 文件存在却读不出时，本次只用旧键和网络结果，也不记入内存，
+    // 避免随后的保存用残缺内容覆盖原文件。
+    final unreadable =
+        raw == null && await LargeCacheStore.hasNonEmpty(bundleKey);
+    final entries = raw == null ? <String, String>{} : _decodeChartCache(raw);
+
+    final prefs = await SharedPreferences.getInstance();
+    final legacyKeys = [
+      for (final key in prefs.getKeys())
+        if (key.startsWith(cachePrefix)) key,
+    ];
+    for (final key in legacyKeys) {
+      final chartKey = key.substring(cachePrefix.length);
+      final value = prefs.getString(key);
+      if (chartKey.isEmpty || value == null) continue;
+      final savedAt = _savedAtOf(value);
+      if (savedAt < 0) continue;
+      // 上次迁移可能只删了一部分旧键，文件里更新的内容不能被旧值盖掉。
+      if (savedAt > _savedAtOf(entries[chartKey])) entries[chartKey] = value;
+    }
+    if (unreadable) return entries;
+
+    if (legacyKeys.isNotEmpty) {
+      try {
+        final encoded = _encodeChartCache(entries);
+        await LargeCacheStore.writeString(bundleKey, encoded);
+        if ((await LargeCacheStore.readString(bundleKey) ?? '') != encoded) {
+          throw StateError('迁移后的文件与原值不一致');
+        }
+        // 安卓每删一个键都会重写整份偏好文件，放到后台逐个删，不挡页面。
+        // 中途退出也没关系，剩下的旧键下次启动会再合并一遍。
+        unawaited(_removeLegacyChartKeys(prefs, legacyKeys));
+      } catch (e) {
+        debugPrint('[AWMC] 谱面标签缓存迁移失败，保留旧键: $e');
+      }
+    }
+    return _chartCache = entries;
+  }
+
+  static Future<void> _removeLegacyChartKeys(
+      SharedPreferences prefs, List<String> keys) async {
+    try {
+      for (final key in keys) {
+        await prefs.remove(key);
+      }
+    } catch (e) {
+      debugPrint('[AWMC] 清理旧谱面标签键失败: $e');
+    }
+  }
+
+  /// 写入一张谱面。并发调用合并落盘：保存期间的新内容由同一轮循环补写。
+  static Future<void> _storeChartCache(String chartKey, String raw) async {
+    try {
+      final entries = await _readChartCache();
+      entries[chartKey] = raw;
+      if (!identical(entries, _chartCache)) return;
+      _chartCacheDirty = true;
+      await (_savingChartCache ??= _flushChartCache());
+    } catch (e) {
+      debugPrint('[AWMC] 谱面标签缓存写入失败: $e');
+    }
+  }
+
+  static Future<void> _flushChartCache() async {
+    try {
+      while (_chartCacheDirty) {
+        _chartCacheDirty = false;
+        await LargeCacheStore.writeString(CacheKeyConstant.awmcChartTagsBundle,
+            _encodeChartCache(_chartCache ?? const {}));
+      }
+    } finally {
+      _savingChartCache = null;
+    }
+  }
+
+  @visibleForTesting
+  static void debugResetChartCache() {
+    _chartCache = null;
+    _loadingChartCache = null;
+    _savingChartCache = null;
+    _chartCacheDirty = false;
+    _invalidateAggregatedCache();
+  }
+
   static bool _isFreshCachedRaw(String? raw, int nowMs) {
     if (raw == null || raw.isEmpty) return false;
     try {
@@ -92,7 +223,6 @@ class AwmcChartTagService {
 
   static Future<({Map? tags, bool ok, bool rateLimited})> _fetchAndCache(
     String chartKey,
-    SharedPreferences prefs,
   ) async {
     final uri = Uri.parse(
         '${ApiUrls.BackendBaseUrl}/api/awmc-preview/charts/$chartKey/tags');
@@ -120,8 +250,8 @@ class AwmcChartTagService {
       } else {
         return const (tags: null, ok: false, rateLimited: false);
       }
-      await prefs.setString(
-          '$cachePrefix$chartKey',
+      await _storeChartCache(
+          chartKey,
           jsonEncode({
             'savedAt': DateTime.now().millisecondsSinceEpoch,
             'tags': tags,
@@ -141,14 +271,14 @@ class AwmcChartTagService {
   }) async {
     if (maxRequests <= 0) return 0;
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final chartCache = await _readChartCache();
       final nowMs = DateTime.now().millisecondsSinceEpoch;
       final seen = <String>{};
       final pending = <String>[];
       for (final rawKey in chartKeys) {
         final key = rawKey.trim();
         if (key.isEmpty || !seen.add(key)) continue;
-        if (_isFreshCachedRaw(prefs.getString('$cachePrefix$key'), nowMs)) {
+        if (_isFreshCachedRaw(chartCache[key], nowMs)) {
           continue;
         }
         pending.add(key);
@@ -163,7 +293,7 @@ class AwmcChartTagService {
             i + safeConcurrency > pending.length ? pending.length : i + safeConcurrency;
         final batch = pending.sublist(i, end);
         final results = await Future.wait([
-          for (final key in batch) _fetchAndCache(key, prefs),
+          for (final key in batch) _fetchAndCache(key),
         ]);
         var batchSucceeded = false;
         var rateLimited = false;
@@ -189,9 +319,7 @@ class AwmcChartTagService {
   static Future<Map<String, List<Map<String, String>>>?> load(
       String chartKey) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final key = '$cachePrefix$chartKey';
-      final raw = prefs.getString(key);
+      final raw = (await _readChartCache())[chartKey];
       Map? stale;
       if (raw != null) {
         try {
@@ -210,7 +338,7 @@ class AwmcChartTagService {
         }
       }
 
-      final fetched = await _fetchAndCache(chartKey, prefs);
+      final fetched = await _fetchAndCache(chartKey);
       if (fetched.tags != null) {
         return _group(fetched.tags!);
       }
@@ -400,14 +528,7 @@ class AwmcChartTagService {
         if (labels.isNotEmpty) result[entry.key] = labels;
       }
 
-      final prefs = await SharedPreferences.getInstance();
-      final rawEntries = <String, String>{};
-      for (final key in prefs.getKeys()) {
-        if (!key.startsWith(cachePrefix)) continue;
-        final value = prefs.getString(key);
-        if (value != null) rawEntries[key] = value;
-      }
-      final local = decodeCachedTagLabels(rawEntries);
+      final local = decodeCachedTagLabels(await _readChartCache());
       result.addAll(local);
       return result;
     } catch (_) {
@@ -423,8 +544,7 @@ class AwmcChartTagService {
     final now = nowMs ?? DateTime.now().millisecondsSinceEpoch;
     final result = <String, Set<String>>{};
     for (final entry in rawEntries.entries) {
-      if (!entry.key.startsWith(cachePrefix)) continue;
-      final chartKey = entry.key.substring(cachePrefix.length);
+      final chartKey = entry.key;
       if (chartKey.isEmpty) continue;
       try {
         final cached = jsonDecode(entry.value);
@@ -500,7 +620,7 @@ class AwmcChartTagService {
       }
 
       final catalog = await _loadCatalogChartPairs();
-      final prefs = await SharedPreferences.getInstance();
+      final chartCache = await _readChartCache();
       final now = DateTime.now().millisecondsSinceEpoch;
       final songById = {for (final s in songs) s.id: s};
 
@@ -509,12 +629,8 @@ class AwmcChartTagService {
         for (final entry in catalog.entries) entry.key: entry.value,
       };
 
-      for (final prefKey in prefs.getKeys()) {
-        if (!prefKey.startsWith(cachePrefix)) continue;
-        final key = prefKey.substring(cachePrefix.length);
-        if (key.isEmpty) continue;
-        final raw = prefs.getString(prefKey);
-        if (raw == null || raw.isEmpty) continue;
+      for (final MapEntry(:key, value: raw) in chartCache.entries) {
+        if (key.isEmpty || raw.isEmpty) continue;
         try {
           final cached = jsonDecode(raw);
           if (cached is! Map || cached['tags'] is! Map) continue;

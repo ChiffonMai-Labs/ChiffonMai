@@ -3,7 +3,6 @@ import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'TrophyTitleBadge.dart';
 import 'package:flutter/material.dart';
 import '../entity/LuoXue/Collection.dart';
-import '../utils/AppTheme.dart';
 import 'LxnsAssetImage.dart';
 import 'AnimatedChoiceBar.dart';
 import 'SmoothLinearProgressIndicator.dart';

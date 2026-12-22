@@ -109,6 +109,7 @@ private let chiffonCrashSignalHandler: @convention(c) (Int32) -> Void = { sig in
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     let messenger = engineBridge.applicationRegistrar.messenger()
+    HomeWidgetBridge.register(with: messenger)
 
     let photosChannel = FlutterMethodChannel(
       name: "com.example.app/photo_library",

@@ -7,6 +7,7 @@ import '../utils/AppDesignTokens.dart';
 import '../utils/SearchInteractionPreferences.dart';
 import '../utils/SongQueryMatcher.dart';
 import 'SongSearchOverlay.dart';
+import 'AppUi.dart';
 
 /// 乐曲查询与成绩历史共用的搜索入口，统一输入框、搜索按钮和展开交互。
 class SongSearchEntry extends StatefulWidget {
@@ -118,7 +119,7 @@ class _SongSearchEntryState extends State<SongSearchEntry> {
           }
           final colors = Theme.of(context).colorScheme;
           final fontSize =
-              widget.fontSize ?? MediaQuery.sizeOf(context).width * .04;
+              widget.fontSize ?? phoneLayoutWidth(context) * .04;
           final border = OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
               borderSide: BorderSide.none);

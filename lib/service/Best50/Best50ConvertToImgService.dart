@@ -7,12 +7,10 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:permission_handler/permission_handler.dart';
-import 'package:media_scanner/media_scanner.dart';
 import 'package:my_first_flutter_app/utils/ColorUtil.dart';
 import 'package:my_first_flutter_app/utils/StringUtil.dart';
 import 'package:my_first_flutter_app/utils/ImageEncodeUtil.dart';
+import 'package:my_first_flutter_app/utils/PosterExportUtil.dart';
 import 'package:my_first_flutter_app/widgets/ExportStatsUi.dart';
 import '../../utils/AppError.dart';
 import '../../utils/MusicDataIndex.dart';
@@ -54,10 +52,11 @@ class B50ConvertToImg {
 
           // 首先请求存储权限（在导出前请求）
           debugPrint('Step 1: Requesting storage permission...');
-          PermissionStatus status =
-              await log.step('查询或请求存储权限', _requestStoragePermission);
-          debugPrint('Step 1 completed: Storage permission status: $status');
-          debugPrint('Is granted: ${status.isGranted}');
+          final hasPermission = await log.step(
+              '查询或请求存储权限',
+              () => PosterExportUtil.requestStoragePermission(includeVideos: true));
+          debugPrint(
+              'Step 1 completed: Storage permission granted: $hasPermission');
 
           // 创建一个GlobalKey
           GlobalKey globalKey = GlobalKey();
@@ -158,112 +157,15 @@ class B50ConvertToImg {
           overlayInserted = false;
           log.note('Best50图片画布已移除，编码结果=${finalBytes.lengthInBytes}B');
 
-          // 优先使用相册目录（需要存储权限）
-          Directory? directory;
-          debugPrint(
-              'Step 4: Saving image. Permission granted: ${status.isGranted}');
-
-          if (status.isGranted) {
-            debugPrint(
-                'Step 4a: Permission granted, trying to use Pictures directory');
-            try {
-              // 直接使用标准的相册目录路径
-              String picturesPath = '/storage/emulated/0/Pictures';
-              directory = Directory(picturesPath);
-              debugPrint('Pictures directory path: $picturesPath');
-
-              // 检查目录是否存在
-              bool exists = directory.existsSync();
-              debugPrint('Pictures directory exists: $exists');
-
-              // 确保相册目录存在
-              if (!exists) {
-                debugPrint('Creating Pictures directory...');
-                directory.createSync(recursive: true);
-                debugPrint('Created Pictures directory successfully');
-              }
-
-              // 验证目录是否可写
-              bool canWrite = await log.step(
-                  '探测Pictures目录可写性', () => _checkDirectoryWritable(directory!));
-              debugPrint('Pictures directory writable: $canWrite');
-
-              if (!canWrite) {
-                debugPrint(
-                    'Warning: Pictures directory is not writable, will fall back');
-                directory = null;
-              }
-            } catch (e) {
-              debugPrint('Error getting pictures directory: $e');
-              directory = null;
-            }
-          }
-
-          // 如果相册目录获取失败或没有权限，使用应用文档目录
-          if (directory == null) {
-            debugPrint('Step 4b: Using fallback directory');
-            try {
-              directory = await getApplicationDocumentsDirectory();
-              debugPrint('Using app documents directory: ${directory.path}');
-            } catch (e) {
-              debugPrint('Error getting application documents directory: $e');
-              // 备选方案：使用外部存储目录
-              try {
-                directory = await getExternalStorageDirectory();
-                debugPrint(
-                    'Using external storage directory: ${directory?.path}');
-              } catch (e2) {
-                debugPrint('Error getting external storage directory: $e2');
-              }
-            }
-          }
-
-          if (directory == null) {
-            debugPrint('Error: No storage directory found');
-            throw AppError(
-              code: 'EXP-NO-STORAGE-DIR',
-              stage: '选择导出目录',
-              userMessage: appL10n.errExportNoStorageDir,
-              suggestion: appL10n.errSuggestionCheckStorage,
-            );
-          }
-
-          debugPrint('Selected directory: ${directory.path}');
-
-          // 尝试使用 MediaStore API 保存到相册（Android 13+）
-          if (Platform.isAndroid && status.isGranted) {
-            debugPrint('Step 5: Trying to save via MediaStore API...');
-            String? galleryPath = await log.step(
-                'MediaStore相册写入',
-                () => _saveImageToGallery(finalBytes,
-                    'b50_export_${DateTime.now().millisecondsSinceEpoch}.$extension'));
-            log.note('MediaStore写入返回=${galleryPath ?? "空，改走文件写入"}');
-            if (galleryPath != null) {
-              debugPrint('Image saved to gallery via MediaStore: $galleryPath');
-              // 调用媒体扫描器
-              await _notifySystemGallery(galleryPath, log);
-              log.note('Best50相册导出完成，返回文件');
-              return File(galleryPath);
-            }
-            debugPrint('MediaStore API failed, falling back to file system');
-          }
-
-          // 确保目录存在
-          if (!directory.existsSync()) {
-            directory.createSync(recursive: true);
-          }
-
-          final file = File(
-              '${directory.path}/b50_export_${DateTime.now().millisecondsSinceEpoch}.$extension');
-          await log.step('备用路径文件写入', () => file.writeAsBytes(finalBytes));
-          debugPrint('Image saved to: ${file.path}');
-
-          // 调用媒体扫描器，通知系统有新文件（多重保障）
-          if (Platform.isAndroid) {
-            await _notifySystemGallery(file.path, log);
-            debugPrint('Media scanner completed for: ${file.path}');
-          }
-
+          final file = await PosterExportUtil.saveImageToGallery(
+            finalBytes,
+            hasPermission,
+            filePrefix: 'b50_export',
+            extension: extension,
+            logTag: 'Best50Export',
+            log: log,
+          );
+          log.note('Best50图片保存完成，返回文件');
           return file;
         } catch (e, stack) {
           log.note('Best50导出失败：$e\n$stack');
@@ -1250,139 +1152,6 @@ class B50ConvertToImg {
     } catch (e) {
       debugPrint('Error calculating score rate: $e');
       return 0.0;
-    }
-  }
-
-
-  // 发送Android系统广播，通知相册刷新
-  static Future<void> _sendMediaScanBroadcast(
-      String filePath, ExportDiagnostics log) async {
-    try {
-      const MethodChannel channel = MethodChannel('com.example.app/media_scan');
-      await log.step('相册扫描 scanFile',
-          () => channel.invokeMethod('scanFile', {'path': filePath}));
-      debugPrint('Broadcast sent for: $filePath');
-    } catch (e) {
-      debugPrint('Error sending broadcast: $e');
-    }
-  }
-
-  // 通知系统刷新媒体库（多重保障）
-  static Future<void> _notifySystemGallery(
-      String filePath, ExportDiagnostics log) async {
-    // 方法1：使用media_scanner库
-    try {
-      await log.step(
-          '相册扫描 MediaScanner', () => MediaScanner.loadMedia(path: filePath));
-      debugPrint('MediaScanner.loadMedia succeeded for: $filePath');
-    } catch (e) {
-      debugPrint('MediaScanner.loadMedia failed: $e');
-    }
-
-    // 方法2：发送系统广播
-    await _sendMediaScanBroadcast(filePath, log);
-
-    // 方法3：尝试使用MediaStore API（Android 10+）
-    try {
-      const MethodChannel channel = MethodChannel('com.example.app/media_scan');
-      await log.step('相册扫描 scanImage',
-          () => channel.invokeMethod('scanImage', {'path': filePath}));
-      debugPrint('MediaStore scan succeeded for: $filePath');
-    } catch (e) {
-      debugPrint('MediaStore scan failed: $e');
-    }
-  }
-
-  // 使用 MediaStore API 将图片保存到系统相册（Android 13+）
-  static Future<String?> _saveImageToGallery(
-      Uint8List imageBytes, String fileName) async {
-    try {
-      const MethodChannel channel =
-          MethodChannel('com.example.app/media_store');
-      final String? result = await channel.invokeMethod('saveImage', {
-        'imageBytes': imageBytes,
-        'fileName': fileName,
-      });
-      debugPrint('MediaStore save result: $result');
-      return result;
-    } catch (e) {
-      debugPrint('Error saving image via MediaStore: $e');
-      return null;
-    }
-  }
-
-  // 检查目录是否可写
-  static Future<bool> _checkDirectoryWritable(Directory directory) async {
-    try {
-      // 创建一个临时文件来测试写入权限
-      String testFileName =
-          'test_write_permission_${DateTime.now().millisecondsSinceEpoch}.tmp';
-      File testFile = File('${directory.path}/$testFileName');
-
-      await testFile.writeAsString('test');
-      await testFile.delete();
-
-      debugPrint('Directory writable test passed: ${directory.path}');
-      return true;
-    } catch (e) {
-      debugPrint('Directory writable test failed: $e');
-      return false;
-    }
-  }
-
-  // 请求存储权限（图片与视频）
-  static Future<PermissionStatus> _requestStoragePermission() async {
-    if (Platform.isIOS) return PermissionStatus.denied; // 先保存到应用文档。
-
-    if (Platform.isAndroid) {
-      debugPrint('Android platform detected');
-
-      // 策略：同时请求 storage、photos 和 videos 权限
-      // 这样可以覆盖所有 Android 版本，不需要检测 API 级别
-
-      // 先检查已有权限状态
-      PermissionStatus storageStatus = await Permission.storage.status;
-      PermissionStatus photosStatus = await Permission.photos.status;
-      PermissionStatus videosStatus = await Permission.videos.status;
-
-      debugPrint('Storage status: $storageStatus');
-      debugPrint('Photos status: $photosStatus');
-      debugPrint('Videos status: $videosStatus');
-
-      // 如果任何一个权限已授予，直接返回成功
-      if (storageStatus.isGranted ||
-          photosStatus.isGranted ||
-          videosStatus.isGranted) {
-        debugPrint('At least one permission already granted');
-        return PermissionStatus.granted;
-      }
-
-      // 请求权限：同时请求 storage、photos 和 videos
-      debugPrint('Requesting storage, photos and videos permissions...');
-      Map<Permission, PermissionStatus> statuses = await [
-        Permission.storage,
-        Permission.photos,
-        Permission.videos,
-      ].request();
-
-      bool storageGranted = statuses[Permission.storage]?.isGranted ?? false;
-      bool photosGranted = statuses[Permission.photos]?.isGranted ?? false;
-      bool videosGranted = statuses[Permission.videos]?.isGranted ?? false;
-
-      debugPrint('Storage granted: $storageGranted');
-      debugPrint('Photos granted: $photosGranted');
-      debugPrint('Videos granted: $videosGranted');
-
-      return (storageGranted || photosGranted || videosGranted)
-          ? PermissionStatus.granted
-          : PermissionStatus.denied;
-    } else {
-      // 对于其他平台，使用 storage 权限
-      debugPrint(
-          'Non-Android platform detected, requesting storage permission');
-      PermissionStatus status = await Permission.storage.request();
-      debugPrint('Storage permission result: $status');
-      return status;
     }
   }
 }

@@ -468,7 +468,7 @@ class _CollectionInfoPageState extends State<CollectionInfoPage> {
     final songId = song?.id.toString() ?? requiredSong.id.toString();
     // 获取定数列表
     List<double> dsList = [];
-    if (song != null && song.ds != null && song.ds is List) {
+    if (song != null) {
       dsList = song.ds;
     }
     return InkWell(

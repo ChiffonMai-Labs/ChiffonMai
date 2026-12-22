@@ -18,7 +18,6 @@ import '../../utils/AppDesignTokens.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/MarqueeText.dart';
 
-import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 /// 最近评论页面：展示最近50条评论，每页10条，Redis+MySQL二级缓存
 class RecentCommentsPage extends StatefulWidget {
   const RecentCommentsPage({super.key});

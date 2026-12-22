@@ -1,17 +1,14 @@
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
-import 'package:my_first_flutter_app/widgets/NoRipple.dart';
 import 'package:flutter/material.dart';
 
 import '../../entity/DivingFish/Song.dart';
 import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
 import '../../service/Union/UnionUpdateCompareService.dart';
 import '../../utils/AppTheme.dart';
-import '../../utils/CommonWidgetUtil.dart';
 import '../../utils/CoverUtil.dart';
 import '../../utils/SongFilterUtil.dart';
 import '../../utils/StringUtil.dart';
 import '../../widgets/EmptyState.dart';
-import '../../widgets/AppHeader.dart';
 import '../song_info/SongInfoPage.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../widgets/AppDialogs.dart';
@@ -179,7 +176,6 @@ class _UnionUpdateComparePageState extends State<UnionUpdateComparePage> {
   /// 前沿卡片：国服（水鱼）当前最新曲 + 三方计数 + 一句话口径。
   Widget _buildFrontierCard(Brightness brightness, UnionUpdateCompare compare) {
     final frontier = compare.frontier;
-    final scheme = Theme.of(context).colorScheme;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -5356,5 +5356,19 @@
   "chartPracticeAppearRate": "音符出現距離",
   "chartPracticeTypeScales": "分音符獨立縮放",
   "chartTimedNoteLoop": "循環練習此段",
-  "chartTimedNoteLoopStarted": "已開始循環練習該筆記區間"
+  "chartTimedNoteLoopStarted": "已開始循環練習該筆記區間",
+  "scoreChangeSinceLast": "與上次相比",
+  "scoreChangeRating": "Rating {before} → {after}（{delta}）",
+  "scoreChangeImproved": "{count} 張譜面刷新紀錄",
+  "scoreChangeEnteredBest50": "{count} 張進入 Best50",
+  "scoreChangeNewCharts": "新增 {count} 張譜面記錄",
+  "scoreChangeFirstSssPlus": "首次 SSS+ {count} 張",
+  "scoreChangeFirstAp": "首次 AP {count} 張",
+  "scoreChangeBaseline": "從本次開始記錄成績變化，下次重新整理後可以看到與上次相比的結果",
+  "scoreChangeImprovedLabel": "刷新紀錄",
+  "scoreChangeEnteredBest50Label": "進入 Best50",
+  "scoreChangeNewChartsLabel": "新增譜面",
+  "scoreChangeFirstSssPlusLabel": "首次 SSS+",
+  "scoreChangeFirstApLabel": "首次 AP",
+  "scoreChangeNote": "比較兩次重新整理之間的最佳成績，不代表遊玩次數"
 }

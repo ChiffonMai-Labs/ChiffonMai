@@ -1,0 +1,2 @@
+// 只取 Flutter 生成的版本号，不能引用 Runner 的配置，否则会把 CocoaPods 链接进扩展。
+#include "../Flutter/Generated.xcconfig"

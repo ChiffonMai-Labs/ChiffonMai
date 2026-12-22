@@ -34,7 +34,6 @@ import '../service/Community/CommunityNicknameSyncService.dart';
 import '../service/Score/PaiziProgressService.dart';
 import '../service/Collection/CollectionProgressService.dart';
 import '../service/Score/PersonalizedScoreService.dart';
-import '../service/Recommend/RecommendByTagsService.dart';
 import '../service/RankingList/SongRankingService.dart';
 import '../service/RankingList/RankingUploadGuard.dart';
 import '../service/System/AppRemoteConfigService.dart';
@@ -48,6 +47,7 @@ import '../utils/StringUtil.dart';
 import '../utils/UserProfileNotifier.dart';
 import 'AdvancedRefreshDataDialog.dart' show AdvancedRefreshDataPanel;
 import '../widgets/AppToast.dart';
+import 'ScoreChangeSummaryUi.dart';
 
 // 数据源枚举 / 当前数据源 Notifier 已抽到 utils，这里 re-export，
 // 让既有 `import 'RefreshDataDialog.dart' show RefreshDataSource, ...` 继续可用。
@@ -157,8 +157,19 @@ Future<RefreshDataRequest?> showRefreshDataDialog(
 /// 执行刷新（由调用方在对话框关闭后调用）。
 ///
 /// [onProgress] 的进度取值是 0-100 的整数，文案示例："正在并行刷新数据..."。
-/// 返回 true 表示成功。调用方负责成功 / 失败提示。
+/// 返回 true 表示成功。调用方负责成功 / 失败提示；成绩有变化时，
+/// 「与上次相比」的摘要会接在调用方的成功提示之后出现。
 Future<bool> executeRefreshData(
+  RefreshDataRequest request, {
+  required void Function(int progress, String text) onProgress,
+}) async {
+  final ok = await _executeRefreshData(request, onProgress: onProgress);
+  // 放到下一轮事件循环：先让调用方弹出「数据已刷新」，摘要算好后再接上。
+  if (ok) Timer.run(() => unawaited(showScoreChangeSummary()));
+  return ok;
+}
+
+Future<bool> _executeRefreshData(
   RefreshDataRequest request, {
   required void Function(int progress, String text) onProgress,
 }) async {

@@ -254,6 +254,18 @@
                 android:resource="@xml/home_widget_large_info" />
         </receiver>
 
+        <receiver
+            android:name=".HomeWidgetNextPlay"
+            android:exported="false"
+            android:label="@string/home_widget_next_play_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_next_play_info" />
+        </receiver>
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

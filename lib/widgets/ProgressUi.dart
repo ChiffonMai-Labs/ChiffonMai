@@ -530,14 +530,17 @@ class ProgressCoverGrid extends StatelessWidget {
     return AppCard(
       padding: const EdgeInsets.all(10),
       radius: AppDesignTokens.radiusMedium,
-      child: GridView.count(
-        crossAxisCount: 5,
-        crossAxisSpacing: 6,
-        mainAxisSpacing: 6,
-        shrinkWrap: true,
-        padding: EdgeInsets.zero,
-        physics: const NeverScrollableScrollPhysics(),
-        children: children,
+      child: LayoutBuilder(
+        builder: (context, constraints) => GridView.count(
+          // 宽屏加倍列数，曲绘保持手机上的大小。
+          crossAxisCount: constraints.maxWidth >= 600 ? 10 : 5,
+          crossAxisSpacing: 6,
+          mainAxisSpacing: 6,
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          physics: const NeverScrollableScrollPhysics(),
+          children: children,
+        ),
       ),
     );
   }

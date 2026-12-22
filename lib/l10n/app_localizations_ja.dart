@@ -18035,4 +18035,58 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get chartTimedNoteLoopStarted => 'このメモ区間のループを開始しました';
+
+  @override
+  String get scoreChangeSinceLast => '前回との比較';
+
+  @override
+  String scoreChangeRating(String before, String after, String delta) {
+    return 'Rating $before → $after（$delta）';
+  }
+
+  @override
+  String scoreChangeImproved(int count) {
+    return '$count 譜面で記録更新';
+  }
+
+  @override
+  String scoreChangeEnteredBest50(int count) {
+    return '$count 譜面が Best50 入り';
+  }
+
+  @override
+  String scoreChangeNewCharts(int count) {
+    return '新規記録 $count 譜面';
+  }
+
+  @override
+  String scoreChangeFirstSssPlus(int count) {
+    return '初 SSS+ $count 譜面';
+  }
+
+  @override
+  String scoreChangeFirstAp(int count) {
+    return '初 AP $count 譜面';
+  }
+
+  @override
+  String get scoreChangeBaseline => '今回から成績の変化を記録します。次回の更新後に前回との比較を確認できます';
+
+  @override
+  String get scoreChangeImprovedLabel => '記録更新';
+
+  @override
+  String get scoreChangeEnteredBest50Label => 'Best50 入り';
+
+  @override
+  String get scoreChangeNewChartsLabel => '新規譜面';
+
+  @override
+  String get scoreChangeFirstSssPlusLabel => '初 SSS+';
+
+  @override
+  String get scoreChangeFirstApLabel => '初 AP';
+
+  @override
+  String get scoreChangeNote => '2 回の更新間のベスト成績の比較で、プレイ回数ではありません';
 }

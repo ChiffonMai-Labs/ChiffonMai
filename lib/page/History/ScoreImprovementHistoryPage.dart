@@ -25,7 +25,6 @@ import '../../widgets/SongSearchEntry.dart';
 import '../song_info/SongInfoPage.dart';
 import '../../widgets/AppDialogs.dart';
 
-import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 enum _GrowthPeriod { day, week, month, year }
 
 class ScoreImprovementHistoryPage extends StatefulWidget {

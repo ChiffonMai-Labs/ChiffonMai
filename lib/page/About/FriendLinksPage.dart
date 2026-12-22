@@ -11,6 +11,7 @@ import '../../widgets/FriendLinkUi.dart';
 import '../../widgets/SmoothLinearProgressIndicator.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../widgets/AppToast.dart';
+import '../../widgets/AppUi.dart';
 
 /// 友情链接页面：以卡片形式展示推广同行的项目，点击通过外部浏览器打开。
 class FriendLinksPage extends StatefulWidget {
@@ -83,7 +84,7 @@ class _FriendLinksPageState extends State<FriendLinksPage> {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenWidth = phoneLayoutWidth(context);
     final safeBottom = MediaQuery.of(context).padding.bottom;
     final Color textSecondaryColor =
         Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7);
@@ -167,7 +168,7 @@ class _FriendLinkCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenWidth = phoneLayoutWidth(context);
     final Color textPrimaryColor = Theme.of(context).colorScheme.onSurface;
     final Color textSecondaryColor =
         Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7);

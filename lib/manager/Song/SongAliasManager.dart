@@ -179,7 +179,7 @@ class SongAliasManager {
         timeout: _timeout,
       );
       if (response.statusCode != 200) return const {};
-      return compute(_decodeAwmc, (response.bodyBytes, titles));
+      return await compute(_decodeAwmc, (response.bodyBytes, titles));
     } catch (e) {
       debugPrint('[别名] AWMC 社区别名请求失败: ${e.runtimeType}');
       return const {};

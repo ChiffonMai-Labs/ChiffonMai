@@ -80,6 +80,15 @@
     android:autoSizeStepGranularity="1sp" />
 </LinearLayout>
 
+<ImageView
+    android:id="@+id/w_rating_trend"
+    android:layout_width="match_parent"
+    android:layout_height="28dp"
+    android:layout_marginBottom="4dp"
+    android:scaleType="fitXY"
+    android:tint="@color/widget_primary"
+    android:visibility="gone"
+    android:contentDescription="@null" />
 <ProgressBar
     android:id="@+id/w_rating_bar"
     style="?android:attr/progressBarStyleHorizontal"

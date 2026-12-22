@@ -89,6 +89,7 @@ class DataBackupService {
     CacheKeyConstant.partnersCollectionsTimestamp,
     'mai_tags_cache',
     'mai_tags_cache_timestamp',
+    CacheKeyConstant.awmcChartTagsBundle,
     CacheKeyConstant.userPlayData,
     CacheKeyConstant.accountRotationPending,
     'account_history_identity_migrated_v1',
@@ -125,6 +126,8 @@ class DataBackupService {
   /// 前缀匹配的缓存键（这些键按歌曲 / 模式 / 难度拼接，数量不固定）
   static const List<String> _cacheKeyPrefixes = [
     AwmcChartTagService.cachePrefix,
+    // 随身听曲库由各公开曲库计算得出，旧备份里带有的也跳过，恢复后按需重建
+    CacheKeyConstant.portableSongLibraryPrefix,
     CacheKeyConstant.maidataCachePrefix, // maidata_cache_<shortId>
     CacheKeyConstant.fittedRankingsCachePrefix, // fitted_rankings_cache_<mode>
     CacheKeyConstant.fittedRankingsCacheTimestampPrefix,

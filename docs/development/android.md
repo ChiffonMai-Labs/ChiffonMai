@@ -26,7 +26,7 @@ android:launchMode="singleTask"   <!-- 全局单实例，后续启动走 onNewIn
 | `com.example.app/display` | 屏幕刷新率（`setHighRefreshRate` / `restoreRefreshRate` / `queryRefreshRate`） |
 | `com.example.app/crash_report` | 上次崩溃的记录（`takePendingCrash`）和通知（`notifyCrashReport`），见 `CrashReporter.kt` 与 `lib/service/System/CrashReportService.dart` |
 | `com.example.app/export_notification` | 图片导出完成的系统通知（`notifyExportDone`），见 `lib/service/System/BackgroundExportService.dart` |
-| `com.example.app/home_widget` | 桌面小组件（`update` 推数据，`takePendingAction` / `onAction` 传点击），见 `HomeWidgets.kt` 与 `lib/service/Home/HomeWidgetService.dart` |
+| `com.example.app/home_widget` | 桌面小组件（`update` 推数据，`takePendingAction` / `onAction` 传点击，`getNextPlayDone` / `clearNextPlayDone` 处理「打完」勾选）；iOS 同名通道见 [ios-widgets.md](ios-widgets.md)。安卓见 `HomeWidgets.kt` 与 `lib/service/Home/HomeWidgetService.dart` |
 | `com.example.app/app_update` | App 内更新（发布信息、后台下载状态与安装），见 `AppUpdateInstaller.kt`、`AppUpdateDownloads.kt` 和 `lib/service/AppUpdate/BackgroundAppUpdateService.dart`；只允许更新私有目录中的同包名、同签名、指定版本 APK |
 
 #### 应用更新与安装

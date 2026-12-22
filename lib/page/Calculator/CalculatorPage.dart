@@ -402,7 +402,7 @@ class _RatingLineTabState extends State<_RatingLineTab> {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenWidth = phoneLayoutWidth(context);
     final brightness = Theme.of(context).brightness;
     final primaryText = AppColors.primaryText(brightness);
 
@@ -785,7 +785,7 @@ class _ScoreLineTabState extends State<_ScoreLineTab> {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenWidth = phoneLayoutWidth(context);
     final brightness = Theme.of(context).brightness;
 
     // 输入框不能放进会回收子项的列表（§22.13）；底部给键盘留白。

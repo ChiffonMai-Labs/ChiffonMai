@@ -135,7 +135,7 @@ class _BookmarkFolderSelectorDialogState
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
     final scheme = Theme.of(context).colorScheme;
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenWidth = phoneLayoutWidth(context);
     final chart = _selectedChart;
     final options = widget.availableCharts;
     final showDifficultyPicker = options != null && options.length > 1;

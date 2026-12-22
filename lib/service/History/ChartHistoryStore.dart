@@ -127,7 +127,10 @@ class ChartHistoryStore {
   /// 用自己的**成绩记录**采集一次（记录形状与水鱼/落雪缓存一致）。
   ///
   /// [reason] 只进日志，便于排查"这条历史是哪次刷新记的"。
-  Future<void> recordChartSnapshot(
+  ///
+  /// 返回本次相对同账号、同数据源已有记录的变化。没采集成功，或本次 / 上次
+  /// 是打过码的成绩（[masked]）时两边不可比，返回 null。
+  Future<ScoreRefreshDiff?> recordChartSnapshot(
     Map<String, dynamic> userData, {
     String? sourceKey,
     String? accountId,
@@ -135,23 +138,34 @@ class ChartHistoryStore {
     String reason = '',
     Map<String, dynamic>? previousUserData,
     Map<String, int> maxScores = const {},
+    bool masked = false,
   }) async {
-    if (isRecordingSuppressed) return;
+    if (isRecordingSuppressed) return null;
     try {
       final records = userData['records'];
       final snapshots = snapshotsFromRecords(records);
       if (snapshots.isEmpty) {
         debugPrint('[History] 这次没有解析出任何成绩，跳过采集（$reason）');
-        return;
+        return null;
       }
 
       final source =
           await storageKey(sourceKey: sourceKey, accountId: accountId);
       final doc = await _load(source);
-      doc.improvements.record(records,
+      final changes = doc.improvements.record(records,
           atMs: nowMs ?? DateTime.now().millisecondsSinceEpoch,
           previousRecords: previousUserData?['records'],
           maxScores: maxScores);
+      // 单谱曲线比每日提升记录更早开始采集，也可能有手动补录，一并作为「首次」的依据。
+      if (changes != null && !changes.baseline) {
+        changes.firstSssPlus.removeWhere((key) {
+          final chart = key.substring(0, key.lastIndexOf('/'));
+          return [...?doc.events[chart], ...?doc.manualEvents[chart]]
+              .any((event) => event.length > 1 && event[1] >= 100.5);
+        });
+      }
+      final comparable = !masked && !doc.masked;
+      doc.masked = masked;
       final diff = diffChartSnapshots(
         previousCurrent: doc.current.isEmpty ? null : doc.current,
         incoming: snapshots,
@@ -169,8 +183,10 @@ class ChartHistoryStore {
       await _persist(source, doc);
       debugPrint('[History] $source 采集完成：${snapshots.length} 条成绩 / '
           '${diff.baseline ? '建立基线' : '${diff.changedCount} 条变化'}（$reason）');
+      return comparable ? changes : null;
     } catch (e) {
       debugPrint('[History] 采集失败（忽略，不影响刷新）: $e');
+      return null;
     }
   }
 
@@ -827,6 +843,9 @@ class _HistoryDoc {
   /// 最近一次采集到的成绩条数（Rating 点的 recordCount 用）。
   int recordCount = 0;
 
+  /// 最近一次采集的成绩是否打过码（水鱼成绩掩码），打码前后不能互相比较。
+  bool masked = false;
+
   /// `key → [达成率, DX分, 时间戳]`
   Map<String, List<num>> current = {};
 
@@ -845,6 +864,7 @@ class _HistoryDoc {
         'source': source,
         'updatedAt': updatedAtMs,
         'recordCount': recordCount,
+        if (masked) 'masked': true,
         'current': current,
         'events': events,
         'rating': rating.map((p) => p.toJson()).toList(),
@@ -863,6 +883,7 @@ class _HistoryDoc {
     doc.source = fallbackSource;
     doc.updatedAtMs = (raw['updatedAt'] as num?)?.toInt() ?? 0;
     doc.recordCount = (raw['recordCount'] as num?)?.toInt() ?? 0;
+    doc.masked = raw['masked'] == true;
     doc.improvements = ScoreImprovementHistory.fromJson(raw['improvements']);
 
     final current = raw['current'];

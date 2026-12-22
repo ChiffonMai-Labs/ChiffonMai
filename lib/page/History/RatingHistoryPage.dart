@@ -1,5 +1,4 @@
 import 'package:my_first_flutter_app/l10n/FeatureLocalizations.dart';
-import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';

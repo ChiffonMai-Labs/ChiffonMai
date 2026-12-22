@@ -27,7 +27,6 @@ import '../../widgets/AppUi.dart';
 import '../../widgets/MarqueeText.dart';
 import '../../widgets/SmoothLinearProgressIndicator.dart';
 
-import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 class RankDetailPage extends StatefulWidget {
   final String rankName;
 

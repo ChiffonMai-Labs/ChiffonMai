@@ -276,7 +276,7 @@ class _AppShellState extends State<AppShell> {
     // 不使用 padding，避免 SafeArea 或键盘状态改变后把系统栏高度算错。
     final viewPadding = MediaQuery.viewPaddingOf(context);
     final systemBottomInset = viewPadding.bottom;
-    // 单侧竖栏（iPhone Duo 外屏）由 SideColumnFrame 统一让出，这里只决定导航放哪。
+    // 侧边竖栏（iPhone Duo）由 SideColumnFrame 统一让出，这里只决定导航放哪。
     final sideColumn = SideColumnFrame.activeOf(context);
     // Hub 列表的尾部留白由布局参数和系统 inset 共同计算，而不是写死某个
     // 设备的导航栏高度。这样有无系统栏时，最后一个功能按钮到悬浮栏的视觉距离相同。
@@ -288,7 +288,7 @@ class _AppShellState extends State<AppShell> {
         contentBottomGap +
         (sideColumn ? 0.0 : barH + navigationBottomGap);
     // 竖排标签栏挂在 SideColumnFrame 的竖栏里（在 Navigator 之外），
-    // 进入功能页时由 SideColumnFrame 自动淡出。
+    // 进入功能页后仍然保留，点一下就回到对应标签。
     if (sideColumn || SideColumnFrame.rail.value != null) {
       _publishSideRail(sideColumn ? appleBar : null);
     }
@@ -356,15 +356,26 @@ class _AppShellState extends State<AppShell> {
           ),
           // 导航栏属于页面内容层：它只占自己的圆角浮层，不再挂在
           // Scaffold.bottomNavigationBar，也不会铺满设备底部。
-          // 单侧竖栏（iPhone Duo 外屏）时改由竖栏里的竖排标签栏导航。
+          // 单侧竖栏（iPhone Duo）时改由竖栏里的竖排标签栏导航。
           if (!sideColumn)
             Positioned(
               left: 12 + viewPadding.left,
               right: 12 + viewPadding.right,
               bottom: systemBottomInset + navigationBottomGap,
-              child: ListenableBuilder(
-                listenable: _navBarListenable,
-                builder: (context, _) => _buildFloatingNavigation(scheme),
+              // iPad 上导航栏限宽居中，不拉满整屏；安卓保持原样。
+              child: Center(
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: Theme.of(context).platform == TargetPlatform.iOS
+                        ? tabletNavigationWidth
+                        : double.infinity,
+                  ),
+                  child: ListenableBuilder(
+                    listenable: _navBarListenable,
+                    builder: (context, _) => _buildFloatingNavigation(scheme),
+                  ),
+                ),
               ),
             ),
         ],
@@ -379,15 +390,11 @@ class _AppShellState extends State<AppShell> {
       if (!mounted) return;
       SideColumnFrame.rail.value = appleBar == null
           ? null
-          : KeyedSubtree(
-              key: const ValueKey('app-shell-side-rail'),
-              child: Builder(
-                builder: (_) => _buildSideRail(
-                  Theme.of(context).colorScheme,
-                  appleBar: appleBar,
-                ),
-              ),
-            );
+          : (compact) => _buildSideRail(
+                Theme.of(context).colorScheme,
+                appleBar: appleBar,
+                compact: compact,
+              );
     });
   }
 
@@ -408,26 +415,33 @@ class _AppShellState extends State<AppShell> {
   ];
 
   // 侧边竖栏胶囊的尺寸。
+  static const double tabletNavigationWidth = 520; // iPad 底部导航的最大宽度
   static const double railItemH = 58; // 单个标签高度
+  static const double railCompactItemH = 44; // 只显示图标时的高度
   static const double railPadding = 6; // 胶囊内边距
   static const double railIndicatorInset = 4; // 选中底块与胶囊边缘的距离
 
-  /// iPhone Duo 外屏侧边竖栏里的竖排导航。
+  /// iPhone Duo 侧边竖栏里的竖排导航。
   ///
   /// 观感与底部悬浮栏一致：白色胶囊 + 柔和投影，选中项由一块圆角底块滑动指示。
   /// 竖栏顶部是相机和状态栏，胶囊放在竖栏中下部，既避开状态栏又在拇指可及范围。
-  Widget _buildSideRail(ColorScheme scheme, {required bool appleBar}) {
+  Widget _buildSideRail(ColorScheme scheme, {required bool appleBar, required bool compact}) {
     final animate = NavigationPreferences.instance.transitionEnabled &&
         !MediaQuery.disableAnimationsOf(context);
     final slideDuration =
         animate ? const Duration(milliseconds: 360) : Duration.zero;
-    const capsuleH = railItemH * 5 + railPadding * 2;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final railW = (constraints.maxWidth - 16).clamp(48.0, 68.0);
-        return Align(
-          alignment: const Alignment(0, 0.4),
-          child: RepaintBoundary(
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: compact ? 0 : 1),
+      duration: slideDuration,
+      curve: Curves.easeOutCubic,
+      // expanded：1 是图标加文字，0 是纯图标。
+      builder: (context, expanded, _) => LayoutBuilder(
+        builder: (context, constraints) {
+          final railW = constraints.maxWidth;
+          final itemH =
+              railCompactItemH + (railItemH - railCompactItemH) * expanded;
+          final capsuleH = itemH * _tabs.length + railPadding * 2;
+          return RepaintBoundary(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(railW / 2),
@@ -453,7 +467,7 @@ class _AppShellState extends State<AppShell> {
                         left: railIndicatorInset,
                         right: railIndicatorInset,
                         top: railPadding,
-                        height: railItemH,
+                        height: itemH,
                         child: TweenAnimationBuilder<double>(
                           tween: Tween<double>(end: _index.toDouble()),
                           duration: slideDuration,
@@ -466,7 +480,7 @@ class _AppShellState extends State<AppShell> {
                             ),
                           ),
                           builder: (context, pos, child) => Transform.translate(
-                            offset: Offset(0, pos * railItemH),
+                            offset: Offset(0, pos * itemH),
                             child: child,
                           ),
                         ),
@@ -482,6 +496,8 @@ class _AppShellState extends State<AppShell> {
                                 i,
                                 appleBar: appleBar,
                                 animate: animate,
+                                itemH: itemH,
+                                expanded: expanded,
                               ),
                           ],
                         ),
@@ -491,9 +507,9 @@ class _AppShellState extends State<AppShell> {
                 ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -502,6 +518,8 @@ class _AppShellState extends State<AppShell> {
     int i, {
     required bool appleBar,
     required bool animate,
+    required double itemH,
+    required double expanded,
   }) {
     final selected = i == _index;
     final label = context.featureText(_tabs[i].label);
@@ -516,11 +534,14 @@ class _AppShellState extends State<AppShell> {
       label: label,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => _selectIndex(i),
+        onTap: () {
+          SideColumnFrame.returnToRoot();
+          _selectIndex(i);
+        },
         child: PressScale(
           scale: 0.9,
           child: SizedBox(
-            height: railItemH,
+            height: itemH,
             width: double.infinity,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -538,10 +559,15 @@ class _AppShellState extends State<AppShell> {
                     color: color,
                   ),
                 ),
-                const SizedBox(height: 3),
-                ExcludeSemantics(
+                ClipRect(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    heightFactor: expanded,
+                    child: Opacity(
+                      opacity: expanded,
+                      child: ExcludeSemantics(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    padding: const EdgeInsets.fromLTRB(6, 3, 6, 0),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
@@ -555,6 +581,9 @@ class _AppShellState extends State<AppShell> {
                           letterSpacing: 0,
                           color: selected ? scheme.onSurface : color,
                         ),
+                      ),
+                    ),
+                  ),
                       ),
                     ),
                   ),

@@ -292,13 +292,11 @@ class _SongSearchPageState extends State<SongSearchPage> {
 
   // 谱师列表
   List<String> _charterList = [];
-  bool _isLoadingCharters = false;
   final ValueNotifier<({bool loading, List<String> items})> _charterOptions =
       ValueNotifier((loading: false, items: const []));
 
   // 曲师列表
   List<String> _artistList = [];
-  bool _isLoadingArtists = false;
   final ValueNotifier<({bool loading, List<String> items})> _artistOptions =
       ValueNotifier((loading: false, items: const []));
 
@@ -552,10 +550,8 @@ class _SongSearchPageState extends State<SongSearchPage> {
   Future<void> _loadFilterLists() async {
     _charterOptions.value = (loading: true, items: _charterList);
     _artistOptions.value = (loading: true, items: _artistList);
-    setState(() {
-      _isLoadingCharters = true;
-      _isLoadingArtists = true;
-    });
+    // 加载状态由上面的 ValueNotifier 承载，这里只触发一次重建。
+    setState(() {});
     try {
       final charters =
           await SongSearchService.getCharterList(extraOnly: widget.extraOnly);
@@ -600,8 +596,6 @@ class _SongSearchPageState extends State<SongSearchPage> {
           _constantStats = constantStats;
           _versionList = versions;
           _genreList = genres;
-          _isLoadingCharters = false;
-          _isLoadingArtists = false;
           // 统计到达后同步刷新越界提示（不修改输入框内容）。
           _syncAnyConstantState(fromCommit: _anyConstantShowError);
           _difficultyConstantFilter = _readDifficultyConstants();
@@ -612,10 +606,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
       if (mounted) {
         _charterOptions.value = (loading: false, items: _charterList);
         _artistOptions.value = (loading: false, items: _artistList);
-        setState(() {
-          _isLoadingCharters = false;
-          _isLoadingArtists = false;
-        });
+        setState(() {});
       }
     }
   }
@@ -3074,7 +3065,8 @@ class _SongSearchPageState extends State<SongSearchPage> {
   }
 
   Widget _buildActiveFilter() {
-    final size = MediaQuery.sizeOf(context);
+    final size = Size(
+        phoneLayoutWidth(context), MediaQuery.sizeOf(context).height);
     return switch (_activeFilter) {
       'chartType' => _buildChartTypeFilter(size.width),
       'scope' => _buildScopeFilter(size.width),

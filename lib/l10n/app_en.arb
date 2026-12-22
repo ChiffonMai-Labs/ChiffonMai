@@ -5356,5 +5356,19 @@
   "chartPracticeAppearRate": "Note appear rate",
   "chartPracticeTypeScales": "Per-note scale",
   "chartTimedNoteLoop": "Loop this section",
-  "chartTimedNoteLoopStarted": "Looping this note section"
+  "chartTimedNoteLoopStarted": "Looping this note section",
+  "scoreChangeSinceLast": "Since last refresh",
+  "scoreChangeRating": "Rating {before} → {after} ({delta})",
+  "scoreChangeImproved": "{count, plural, =1{1 chart improved} other{{count} charts improved}}",
+  "scoreChangeEnteredBest50": "{count} entered Best50",
+  "scoreChangeNewCharts": "{count, plural, =1{1 new chart recorded} other{{count} new charts recorded}}",
+  "scoreChangeFirstSssPlus": "First SSS+: {count}",
+  "scoreChangeFirstAp": "First AP: {count}",
+  "scoreChangeBaseline": "Score changes are recorded from now on. Your next refresh will show what changed.",
+  "scoreChangeImprovedLabel": "Improved",
+  "scoreChangeEnteredBest50Label": "Entered Best50",
+  "scoreChangeNewChartsLabel": "New charts",
+  "scoreChangeFirstSssPlusLabel": "First SSS+",
+  "scoreChangeFirstApLabel": "First AP",
+  "scoreChangeNote": "Compares your best scores between two refreshes, not how many times you played"
 }

@@ -19,7 +19,6 @@ import '../../entity/DivingFish/Song.dart';
 import '../../service/AWMC/AwmcChartTagService.dart';
 import '../../entity/DXRating/MaiTagsModel.dart';
 import '../song_info/SongInfoPage.dart';
-import '../../utils/CoverUtil.dart';
 import 'package:my_first_flutter_app/utils/ExportQualitySelector.dart';
 import 'package:my_first_flutter_app/utils/ImageEncodeUtil.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
@@ -1283,14 +1282,6 @@ class _B50PageState extends State<B50Page> {
         ),
       ),
     );
-  }
-
-  // 获取难度标签
-  String _getDifficultyLabel(int levelIndex) {
-    List<String> labels = ChartDifficulty.standardLabels;
-    return levelIndex >= 0 && levelIndex < labels.length
-        ? labels[levelIndex]
-        : 'Unknown';
   }
 
   int _calculateMaxScore(int songId, int levelIndex) {

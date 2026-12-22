@@ -394,6 +394,15 @@ class MainActivity : AudioServiceActivity() {
                     HomeWidgetStore.refreshAll(applicationContext)
                     result.success(true)
                 }
+                "getNextPlayDone" ->
+                    result.success(HomeWidgetStore.nextPlayDone(applicationContext).toList())
+                "clearNextPlayDone" -> {
+                    HomeWidgetStore.clearNextPlayDone(
+                        applicationContext,
+                        call.argument<List<String>>("ids").orEmpty()
+                    )
+                    result.success(true)
+                }
                 "takePendingAction" -> {
                     dartWidgetReady = true
                     result.success(pendingWidgetAction)

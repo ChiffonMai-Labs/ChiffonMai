@@ -5,7 +5,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:my_first_flutter_app/utils/CommonWidgetUtil.dart';
-import 'package:flutter/services.dart';
 import 'package:my_first_flutter_app/entity/GuessChartGame/GuessSong.dart';
 import 'package:my_first_flutter_app/entity/DivingFish/Song.dart';
 import 'package:my_first_flutter_app/manager/Song/SongAliasManager.dart';
@@ -522,9 +521,6 @@ class _GuessChartByFlashCoverPageState
     required double masterMaxDx,
     required List<String> selectedGenres,
   }) async {
-    // 先取好 messenger：下面 await 之后再用 context 会踩
-    // use_build_context_synchronously
-    final messenger = ScaffoldMessenger.of(context);
     // Let the dialog pop animation and the save confirmation render before
     // the full-library validation starts on the UI isolate.
     await Future<void>.delayed(const Duration(milliseconds: 350));

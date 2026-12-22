@@ -8,4 +8,11 @@
     <string name="home_widget_status_desc">顯示舞萌狀態和自動同步</string>
     <string name="home_widget_medium_desc">Rating、舞萌狀態和自動同步</string>
     <string name="home_widget_large_desc">加上各數據源的同步結果和快捷入口</string>
+    <string name="home_widget_rating_delta">較上次 %1$s</string>
+    <string name="home_widget_next_play_label">下次想玩</string>
+    <string name="home_widget_next_play_desc">查看想玩的歌，打完直接勾掉</string>
+    <string name="home_widget_next_play_left">還有 %1$d 首</string>
+    <string name="home_widget_next_play_empty">還沒有想玩的歌，去 App 裡加幾首</string>
+    <string name="home_widget_next_play_done">標記打完：%1$s</string>
+    <string name="home_widget_next_play_undo">取消打完：%1$s</string>
 </resources>
