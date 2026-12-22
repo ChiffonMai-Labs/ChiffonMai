@@ -12347,5 +12347,15 @@
         "type": "String"
       }
     }
+  },
+  "nextPlayRemoveFromQueue": "移出下次想玩",
+  "nextPlayRemovedFromQueue": "已移出下次想玩",
+  "nextPlayBatchRemoved": "已将 {p0} 首谱面移出下次想玩",
+  "@nextPlayBatchRemoved": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
   }
 }

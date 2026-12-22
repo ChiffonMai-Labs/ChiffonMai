@@ -18150,4 +18150,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String randomHistoryCollapsedSummary(String p0, String p1) {
     return '計 $p0 回 · 最新 $p1';
   }
+
+  @override
+  String get nextPlayRemoveFromQueue => '次に遊ぶから削除';
+
+  @override
+  String get nextPlayRemovedFromQueue => '次に遊ぶから削除しました';
+
+  @override
+  String nextPlayBatchRemoved(String p0) {
+    return '$p0 譜面を次に遊ぶから削除しました';
+  }
 }

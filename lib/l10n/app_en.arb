@@ -5386,5 +5386,8 @@
   "randomQueueAllShort": "Queue All",
   "randomDanRuleMeta": "Const {p0} · HP {p1} · {p2} tracks",
   "randomDanExcludeHint": "Excludes locked, disabled & Utage charts",
-  "randomHistoryCollapsedSummary": "{p0} draws · Latest {p1}"
+  "randomHistoryCollapsedSummary": "{p0} draws · Latest {p1}",
+  "nextPlayRemoveFromQueue": "Remove from Play Next",
+  "nextPlayRemovedFromQueue": "Removed from Play Next",
+  "nextPlayBatchRemoved": "Removed {p0} charts from Play Next"
 }

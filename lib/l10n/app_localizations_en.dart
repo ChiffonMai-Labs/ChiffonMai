@@ -18847,4 +18847,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String randomHistoryCollapsedSummary(String p0, String p1) {
     return '$p0 draws · Latest $p1';
   }
+
+  @override
+  String get nextPlayRemoveFromQueue => 'Remove from Play Next';
+
+  @override
+  String get nextPlayRemovedFromQueue => 'Removed from Play Next';
+
+  @override
+  String nextPlayBatchRemoved(String p0) {
+    return 'Removed $p0 charts from Play Next';
+  }
 }

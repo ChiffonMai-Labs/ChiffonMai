@@ -31302,6 +31302,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'共 {p0} 次 · 最近 {p1}'**
   String randomHistoryCollapsedSummary(String p0, String p1);
+
+  /// No description provided for @nextPlayRemoveFromQueue.
+  ///
+  /// In zh, this message translates to:
+  /// **'移出下次想玩'**
+  String get nextPlayRemoveFromQueue;
+
+  /// No description provided for @nextPlayRemovedFromQueue.
+  ///
+  /// In zh, this message translates to:
+  /// **'已移出下次想玩'**
+  String get nextPlayRemovedFromQueue;
+
+  /// No description provided for @nextPlayBatchRemoved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已将 {p0} 首谱面移出下次想玩'**
+  String nextPlayBatchRemoved(String p0);
 }
 
 class _AppLocalizationsDelegate

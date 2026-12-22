@@ -17810,6 +17810,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String randomHistoryCollapsedSummary(String p0, String p1) {
     return '共 $p0 次 · 最近 $p1';
   }
+
+  @override
+  String get nextPlayRemoveFromQueue => '移出下次想玩';
+
+  @override
+  String get nextPlayRemovedFromQueue => '已移出下次想玩';
+
+  @override
+  String nextPlayBatchRemoved(String p0) {
+    return '已将 $p0 首谱面移出下次想玩';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -35622,5 +35633,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String randomHistoryCollapsedSummary(String p0, String p1) {
     return '共 $p0 次 · 最近 $p1';
+  }
+
+  @override
+  String get nextPlayRemoveFromQueue => '移出下次想玩';
+
+  @override
+  String get nextPlayRemovedFromQueue => '已移出下次想玩';
+
+  @override
+  String nextPlayBatchRemoved(String p0) {
+    return '已將 $p0 首譜面移出下次想玩';
   }
 }

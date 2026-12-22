@@ -5386,5 +5386,8 @@
   "randomQueueAllShort": "一括追加",
   "randomDanRuleMeta": "定数 {p0} · 初期ライフ {p1} · ランダム {p2} 曲",
   "randomDanExcludeHint": "解禁・削除・宴譜面を自動除外",
-  "randomHistoryCollapsedSummary": "計 {p0} 回 · 最新 {p1}"
+  "randomHistoryCollapsedSummary": "計 {p0} 回 · 最新 {p1}",
+  "nextPlayRemoveFromQueue": "次に遊ぶから削除",
+  "nextPlayRemovedFromQueue": "次に遊ぶから削除しました",
+  "nextPlayBatchRemoved": "{p0} 譜面を次に遊ぶから削除しました"
 }

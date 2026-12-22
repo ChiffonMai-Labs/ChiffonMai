@@ -94,6 +94,27 @@ class NextPlayQueueStore extends ChangeNotifier {
     await _save();
   }
 
+  /// 按曲目 ID 批量移出队列中对应的所有记录，返回被移出的唯一曲目数量。
+  Future<int> removeBySongIds(Iterable<String> songIds) async {
+    final targetIds = songIds.toSet();
+    if (targetIds.isEmpty) return 0;
+    await ensureLoaded();
+    final removedIds = <String>{};
+    final remaining = <NextPlayEntry>[];
+    for (final entry in _entries) {
+      if (targetIds.contains(entry.songId)) {
+        removedIds.add(entry.songId);
+      } else {
+        remaining.add(entry);
+      }
+    }
+    if (removedIds.isEmpty) return 0;
+    _entries = remaining;
+    notifyListeners();
+    await _save();
+    return removedIds.length;
+  }
+
   Future<void> reorder(int oldIndex, int newIndex) async {
     await ensureLoaded();
     if (oldIndex < 0 || oldIndex >= _entries.length) return;

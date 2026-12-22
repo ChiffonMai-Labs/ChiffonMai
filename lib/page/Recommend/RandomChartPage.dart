@@ -43,6 +43,7 @@ class _RandomChartPageState extends State<RandomChartPage> {
   bool _isDrawing = false;
   bool _isRolling = false;
   bool _isBatchQueueing = false;
+  final Set<String> _togglingSongIds = {};
   List<Song> _pendingSongs = const [];
   List<Song> _previewCandidates = const [];
   bool _isApplyingPreset = false;
@@ -359,66 +360,89 @@ class _RandomChartPageState extends State<RandomChartPage> {
   bool _isSongQueued(String songId) =>
       _queueStore.entries.any((entry) => entry.songId == songId);
 
-  Future<void> _enqueueSong(Song song) async {
-    final l10n = context.l10n;
-    if (_isSongQueued(song.id)) {
-      AppToast.show(l10n.dailyRecommendAlreadyInQueue, tone: AppToastTone.info);
+  Future<void> _toggleSongQueue(Song song) async {
+    final songId = song.id;
+    if (_isDrawing || _isBatchQueueing || _togglingSongIds.contains(songId)) {
       return;
     }
-    try {
-      await _queueStore.add(
-        songId: song.id,
-        title: song.basicInfo.title,
-        artist: song.basicInfo.artist,
-        type: song.type,
-        difficultyIndices: const [],
-        count: 1,
-      );
-      if (!mounted) return;
-      AppToast.show(l10n.flowAddedToPlayNext, tone: AppToastTone.success);
-    } catch (_) {
-      if (!mounted) return;
-      AppToast.show(
-        l10n.flowSaveFailedP0(song.basicInfo.title),
-        tone: AppToastTone.error,
-      );
-    }
-  }
-
-  Future<void> _enqueueAllDrawn() async {
-    if (_drawnSongs.isEmpty || _isBatchQueueing) return;
-    final pending = [
-      for (final song in _drawnSongs)
-        if (!_isSongQueued(song.id)) song,
-    ];
     final l10n = context.l10n;
-    if (pending.isEmpty) {
-      AppToast.show(l10n.dailyRecommendAlreadyInQueue, tone: AppToastTone.info);
-      return;
-    }
-    setState(() => _isBatchQueueing = true);
-    var added = 0;
+    _togglingSongIds.add(songId);
     try {
-      for (final song in pending) {
+      if (_isSongQueued(songId)) {
+        final removed = await _queueStore.removeBySongIds([songId]);
+        if (!mounted) return;
+        if (removed > 0) {
+          AppToast.show(l10n.nextPlayRemovedFromQueue, tone: AppToastTone.info);
+        }
+      } else {
         await _queueStore.add(
-          songId: song.id,
+          songId: songId,
           title: song.basicInfo.title,
           artist: song.basicInfo.artist,
           type: song.type,
           difficultyIndices: const [],
           count: 1,
         );
-        added++;
+        if (!mounted) return;
+        AppToast.show(l10n.flowAddedToPlayNext, tone: AppToastTone.success);
       }
-      if (!mounted) return;
-      AppToast.show(
-        l10n.dailyRecommendBatchAdded(added.toString()),
-        tone: AppToastTone.success,
-      );
     } catch (_) {
       if (!mounted) return;
       AppToast.show(
-        l10n.flowSaveFailedP0(pending.first.basicInfo.title),
+        l10n.flowSaveFailedP0(song.basicInfo.title),
+        tone: AppToastTone.error,
+      );
+    } finally {
+      _togglingSongIds.remove(songId);
+    }
+  }
+
+  Future<void> _toggleAllDrawnQueue() async {
+    if (_drawnSongs.isEmpty || _isBatchQueueing) return;
+    final pending = [
+      for (final song in _drawnSongs)
+        if (!_isSongQueued(song.id)) song,
+    ];
+    final l10n = context.l10n;
+    setState(() => _isBatchQueueing = true);
+    try {
+      if (pending.isEmpty) {
+        final removed = await _queueStore.removeBySongIds([
+          for (final song in _drawnSongs) song.id,
+        ]);
+        if (!mounted) return;
+        if (removed > 0) {
+          AppToast.show(
+            l10n.nextPlayBatchRemoved(removed.toString()),
+            tone: AppToastTone.info,
+          );
+        }
+      } else {
+        var added = 0;
+        for (final song in pending) {
+          await _queueStore.add(
+            songId: song.id,
+            title: song.basicInfo.title,
+            artist: song.basicInfo.artist,
+            type: song.type,
+            difficultyIndices: const [],
+            count: 1,
+          );
+          added++;
+        }
+        if (!mounted) return;
+        AppToast.show(
+          l10n.dailyRecommendBatchAdded(added.toString()),
+          tone: AppToastTone.success,
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      final fallbackTitle = pending.isNotEmpty
+          ? pending.first.basicInfo.title
+          : _drawnSongs.first.basicInfo.title;
+      AppToast.show(
+        l10n.flowSaveFailedP0(fallbackTitle),
         tone: AppToastTone.error,
       );
     } finally {
@@ -664,9 +688,13 @@ class _RandomChartPageState extends State<RandomChartPage> {
           RecommendQueueButton(
             queued: queued,
             tooltip: queued
-                ? l10n.dailyRecommendAlreadyInQueue
+                ? l10n.nextPlayRemoveFromQueue
                 : l10n.flowAddToPlayNext,
-            onTap: _isDrawing ? null : () => _enqueueSong(song),
+            onTap: _isDrawing ||
+                    _isBatchQueueing ||
+                    _togglingSongIds.contains(song.id)
+                ? null
+                : () => _toggleSongQueue(song),
           ),
         ],
       ),
@@ -1100,15 +1128,15 @@ class _RandomChartPageState extends State<RandomChartPage> {
 
     return Semantics(
       button: true,
-      enabled: !allQueued && !_isBatchQueueing,
+      enabled: !_isBatchQueueing,
       label: allQueued ? l10n.dailyRecommendAllQueued : l10n.randomQueueAllShort,
-      onTap: allQueued || _isBatchQueueing ? null : _enqueueAllDrawn,
+      onTap: _isBatchQueueing ? null : _toggleAllDrawnQueue,
       excludeSemantics: true,
       child: PressScale(
         scale: 0.95,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: allQueued || _isBatchQueueing ? null : _enqueueAllDrawn,
+          onTap: _isBatchQueueing ? null : _toggleAllDrawnQueue,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(

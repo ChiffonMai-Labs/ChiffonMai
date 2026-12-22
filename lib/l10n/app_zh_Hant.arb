@@ -5386,5 +5386,8 @@
   "randomQueueAllShort": "全部入佇列",
   "randomDanRuleMeta": "定數 {p0} · 初始血量 {p1} · 隨機 {p2} 首",
   "randomDanExcludeHint": "自動排除鎖定/停用與宴會場譜面",
-  "randomHistoryCollapsedSummary": "共 {p0} 次 · 最近 {p1}"
+  "randomHistoryCollapsedSummary": "共 {p0} 次 · 最近 {p1}",
+  "nextPlayRemoveFromQueue": "移出下次想玩",
+  "nextPlayRemovedFromQueue": "已移出下次想玩",
+  "nextPlayBatchRemoved": "已將 {p0} 首譜面移出下次想玩"
 }

@@ -35,6 +35,7 @@ class _DailyRecommendPageState extends State<DailyRecommendPage> {
   bool _isInitialLoading = true;
   bool _isRefreshing = false;
   bool _isBatchQueueing = false;
+  final Set<String> _togglingSongIds = {};
   int _loadGeneration = 0;
   DailyRecommendResult? _result;
 
@@ -108,64 +109,85 @@ class _DailyRecommendPageState extends State<DailyRecommendPage> {
     }
   }
 
-  Future<void> _enqueuePick(DailyRecommendPick pick) async {
+  Future<void> _togglePickQueue(DailyRecommendPick pick) async {
+    final songId = pick.song.id;
+    if (_isBatchQueueing || _togglingSongIds.contains(songId)) return;
     final l10n = context.l10n;
-    if (_isSongQueued(pick.song.id)) {
-      AppToast.show(l10n.dailyRecommendAlreadyInQueue, tone: AppToastTone.info);
-      return;
-    }
+    _togglingSongIds.add(songId);
     try {
-      await _queueStore.add(
-        songId: pick.song.id,
-        title: pick.song.basicInfo.title,
-        artist: pick.song.basicInfo.artist,
-        type: pick.song.type,
-        difficultyIndices: [pick.recommendedLevelIndex],
-        count: 1,
-      );
-      if (!mounted) return;
-      AppToast.show(l10n.flowAddedToPlayNext, tone: AppToastTone.success);
-    } catch (_) {
-      if (!mounted) return;
-      AppToast.show(
-        l10n.flowSaveFailedP0(pick.song.basicInfo.title),
-        tone: AppToastTone.error,
-      );
-    }
-  }
-
-  Future<void> _enqueueAll() async {
-    final picks = _result?.picks ?? const [];
-    if (picks.isEmpty || _isBatchQueueing) return;
-    final pending = [for (final p in picks) if (!_isSongQueued(p.song.id)) p];
-    final l10n = context.l10n;
-    if (pending.isEmpty) {
-      AppToast.show(l10n.dailyRecommendAlreadyInQueue, tone: AppToastTone.info);
-      return;
-    }
-    setState(() => _isBatchQueueing = true);
-    var added = 0;
-    try {
-      for (final pick in pending) {
+      if (_isSongQueued(songId)) {
+        final removed = await _queueStore.removeBySongIds([songId]);
+        if (!mounted) return;
+        if (removed > 0) {
+          AppToast.show(l10n.nextPlayRemovedFromQueue, tone: AppToastTone.info);
+        }
+      } else {
         await _queueStore.add(
-          songId: pick.song.id,
+          songId: songId,
           title: pick.song.basicInfo.title,
           artist: pick.song.basicInfo.artist,
           type: pick.song.type,
           difficultyIndices: [pick.recommendedLevelIndex],
           count: 1,
         );
-        added++;
+        if (!mounted) return;
+        AppToast.show(l10n.flowAddedToPlayNext, tone: AppToastTone.success);
       }
-      if (!mounted) return;
-      AppToast.show(
-        l10n.dailyRecommendBatchAdded(added.toString()),
-        tone: AppToastTone.success,
-      );
     } catch (_) {
       if (!mounted) return;
       AppToast.show(
-        l10n.flowSaveFailedP0(pending.first.song.basicInfo.title),
+        l10n.flowSaveFailedP0(pick.song.basicInfo.title),
+        tone: AppToastTone.error,
+      );
+    } finally {
+      _togglingSongIds.remove(songId);
+    }
+  }
+
+  Future<void> _toggleAllQueue() async {
+    final picks = _result?.picks ?? const [];
+    if (picks.isEmpty || _isBatchQueueing) return;
+    final pending = [for (final p in picks) if (!_isSongQueued(p.song.id)) p];
+    final l10n = context.l10n;
+    setState(() => _isBatchQueueing = true);
+    try {
+      if (pending.isEmpty) {
+        final removed = await _queueStore.removeBySongIds([
+          for (final pick in picks) pick.song.id,
+        ]);
+        if (!mounted) return;
+        if (removed > 0) {
+          AppToast.show(
+            l10n.nextPlayBatchRemoved(removed.toString()),
+            tone: AppToastTone.info,
+          );
+        }
+      } else {
+        var added = 0;
+        for (final pick in pending) {
+          await _queueStore.add(
+            songId: pick.song.id,
+            title: pick.song.basicInfo.title,
+            artist: pick.song.basicInfo.artist,
+            type: pick.song.type,
+            difficultyIndices: [pick.recommendedLevelIndex],
+            count: 1,
+          );
+          added++;
+        }
+        if (!mounted) return;
+        AppToast.show(
+          l10n.dailyRecommendBatchAdded(added.toString()),
+          tone: AppToastTone.success,
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      final fallbackTitle = pending.isNotEmpty
+          ? pending.first.song.basicInfo.title
+          : picks.first.song.basicInfo.title;
+      AppToast.show(
+        l10n.flowSaveFailedP0(fallbackTitle),
         tone: AppToastTone.error,
       );
     } finally {
@@ -359,21 +381,18 @@ class _DailyRecommendPageState extends State<DailyRecommendPage> {
                         Expanded(
                           child: Semantics(
                             button: true,
-                            enabled: !allQueued && !_isBatchQueueing,
+                            enabled: !_isBatchQueueing,
                             label: allQueued
                                 ? l10n.dailyRecommendAllQueued
                                 : l10n.dailyRecommendAllQueue,
-                            onTap: allQueued || _isBatchQueueing
-                                ? null
-                                : _enqueueAll,
+                            onTap: _isBatchQueueing ? null : _toggleAllQueue,
                             excludeSemantics: true,
                             child: PressScale(
                               scale: 0.97,
                               child: GestureDetector(
                                 behavior: HitTestBehavior.opaque,
-                                onTap: allQueued || _isBatchQueueing
-                                    ? null
-                                    : _enqueueAll,
+                                onTap:
+                                    _isBatchQueueing ? null : _toggleAllQueue,
                                 child: Container(
                                   height: 40,
                                   padding: const EdgeInsets.symmetric(
@@ -613,9 +632,11 @@ class _DailyRecommendPageState extends State<DailyRecommendPage> {
           RecommendQueueButton(
             queued: queued,
             tooltip: queued
-                ? l10n.dailyRecommendAlreadyInQueue
+                ? l10n.nextPlayRemoveFromQueue
                 : l10n.flowAddToPlayNext,
-            onTap: () => _enqueuePick(pick),
+            onTap: _isBatchQueueing || _togglingSongIds.contains(song.id)
+                ? null
+                : () => _togglePickQueue(pick),
           ),
         ],
       ),
