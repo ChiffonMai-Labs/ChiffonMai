@@ -30455,6 +30455,672 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'无操作'**
   String get songSearchSwipeActionNone;
+
+  /// No description provided for @surveyStatusOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'进行中'**
+  String get surveyStatusOpen;
+
+  /// No description provided for @surveyStatusDraft.
+  ///
+  /// In zh, this message translates to:
+  /// **'草稿'**
+  String get surveyStatusDraft;
+
+  /// No description provided for @surveyStatusClosed.
+  ///
+  /// In zh, this message translates to:
+  /// **'已结束'**
+  String get surveyStatusClosed;
+
+  /// No description provided for @surveyTypeSingle.
+  ///
+  /// In zh, this message translates to:
+  /// **'单选'**
+  String get surveyTypeSingle;
+
+  /// No description provided for @surveyTypeMultiple.
+  ///
+  /// In zh, this message translates to:
+  /// **'多选'**
+  String get surveyTypeMultiple;
+
+  /// No description provided for @surveyTypeRating.
+  ///
+  /// In zh, this message translates to:
+  /// **'评分'**
+  String get surveyTypeRating;
+
+  /// No description provided for @surveyTypeText.
+  ///
+  /// In zh, this message translates to:
+  /// **'填空'**
+  String get surveyTypeText;
+
+  /// No description provided for @surveyTypeTextarea.
+  ///
+  /// In zh, this message translates to:
+  /// **'简答'**
+  String get surveyTypeTextarea;
+
+  /// No description provided for @surveyFilterAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get surveyFilterAll;
+
+  /// No description provided for @surveyFilterOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'进行中'**
+  String get surveyFilterOpen;
+
+  /// No description provided for @surveyFilterSubmitted.
+  ///
+  /// In zh, this message translates to:
+  /// **'我已参与'**
+  String get surveyFilterSubmitted;
+
+  /// No description provided for @surveyFilterClosed.
+  ///
+  /// In zh, this message translates to:
+  /// **'已结束'**
+  String get surveyFilterClosed;
+
+  /// No description provided for @surveyFilterDraft.
+  ///
+  /// In zh, this message translates to:
+  /// **'草稿'**
+  String get surveyFilterDraft;
+
+  /// No description provided for @surveyStatsOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'进行中'**
+  String get surveyStatsOpen;
+
+  /// No description provided for @surveyStatsSubmitted.
+  ///
+  /// In zh, this message translates to:
+  /// **'我已参与'**
+  String get surveyStatsSubmitted;
+
+  /// No description provided for @surveyStatsResponses.
+  ///
+  /// In zh, this message translates to:
+  /// **'累计回收'**
+  String get surveyStatsResponses;
+
+  /// No description provided for @surveyEstimatedMinutes.
+  ///
+  /// In zh, this message translates to:
+  /// **'约 {count} 分钟'**
+  String surveyEstimatedMinutes(String count);
+
+  /// No description provided for @surveyQuestionCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 题'**
+  String surveyQuestionCount(String count);
+
+  /// No description provided for @surveyParticipantCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'已有 {count} 人参与'**
+  String surveyParticipantCount(String count);
+
+  /// No description provided for @surveySubmittedBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'已参与'**
+  String get surveySubmittedBadge;
+
+  /// No description provided for @surveyActionStart.
+  ///
+  /// In zh, this message translates to:
+  /// **'立即参与'**
+  String get surveyActionStart;
+
+  /// No description provided for @surveyActionViewResult.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看结果'**
+  String get surveyActionViewResult;
+
+  /// No description provided for @surveyActionMyResponse.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的答卷'**
+  String get surveyActionMyResponse;
+
+  /// No description provided for @surveyActionEditResponse.
+  ///
+  /// In zh, this message translates to:
+  /// **'修改我的答卷'**
+  String get surveyActionEditResponse;
+
+  /// No description provided for @surveyEmptyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无匹配的问卷'**
+  String get surveyEmptyTitle;
+
+  /// No description provided for @surveyEmptySubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'新的调研问卷发布后会在这里显示'**
+  String get surveyEmptySubtitle;
+
+  /// No description provided for @surveyRequiredBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'必填'**
+  String get surveyRequiredBadge;
+
+  /// No description provided for @surveyFollowUpBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'追问'**
+  String get surveyFollowUpBadge;
+
+  /// No description provided for @surveyProgressLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'已答 {answered} / {total} 题'**
+  String surveyProgressLabel(String answered, String total);
+
+  /// No description provided for @surveyRemainingRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'还有 {count} 道必答题'**
+  String surveyRemainingRequired(String count);
+
+  /// No description provided for @surveyAllRequiredDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'必答题已全部完成'**
+  String get surveyAllRequiredDone;
+
+  /// No description provided for @surveyMaxSelectHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'最多选 {count} 项'**
+  String surveyMaxSelectHint(String count);
+
+  /// No description provided for @surveyMinSelectHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'至少选 {count} 项'**
+  String surveyMinSelectHint(String count);
+
+  /// No description provided for @surveyOtherInputLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'请补充说明'**
+  String get surveyOtherInputLabel;
+
+  /// No description provided for @surveyRatingSelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选 {score} 分'**
+  String surveyRatingSelected(String score);
+
+  /// No description provided for @surveySubmitButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交问卷'**
+  String get surveySubmitButton;
+
+  /// No description provided for @surveySaveEditButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存修改'**
+  String get surveySaveEditButton;
+
+  /// No description provided for @surveySubmitting.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在提交…'**
+  String get surveySubmitting;
+
+  /// No description provided for @surveyRequiredMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'还有必答题未完成，已为你定位'**
+  String get surveyRequiredMissing;
+
+  /// No description provided for @surveySubmitSuccessTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交成功，感谢参与！'**
+  String get surveySubmitSuccessTitle;
+
+  /// No description provided for @surveyUpdateSuccessTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'答卷已更新，感谢支持！'**
+  String get surveyUpdateSuccessTitle;
+
+  /// No description provided for @surveyDefaultEndMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'感谢你的参与！你的反馈将帮助我们持续优化 ChiffonMai 的使用体验。'**
+  String get surveyDefaultEndMessage;
+
+  /// No description provided for @surveyBackToList.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回问卷列表'**
+  String get surveyBackToList;
+
+  /// No description provided for @surveyLeaveConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定离开当前问卷？'**
+  String get surveyLeaveConfirmTitle;
+
+  /// No description provided for @surveyLeaveConfirmBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'你填写的内容尚未提交，离开后不会保留。'**
+  String get surveyLeaveConfirmBody;
+
+  /// No description provided for @surveyKeepEditing.
+  ///
+  /// In zh, this message translates to:
+  /// **'继续填写'**
+  String get surveyKeepEditing;
+
+  /// No description provided for @surveyLeaveAnyway.
+  ///
+  /// In zh, this message translates to:
+  /// **'放弃并离开'**
+  String get surveyLeaveAnyway;
+
+  /// No description provided for @surveyTabStats.
+  ///
+  /// In zh, this message translates to:
+  /// **'统计结果'**
+  String get surveyTabStats;
+
+  /// No description provided for @surveyTabMyResponse.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的答卷'**
+  String get surveyTabMyResponse;
+
+  /// No description provided for @surveyTotalResponsesLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'累计回收答卷'**
+  String get surveyTotalResponsesLabel;
+
+  /// No description provided for @surveyStatsPrivateHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'该问卷暂未公开统计结果'**
+  String get surveyStatsPrivateHint;
+
+  /// No description provided for @surveyStatsSubmitFirstHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'参与填写后即可查看大家的投票统计'**
+  String get surveyStatsSubmitFirstHint;
+
+  /// No description provided for @surveyAnsweredCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 人作答'**
+  String surveyAnsweredCount(String count);
+
+  /// No description provided for @surveyVotesCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 票'**
+  String surveyVotesCount(String count);
+
+  /// No description provided for @surveyRatingAverage.
+  ///
+  /// In zh, this message translates to:
+  /// **'平均分'**
+  String get surveyRatingAverage;
+
+  /// No description provided for @surveyTextPrivacyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'简答内容涉及个人反馈，仅开发者可见。'**
+  String get surveyTextPrivacyHint;
+
+  /// No description provided for @surveyTextSamplesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'最新简答（开发者可见）'**
+  String get surveyTextSamplesTitle;
+
+  /// No description provided for @surveyLoadRawResponses.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看全部原始答卷'**
+  String get surveyLoadRawResponses;
+
+  /// No description provided for @surveyRawResponsesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'原始答卷 ({count})'**
+  String surveyRawResponsesTitle(String count);
+
+  /// No description provided for @surveyMyResponseEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无提交记录'**
+  String get surveyMyResponseEmpty;
+
+  /// No description provided for @surveyNotAnswered.
+  ///
+  /// In zh, this message translates to:
+  /// **'未填写'**
+  String get surveyNotAnswered;
+
+  /// No description provided for @surveyAdminManage.
+  ///
+  /// In zh, this message translates to:
+  /// **'管理问卷'**
+  String get surveyAdminManage;
+
+  /// No description provided for @surveyAdminAllowEdit.
+  ///
+  /// In zh, this message translates to:
+  /// **'允许用户修改已提交答卷'**
+  String get surveyAdminAllowEdit;
+
+  /// No description provided for @surveyAdminShowResults.
+  ///
+  /// In zh, this message translates to:
+  /// **'公开统计结果（提交或结束后可见）'**
+  String get surveyAdminShowResults;
+
+  /// No description provided for @surveyAdminPinLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'置顶展示'**
+  String get surveyAdminPinLabel;
+
+  /// No description provided for @surveyAdminSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存设置'**
+  String get surveyAdminSave;
+
+  /// No description provided for @surveyAdminSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'问卷设置已更新'**
+  String get surveyAdminSaved;
+
+  /// No description provided for @surveyAdminDeleteConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认删除该问卷？'**
+  String get surveyAdminDeleteConfirmTitle;
+
+  /// No description provided for @surveyAdminDeleteConfirmBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除后将同步清除该问卷下的所有答卷与统计数据，且不可恢复。'**
+  String get surveyAdminDeleteConfirmBody;
+
+  /// No description provided for @surveyAdminDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'问卷已删除'**
+  String get surveyAdminDeleted;
+
+  /// No description provided for @surveyAnonymousNickname.
+  ///
+  /// In zh, this message translates to:
+  /// **'匿名玩家'**
+  String get surveyAnonymousNickname;
+
+  /// No description provided for @chartPracticeTools.
+  ///
+  /// In zh, this message translates to:
+  /// **'拆谱练习'**
+  String get chartPracticeTools;
+
+  /// No description provided for @chartPracticeLoop.
+  ///
+  /// In zh, this message translates to:
+  /// **'循环'**
+  String get chartPracticeLoop;
+
+  /// No description provided for @chartPracticeHere.
+  ///
+  /// In zh, this message translates to:
+  /// **'练习此处'**
+  String get chartPracticeHere;
+
+  /// No description provided for @chartPracticeBar.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前小节'**
+  String get chartPracticeBar;
+
+  /// No description provided for @chartPracticeLead.
+  ///
+  /// In zh, this message translates to:
+  /// **'提前两拍进入'**
+  String get chartPracticeLead;
+
+  /// No description provided for @chartPracticeSnap.
+  ///
+  /// In zh, this message translates to:
+  /// **'吸附小节线'**
+  String get chartPracticeSnap;
+
+  /// No description provided for @chartPracticeFaster.
+  ///
+  /// In zh, this message translates to:
+  /// **'每 3 遍提速 0.05×，直到原速'**
+  String get chartPracticeFaster;
+
+  /// No description provided for @chartPracticeStart.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始循环'**
+  String get chartPracticeStart;
+
+  /// No description provided for @chartPracticeEnd.
+  ///
+  /// In zh, this message translates to:
+  /// **'退出循环'**
+  String get chartPracticeEnd;
+
+  /// No description provided for @chartPracticeRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'拖动两端选段，点时间轴试听。游玩时沿用选段和倍速。'**
+  String get chartPracticeRange;
+
+  /// No description provided for @chartPracticeSpeed.
+  ///
+  /// In zh, this message translates to:
+  /// **'练习倍速'**
+  String get chartPracticeSpeed;
+
+  /// No description provided for @chartPracticeSong.
+  ///
+  /// In zh, this message translates to:
+  /// **'本曲设置'**
+  String get chartPracticeSong;
+
+  /// No description provided for @chartPracticeVolume.
+  ///
+  /// In zh, this message translates to:
+  /// **'音乐音量修正'**
+  String get chartPracticeVolume;
+
+  /// No description provided for @chartPracticePv.
+  ///
+  /// In zh, this message translates to:
+  /// **'本曲显示 PV'**
+  String get chartPracticePv;
+
+  /// No description provided for @chartPracticeOffset.
+  ///
+  /// In zh, this message translates to:
+  /// **'本谱面音乐偏移'**
+  String get chartPracticeOffset;
+
+  /// No description provided for @chartPracticeGlobal.
+  ///
+  /// In zh, this message translates to:
+  /// **'全局'**
+  String get chartPracticeGlobal;
+
+  /// No description provided for @chartPracticeEffective.
+  ///
+  /// In zh, this message translates to:
+  /// **'实际生效'**
+  String get chartPracticeEffective;
+
+  /// No description provided for @chartPracticeSlide.
+  ///
+  /// In zh, this message translates to:
+  /// **'滑星显示'**
+  String get chartPracticeSlide;
+
+  /// No description provided for @chartPracticeFull.
+  ///
+  /// In zh, this message translates to:
+  /// **'完整'**
+  String get chartPracticeFull;
+
+  /// No description provided for @chartPracticeHead.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅星头'**
+  String get chartPracticeHead;
+
+  /// No description provided for @chartPracticeTrack.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅滑条'**
+  String get chartPracticeTrack;
+
+  /// No description provided for @chartPracticeMask.
+  ///
+  /// In zh, this message translates to:
+  /// **'音符遮挡'**
+  String get chartPracticeMask;
+
+  /// No description provided for @chartPracticeInner.
+  ///
+  /// In zh, this message translates to:
+  /// **'内圈'**
+  String get chartPracticeInner;
+
+  /// No description provided for @chartPracticeOuter.
+  ///
+  /// In zh, this message translates to:
+  /// **'外圈'**
+  String get chartPracticeOuter;
+
+  /// No description provided for @chartPracticeSkip.
+  ///
+  /// In zh, this message translates to:
+  /// **'跳过'**
+  String get chartPracticeSkip;
+
+  /// No description provided for @chartPracticeRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动重开'**
+  String get chartPracticeRetry;
+
+  /// No description provided for @chartPracticeMistake.
+  ///
+  /// In zh, this message translates to:
+  /// **'练习失误段'**
+  String get chartPracticeMistake;
+
+  /// No description provided for @chartPracticeNoNotes.
+  ///
+  /// In zh, this message translates to:
+  /// **'选段内没有音符，请调整范围'**
+  String get chartPracticeNoNotes;
+
+  /// No description provided for @chartPracticeTarget.
+  ///
+  /// In zh, this message translates to:
+  /// **'目标未达成时'**
+  String get chartPracticeTarget;
+
+  /// No description provided for @chartPracticeAssist.
+  ///
+  /// In zh, this message translates to:
+  /// **'辅助显示只改变音符外观，不影响判定。'**
+  String get chartPracticeAssist;
+
+  /// No description provided for @chartPracticeRotation.
+  ///
+  /// In zh, this message translates to:
+  /// **'盘面旋转'**
+  String get chartPracticeRotation;
+
+  /// No description provided for @chartPracticeSlideStyle.
+  ///
+  /// In zh, this message translates to:
+  /// **'多段滑条箭头风格'**
+  String get chartPracticeSlideStyle;
+
+  /// No description provided for @chartPracticeSlideStyleClassic.
+  ///
+  /// In zh, this message translates to:
+  /// **'经典'**
+  String get chartPracticeSlideStyleClassic;
+
+  /// No description provided for @chartPracticeSlideStyleMedium.
+  ///
+  /// In zh, this message translates to:
+  /// **'补全'**
+  String get chartPracticeSlideStyleMedium;
+
+  /// No description provided for @chartPracticeSlideStylePerfect.
+  ///
+  /// In zh, this message translates to:
+  /// **'均匀'**
+  String get chartPracticeSlideStylePerfect;
+
+  /// No description provided for @chartPracticeSlideStyleHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'经典模式在多段连接滑条（如 FESTiVAL）的衔接键位处留空，整条滑条仍视为同一根星星。'**
+  String get chartPracticeSlideStyleHint;
+
+  /// No description provided for @chartPracticeAppearRate.
+  ///
+  /// In zh, this message translates to:
+  /// **'音符出现距离'**
+  String get chartPracticeAppearRate;
+
+  /// No description provided for @chartPracticeTypeScales.
+  ///
+  /// In zh, this message translates to:
+  /// **'分音符独立缩放'**
+  String get chartPracticeTypeScales;
+
+  /// No description provided for @chartTimedNoteLoop.
+  ///
+  /// In zh, this message translates to:
+  /// **'循环练习此段'**
+  String get chartTimedNoteLoop;
+
+  /// No description provided for @chartTimedNoteLoopStarted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已开始循环练习该笔记区间'**
+  String get chartTimedNoteLoopStarted;
 }
 
 class _AppLocalizationsDelegate

@@ -12015,5 +12015,196 @@
   "songSearchSwipeActionCopyTitle": "复制曲名",
   "songSearchSwipeActionCopyId": "复制歌曲 ID",
   "songSearchSwipeActionOpenDetail": "打开歌曲详情",
-  "songSearchSwipeActionNone": "无操作"
+  "songSearchSwipeActionNone": "无操作",
+  "surveyStatusOpen": "进行中",
+  "surveyStatusDraft": "草稿",
+  "surveyStatusClosed": "已结束",
+  "surveyTypeSingle": "单选",
+  "surveyTypeMultiple": "多选",
+  "surveyTypeRating": "评分",
+  "surveyTypeText": "填空",
+  "surveyTypeTextarea": "简答",
+  "surveyFilterAll": "全部",
+  "surveyFilterOpen": "进行中",
+  "surveyFilterSubmitted": "我已参与",
+  "surveyFilterClosed": "已结束",
+  "surveyFilterDraft": "草稿",
+  "surveyStatsOpen": "进行中",
+  "surveyStatsSubmitted": "我已参与",
+  "surveyStatsResponses": "累计回收",
+  "surveyEstimatedMinutes": "约 {count} 分钟",
+  "@surveyEstimatedMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "surveyQuestionCount": "{count} 题",
+  "@surveyQuestionCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "surveyParticipantCount": "已有 {count} 人参与",
+  "@surveyParticipantCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "surveySubmittedBadge": "已参与",
+  "surveyActionStart": "立即参与",
+  "surveyActionViewResult": "查看结果",
+  "surveyActionMyResponse": "我的答卷",
+  "surveyActionEditResponse": "修改我的答卷",
+  "surveyEmptyTitle": "暂无匹配的问卷",
+  "surveyEmptySubtitle": "新的调研问卷发布后会在这里显示",
+  "surveyRequiredBadge": "必填",
+  "surveyFollowUpBadge": "追问",
+  "surveyProgressLabel": "已答 {answered} / {total} 题",
+  "@surveyProgressLabel": {
+    "placeholders": {
+      "answered": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "surveyRemainingRequired": "还有 {count} 道必答题",
+  "@surveyRemainingRequired": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "surveyAllRequiredDone": "必答题已全部完成",
+  "surveyMaxSelectHint": "最多选 {count} 项",
+  "@surveyMaxSelectHint": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "surveyMinSelectHint": "至少选 {count} 项",
+  "@surveyMinSelectHint": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "surveyOtherInputLabel": "请补充说明",
+  "surveyRatingSelected": "已选 {score} 分",
+  "@surveyRatingSelected": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "surveySubmitButton": "提交问卷",
+  "surveySaveEditButton": "保存修改",
+  "surveySubmitting": "正在提交…",
+  "surveyRequiredMissing": "还有必答题未完成，已为你定位",
+  "surveySubmitSuccessTitle": "提交成功，感谢参与！",
+  "surveyUpdateSuccessTitle": "答卷已更新，感谢支持！",
+  "surveyDefaultEndMessage": "感谢你的参与！你的反馈将帮助我们持续优化 ChiffonMai 的使用体验。",
+  "surveyBackToList": "返回问卷列表",
+  "surveyLeaveConfirmTitle": "确定离开当前问卷？",
+  "surveyLeaveConfirmBody": "你填写的内容尚未提交，离开后不会保留。",
+  "surveyKeepEditing": "继续填写",
+  "surveyLeaveAnyway": "放弃并离开",
+  "surveyTabStats": "统计结果",
+  "surveyTabMyResponse": "我的答卷",
+  "surveyTotalResponsesLabel": "累计回收答卷",
+  "surveyStatsPrivateHint": "该问卷暂未公开统计结果",
+  "surveyStatsSubmitFirstHint": "参与填写后即可查看大家的投票统计",
+  "surveyAnsweredCount": "{count} 人作答",
+  "@surveyAnsweredCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "surveyVotesCount": "{count} 票",
+  "@surveyVotesCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "surveyRatingAverage": "平均分",
+  "surveyTextPrivacyHint": "简答内容涉及个人反馈，仅开发者可见。",
+  "surveyTextSamplesTitle": "最新简答（开发者可见）",
+  "surveyLoadRawResponses": "查看全部原始答卷",
+  "surveyRawResponsesTitle": "原始答卷 ({count})",
+  "@surveyRawResponsesTitle": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "surveyMyResponseEmpty": "暂无提交记录",
+  "surveyNotAnswered": "未填写",
+  "surveyAdminManage": "管理问卷",
+  "surveyAdminAllowEdit": "允许用户修改已提交答卷",
+  "surveyAdminShowResults": "公开统计结果（提交或结束后可见）",
+  "surveyAdminPinLabel": "置顶展示",
+  "surveyAdminSave": "保存设置",
+  "surveyAdminSaved": "问卷设置已更新",
+  "surveyAdminDeleteConfirmTitle": "确认删除该问卷？",
+  "surveyAdminDeleteConfirmBody": "删除后将同步清除该问卷下的所有答卷与统计数据，且不可恢复。",
+  "surveyAdminDeleted": "问卷已删除",
+  "surveyAnonymousNickname": "匿名玩家",
+  "chartPracticeTools": "拆谱练习",
+  "chartPracticeLoop": "循环",
+  "chartPracticeHere": "练习此处",
+  "chartPracticeBar": "当前小节",
+  "chartPracticeLead": "提前两拍进入",
+  "chartPracticeSnap": "吸附小节线",
+  "chartPracticeFaster": "每 3 遍提速 0.05×，直到原速",
+  "chartPracticeStart": "开始循环",
+  "chartPracticeEnd": "退出循环",
+  "chartPracticeRange": "拖动两端选段，点时间轴试听。游玩时沿用选段和倍速。",
+  "chartPracticeSpeed": "练习倍速",
+  "chartPracticeSong": "本曲设置",
+  "chartPracticeVolume": "音乐音量修正",
+  "chartPracticePv": "本曲显示 PV",
+  "chartPracticeOffset": "本谱面音乐偏移",
+  "chartPracticeGlobal": "全局",
+  "chartPracticeEffective": "实际生效",
+  "chartPracticeSlide": "滑星显示",
+  "chartPracticeFull": "完整",
+  "chartPracticeHead": "仅星头",
+  "chartPracticeTrack": "仅滑条",
+  "chartPracticeMask": "音符遮挡",
+  "chartPracticeInner": "内圈",
+  "chartPracticeOuter": "外圈",
+  "chartPracticeSkip": "跳过",
+  "chartPracticeRetry": "自动重开",
+  "chartPracticeMistake": "练习失误段",
+  "chartPracticeNoNotes": "选段内没有音符，请调整范围",
+  "chartPracticeTarget": "目标未达成时",
+  "chartPracticeAssist": "辅助显示只改变音符外观，不影响判定。",
+  "chartPracticeRotation": "盘面旋转",
+  "chartPracticeSlideStyle": "多段滑条箭头风格",
+  "chartPracticeSlideStyleClassic": "经典",
+  "chartPracticeSlideStyleMedium": "补全",
+  "chartPracticeSlideStylePerfect": "均匀",
+  "chartPracticeSlideStyleHint": "经典模式在多段连接滑条（如 FESTiVAL）的衔接键位处留空，整条滑条仍视为同一根星星。",
+  "chartPracticeAppearRate": "音符出现距离",
+  "chartPracticeTypeScales": "分音符独立缩放",
+  "chartTimedNoteLoop": "循环练习此段",
+  "chartTimedNoteLoopStarted": "已开始循环练习该笔记区间"
 }

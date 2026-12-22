@@ -17338,6 +17338,363 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get songSearchSwipeActionNone => '无操作';
+
+  @override
+  String get surveyStatusOpen => '进行中';
+
+  @override
+  String get surveyStatusDraft => '草稿';
+
+  @override
+  String get surveyStatusClosed => '已结束';
+
+  @override
+  String get surveyTypeSingle => '单选';
+
+  @override
+  String get surveyTypeMultiple => '多选';
+
+  @override
+  String get surveyTypeRating => '评分';
+
+  @override
+  String get surveyTypeText => '填空';
+
+  @override
+  String get surveyTypeTextarea => '简答';
+
+  @override
+  String get surveyFilterAll => '全部';
+
+  @override
+  String get surveyFilterOpen => '进行中';
+
+  @override
+  String get surveyFilterSubmitted => '我已参与';
+
+  @override
+  String get surveyFilterClosed => '已结束';
+
+  @override
+  String get surveyFilterDraft => '草稿';
+
+  @override
+  String get surveyStatsOpen => '进行中';
+
+  @override
+  String get surveyStatsSubmitted => '我已参与';
+
+  @override
+  String get surveyStatsResponses => '累计回收';
+
+  @override
+  String surveyEstimatedMinutes(String count) {
+    return '约 $count 分钟';
+  }
+
+  @override
+  String surveyQuestionCount(String count) {
+    return '$count 题';
+  }
+
+  @override
+  String surveyParticipantCount(String count) {
+    return '已有 $count 人参与';
+  }
+
+  @override
+  String get surveySubmittedBadge => '已参与';
+
+  @override
+  String get surveyActionStart => '立即参与';
+
+  @override
+  String get surveyActionViewResult => '查看结果';
+
+  @override
+  String get surveyActionMyResponse => '我的答卷';
+
+  @override
+  String get surveyActionEditResponse => '修改我的答卷';
+
+  @override
+  String get surveyEmptyTitle => '暂无匹配的问卷';
+
+  @override
+  String get surveyEmptySubtitle => '新的调研问卷发布后会在这里显示';
+
+  @override
+  String get surveyRequiredBadge => '必填';
+
+  @override
+  String get surveyFollowUpBadge => '追问';
+
+  @override
+  String surveyProgressLabel(String answered, String total) {
+    return '已答 $answered / $total 题';
+  }
+
+  @override
+  String surveyRemainingRequired(String count) {
+    return '还有 $count 道必答题';
+  }
+
+  @override
+  String get surveyAllRequiredDone => '必答题已全部完成';
+
+  @override
+  String surveyMaxSelectHint(String count) {
+    return '最多选 $count 项';
+  }
+
+  @override
+  String surveyMinSelectHint(String count) {
+    return '至少选 $count 项';
+  }
+
+  @override
+  String get surveyOtherInputLabel => '请补充说明';
+
+  @override
+  String surveyRatingSelected(String score) {
+    return '已选 $score 分';
+  }
+
+  @override
+  String get surveySubmitButton => '提交问卷';
+
+  @override
+  String get surveySaveEditButton => '保存修改';
+
+  @override
+  String get surveySubmitting => '正在提交…';
+
+  @override
+  String get surveyRequiredMissing => '还有必答题未完成，已为你定位';
+
+  @override
+  String get surveySubmitSuccessTitle => '提交成功，感谢参与！';
+
+  @override
+  String get surveyUpdateSuccessTitle => '答卷已更新，感谢支持！';
+
+  @override
+  String get surveyDefaultEndMessage =>
+      '感谢你的参与！你的反馈将帮助我们持续优化 ChiffonMai 的使用体验。';
+
+  @override
+  String get surveyBackToList => '返回问卷列表';
+
+  @override
+  String get surveyLeaveConfirmTitle => '确定离开当前问卷？';
+
+  @override
+  String get surveyLeaveConfirmBody => '你填写的内容尚未提交，离开后不会保留。';
+
+  @override
+  String get surveyKeepEditing => '继续填写';
+
+  @override
+  String get surveyLeaveAnyway => '放弃并离开';
+
+  @override
+  String get surveyTabStats => '统计结果';
+
+  @override
+  String get surveyTabMyResponse => '我的答卷';
+
+  @override
+  String get surveyTotalResponsesLabel => '累计回收答卷';
+
+  @override
+  String get surveyStatsPrivateHint => '该问卷暂未公开统计结果';
+
+  @override
+  String get surveyStatsSubmitFirstHint => '参与填写后即可查看大家的投票统计';
+
+  @override
+  String surveyAnsweredCount(String count) {
+    return '$count 人作答';
+  }
+
+  @override
+  String surveyVotesCount(String count) {
+    return '$count 票';
+  }
+
+  @override
+  String get surveyRatingAverage => '平均分';
+
+  @override
+  String get surveyTextPrivacyHint => '简答内容涉及个人反馈，仅开发者可见。';
+
+  @override
+  String get surveyTextSamplesTitle => '最新简答（开发者可见）';
+
+  @override
+  String get surveyLoadRawResponses => '查看全部原始答卷';
+
+  @override
+  String surveyRawResponsesTitle(String count) {
+    return '原始答卷 ($count)';
+  }
+
+  @override
+  String get surveyMyResponseEmpty => '暂无提交记录';
+
+  @override
+  String get surveyNotAnswered => '未填写';
+
+  @override
+  String get surveyAdminManage => '管理问卷';
+
+  @override
+  String get surveyAdminAllowEdit => '允许用户修改已提交答卷';
+
+  @override
+  String get surveyAdminShowResults => '公开统计结果（提交或结束后可见）';
+
+  @override
+  String get surveyAdminPinLabel => '置顶展示';
+
+  @override
+  String get surveyAdminSave => '保存设置';
+
+  @override
+  String get surveyAdminSaved => '问卷设置已更新';
+
+  @override
+  String get surveyAdminDeleteConfirmTitle => '确认删除该问卷？';
+
+  @override
+  String get surveyAdminDeleteConfirmBody => '删除后将同步清除该问卷下的所有答卷与统计数据，且不可恢复。';
+
+  @override
+  String get surveyAdminDeleted => '问卷已删除';
+
+  @override
+  String get surveyAnonymousNickname => '匿名玩家';
+
+  @override
+  String get chartPracticeTools => '拆谱练习';
+
+  @override
+  String get chartPracticeLoop => '循环';
+
+  @override
+  String get chartPracticeHere => '练习此处';
+
+  @override
+  String get chartPracticeBar => '当前小节';
+
+  @override
+  String get chartPracticeLead => '提前两拍进入';
+
+  @override
+  String get chartPracticeSnap => '吸附小节线';
+
+  @override
+  String get chartPracticeFaster => '每 3 遍提速 0.05×，直到原速';
+
+  @override
+  String get chartPracticeStart => '开始循环';
+
+  @override
+  String get chartPracticeEnd => '退出循环';
+
+  @override
+  String get chartPracticeRange => '拖动两端选段，点时间轴试听。游玩时沿用选段和倍速。';
+
+  @override
+  String get chartPracticeSpeed => '练习倍速';
+
+  @override
+  String get chartPracticeSong => '本曲设置';
+
+  @override
+  String get chartPracticeVolume => '音乐音量修正';
+
+  @override
+  String get chartPracticePv => '本曲显示 PV';
+
+  @override
+  String get chartPracticeOffset => '本谱面音乐偏移';
+
+  @override
+  String get chartPracticeGlobal => '全局';
+
+  @override
+  String get chartPracticeEffective => '实际生效';
+
+  @override
+  String get chartPracticeSlide => '滑星显示';
+
+  @override
+  String get chartPracticeFull => '完整';
+
+  @override
+  String get chartPracticeHead => '仅星头';
+
+  @override
+  String get chartPracticeTrack => '仅滑条';
+
+  @override
+  String get chartPracticeMask => '音符遮挡';
+
+  @override
+  String get chartPracticeInner => '内圈';
+
+  @override
+  String get chartPracticeOuter => '外圈';
+
+  @override
+  String get chartPracticeSkip => '跳过';
+
+  @override
+  String get chartPracticeRetry => '自动重开';
+
+  @override
+  String get chartPracticeMistake => '练习失误段';
+
+  @override
+  String get chartPracticeNoNotes => '选段内没有音符，请调整范围';
+
+  @override
+  String get chartPracticeTarget => '目标未达成时';
+
+  @override
+  String get chartPracticeAssist => '辅助显示只改变音符外观，不影响判定。';
+
+  @override
+  String get chartPracticeRotation => '盘面旋转';
+
+  @override
+  String get chartPracticeSlideStyle => '多段滑条箭头风格';
+
+  @override
+  String get chartPracticeSlideStyleClassic => '经典';
+
+  @override
+  String get chartPracticeSlideStyleMedium => '补全';
+
+  @override
+  String get chartPracticeSlideStylePerfect => '均匀';
+
+  @override
+  String get chartPracticeSlideStyleHint =>
+      '经典模式在多段连接滑条（如 FESTiVAL）的衔接键位处留空，整条滑条仍视为同一根星星。';
+
+  @override
+  String get chartPracticeAppearRate => '音符出现距离';
+
+  @override
+  String get chartPracticeTypeScales => '分音符独立缩放';
+
+  @override
+  String get chartTimedNoteLoop => '循环练习此段';
+
+  @override
+  String get chartTimedNoteLoopStarted => '已开始循环练习该笔记区间';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -34679,4 +35036,361 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get songSearchSwipeActionNone => '無操作';
+
+  @override
+  String get surveyStatusOpen => '進行中';
+
+  @override
+  String get surveyStatusDraft => '草稿';
+
+  @override
+  String get surveyStatusClosed => '已結束';
+
+  @override
+  String get surveyTypeSingle => '單選';
+
+  @override
+  String get surveyTypeMultiple => '多選';
+
+  @override
+  String get surveyTypeRating => '評分';
+
+  @override
+  String get surveyTypeText => '填空';
+
+  @override
+  String get surveyTypeTextarea => '簡答';
+
+  @override
+  String get surveyFilterAll => '全部';
+
+  @override
+  String get surveyFilterOpen => '進行中';
+
+  @override
+  String get surveyFilterSubmitted => '我已參與';
+
+  @override
+  String get surveyFilterClosed => '已結束';
+
+  @override
+  String get surveyFilterDraft => '草稿';
+
+  @override
+  String get surveyStatsOpen => '進行中';
+
+  @override
+  String get surveyStatsSubmitted => '我已參與';
+
+  @override
+  String get surveyStatsResponses => '累計回收';
+
+  @override
+  String surveyEstimatedMinutes(String count) {
+    return '約 $count 分鐘';
+  }
+
+  @override
+  String surveyQuestionCount(String count) {
+    return '$count 題';
+  }
+
+  @override
+  String surveyParticipantCount(String count) {
+    return '已有 $count 人參與';
+  }
+
+  @override
+  String get surveySubmittedBadge => '已參與';
+
+  @override
+  String get surveyActionStart => '立即參與';
+
+  @override
+  String get surveyActionViewResult => '查看結果';
+
+  @override
+  String get surveyActionMyResponse => '我的答卷';
+
+  @override
+  String get surveyActionEditResponse => '修改我的答卷';
+
+  @override
+  String get surveyEmptyTitle => '暫無符合條件的問卷';
+
+  @override
+  String get surveyEmptySubtitle => '新的調研問卷發布後會在這裡顯示';
+
+  @override
+  String get surveyRequiredBadge => '必填';
+
+  @override
+  String get surveyFollowUpBadge => '追問';
+
+  @override
+  String surveyProgressLabel(String answered, String total) {
+    return '已答 $answered / $total 題';
+  }
+
+  @override
+  String surveyRemainingRequired(String count) {
+    return '還有 $count 道必答題';
+  }
+
+  @override
+  String get surveyAllRequiredDone => '必答題已全部完成';
+
+  @override
+  String surveyMaxSelectHint(String count) {
+    return '最多選 $count 項';
+  }
+
+  @override
+  String surveyMinSelectHint(String count) {
+    return '至少選 $count 項';
+  }
+
+  @override
+  String get surveyOtherInputLabel => '請補充說明';
+
+  @override
+  String surveyRatingSelected(String score) {
+    return '已選 $score 分';
+  }
+
+  @override
+  String get surveySubmitButton => '提交問卷';
+
+  @override
+  String get surveySaveEditButton => '儲存修改';
+
+  @override
+  String get surveySubmitting => '正在提交…';
+
+  @override
+  String get surveyRequiredMissing => '還有必答題未完成，已為你定位';
+
+  @override
+  String get surveySubmitSuccessTitle => '提交成功，感謝參與！';
+
+  @override
+  String get surveyUpdateSuccessTitle => '答卷已更新，感謝支持！';
+
+  @override
+  String get surveyDefaultEndMessage =>
+      '感謝你的參與！你的回饋將幫助我們持續最佳化 ChiffonMai 的使用體驗。';
+
+  @override
+  String get surveyBackToList => '返回問卷清單';
+
+  @override
+  String get surveyLeaveConfirmTitle => '確定離開目前問卷？';
+
+  @override
+  String get surveyLeaveConfirmBody => '你填寫的內容尚未提交，離開後不會保留。';
+
+  @override
+  String get surveyKeepEditing => '繼續填寫';
+
+  @override
+  String get surveyLeaveAnyway => '放棄並離開';
+
+  @override
+  String get surveyTabStats => '統計結果';
+
+  @override
+  String get surveyTabMyResponse => '我的答卷';
+
+  @override
+  String get surveyTotalResponsesLabel => '累計回收答卷';
+
+  @override
+  String get surveyStatsPrivateHint => '該問卷暫未公開統計結果';
+
+  @override
+  String get surveyStatsSubmitFirstHint => '參與填寫後即可查看大家的投票統計';
+
+  @override
+  String surveyAnsweredCount(String count) {
+    return '$count 人作答';
+  }
+
+  @override
+  String surveyVotesCount(String count) {
+    return '$count 票';
+  }
+
+  @override
+  String get surveyRatingAverage => '平均分';
+
+  @override
+  String get surveyTextPrivacyHint => '簡答內容涉及個人回饋，僅開發者可見。';
+
+  @override
+  String get surveyTextSamplesTitle => '最新簡答（開發者可見）';
+
+  @override
+  String get surveyLoadRawResponses => '查看全部原始答卷';
+
+  @override
+  String surveyRawResponsesTitle(String count) {
+    return '原始答卷 ($count)';
+  }
+
+  @override
+  String get surveyMyResponseEmpty => '暫無提交記錄';
+
+  @override
+  String get surveyNotAnswered => '未填寫';
+
+  @override
+  String get surveyAdminManage => '管理問卷';
+
+  @override
+  String get surveyAdminAllowEdit => '允許使用者修改已提交答卷';
+
+  @override
+  String get surveyAdminShowResults => '公開統計結果（提交或結束後可見）';
+
+  @override
+  String get surveyAdminPinLabel => '置頂展示';
+
+  @override
+  String get surveyAdminSave => '儲存設定';
+
+  @override
+  String get surveyAdminSaved => '問卷設定已更新';
+
+  @override
+  String get surveyAdminDeleteConfirmTitle => '確認刪除該問卷？';
+
+  @override
+  String get surveyAdminDeleteConfirmBody => '刪除後將同步清除該問卷下的所有答卷與統計資料，且無法復原。';
+
+  @override
+  String get surveyAdminDeleted => '問卷已刪除';
+
+  @override
+  String get surveyAnonymousNickname => '匿名玩家';
+
+  @override
+  String get chartPracticeTools => '拆譜練習';
+
+  @override
+  String get chartPracticeLoop => '循環';
+
+  @override
+  String get chartPracticeHere => '練習此處';
+
+  @override
+  String get chartPracticeBar => '目前小節';
+
+  @override
+  String get chartPracticeLead => '提前兩拍進入';
+
+  @override
+  String get chartPracticeSnap => '吸附小節線';
+
+  @override
+  String get chartPracticeFaster => '每 3 遍加速 0.05×，直到原速';
+
+  @override
+  String get chartPracticeStart => '開始循環';
+
+  @override
+  String get chartPracticeEnd => '結束循環';
+
+  @override
+  String get chartPracticeRange => '拖曳兩端選段，點時間軸試聽。遊玩時沿用選段和倍速。';
+
+  @override
+  String get chartPracticeSpeed => '練習倍速';
+
+  @override
+  String get chartPracticeSong => '本曲設定';
+
+  @override
+  String get chartPracticeVolume => '音樂音量修正';
+
+  @override
+  String get chartPracticePv => '本曲顯示 PV';
+
+  @override
+  String get chartPracticeOffset => '本譜面音樂偏移';
+
+  @override
+  String get chartPracticeGlobal => '全域';
+
+  @override
+  String get chartPracticeEffective => '實際生效';
+
+  @override
+  String get chartPracticeSlide => '滑星顯示';
+
+  @override
+  String get chartPracticeFull => '完整';
+
+  @override
+  String get chartPracticeHead => '僅星頭';
+
+  @override
+  String get chartPracticeTrack => '僅滑條';
+
+  @override
+  String get chartPracticeMask => '音符遮擋';
+
+  @override
+  String get chartPracticeInner => '內圈';
+
+  @override
+  String get chartPracticeOuter => '外圈';
+
+  @override
+  String get chartPracticeSkip => '跳過';
+
+  @override
+  String get chartPracticeRetry => '自動重開';
+
+  @override
+  String get chartPracticeMistake => '練習失誤段';
+
+  @override
+  String get chartPracticeNoNotes => '選段內沒有音符，請調整範圍';
+
+  @override
+  String get chartPracticeTarget => '目標未達成時';
+
+  @override
+  String get chartPracticeAssist => '輔助顯示只改變音符外觀，不影響判定。';
+
+  @override
+  String get chartPracticeRotation => '盤面旋轉';
+
+  @override
+  String get chartPracticeSlideStyle => '多段滑條箭頭風格';
+
+  @override
+  String get chartPracticeSlideStyleClassic => '經典';
+
+  @override
+  String get chartPracticeSlideStyleMedium => '補全';
+
+  @override
+  String get chartPracticeSlideStylePerfect => '均勻';
+
+  @override
+  String get chartPracticeSlideStyleHint =>
+      '經典模式在多段連接滑條（如 FESTiVAL）的銜接鍵位處留空，整條滑條仍視為同一根星星。';
+
+  @override
+  String get chartPracticeAppearRate => '音符出現距離';
+
+  @override
+  String get chartPracticeTypeScales => '分音符獨立縮放';
+
+  @override
+  String get chartTimedNoteLoop => '循環練習此段';
+
+  @override
+  String get chartTimedNoteLoopStarted => '已開始循環練習該筆記區間';
 }

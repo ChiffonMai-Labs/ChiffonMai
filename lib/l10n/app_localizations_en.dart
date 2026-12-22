@@ -18353,4 +18353,369 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get songSearchSwipeActionNone => 'None';
+
+  @override
+  String get surveyStatusOpen => 'Open';
+
+  @override
+  String get surveyStatusDraft => 'Draft';
+
+  @override
+  String get surveyStatusClosed => 'Closed';
+
+  @override
+  String get surveyTypeSingle => 'Single';
+
+  @override
+  String get surveyTypeMultiple => 'Multiple';
+
+  @override
+  String get surveyTypeRating => 'Rating';
+
+  @override
+  String get surveyTypeText => 'Short text';
+
+  @override
+  String get surveyTypeTextarea => 'Long text';
+
+  @override
+  String get surveyFilterAll => 'All';
+
+  @override
+  String get surveyFilterOpen => 'Open';
+
+  @override
+  String get surveyFilterSubmitted => 'Submitted';
+
+  @override
+  String get surveyFilterClosed => 'Closed';
+
+  @override
+  String get surveyFilterDraft => 'Draft';
+
+  @override
+  String get surveyStatsOpen => 'Open';
+
+  @override
+  String get surveyStatsSubmitted => 'Submitted';
+
+  @override
+  String get surveyStatsResponses => 'Responses';
+
+  @override
+  String surveyEstimatedMinutes(String count) {
+    return '~$count min';
+  }
+
+  @override
+  String surveyQuestionCount(String count) {
+    return '$count questions';
+  }
+
+  @override
+  String surveyParticipantCount(String count) {
+    return '$count responses';
+  }
+
+  @override
+  String get surveySubmittedBadge => 'Submitted';
+
+  @override
+  String get surveyActionStart => 'Start Survey';
+
+  @override
+  String get surveyActionViewResult => 'View Results';
+
+  @override
+  String get surveyActionMyResponse => 'My Response';
+
+  @override
+  String get surveyActionEditResponse => 'Edit My Response';
+
+  @override
+  String get surveyEmptyTitle => 'No matching surveys';
+
+  @override
+  String get surveyEmptySubtitle =>
+      'New surveys will appear here once published';
+
+  @override
+  String get surveyRequiredBadge => 'Required';
+
+  @override
+  String get surveyFollowUpBadge => 'Follow-up';
+
+  @override
+  String surveyProgressLabel(String answered, String total) {
+    return '$answered / $total answered';
+  }
+
+  @override
+  String surveyRemainingRequired(String count) {
+    return '$count required left';
+  }
+
+  @override
+  String get surveyAllRequiredDone => 'All required questions completed';
+
+  @override
+  String surveyMaxSelectHint(String count) {
+    return 'Select up to $count';
+  }
+
+  @override
+  String surveyMinSelectHint(String count) {
+    return 'Select at least $count';
+  }
+
+  @override
+  String get surveyOtherInputLabel => 'Please specify';
+
+  @override
+  String surveyRatingSelected(String score) {
+    return '$score selected';
+  }
+
+  @override
+  String get surveySubmitButton => 'Submit';
+
+  @override
+  String get surveySaveEditButton => 'Save Changes';
+
+  @override
+  String get surveySubmitting => 'Submitting…';
+
+  @override
+  String get surveyRequiredMissing =>
+      'Please complete the highlighted required question';
+
+  @override
+  String get surveySubmitSuccessTitle => 'Submitted — thank you!';
+
+  @override
+  String get surveyUpdateSuccessTitle => 'Response updated — thank you!';
+
+  @override
+  String get surveyDefaultEndMessage =>
+      'Thank you for participating! Your feedback helps us keep improving ChiffonMai.';
+
+  @override
+  String get surveyBackToList => 'Back to Surveys';
+
+  @override
+  String get surveyLeaveConfirmTitle => 'Leave this survey?';
+
+  @override
+  String get surveyLeaveConfirmBody =>
+      'Your unsaved answers will be discarded.';
+
+  @override
+  String get surveyKeepEditing => 'Keep Editing';
+
+  @override
+  String get surveyLeaveAnyway => 'Discard & Leave';
+
+  @override
+  String get surveyTabStats => 'Results';
+
+  @override
+  String get surveyTabMyResponse => 'My Response';
+
+  @override
+  String get surveyTotalResponsesLabel => 'Total responses';
+
+  @override
+  String get surveyStatsPrivateHint =>
+      'Results are not publicly shared for this survey';
+
+  @override
+  String get surveyStatsSubmitFirstHint =>
+      'Submit your response to view community results';
+
+  @override
+  String surveyAnsweredCount(String count) {
+    return '$count answered';
+  }
+
+  @override
+  String surveyVotesCount(String count) {
+    return '$count votes';
+  }
+
+  @override
+  String get surveyRatingAverage => 'Average';
+
+  @override
+  String get surveyTextPrivacyHint =>
+      'Open-ended answers are visible only to the developer.';
+
+  @override
+  String get surveyTextSamplesTitle => 'Recent answers (developer only)';
+
+  @override
+  String get surveyLoadRawResponses => 'View all raw responses';
+
+  @override
+  String surveyRawResponsesTitle(String count) {
+    return 'Raw responses ($count)';
+  }
+
+  @override
+  String get surveyMyResponseEmpty => 'No response submitted yet';
+
+  @override
+  String get surveyNotAnswered => 'Not answered';
+
+  @override
+  String get surveyAdminManage => 'Manage Survey';
+
+  @override
+  String get surveyAdminAllowEdit => 'Allow editing after submit';
+
+  @override
+  String get surveyAdminShowResults => 'Share results publicly';
+
+  @override
+  String get surveyAdminPinLabel => 'Pin to top';
+
+  @override
+  String get surveyAdminSave => 'Save Settings';
+
+  @override
+  String get surveyAdminSaved => 'Survey settings updated';
+
+  @override
+  String get surveyAdminDeleteConfirmTitle => 'Delete this survey?';
+
+  @override
+  String get surveyAdminDeleteConfirmBody =>
+      'This permanently deletes the survey and all submitted responses.';
+
+  @override
+  String get surveyAdminDeleted => 'Survey deleted';
+
+  @override
+  String get surveyAnonymousNickname => 'Anonymous';
+
+  @override
+  String get chartPracticeTools => 'Practice';
+
+  @override
+  String get chartPracticeLoop => 'Loop';
+
+  @override
+  String get chartPracticeHere => 'Around here';
+
+  @override
+  String get chartPracticeBar => 'This bar';
+
+  @override
+  String get chartPracticeLead => 'Lead in by two beats';
+
+  @override
+  String get chartPracticeSnap => 'Snap to bars';
+
+  @override
+  String get chartPracticeFaster => 'Add 0.05× every 3 loops up to 1×';
+
+  @override
+  String get chartPracticeStart => 'Start loop';
+
+  @override
+  String get chartPracticeEnd => 'End loop';
+
+  @override
+  String get chartPracticeRange =>
+      'Drag the ends to select a loop. Tap the timeline to preview. Gameplay uses this range and speed.';
+
+  @override
+  String get chartPracticeSpeed => 'Practice speed';
+
+  @override
+  String get chartPracticeSong => 'This song';
+
+  @override
+  String get chartPracticeVolume => 'Music volume adjustment';
+
+  @override
+  String get chartPracticePv => 'Show PV for this song';
+
+  @override
+  String get chartPracticeOffset => 'Chart audio offset';
+
+  @override
+  String get chartPracticeGlobal => 'Global';
+
+  @override
+  String get chartPracticeEffective => 'Effective';
+
+  @override
+  String get chartPracticeSlide => 'Slide visibility';
+
+  @override
+  String get chartPracticeFull => 'Full';
+
+  @override
+  String get chartPracticeHead => 'Heads';
+
+  @override
+  String get chartPracticeTrack => 'Tracks';
+
+  @override
+  String get chartPracticeMask => 'Note mask';
+
+  @override
+  String get chartPracticeInner => 'Inner';
+
+  @override
+  String get chartPracticeOuter => 'Outer';
+
+  @override
+  String get chartPracticeSkip => 'Skip';
+
+  @override
+  String get chartPracticeRetry => 'Retry';
+
+  @override
+  String get chartPracticeMistake => 'Practice';
+
+  @override
+  String get chartPracticeNoNotes => 'Select a range containing notes';
+
+  @override
+  String get chartPracticeTarget => 'If the goal is missed';
+
+  @override
+  String get chartPracticeAssist => 'Visual aids do not change judgement.';
+
+  @override
+  String get chartPracticeRotation => 'Board rotation';
+
+  @override
+  String get chartPracticeSlideStyle => 'Connected slide arrows';
+
+  @override
+  String get chartPracticeSlideStyleClassic => 'Classic';
+
+  @override
+  String get chartPracticeSlideStyleMedium => 'Medium';
+
+  @override
+  String get chartPracticeSlideStylePerfect => 'Perfect';
+
+  @override
+  String get chartPracticeSlideStyleHint =>
+      'Classic leaves a gap at segment junctions (FESTiVAL style) while keeping the slide as one note.';
+
+  @override
+  String get chartPracticeAppearRate => 'Note appear rate';
+
+  @override
+  String get chartPracticeTypeScales => 'Per-note scale';
+
+  @override
+  String get chartTimedNoteLoop => 'Loop this section';
+
+  @override
+  String get chartTimedNoteLoopStarted => 'Looping this note section';
 }

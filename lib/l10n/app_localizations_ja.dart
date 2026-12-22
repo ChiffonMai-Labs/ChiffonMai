@@ -17677,4 +17677,362 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get songSearchSwipeActionNone => 'なし';
+
+  @override
+  String get surveyStatusOpen => '回答受付中';
+
+  @override
+  String get surveyStatusDraft => '下書き';
+
+  @override
+  String get surveyStatusClosed => '終了';
+
+  @override
+  String get surveyTypeSingle => '単一選択';
+
+  @override
+  String get surveyTypeMultiple => '複数選択';
+
+  @override
+  String get surveyTypeRating => '評価';
+
+  @override
+  String get surveyTypeText => '短文回答';
+
+  @override
+  String get surveyTypeTextarea => '自由記述';
+
+  @override
+  String get surveyFilterAll => 'すべて';
+
+  @override
+  String get surveyFilterOpen => '受付中';
+
+  @override
+  String get surveyFilterSubmitted => '回答済み';
+
+  @override
+  String get surveyFilterClosed => '終了';
+
+  @override
+  String get surveyFilterDraft => '下書き';
+
+  @override
+  String get surveyStatsOpen => '受付中';
+
+  @override
+  String get surveyStatsSubmitted => '回答済み';
+
+  @override
+  String get surveyStatsResponses => '累計回答数';
+
+  @override
+  String surveyEstimatedMinutes(String count) {
+    return '約 $count 分';
+  }
+
+  @override
+  String surveyQuestionCount(String count) {
+    return '全 $count 問';
+  }
+
+  @override
+  String surveyParticipantCount(String count) {
+    return '$count 人が回答';
+  }
+
+  @override
+  String get surveySubmittedBadge => '回答済み';
+
+  @override
+  String get surveyActionStart => '回答する';
+
+  @override
+  String get surveyActionViewResult => '結果を見る';
+
+  @override
+  String get surveyActionMyResponse => '自分の回答';
+
+  @override
+  String get surveyActionEditResponse => '回答を修正する';
+
+  @override
+  String get surveyEmptyTitle => '該当するアンケートがありません';
+
+  @override
+  String get surveyEmptySubtitle => '新しいアンケートが公開されるとここに表示されます';
+
+  @override
+  String get surveyRequiredBadge => '必須';
+
+  @override
+  String get surveyFollowUpBadge => '追加質問';
+
+  @override
+  String surveyProgressLabel(String answered, String total) {
+    return '$answered / $total 問回答済み';
+  }
+
+  @override
+  String surveyRemainingRequired(String count) {
+    return '必須の残り $count 問';
+  }
+
+  @override
+  String get surveyAllRequiredDone => '必須項目はすべて完了しました';
+
+  @override
+  String surveyMaxSelectHint(String count) {
+    return '最大 $count 件選択';
+  }
+
+  @override
+  String surveyMinSelectHint(String count) {
+    return '$count 件以上選択';
+  }
+
+  @override
+  String get surveyOtherInputLabel => '具体的に入力してください';
+
+  @override
+  String surveyRatingSelected(String score) {
+    return '$score 点を選択中';
+  }
+
+  @override
+  String get surveySubmitButton => '送信する';
+
+  @override
+  String get surveySaveEditButton => '変更を保存';
+
+  @override
+  String get surveySubmitting => '送信中…';
+
+  @override
+  String get surveyRequiredMissing => '未回答の必須項目があります。該当箇所へ移動しました';
+
+  @override
+  String get surveySubmitSuccessTitle => 'ご回答ありがとうございました！';
+
+  @override
+  String get surveyUpdateSuccessTitle => '回答を更新しました。ありがとうございます！';
+
+  @override
+  String get surveyDefaultEndMessage =>
+      'ご協力ありがとうございます。いただいたご意見は ChiffonMai の改善に役立てます。';
+
+  @override
+  String get surveyBackToList => '一覧に戻る';
+
+  @override
+  String get surveyLeaveConfirmTitle => 'このアンケートを離れますか？';
+
+  @override
+  String get surveyLeaveConfirmBody => '未送信の回答は保存されません。';
+
+  @override
+  String get surveyKeepEditing => '入力を続ける';
+
+  @override
+  String get surveyLeaveAnyway => '破棄して戻る';
+
+  @override
+  String get surveyTabStats => '集計結果';
+
+  @override
+  String get surveyTabMyResponse => '自分の回答';
+
+  @override
+  String get surveyTotalResponsesLabel => '累計回答数';
+
+  @override
+  String get surveyStatsPrivateHint => 'このアンケートの集計結果は公開されていません';
+
+  @override
+  String get surveyStatsSubmitFirstHint => '回答すると集計結果を閲覧できます';
+
+  @override
+  String surveyAnsweredCount(String count) {
+    return '$count 件の回答';
+  }
+
+  @override
+  String surveyVotesCount(String count) {
+    return '$count 票';
+  }
+
+  @override
+  String get surveyRatingAverage => '平均点';
+
+  @override
+  String get surveyTextPrivacyHint => '自由記述の内容は開発者のみ閲覧できます。';
+
+  @override
+  String get surveyTextSamplesTitle => '最新の自由記述（開発者のみ）';
+
+  @override
+  String get surveyLoadRawResponses => 'すべての生データを表示';
+
+  @override
+  String surveyRawResponsesTitle(String count) {
+    return '回答一覧 ($count)';
+  }
+
+  @override
+  String get surveyMyResponseEmpty => '回答履歴がありません';
+
+  @override
+  String get surveyNotAnswered => '未回答';
+
+  @override
+  String get surveyAdminManage => 'アンケート管理';
+
+  @override
+  String get surveyAdminAllowEdit => '送信後の回答編集を許可';
+
+  @override
+  String get surveyAdminShowResults => '集計結果を公開する';
+
+  @override
+  String get surveyAdminPinLabel => '上部に固定';
+
+  @override
+  String get surveyAdminSave => '設定を保存';
+
+  @override
+  String get surveyAdminSaved => 'アンケート設定を更新しました';
+
+  @override
+  String get surveyAdminDeleteConfirmTitle => 'このアンケートを削除しますか？';
+
+  @override
+  String get surveyAdminDeleteConfirmBody => 'すべての回答と集計データが完全に削除され、元に戻せません。';
+
+  @override
+  String get surveyAdminDeleted => 'アンケートを削除しました';
+
+  @override
+  String get surveyAnonymousNickname => '匿名プレイヤー';
+
+  @override
+  String get chartPracticeTools => '譜面練習';
+
+  @override
+  String get chartPracticeLoop => 'ループ';
+
+  @override
+  String get chartPracticeHere => 'ここを練習';
+
+  @override
+  String get chartPracticeBar => 'この小節';
+
+  @override
+  String get chartPracticeLead => '2 拍前から再生';
+
+  @override
+  String get chartPracticeSnap => '小節に合わせる';
+
+  @override
+  String get chartPracticeFaster => '3 周ごとに 0.05× 加速し等速まで';
+
+  @override
+  String get chartPracticeStart => 'ループ開始';
+
+  @override
+  String get chartPracticeEnd => 'ループ終了';
+
+  @override
+  String get chartPracticeRange =>
+      '両端をドラッグして範囲を選択し、時間軸をタップして試聴。プレイにも範囲と速度を適用します。';
+
+  @override
+  String get chartPracticeSpeed => '練習速度';
+
+  @override
+  String get chartPracticeSong => 'この曲';
+
+  @override
+  String get chartPracticeVolume => '音量補正';
+
+  @override
+  String get chartPracticePv => 'この曲の動画を表示';
+
+  @override
+  String get chartPracticeOffset => '譜面の音声補正';
+
+  @override
+  String get chartPracticeGlobal => '全体';
+
+  @override
+  String get chartPracticeEffective => '適用値';
+
+  @override
+  String get chartPracticeSlide => 'スライド表示';
+
+  @override
+  String get chartPracticeFull => 'すべて';
+
+  @override
+  String get chartPracticeHead => '星のみ';
+
+  @override
+  String get chartPracticeTrack => '軌道のみ';
+
+  @override
+  String get chartPracticeMask => 'ノーツマスク';
+
+  @override
+  String get chartPracticeInner => '内側';
+
+  @override
+  String get chartPracticeOuter => '外側';
+
+  @override
+  String get chartPracticeSkip => '終了';
+
+  @override
+  String get chartPracticeRetry => '再挑戦';
+
+  @override
+  String get chartPracticeMistake => '部分練習';
+
+  @override
+  String get chartPracticeNoNotes => 'ノーツのある範囲を選択してください';
+
+  @override
+  String get chartPracticeTarget => '目標を逃した時';
+
+  @override
+  String get chartPracticeAssist => '表示のみ変更し、判定には影響しません。';
+
+  @override
+  String get chartPracticeRotation => '盤面回転';
+
+  @override
+  String get chartPracticeSlideStyle => '連結スライド矢印';
+
+  @override
+  String get chartPracticeSlideStyleClassic => 'クラシック';
+
+  @override
+  String get chartPracticeSlideStyleMedium => '補完';
+
+  @override
+  String get chartPracticeSlideStylePerfect => '均一';
+
+  @override
+  String get chartPracticeSlideStyleHint =>
+      'クラシックは連結スライド（FESTiVAL 仕様）のつなぎ目に隙間を入れ、1 本のスライドとして扱います。';
+
+  @override
+  String get chartPracticeAppearRate => 'ノーツ出現距離';
+
+  @override
+  String get chartPracticeTypeScales => 'ノーツ別サイズ';
+
+  @override
+  String get chartTimedNoteLoop => 'この区間をループ';
+
+  @override
+  String get chartTimedNoteLoopStarted => 'このメモ区間のループを開始しました';
 }
