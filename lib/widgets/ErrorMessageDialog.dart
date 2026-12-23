@@ -171,7 +171,9 @@ class _DiagnosticErrorDialogState extends State<_DiagnosticErrorDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
     final l10n = context.l10n;
     final e = widget.error;
     final help = ErrorRecovery.resolve(e, l10n, sync: widget.sync);
@@ -202,41 +204,55 @@ class _DiagnosticErrorDialogState extends State<_DiagnosticErrorDialog> {
               color: scheme.onSurface,
             ),
           ),
-          const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Icon(
-                  Icons.lightbulb_outline_rounded,
-                  size: 15,
-                  color: scheme.primary,
-                ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: isDark ? 0.14 : 0.08),
+              borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+              border: Border.all(
+                color: scheme.primary.withValues(alpha: isDark ? 0.24 : 0.16),
               ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
                   children: [
-                    Text(l10n.helpHeading,
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: scheme.primary, fontWeight: FontWeight.w600,
-                        )),
-                    const SizedBox(height: 4),
-                    SelectableText(help.steps,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          height: 1.5, color: scheme.onSurfaceVariant,
-                        )),
+                    Icon(
+                      Icons.lightbulb_outline_rounded,
+                      size: 16,
+                      color: scheme.primary,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        l10n.helpHeading,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 6),
+                SelectableText(
+                  help.steps,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    height: 1.55,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           // 截屏直接可见的紧凑诊断条
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               color: AppSurfaces.inset(context),
               borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
@@ -249,7 +265,7 @@ class _DiagnosticErrorDialogState extends State<_DiagnosticErrorDialog> {
                   style: AppTheme.number(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
-                    color: scheme.onSurface,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -257,14 +273,14 @@ class _DiagnosticErrorDialogState extends State<_DiagnosticErrorDialog> {
                   l10n.errDiagnosticHint,
                   style: TextStyle(
                     fontSize: 11,
-                    height: 1.35,
-                    color: scheme.onSurfaceVariant,
+                    height: 1.4,
+                    color: scheme.onSurfaceVariant.withValues(alpha: 0.85),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           // 可折叠技术详情（无水波纹，使用 PressScale）
           PressScale(
             scale: 0.985,
