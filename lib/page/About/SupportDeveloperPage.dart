@@ -46,7 +46,7 @@ class _SupportDeveloperPageState extends State<SupportDeveloperPage> {
       );
     } catch (e) {
       if (mounted)
-        AppToast.show(context.l10n.flowSaveFailedP0((e).toString()), tone: AppToastTone.error);
+        AppToast.showError(e, stage: '保存图片', summary: context.l10n.flowSaveFailedP0);
     } finally {
       if (mounted) setState(() => _saving = false);
     }

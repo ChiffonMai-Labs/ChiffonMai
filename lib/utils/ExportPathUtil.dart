@@ -419,10 +419,8 @@ class _ExportPathPickerDialogState extends State<_ExportPathPickerDialog> {
               }
             } catch (e) {
               if (mounted) {
-                AppToast.show(
-                  l10nSnapshot.flowCouldNotChooseSaveFolderP0(e.toString()),
-                  tone: AppToastTone.error,
-                );
+                AppToast.showError(e, stage: '选择导出目录',
+                    summary: l10nSnapshot.flowCouldNotChooseSaveFolderP0);
               }
             }
           },

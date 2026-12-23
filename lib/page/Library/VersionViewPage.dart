@@ -124,7 +124,7 @@ class ImagePreviewDialog extends StatelessWidget {
           context,
           Platform.isIOS
               ? PhotoLibrary.failureMessage(error)
-              : context.l10n.flowSaveFailedP0(error.toString()),
+              : context.l10n.helpStorage,
           tone: AppToastTone.error,
         );
       }

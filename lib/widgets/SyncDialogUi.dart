@@ -246,7 +246,7 @@ class _SingleSourceSyncDialogState<T> extends State<SingleSourceSyncDialog<T>> {
       if (!mounted || gen != _gatewayCheckGen) return;
       setState(() {
         _checkingGateway = false;
-        _gatewayError = '$e';
+        _gatewayError = context.l10n.helpProbe;
       });
     }
   }

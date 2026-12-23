@@ -1,6 +1,8 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
+import '../../utils/AppError.dart';
 import 'package:flutter/material.dart' show Material, Theme;
 
 import '../../l10n/LocalizationsExtension.dart';
@@ -145,7 +147,7 @@ class _PlayerConnectionPageState extends State<PlayerConnectionPage>
       if (!mounted || gen != _oauthGeneration) return;
       if (res.session == null) {
         _errorCode = 'unavailable';
-        _errorMessage = res.error;
+        _errorMessage = ErrorRecovery.authorization(res.error, context.l10n);
         return;
       }
       final session = res.session!;
@@ -222,7 +224,7 @@ class _PlayerConnectionPageState extends State<PlayerConnectionPage>
             _errorCode = result.status == AwmcForumOAuthPollStatus.expired
                 ? 'expired_session'
                 : 'unavailable';
-            _errorMessage = result.error;
+            _errorMessage = ErrorRecovery.authorization(result.error, context.l10n);
           });
           return;
       }
@@ -245,7 +247,7 @@ class _PlayerConnectionPageState extends State<PlayerConnectionPage>
         return;
       }
       _errorCode = 'unavailable';
-      _errorMessage = e.message;
+      _errorMessage = ErrorRecovery.summary(e.message, context.l10n.helpLoad);
       return;
     }
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
@@ -292,12 +294,19 @@ class _PlayerConnectionPageState extends State<PlayerConnectionPage>
       if (!mounted) return;
       _reset();
       _errorCode = 'expired_session';
-      _errorMessage = res.errorMessage;
+      _errorMessage = context.l10n.helpOAuth;
       return;
     }
     if (!res.ok || !(res.awmc?.ok ?? false)) {
       _errorCode = 'qr_failed';
-      _errorMessage = res.awmc?.message ?? res.errorMessage;
+      final error = res.error ?? AppError(
+        code: res.awmc?.code ?? res.code ?? 'SYNC-QR-FAILED',
+        userMessage: res.awmc?.message ?? res.errorMessage ?? context.l10n.helpTechnical,
+        httpStatus: res.awmc?.httpStatus ?? res.httpStatus,
+      );
+      final help = ErrorRecovery.resolve(error, context.l10n,
+          sync: SyncResultContext.checkResult);
+      _errorMessage = '${help.message}\n${help.steps}';
       return;
     }
     _qr.clear();
@@ -325,7 +334,7 @@ class _PlayerConnectionPageState extends State<PlayerConnectionPage>
     final message = _errorMessage ??
         switch (_errorCode) {
           'expired_session' => l.qqPlayerExpired,
-          'qr_failed' => l.qqPlayerQrError,
+          'qr_failed' => l.helpBind,
           'account_changed' => l.svcTheAccountChangedSoTheDataRefresh,
           null => null,
           _ => l.qqPlayerOffline,

@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
@@ -707,7 +708,7 @@ class _ScoreOcrPageState extends State<ScoreOcrPage> {
       if (e.cancelled || !mounted || generation != _recognizeGeneration) return;
       final mapped = AppErrorMapper.from(e, stack: stack, stage: '识别结算画面');
       setState(() {
-        _error = mapped.userMessage;
+        _error = ErrorRecovery.resolve(mapped, context.l10n).message;
         _isRecognizing = false;
         // 401 或本机未登录时顺手刷新登录态提示
         if (e.loginRequired) _loggedIn = false;
@@ -717,7 +718,7 @@ class _ScoreOcrPageState extends State<ScoreOcrPage> {
       if (!mounted || generation != _recognizeGeneration) return;
       final mapped = AppErrorMapper.from(e, stack: stack, stage: '识别结算画面');
       setState(() {
-        _error = mapped.userMessage;
+        _error = ErrorRecovery.resolve(mapped, context.l10n).message;
         _isRecognizing = false;
       });
       AppToast.showError(mapped);
@@ -2185,7 +2186,7 @@ class _OcrHubLoginPanelState extends State<_OcrHubLoginPanel> {
       if (!mounted) return;
       setState(() {
         _loggingIn = false;
-        _error = context.l10n.flowSignInFailedP0((e).toString());
+        _error = context.l10n.helpLoginQr;
       });
     }
   }

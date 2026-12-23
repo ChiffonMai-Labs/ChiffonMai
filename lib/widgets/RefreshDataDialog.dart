@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import '../service/Community/PlayerExperienceService.dart';
@@ -1412,8 +1413,8 @@ Future<String?> _updateRankings({
       if (result['success'] == true) {
         debugPrint('Rating 排行榜更新成功: ${result['message']}');
       } else {
-        return appL10n.flowCouldNotUpdateLeaderboardDataP0(
-            (result['error'] ?? 'unknown').toString());
+        return ErrorRecovery.summary(ApiClient.parseError(response).userMessage,
+            appL10n.helpSaveError);
       }
     } else {
       final body = jsonDecode(response.body);
@@ -1423,15 +1424,13 @@ Future<String?> _updateRankings({
           response.statusCode,
           body is Map<String, dynamic> ? body : null);
       if (guard != null) return guard.message;
-      return appL10n.flowCouldNotUpdateLeaderboardDataP0((body is Map
-              ? body['error'] ?? response.statusCode
-              : response.statusCode)
-          .toString());
+      return ErrorRecovery.summary(ApiClient.parseError(response).userMessage,
+          appL10n.helpSaveError);
     }
     return null;
   } catch (e) {
     debugPrint('更新排行榜数据时发生异常: $e');
-    return appL10n.flowLeaderboardUpdateErrorP0((e).toString());
+    return appL10n.helpSaveError;
   }
 }
 

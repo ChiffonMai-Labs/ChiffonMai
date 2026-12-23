@@ -323,10 +323,7 @@ class _RandomChartPageState extends State<RandomChartPage> {
       });
     } catch (error) {
       if (mounted && isCurrentDraw()) {
-        AppToast.show(
-          context.l10n.flowDrawFailedP0(error.toString()),
-          tone: AppToastTone.error,
-        );
+        AppToast.showError(error, stage: '抽取谱面', summary: context.l10n.flowDrawFailedP0);
       }
     } finally {
       if (mounted && request == _drawRequest && !_isRolling) {

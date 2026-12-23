@@ -1,3 +1,4 @@
+import '../../utils/AppError.dart';
 import 'package:flutter/material.dart';
 
 import '../../entity/AWMC/AwmcCabinetAppearance.dart';
@@ -54,7 +55,12 @@ abstract final class AwmcCabinetAppearanceFlow {
     await AwmcAuditLog.record(response, note: l10n.cabinetAppearanceSync);
     if (!context.mounted || store.value.playerId != player) return;
     if (!response.ok) {
-      AppToast.show(response.displayMessage, tone: AppToastTone.error);
+      AppToast.showError(AppError(
+        code: response.maintenance ? 'SRV-DX-MAINTENANCE' : 'DATA-CABINET-STYLE',
+        httpStatus: response.httpStatus,
+        userMessage: response.displayMessage,
+        stage: '同步机台装扮',
+      ));
       return;
     }
     final cabinet =

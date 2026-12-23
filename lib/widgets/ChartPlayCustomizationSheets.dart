@@ -49,10 +49,7 @@ class _ChartPlayCustomHitSoundTileState
       }
     } catch (e) {
       if (mounted) {
-        AppToast.show(
-          e is FormatException ? e.message : '导入正解音失败：$e',
-          tone: AppToastTone.error,
-        );
+        AppToast.showError(e is FormatException ? e.message : e, stage: '导入正解音');
       }
     } finally {
       if (mounted) setState(() => _picking = false);
@@ -67,7 +64,7 @@ class _ChartPlayCustomHitSoundTileState
       );
     } catch (e) {
       if (mounted) {
-        AppToast.show('试听失败：$e', tone: AppToastTone.warning);
+        AppToast.showError(e, stage: '试听音频');
       }
     }
   }
@@ -336,10 +333,7 @@ class _CustomNoteSkinSheetState extends State<_CustomNoteSkinSheet> {
       );
     } catch (e) {
       if (mounted) {
-        AppToast.show(
-          e is FormatException ? e.message : '导入皮肤包失败：$e',
-          tone: AppToastTone.error,
-        );
+        AppToast.showError(e is FormatException ? e.message : e, stage: '导入皮肤包');
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -372,10 +366,7 @@ class _CustomNoteSkinSheetState extends State<_CustomNoteSkinSheet> {
       }
     } catch (e) {
       if (mounted) {
-        AppToast.show(
-          e is FormatException ? e.message : '导入贴图失败：$e',
-          tone: AppToastTone.error,
-        );
+        AppToast.showError(e is FormatException ? e.message : e, stage: '导入贴图');
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -795,10 +786,7 @@ class _CustomJudgementSoundsSheetState
       }
     } catch (e) {
       if (mounted) {
-        AppToast.show(
-          e is FormatException ? e.message : '导入判定音效失败：$e',
-          tone: AppToastTone.error,
-        );
+        AppToast.showError(e is FormatException ? e.message : e, stage: '导入判定音效');
       }
     } finally {
       if (mounted) setState(() => _pickingKind = null);
@@ -814,7 +802,7 @@ class _CustomJudgementSoundsSheetState
       );
     } catch (e) {
       if (mounted) {
-        AppToast.show('试听失败：$e', tone: AppToastTone.warning);
+        AppToast.showError(e, stage: '试听音频');
       }
     }
   }

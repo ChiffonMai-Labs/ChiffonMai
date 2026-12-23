@@ -26,6 +26,7 @@ import 'ScoreChangeSummaryUi.dart';
 import '../utils/SecureCredentialStore.dart';
 import 'SyncScoreDialogs.dart'
     show SyncCallbacks, SyncFlowException, SyncScoreDialogs;
+import '../utils/ErrorRecovery.dart';
 import 'ErrorMessageDialog.dart';
 import 'ConfettiEffect.dart';
 import 'MultiScoreSyncDialog.dart' show showMultiScoreSyncInputDialog;
@@ -215,6 +216,7 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
           context,
           title: context.l10n.flowCouldNotRefreshData,
           error: outcome.refreshError,
+          sync: SyncResultContext.submitted,
           stage: '同步后刷新水鱼数据',
           source: 'shuiyu',
           message: context.l10n.flowSyncSucceededButDataRefreshFailedP0(
@@ -225,6 +227,7 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
       await showErrorMessageDialog(
         context,
         appError: outcome.error,
+        sync: SyncResultContext.checkResult,
         message: outcome.message,
         title: context.l10n.featureSyncFailed,
         stage: '同步至水鱼',
@@ -262,6 +265,7 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
           context,
           title: context.l10n.flowCouldNotRefreshData,
           error: outcome.refreshError,
+          sync: SyncResultContext.submitted,
           stage: '同步后刷新落雪数据',
           source: 'luoxue',
           message: context.l10n.flowSyncSucceededButDataRefreshFailedP0(
@@ -272,6 +276,7 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
       await showErrorMessageDialog(
         context,
         appError: outcome.error,
+        sync: SyncResultContext.checkResult,
         message: outcome.message,
         title: context.l10n.featureSyncFailed,
         stage: '同步至落雪',
@@ -308,6 +313,7 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
           context,
           title: context.l10n.flowCouldNotRefreshData,
           error: outcome.refreshError,
+          sync: SyncResultContext.submitted,
           stage: '同步后刷新 AWMC 数据',
           source: 'awmc',
           message: context.l10n.flowSyncSucceededButDataRefreshFailedP0(
@@ -320,6 +326,8 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
         message: message,
         title: context.l10n.featureSyncFailed,
         stage: '同步至 AWMC NET',
+        appError: outcome.error,
+        sync: SyncResultContext.checkResult,
         source: 'awmc',
       );
     }
@@ -381,13 +389,10 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
               await AwmcApiService.health(token: '', timeout: probeTimeout);
           await AwmcAuditLog.record(health, note: '多端快速同步前的网关探活');
           if (!health.ok) {
-            final msg =
-                health.displayMessage.replaceAll(RegExp(r'\s+'), ' ').trim();
-            final short = msg.length <= 40 ? msg : '${msg.substring(0, 40)}…';
             throw SyncFlowException(
                 health.maintenance
                     ? health.displayMessage
-                    : appL10n.flowAWMCGatewayUnavailableP0SyncCancelledNo(short));
+                    : appL10n.helpProbe);
           }
           updateMulti(text: appL10n.flowQuicklyReadingCabinetScores);
           return AwmcQrSyncService.quickSyncViaServer(
@@ -455,13 +460,10 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
                 await AwmcApiService.health(token: '', timeout: probeTimeout);
             await AwmcAuditLog.record(health, note: '多端同步前的网关探活');
             if (!health.ok) {
-              final msg =
-                  health.displayMessage.replaceAll(RegExp(r'\s+'), ' ').trim();
-              final short = msg.length <= 40 ? msg : '${msg.substring(0, 40)}…';
               throw SyncFlowException(
                   health.maintenance
                       ? health.displayMessage
-                      : appL10n.flowAWMCGatewayUnavailableP0SyncCancelledNo(short));
+                      : appL10n.helpProbe);
             }
           }
           if (!isCurrentRun()) throw const SyncCancelledException();
@@ -663,6 +665,8 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
                 .flowSyncSucceededButRefreshFailedP0(refreshFailures.join('\n')),
           '',
           accountReport!,
+          if (failures.isNotEmpty || refreshFailures.isNotEmpty)
+            failures.isEmpty ? context.l10n.helpSynced : context.l10n.helpSync,
         ].join('\n'),
       );
       if (anySynchronized && refreshFailures.isEmpty) {
@@ -677,8 +681,9 @@ mixin SyncFlowMixin<T extends StatefulWidget> on State<T> {
     } else {
       await showErrorMessageDialog(
         context,
-        title: context.l10n.featureSyncFailed,
+        title: successes.isEmpty ? context.l10n.featureSyncFailed : context.l10n.helpSyncResult,
         stage: '多平台同步',
+        sync: failures.isEmpty ? SyncResultContext.submitted : SyncResultContext.checkResult,
         message: context.l10n.flowSyncCompleteP0P1P2(
             (successes.isEmpty ? context.l10n.flowNone2 : successes.join('、'))
                 .toString(),

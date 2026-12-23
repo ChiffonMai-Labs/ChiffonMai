@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import '../../service/Community/CommunityAvatarStore.dart';
@@ -183,7 +184,8 @@ class _AvgScoreRankingListPageState extends State<AvgScoreRankingListPage> {
     } catch (e) {
       if (mounted && generation == _requestGeneration) {
         setState(() {
-          _errorMessage = appL10n.flowCouldNotLoadP0((e).toString());
+          _errorMessage = ErrorRecovery.inline(e, appL10n,
+            fallback: appL10n.helpReadRanking, steps: appL10n.helpRankingLoad);
         });
       }
     } finally {

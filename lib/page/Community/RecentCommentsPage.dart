@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:flutter/material.dart';
@@ -74,6 +75,7 @@ class _RecentCommentsPageState extends State<RecentCommentsPage> {
       final url =
           '${ApiUrls.CommentsRecentUrl}?page=$_currentPage&pageSize=$_pageSize${refresh ? '&refresh=true' : ''}';
       final response = await ApiClient.get(Uri.parse(url));
+      if (!mounted) return;
 
       if (response.statusCode == 200) {
         final result = json.decode(response.body);
@@ -91,22 +93,15 @@ class _RecentCommentsPageState extends State<RecentCommentsPage> {
                 .toList();
             _isLoading = false;
           });
-        } else {
-          setState(() {
-            _errorMessage = result['error'] ?? appL10n.flowCouldNotLoad;
-            _isLoading = false;
-          });
+          return;
         }
-      } else {
-        setState(() {
-          _errorMessage =
-              appL10n.flowRequestFailedP0((response.statusCode).toString());
-          _isLoading = false;
-        });
       }
+      throw ApiClient.parseError(response, stage: '读取社区动态', source: 'chiffonmai');
     } catch (e) {
+      if (!mounted) return;
       setState(() {
-        _errorMessage = appL10n.flowNetworkErrorP0((e).toString());
+        _errorMessage = ErrorRecovery.inline(e, appL10n,
+            fallback: appL10n.helpReadError, steps: appL10n.helpLoad);
         _isLoading = false;
       });
     }

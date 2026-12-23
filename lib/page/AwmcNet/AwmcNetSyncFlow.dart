@@ -15,6 +15,7 @@ import '../../service/AWMC/AwmcStore.dart';
 import '../../service/Sync/AwmcNetScoreUploadService.dart';
 import '../../service/Sync/PostSyncRefreshService.dart';
 import '../../service/Sync/SyncStatsService.dart';
+import '../../utils/AppError.dart';
 import '../../utils/SecureCredentialStore.dart';
 import '../../utils/SyncRouteNotifier.dart';
 import '../../widgets/AccountAuthorizationDialog.dart';
@@ -37,6 +38,7 @@ class AwmcNetSyncOutcome {
   /// 接口统计结果（取消时为 null）。
   final AwmcNetQrImportResult? result;
   final String? refreshError;
+  final AppError? error;
 
   const AwmcNetSyncOutcome({
     this.quickUpdate = false,
@@ -44,6 +46,7 @@ class AwmcNetSyncOutcome {
     this.ok = false,
     this.result,
     this.refreshError,
+    this.error,
   });
 
   static const AwmcNetSyncOutcome userCancelled =
@@ -160,6 +163,7 @@ class AwmcNetSyncFlow {
                 ok: true, totalRecords: result.submitted));
       } catch (error) {
         return AwmcNetSyncOutcome(
+            error: AppErrorMapper.from(error),
             result: AwmcNetQrImportResult.failure('$error'));
       } finally {
         onIdle?.call();
@@ -181,6 +185,7 @@ class AwmcNetSyncFlow {
 
     try {
       final AwmcNetQrImportResult result;
+      AppError? syncError;
       final qq = input.qq.trim();
       final useBotSync =
           prefetchedQrSync != null || AwmcQrSyncService.qqPattern.hasMatch(qq);
@@ -193,17 +198,19 @@ class AwmcNetSyncFlow {
               await AwmcApiService.health(token: '', timeout: probeTimeout);
           await AwmcAuditLog.record(health, note: '同步前的网关探活');
           if (!health.ok) {
-            final msg = health.displayMessage.replaceAll(RegExp(r'\s+'), ' ').trim();
-            final short = msg.length <= 40 ? msg : '${msg.substring(0, 40)}…';
             result = AwmcNetQrImportResult.failure(
               health.maintenance
                     ? health.displayMessage
-                    : appL10n.flowAWMCGatewayUnavailableP0SyncCancelledNo(short),
+                    : appL10n.helpProbe,
             );
             if (attempt.finish(ok: false)) {
               SyncRouteNotifier.instance.refreshStatsSoon();
             }
-            return AwmcNetSyncOutcome(ok: false, result: result);
+            return AwmcNetSyncOutcome(ok: false, result: result,
+              error: AppError(
+                code: health.maintenance ? 'SRV-DX-MAINTENANCE' : 'SRV-AWMC-GATEWAY',
+                userMessage: result.errorMessage ?? appL10n.flowImportFailed,
+              ));
           }
           qrRes = await AwmcQrSyncService.syncByQr(
             qrCode: input.qr,
@@ -212,6 +219,7 @@ class AwmcNetSyncFlow {
         }
 
         if (!qrRes.ok) {
+          syncError = qrRes.error;
           result = AwmcNetQrImportResult.failure(
             qrRes.errorMessage ?? appL10n.flowImportFailed,
             elapsedMs: qrRes.elapsedMs,
@@ -219,6 +227,12 @@ class AwmcNetSyncFlow {
         } else {
           final awmcRes = qrRes.awmc;
           if (awmcRes == null || !awmcRes.ok) {
+            syncError = AppError(
+              code: awmcRes?.code ?? 'SYNC-AWMC-TARGET',
+              userMessage: awmcRes?.message ?? qrRes.errorMessage ?? appL10n.flowImportFailed,
+              httpStatus: awmcRes?.httpStatus,
+              requestId: qrRes.requestId,
+            );
             result = AwmcNetQrImportResult.failure(
               awmcRes?.message ?? qrRes.errorMessage ?? appL10n.flowImportFailed,
               elapsedMs: qrRes.elapsedMs,
@@ -264,6 +278,7 @@ class AwmcNetSyncFlow {
       }
       return AwmcNetSyncOutcome(
         ok: result.ok,
+        error: syncError,
         result: result,
         refreshError: refreshError,
       );

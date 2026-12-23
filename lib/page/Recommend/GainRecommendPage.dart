@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:flutter/material.dart';
@@ -97,7 +98,8 @@ class _GainRecommendPageState extends State<GainRecommendPage> {
       if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _loading = false;
-        _error = e is GainRecommendLoadException ? e.message : appL10n.flowCouldNotGenerateRecommendationsP0((e).toString());
+        _error = ErrorRecovery.inline(e, appL10n,
+            fallback: appL10n.helpReadError, steps: appL10n.helpRefresh);
       });
     }
   }
@@ -188,7 +190,7 @@ class _GainRecommendPageState extends State<GainRecommendPage> {
       await GainFeedbackStore.instance
           .record(c.key, kind, title: c.title, level: c.level);
     } catch (e) {
-      AppToast.show(context.l10n.flowCouldNotSaveFeedbackP0((e).toString()), tone: AppToastTone.error);
+      AppToast.showError(e, stage: '保存反馈', summary: context.l10n.flowCouldNotSaveFeedbackP0);
       return;
     }
     if (!mounted) return;

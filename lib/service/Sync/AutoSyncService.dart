@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../api/ApiUrls.dart';
 import '../../constant/CacheKeyConstant.dart';
 import '../../utils/ApiClient.dart';
+import '../../utils/QuotaRetryHint.dart';
 import '../../utils/AppError.dart';
 import '../../utils/SecureCredentialStore.dart';
 import 'package:my_first_flutter_app/service/Sync/SyncStatsService.dart';
@@ -540,14 +541,14 @@ class AutoSyncService {
           data['success'] != true ||
           data['task'] is! Map ||
           data['task']['enabled'] is! bool) {
-        final code = data is Map ? data['error']?.toString() : null;
+        final code = _failureCode(data);
         final requestId = ApiClient.requestIdOf(response);
         if (code == 'invalid_config') {
           debugPrint('[AutoSync] ${registration.platform.name} $method '
               'HTTP ${response.statusCode}: invalid_config req=${requestId ?? '-'}');
         }
         throw AutoSyncException(
-          errorMessage(code),
+          _failureMessage(code, data, response.headers['retry-after']),
           code: code,
           requestId: requestId,
           httpStatus: response.statusCode,
@@ -783,9 +784,9 @@ class AutoSyncService {
         data['task']['enabled'] is! bool ||
         token == null ||
         !RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(token)) {
-      final code = data is Map ? data['error']?.toString() : null;
+      final code = _failureCode(data);
       throw AutoSyncException(
-        errorMessage(code),
+        _failureMessage(code, data, response.headers['retry-after']),
         code: code,
         requestId: ApiClient.requestIdOf(response),
         httpStatus: response.statusCode,
@@ -940,6 +941,24 @@ class AutoSyncService {
     }
   }
 
+  // 新响应可能只提供结构化错误码，仍保留旧的任务状态标识供恢复流程使用。
+  static String _failureMessage(String? code, dynamic data, String? retryAfter) {
+    final hint = retryTimeHint(data is Map ? data : const {}, retryAfter: retryAfter);
+    final reason = errorMessage(code);
+    return hint == null ? reason : '$reason\n$hint';
+  }
+
+  static String? _failureCode(dynamic data) {
+    if (data is! Map) return null;
+    final legacy = data['error']?.toString();
+    if (legacy != null && RegExp(r'^[a-z][a-z0-9_]{0,63}$').hasMatch(legacy)) return legacy;
+    final code = data['errorCode']?.toString();
+    if (code != null && code.startsWith('SYNC-AUTO-')) {
+      return code.substring('SYNC-AUTO-'.length).toLowerCase().replaceAll('-', '_');
+    }
+    return null;
+  }
+
   static String errorMessage(String? code) => switch (code) {
         'target_records_failed' => appL10n.svcCouldNotVerifyTheTargetAccountScores,
         'already_registered' => appL10n.svcAnAutoSyncTaskAlreadyExistsTrying,
@@ -955,7 +974,7 @@ class AutoSyncService {
         'upload_credential_invalid' =>
           appL10n.svcTheAWMCNETImportTokenIsInvalid,
         'awmc_oauth_required' =>
-          'AWMC 论坛授权已失效或尚未完成，请重新通过 AWMC 论坛授权绑定后再开启自动同步',
+          appL10n.helpAwmc,
         'fish_write_consent_required' =>
           appL10n.flowDivingFishWriteConsentRequiredMessage,
         'gateway_failed' => appL10n.svcCouldNotReadCabinetScoresTryAgain,

@@ -206,7 +206,7 @@ class MultiplayerCloudBaseService {
         subscription?.cancel();
       } else if (event.type == MultiplayerEventType.error) {
         if (event is ErrorEvent) {
-          completer.completeError(Exception(event.message));
+          completer.completeError(event.appError ?? Exception(event.message));
         } else {
           completer.completeError(Exception(appL10n.flowInitializationFailed));
         }

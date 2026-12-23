@@ -516,8 +516,8 @@ class AdvancedRefreshDataPanelState extends State<AdvancedRefreshDataPanel> {
     } catch (error) {
       debugPrint('读取刷新设置失败: $error');
       if (mounted && ModalRoute.of(context)?.isCurrent == true) {
-        AppToast.show(context.l10n.flowCouldNotRefreshData,
-            tone: AppToastTone.error);
+        AppToast.showError(error, title: context.l10n.flowCouldNotRefreshData,
+            stage: '编辑设置');
       }
     } finally {
       if (mounted && route.isActive) setState(() => _confirming = false);

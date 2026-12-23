@@ -225,8 +225,8 @@ class _ChartHistorySectionState extends State<ChartHistorySection> {
       if (mounted) await _load();
     } catch (e) {
       if (mounted) {
-        AppToast.show(context.l10n.flowCouldNotSaveHistoryP0((e).toString()),
-            tone: AppToastTone.error);
+        AppToast.showError(e, stage: '修改成绩历史',
+            summary: context.l10n.flowCouldNotSaveHistoryP0);
       }
     }
   }
@@ -257,9 +257,8 @@ class _ChartHistorySectionState extends State<ChartHistorySection> {
       if (mounted) await _load();
     } catch (e) {
       if (mounted) {
-        AppToast.show(
-            context.l10n.flowCouldNotDeleteDataPointP0((e).toString()),
-            tone: AppToastTone.error);
+        AppToast.showError(e, stage: '修改成绩历史',
+            summary: context.l10n.flowCouldNotDeleteDataPointP0);
       }
     }
   }

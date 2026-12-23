@@ -506,7 +506,7 @@ class _NoteDialogState extends State<_NoteDialog> {
       setState(() {
         _saving = false;
         _confirmDelete = false;
-        _error = '保存失败，请重试';
+        _error = context.l10n.helpNote;
       });
     }
   }

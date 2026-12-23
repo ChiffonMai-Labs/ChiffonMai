@@ -669,9 +669,6 @@ Future<void> showChartPlayback(
 Future<void> _openChartCreditUrl(BuildContext context, String url) async {
   final opened = await ExternalLaunchUtil.openString(url);
   if (!opened && context.mounted) {
-    AppToast.show(
-      context.l10n.flowCouldNotOpenLinkP0(url),
-      tone: AppToastTone.error,
-    );
+    AppToast.showError(context.l10n.helpLink, stage: '打开链接');
   }
 }

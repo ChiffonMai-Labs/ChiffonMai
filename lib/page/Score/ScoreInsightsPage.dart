@@ -65,9 +65,9 @@ class _ScoreInsightsPageState extends State<ScoreInsightsPage> {
       setState(() => _exporting = true);
       try {
         resolvedAudit = await (_audit ??= score.audit(version));
-      } catch (_) {
+      } catch (error) {
         if (mounted) {
-          AppToast.show(l10n.flowExportFailedTryAgain, tone: AppToastTone.error);
+          AppToast.showError(error, title: l10n.flowExportFailedTryAgain, stage: '导出成绩图片');
           setState(() => _exporting = false);
         }
         return;

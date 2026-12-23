@@ -1,4 +1,6 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import 'dart:convert';
+import '../../l10n/AppMessages.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:my_first_flutter_app/api/ApiUrls.dart';
@@ -463,7 +465,8 @@ class SongRankingService {
               ?.message;
           if (response.statusCode == 409 ||
               errorBody?['code'] == 'SONG_RANKING_AUTH_REQUIRED') {
-            lastGuardMessage = errorBody?['error'] as String?;
+            lastGuardMessage = ErrorRecovery.summary(ApiClient.parseError(response).userMessage,
+                appL10n.helpAccountCheck);
           }
           return false;
         }

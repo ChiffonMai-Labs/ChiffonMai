@@ -785,8 +785,7 @@ class _PersonalizedBest50PageState extends State<PersonalizedBest50Page> {
         ),
       );
     } catch (e) {
-      AppToast.show(context.l10n.flowExportFailedP02((e).toString()),
-          tone: AppToastTone.error);
+      AppToast.showError(e, stage: '导出成绩图片', summary: context.l10n.flowExportFailedP02);
     }
   }
 

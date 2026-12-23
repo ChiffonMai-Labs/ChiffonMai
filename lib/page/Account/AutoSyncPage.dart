@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/FeatureLocalizations.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
@@ -315,11 +316,7 @@ class _AutoSyncPageState extends State<AutoSyncPage>
           tone: AppToastTone.success);
     } catch (error) {
       if (!mounted) return;
-      AppToast.show(
-          error is AutoSyncException
-              ? error.message
-              : context.l10n.svcTheAutoSyncServiceIsUnavailableTry,
-          tone: AppToastTone.error);
+      AppToast.showError(error, stage: '配置自动同步', source: platform.name);
     } finally {
       if (mounted) {
         await _load(silent: true);
@@ -370,7 +367,7 @@ class _AutoSyncPageState extends State<AutoSyncPage>
       if (error is AutoSyncException &&
           (error.code == 'quota_wait' ||
               error.code == 'rate_limited' ||
-              error.message.contains('retryAfterSeconds'))) {
+              error.code == 'quota_unavailable' || error.httpStatus == 429)) {
         await showErrorMessageDialog(
           context,
           title: context.l10n.flowAutoSyncTemporarilyLimited,
@@ -861,8 +858,10 @@ class _AutoSyncPageState extends State<AutoSyncPage>
         if (_service.refreshError(platform) case final String error) ...[
           const SizedBox(height: 8),
           Text(
-              context.l10n.flowSyncSucceededButLocalRefreshWasIncomplete(
-                  (error).toString()),
+              ErrorRecovery.syncFailure(
+                  context.l10n.flowSyncSucceededButLocalRefreshWasIncomplete(
+                      ErrorRecovery.summary(error, context.l10n.helpReadError)),
+                  context.l10n, submitted: true),
               style: theme.textTheme.bodySmall?.copyWith(color: scheme.error)),
         ],
         if (task?.queue?.longQueue == true && task?.queue?.maintenance != true) ...[
@@ -1331,8 +1330,8 @@ class _IdentityBindCardState extends State<_IdentityBindCard> {
         tone: AppToastTone.success,
       );
       await widget.onBound();
-    } on FormatException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+    } on FormatException {
+      if (mounted) setState(() => _error = context.l10n.helpBind);
     } catch (_) {
       if (mounted)
         setState(() => _error = context.l10n.flowLinkFailedCheckTheQRHasNot);
@@ -1376,6 +1375,7 @@ class _IdentityBindCardState extends State<_IdentityBindCard> {
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               errorText: _error,
+          errorMaxLines: 6,
             ).insetLabel(context),
             onSubmitted: (_) => _bind(),
           ),
@@ -1510,6 +1510,7 @@ class _PersonalKeyFormState extends State<_PersonalKeyForm> {
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           errorText: _error,
+          errorMaxLines: 6,
         ).insetLabel(context),
         onSubmitted: (_) => _save(),
       ),

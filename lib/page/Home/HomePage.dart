@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import '../../l10n/LocalizationsExtension.dart';
 import '../../widgets/AccountAuthorizationStatus.dart';
 import '../Community/SurveysHubPage.dart';
@@ -431,7 +432,8 @@ class HomePageState extends State<HomePage> {
         completed: result.success,
         progress: result.success
             ? context.l10n.homeInitFinished(result.durationStr)
-            : context.l10n.homeInitFailed("${result.errorMessage}"),
+            : context.l10n.homeInitFailed(ErrorRecovery.summary(
+                result.errorMessage?.toString(), context.l10n.helpReadError)),
       );
 
       // 冷却时间戳只在「曲库真的拿到了」时才写。

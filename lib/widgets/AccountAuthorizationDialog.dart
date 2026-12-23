@@ -1,9 +1,11 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../constant/CacheKeyConstant.dart';
 import '../l10n/LocalizationsExtension.dart';
+import '../utils/AppError.dart';
 import '../manager/AWMC/AwmcForumOAuthManager.dart';
 import '../manager/LuoXue/LuoXueOAuthManager.dart';
 import '../manager/LuoXue/LuoXueUserPlayDataManager.dart';
@@ -145,10 +147,11 @@ Future<void> maybeOfferReverseMigrationToLuoXue(BuildContext context) async {
         tone: AppToastTone.success,
       );
     } else {
-      AppToast.show(
-        res.message ?? '迁移至落雪失败',
-        tone: AppToastTone.error,
-      );
+      AppToast.showError(AppError(
+          code: res.code ?? 'SYNC-MIGRATE',
+          userMessage: res.message ?? context.l10n.helpSaveError,
+          stage: '迁移成绩',
+        ));
     }
   } catch (_) {}
 }
@@ -205,10 +208,11 @@ Future<void> maybeOfferReverseMigrationToFish(
         tone: AppToastTone.success,
       );
     } else {
-      AppToast.show(
-        res.message ?? '迁移至水鱼失败',
-        tone: AppToastTone.error,
-      );
+      AppToast.showError(AppError(
+          code: res.code ?? 'SYNC-MIGRATE',
+          userMessage: res.message ?? context.l10n.helpSaveError,
+          stage: '迁移成绩',
+        ));
     }
   } catch (_) {}
 }
@@ -443,7 +447,7 @@ class _AccountAuthorizationDialogState
     if (res.session == null) {
       setState(() {
         _lxOAuthStarting = false;
-        _lxOAuthError = res.error ?? '发起落雪一键授权失败，请稍后重试';
+        _lxOAuthError = ErrorRecovery.authorization(res.error, context.l10n);
       });
       AppToast.show(_lxOAuthError!, tone: AppToastTone.error);
       return;
@@ -491,7 +495,7 @@ class _AccountAuthorizationDialogState
           return;
         case LuoXueOAuthPollStatus.failed:
         case LuoXueOAuthPollStatus.expired:
-          final msg = result.error ?? '落雪 OAuth 授权未完成，请重试';
+          final msg = ErrorRecovery.authorization(result.error, context.l10n, code: result.errorCode);
           setState(() {
             _stopLxOAuth();
             _lxOAuthError = msg;
@@ -516,7 +520,7 @@ class _AccountAuthorizationDialogState
     if (res.session == null) {
       setState(() {
         _awmcOAuthStarting = false;
-        _awmcOAuthError = res.error ?? '发起 AWMC 论坛授权失败，请稍后重试';
+        _awmcOAuthError = ErrorRecovery.authorization(res.error, context.l10n);
       });
       AppToast.show(_awmcOAuthError!, tone: AppToastTone.error);
       return;
@@ -608,13 +612,13 @@ class _AccountAuthorizationDialogState
             if (!mounted) return;
             setState(() {
               _saving = false;
-              _awmcOAuthError = '已识别 QQ ${result.qq}，但本地保存失败，请重新发起授权重试';
+              _awmcOAuthError = context.l10n.helpSaveAccount;
             });
           }
           return;
         case AwmcForumOAuthPollStatus.failed:
         case AwmcForumOAuthPollStatus.expired:
-          final msg = result.error ?? 'AWMC 论坛授权未完成，请重试';
+          final msg = ErrorRecovery.authorization(result.error, context.l10n);
           setState(() {
             _stopAwmcOAuth();
             _awmcOAuthError = msg;
@@ -668,10 +672,11 @@ class _AccountAuthorizationDialogState
         );
         Navigator.of(context).pop<String?>(qq);
       } else {
-        AppToast.show(
-          res.message ?? '初始化 AWMC NET 档案失败',
-          tone: AppToastTone.error,
-        );
+        AppToast.showError(AppError(
+          code: res.code ?? 'SYNC-MIGRATE',
+          userMessage: res.message ?? context.l10n.helpSaveError,
+          stage: '迁移成绩',
+        ));
       }
     } finally {
       if (mounted) {

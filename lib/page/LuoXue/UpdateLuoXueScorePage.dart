@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -236,11 +237,12 @@ class _UpdateLuoXueScorePageState extends State<UpdateLuoXueScorePage> {
       setState(() {
         _currentStage = SyncStage.failed;
         _isDone = true;
-        _statusText = result.errorMessage ?? context.l10n.featureSyncFailed;
+        _countdown = 0;
+        _statusText = ErrorRecovery.syncFailure(result.errorMessage, context.l10n);
       });
     }
 
-    if (_isDone) {
+    if (_isDone && _currentStage != SyncStage.failed) {
       _startAutoClose();
     }
   }

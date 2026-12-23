@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import 'package:my_first_flutter_app/utils/CharterCatalog.dart';
 import '../../widgets/CharterWidgets.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
@@ -1105,7 +1106,8 @@ class _SongSearchPageState extends State<SongSearchPage> {
     } catch (e) {
       if (!mounted || generation != _searchGeneration) return;
       setState(() {
-        _errorMessage = context.l10n.flowSearchFailedP0((e).toString());
+        _errorMessage = ErrorRecovery.inline(e, context.l10n,
+            fallback: context.l10n.helpSearchTitle, steps: context.l10n.helpSearch);
         _isSearching = false;
       });
     }

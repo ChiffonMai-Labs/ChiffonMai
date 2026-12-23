@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -90,7 +91,9 @@ class AwmcQrFishResult {
         updates: (json['updates'] as num?)?.toInt() ?? 0,
         skipped: (json['skipped'] as num?)?.toInt() ?? 0,
         code: json['code']?.toString(),
-        message: json['message']?.toString(),
+        message: json['ok'] == true
+            ? json['message']?.toString()
+            : ErrorRecovery.summary((json['userMessage'] ?? json['message'])?.toString(), appL10n.helpTechnical),
         httpStatus: (json['http'] as num?)?.toInt(),
       );
 }
@@ -129,7 +132,9 @@ class AwmcQrAwmcResult {
             ? (json['errors'] as List).map((e) => '$e').toList()
             : const [],
         code: json['code']?.toString(),
-        message: json['message']?.toString(),
+        message: json['ok'] == true
+            ? json['message']?.toString()
+            : ErrorRecovery.summary((json['userMessage'] ?? json['message'])?.toString(), appL10n.helpTechnical),
         httpStatus: (json['http'] as num?)?.toInt(),
       );
 }
@@ -203,7 +208,9 @@ class AwmcQuickServerTargetResult {
         unchanged: (json['unchanged'] as num?)?.toInt() ?? 0,
         skipped: (json['skipped'] as num?)?.toInt() ?? 0,
         code: json['code']?.toString(),
-        message: json['message']?.toString(),
+        message: json['ok'] == true
+            ? json['message']?.toString()
+            : ErrorRecovery.summary((json['userMessage'] ?? json['message'])?.toString(), appL10n.helpTechnical),
         httpStatus: (json['http'] as num?)?.toInt(),
       );
 }
@@ -557,7 +564,7 @@ class AwmcQrSyncService {
           final raw = e.toString();
           final msg = raw.contains('Invalid media type')
               ? appL10n.svcTheGatewayCouldNotReachItsOrigin
-              : appL10n.svcRequestFailedP0(AwmcApiService.redact(raw));
+              : ErrorRecovery.summary(AwmcApiService.redact(raw), appL10n.helpSyncHold);
           final mapped = AppErrorMapper.from(
             e,
             stack: stack,
@@ -755,7 +762,7 @@ class AwmcQrSyncService {
           final raw = e.toString();
           final msg = raw.contains('Invalid media type')
               ? appL10n.svcTheGatewayCouldNotReachItsOrigin
-              : appL10n.svcRequestFailedP0(AwmcApiService.redact(raw));
+              : ErrorRecovery.summary(AwmcApiService.redact(raw), appL10n.helpSyncHold);
           final mapped = AppErrorMapper.from(
             e,
             stack: stack,
@@ -787,20 +794,29 @@ class AwmcQrSyncService {
     String? code,
   ) {
     if (response.statusCode == 429) {
-      final hint = quotaRetryHint(utf8.decode(response.bodyBytes));
+      final hint = retryTimeHint(decoded ?? const {}, retryAfter: response.headers['retry-after']) ?? appL10n.flowWaitForRetryAfterSecondsOrQuotaResetAtBefore;
       return appL10n.svcTooManyAWMCNETRequestsTryAgain(hint.toString());
+    }
+    if (decoded?['errorCode'] == 'SRV-AWMC-UPSTREAM' ||
+        code == 'AWMC_UPSTREAM_UNAVAILABLE') {
+      final hint = retryTimeHint(decoded ?? const {}, retryAfter: response.headers['retry-after']) ?? appL10n.flowWaitForRetryAfterSecondsOrQuotaResetAtBefore;
+      return '${appL10n.helpSyncService}\n$hint';
     }
     if (code == 'FISH_CONSENT_REQUIRED') {
       return appL10n.flowDivingFishWriteConsentRequiredMessage;
     }
     if (code == 'AWMC_OAUTH_REQUIRED') {
-      return 'AWMC 论坛授权已失效或尚未完成，请前往「绑定与授权管理」重新通过 AWMC 论坛授权绑定';
+      return '${appL10n.helpAwmcAuthTitle}\n${appL10n.helpAwmc}';
     }
-    final raw = decoded?['message']?.toString() ?? decoded?['error']?.toString();
+    if (code == 'UPSTREAM_CAPABILITY_MISSING') return appL10n.helpFullUnavailable;
+    if (code == 'ACCOUNT_READ_UNCERTAIN') return appL10n.fullSyncTimeout;
+    if (code == 'GATEWAY_FAILED') return appL10n.helpSyncHold;
+    if (code == 'QR_INVALID' || decoded?['errorCode'] == 'SYNC-QR-INVALID') return appL10n.helpQrTitle;
+    final raw = decoded?['userMessage']?.toString() ?? decoded?['message']?.toString() ?? decoded?['error']?.toString();
     if (raw != null && raw.trim().isNotEmpty) {
-      return AwmcApiService.redact(raw.trim());
+      return ErrorRecovery.summary(AwmcApiService.redact(raw.trim()), appL10n.helpTechnical);
     }
-    return 'HTTP ${response.statusCode}';
+    return appL10n.helpTechnical;
   }
 
   static final RegExp _lxInvalidScoreRe = RegExp(

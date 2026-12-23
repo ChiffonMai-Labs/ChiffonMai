@@ -130,6 +130,13 @@ class _AppUpdateDownloadDialogState extends State<AppUpdateDownloadDialog>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(nativeAppText(_error ?? '${_task.state['message'] ?? context.l10n.flowNoDownloadTask}')),
+                  if (_task.phase == 'failed' || (ready && _needsPermission)) ...[
+                    const SizedBox(height: 12),
+                    Text(context.l10n.helpHeading,
+                        style: Theme.of(context).textTheme.labelLarge),
+                    const SizedBox(height: 4),
+                    Text(ready ? context.l10n.helpInstall : context.l10n.helpDownload),
+                  ],
                   if (_task.active) ...[
                     const SizedBox(height: 16),
                     SmoothLinearProgressIndicator(

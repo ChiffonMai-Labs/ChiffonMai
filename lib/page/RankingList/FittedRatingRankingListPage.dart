@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import '../../service/Community/CommunityAvatarStore.dart';
@@ -196,7 +197,8 @@ class _FittedRatingRankingListPageState
     } catch (e) {
       if (mounted && generation == _requestGeneration) {
         setState(() {
-          _errorMessage = appL10n.flowCouldNotLoadP0((e).toString());
+          _errorMessage = ErrorRecovery.inline(e, appL10n,
+            fallback: appL10n.helpReadRanking, steps: appL10n.helpRankingLoad);
           // 换模式失败时不能让旧模式的榜单顶着新模式的标题。
           if (_resultMode != mode) {
             _rankList = [];

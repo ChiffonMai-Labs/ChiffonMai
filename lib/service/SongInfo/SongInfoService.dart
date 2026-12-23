@@ -1076,12 +1076,8 @@ class SongInfoService {
         );
         return {
           'success': false,
-          'message': result['error'] ?? appError.userMessage,
-          'appError': appError.copyWith(
-            userMessage: (result['error']?.toString().trim().isNotEmpty == true)
-                ? result['error'].toString().trim()
-                : appError.userMessage,
-          ),
+          'message': appError.userMessage,
+          'appError': appError,
         };
       }
       final appError = ApiClient.parseError(
@@ -1150,12 +1146,8 @@ class SongInfoService {
         );
         return {
           'success': false,
-          'message': result['error'] ?? appL10n.flowCouldNotDeleteComment,
-          'appError': appError.copyWith(
-            userMessage: (result['error']?.toString().trim().isNotEmpty == true)
-                ? result['error'].toString().trim()
-                : appL10n.flowCouldNotDeleteComment,
-          ),
+          'message': appError.userMessage,
+          'appError': appError,
         };
       }
       final appError = ApiClient.parseError(

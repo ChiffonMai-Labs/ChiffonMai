@@ -354,7 +354,8 @@ class _QrScannerPageState extends State<QrScannerPage> {
               children: [
                 const Icon(Icons.error_outline, size: 48, color: Colors.red),
                 const SizedBox(height: 16),
-                Text(context.l10n.flowCameraErrorP0((error).toString())),
+                Padding(padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Text(context.l10n.helpCamera)),
                 const SizedBox(height: 16),
                 ElevatedButton(
                   onPressed: () => Navigator.pop(context),

@@ -159,7 +159,7 @@ class _AboutAppPageState extends State<AboutAppPage> {
     } catch (e) {
       debugPrint('[AboutAppPage] 打开链接失败: $e');
     }
-    AppToast.show(context.l10n.flowCouldNotOpenLinkP0((url).toString()), tone: AppToastTone.error);
+    if (context.mounted) AppToast.showError(context.l10n.helpLink, stage: '打开链接');
   }
 
   /// 点击邮箱按钮直接复制到剪贴板。

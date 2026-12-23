@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -165,7 +166,7 @@ class _DivingFishAuthorizationDialogState
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = context.l10n.helpLoad;
         _loading = false;
       });
     }
@@ -196,7 +197,7 @@ class _DivingFishAuthorizationDialogState
     if (res.session == null) {
       setState(() {
         _oauthStarting = false;
-        _oauthError = res.error ?? l10n.flowCouldNotStartAuthorizationTryAgain;
+        _oauthError = ErrorRecovery.authorization(res.error, l10n);
       });
       AppToast.show(_oauthError!, tone: AppToastTone.error);
       return;
@@ -306,7 +307,7 @@ class _DivingFishAuthorizationDialogState
             if (!mounted) return;
             setState(() {
               _savingSession = false;
-              _oauthError = '水鱼授权成功，但本地保存会话失败，请重新发起授权重试';
+              _oauthError = context.l10n.helpSaveAccount;
             });
           }
           return;
@@ -318,7 +319,7 @@ class _DivingFishAuthorizationDialogState
                 (result.status == DivingFishOAuthPollStatus.expired
                     ? 'FISH_OAUTH_EXPIRED'
                     : null);
-            _oauthError = result.error ?? '水鱼授权未完成，请重新发起授权';
+            _oauthError = ErrorRecovery.authorization(result.error, context.l10n, code: result.errorCode);
           });
           AppToast.show(_oauthError!, tone: AppToastTone.error);
           return;
@@ -461,7 +462,7 @@ class _DivingFishAuthorizationDialogState
       if (!mounted) return;
       setState(() {
         _savingSession = false;
-        _oauthError = '退出当前水鱼账号失败：$e';
+        _oauthError = context.l10n.helpSignOut;
       });
     }
   }

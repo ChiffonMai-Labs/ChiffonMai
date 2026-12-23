@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:my_first_flutter_app/widgets/AppSwitch.dart';
@@ -166,7 +167,8 @@ class _PortablePlayerPageState extends State<PortablePlayerPage> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = appL10n.flowCouldNotLoadLibraryP0((e).toString());
+        _error = ErrorRecovery.inline(e, appL10n,
+            fallback: appL10n.helpReadError, steps: appL10n.helpCatalog);
       });
     }
   }
@@ -284,13 +286,10 @@ class _PortablePlayerPageState extends State<PortablePlayerPage> {
         );
       }
     } on AudioDownloadSourceException catch (e) {
-      if (mounted) _showHint(e.message, tone: AppToastTone.error);
+      if (mounted) AppToast.showError(e, stage: '下载音频');
     } catch (e) {
       if (mounted) {
-        _showHint(
-          context.l10n.flowDownloadFailedP02((e).toString()),
-          tone: AppToastTone.error,
-        );
+        AppToast.showError(e, stage: '下载音频', summary: context.l10n.flowDownloadFailedP02);
       }
     } finally {
       if (mounted && _downloadingLxnsId == song.lxnsId) {

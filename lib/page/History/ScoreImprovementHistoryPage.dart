@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import 'package:my_first_flutter_app/l10n/FeatureLocalizations.dart';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
@@ -119,7 +120,8 @@ class _ScoreImprovementHistoryPageState
       if (!mounted || generation != _generation) return;
       setState(() {
         _error =
-            appL10n.flowCouldNotLoadImprovementHistoryP0((error).toString());
+            ErrorRecovery.inline(error, appL10n,
+            fallback: appL10n.helpReadError, steps: appL10n.helpRefresh);
         _loading = false;
       });
     }
@@ -182,7 +184,8 @@ class _ScoreImprovementHistoryPageState
     } catch (error) {
       if (!mounted || generation != _searchGeneration) return;
       setState(() {
-        _searchError = context.l10n.flowSearchFailedP0((error).toString());
+        _searchError = ErrorRecovery.inline(error, context.l10n,
+            fallback: context.l10n.helpSearchTitle, steps: context.l10n.helpSearch);
         _searchLoading = false;
       });
     }

@@ -885,8 +885,8 @@ class _UserScoreSearchPageState extends State<UserScoreSearchPage> {
       setState(() => _applySearchResult(query, ids));
     } catch (error) {
       if (!mounted || request != _searchRequest) return;
-      AppToast.show(context.l10n.flowSearchFailedP0(error.toString()),
-          tone: AppToastTone.error);
+      AppToast.showError(error, stage: '搜索成绩',
+          summary: context.l10n.flowSearchFailedP0);
     }
   }
 

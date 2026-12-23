@@ -168,10 +168,7 @@ class _SettingsPageState extends State<SettingsPage> {
       }
     } catch (e) {
       if (mounted) {
-        AppToast.show(
-          context.l10n.picturePickFailed('$e'),
-          tone: AppToastTone.error,
-        );
+        AppToast.showError(e, stage: '选择壁纸', title: context.l10n.helpPickTitle);
       }
     } finally {
       if (mounted) setState(() => _pickingImage = false);

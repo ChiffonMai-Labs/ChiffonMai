@@ -683,7 +683,7 @@ class _SongRankingPageState extends State<SongRankingPage> {
       debugPrint('[SongRankingPage] Error loading ranking data: $e');
       setState(() {
         _isLoading = false;
-        _errorMessage = appL10n.flowCouldNotLoadLeaderboardData;
+        _errorMessage = '${appL10n.helpReadRanking}\n${appL10n.helpRankingLoad}';
       });
     }
   }

@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import 'package:flutter/material.dart';
 
 import '../../entity/Community/AppSurvey.dart';
@@ -609,7 +610,9 @@ class _SurveyAdminUnlockDialogState extends State<SurveyAdminUnlockDialog> {
             );
       setState(() {
         _verifying = false;
-        _errorText = err.userMessage;
+        _errorText = err.httpStatus == 403 || err.httpStatus == 401
+            ? context.l10n.helpAdminKey
+            : ErrorRecovery.summary(err.userMessage, context.l10n.helpLoad);
       });
     }
   }
@@ -633,6 +636,7 @@ class _SurveyAdminUnlockDialogState extends State<SurveyAdminUnlockDialog> {
             decoration: const InputDecoration().insetLabel(context).copyWith(
                   labelText: l10n.issueAdminKeyHint,
                   errorText: _errorText,
+                  errorMaxLines: 5,
                   suffixIcon: IconButton(
                     onPressed: () => setState(() => _obscure = !_obscure),
                     icon: Icon(

@@ -133,7 +133,7 @@ class _CollectionProgressPageState extends State<CollectionProgressPage> {
     } catch (e) {
       if (!mounted || request != _loadRequest) return;
       setState(() => _loading = false);
-      AppToast.show(e.toString(), tone: AppToastTone.error);
+      AppToast.showError(e, stage: '读取收藏品进度');
     }
   }
 
@@ -864,7 +864,7 @@ class _CollectionProgressDetailPageState
     } catch (e) {
       if (!mounted || request != _loadRequest) return;
       setState(() => _loading = false);
-      AppToast.show(e.toString(), tone: AppToastTone.error);
+      AppToast.showError(e, stage: '读取收藏品进度');
     }
   }
 

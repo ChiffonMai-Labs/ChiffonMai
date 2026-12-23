@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'dart:async';
@@ -138,7 +139,8 @@ class _RecommendByTagsState extends State<RecommendByTags> {
 
       if (!mounted || _isDisposed) return;
       setState(() {
-        _errorMessage = appL10n.flowCouldNotFetchRecommendationsP0((e).toString());
+        _errorMessage = ErrorRecovery.inline(e, appL10n,
+            fallback: appL10n.helpReadError, steps: appL10n.helpLoad);
         _isLoading = false;
       });
     }

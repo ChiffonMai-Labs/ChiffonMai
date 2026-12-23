@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../api/ApiUrls.dart';
 import '../../constant/CacheKeyConstant.dart';
 import '../../utils/ApiClient.dart';
+import '../../utils/AppError.dart';
 import '../../utils/CurrentDataSourceNotifier.dart';
 import 'CommunityProfileAuthorization.dart';
 
@@ -153,10 +154,10 @@ class PlayerExperienceService extends ValueNotifier<Map<String, dynamic>?> {
           timeout: const Duration(seconds: 20));
       final body = jsonDecode(response.body) as Map;
       if (response.statusCode != 200 || body['success'] != true) {
-        throw StateError(body['error']?.toString() ?? appL10n.svcCheckInIsUnavailableRightNowIt);
+        throw ApiClient.parseError(response, stage: '社区签到');
       }
       final data = Map<String, dynamic>.from(body['data'] as Map);
-      if (data['playerId'] != player) throw StateError(appL10n.svcCheckInAccountDoesNotMatch);
+      if (data['playerId'] != player) throw AppError(code: 'AUTH-ACCOUNT-MISMATCH', userMessage: appL10n.helpCheckInAccount);
       await prefs.setString('player_experience_v1:$player', jsonEncode(data));
       _lastFailedDay = null;
       _lastFailedAt = null;
@@ -170,7 +171,9 @@ class PlayerExperienceService extends ValueNotifier<Map<String, dynamic>?> {
       _lastFailedDay = _today();
       _lastFailedAt = DateTime.now();
       if (player != await _currentPlayer()) return;
-      message = e.toString().replaceFirst('Bad state: ', '');
+      message = e is AppError && e.code == 'AUTH-ACCOUNT-MISMATCH'
+          ? appL10n.helpCheckInAccount
+          : appL10n.svcCheckInIsUnavailableRightNowIt;
       notifyListeners();
     }
   }

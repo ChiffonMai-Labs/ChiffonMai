@@ -2,6 +2,8 @@ import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:flutter/material.dart';
 import '../manager/DivingFish/ProberException.dart';
 import 'ExternalUrlPolicy.dart';
+import 'AppError.dart';
+import 'ErrorRecovery.dart';
 import 'ExternalLaunchUtil.dart';
 import '../widgets/ErrorMessageDialog.dart';
 import '../widgets/AppDialogs.dart';
@@ -33,11 +35,15 @@ Future<void> presentRefreshError(
   }
   // 排行榜上传没有完成：成绩已经刷新保存，单独说明原因，不当作刷新失败
   if (error is RankingUploadException) {
+    final l = context.l10n;
+    final help = ErrorRecovery.resolve(AppErrorMapper.from(error), l);
+    final lead = error.isRemoval ? l.flowDataRefreshed : l.rankingUploadIncompleteLead;
     await showAppNoticeDialog(
       context,
-      title: context.l10n.rankingUploadIncompleteTitle,
-      message:
-          '${context.l10n.rankingUploadIncompleteLead}\n\n${error.message}',
+      title: error.isRemoval
+          ? context.l10n.flowCouldNotRemoveLeaderboardEntries
+          : context.l10n.rankingUploadIncompleteTitle,
+      message: '$lead\n\n${help.message}\n\n${l.helpHeading}\n${help.steps}',
       tone: switch (error.issue) {
         RankingUploadIssue.blacklisted => AppDialogTone.error,
         RankingUploadIssue.upgradeRequired || RankingUploadIssue.maintenance =>

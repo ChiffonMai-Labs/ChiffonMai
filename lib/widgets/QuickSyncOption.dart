@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import '../utils/AppTaskActivity.dart';
 import 'AnimatedReveal.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
@@ -355,7 +356,8 @@ class _BindQuickIdentityDialogState extends State<_BindQuickIdentityDialog> {
     } catch (error) {
       if (mounted)
         setState(() => _error =
-            context.l10n.flowCouldNotLinkCabinetIdentityP0(error.toString()));
+            ErrorRecovery.inline(error, context.l10n,
+                fallback: context.l10n.helpQrTitle, steps: context.l10n.helpQr));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -394,6 +396,7 @@ class _BindQuickIdentityDialogState extends State<_BindQuickIdentityDialog> {
                       hintText:
                           context.l10n.flowMaimaiDXCHUNITHMLoginQRSGWCMAID2,
                       errorText: _error,
+                      errorMaxLines: 6,
                     ),
                   ),
                 ],

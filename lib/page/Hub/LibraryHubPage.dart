@@ -152,7 +152,8 @@ class _LibraryHubPageState extends State<LibraryHubPage> {
           setState(() {
             _coverIndexBuilding = false;
           });
-          AppToast.show(context.l10n.hubCoverIndexFailed(e.toString()), tone: AppToastTone.error);
+          AppToast.showError(e, stage: '构建曲绘索引',
+              summary: context.l10n.hubCoverIndexFailed);
         }
         return;
       }

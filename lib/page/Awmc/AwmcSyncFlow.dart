@@ -271,7 +271,7 @@ class AwmcSyncFlow {
             cachedRecords: result.submitted,
             refreshError: refreshError);
       } catch (error) {
-        return AwmcSyncOutcome(message: '$error');
+        return AwmcSyncOutcome(message: '$error', error: AppErrorMapper.from(error));
       } finally {
         onIdle?.call();
       }
@@ -321,13 +321,6 @@ class AwmcSyncFlow {
       ),
     );
     return chosen ?? _FishWritePromptAction.cancel;
-  }
-
-  /// toast 用的短原因：`displayMessage` 最多 600 字，整段塞进 toast 看不清。
-  static String _shortReason(AwmcCallResult r) {
-    final msg = r.displayMessage.replaceAll(RegExp(r'\s+'), ' ').trim();
-    const max = 40;
-    return msg.length <= max ? msg : '${msg.substring(0, max)}…';
   }
 
   /// 多端同步复用已输入的二维码；支持直接传入单码读取到的 [prefetchedQrSync]。
@@ -412,8 +405,7 @@ class AwmcSyncFlow {
     if (health.ok) return null;
     if (health.maintenance) return health.displayMessage;
     debugPrint('[AWMC] 网关探活失败，已取消同步: ${health.displayMessage}');
-    return appL10n.flowAWMCGatewayUnavailableP0SyncCancelledNo(
-        (_shortReason(health)).toString());
+    return appL10n.helpProbe;
   }
 
   static Future<AwmcSyncOutcome> _executeWithInput({

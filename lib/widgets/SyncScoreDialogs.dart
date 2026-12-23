@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import '../utils/AppTaskActivity.dart';
@@ -31,6 +32,7 @@ import 'RefreshDataDialog.dart'
         SharedRefreshData;
 import '../widgets/AppDialogs.dart';
 import '../widgets/AppToast.dart';
+import '../utils/AppError.dart';
 import '../utils/AppDesignTokens.dart';
 import 'AppUi.dart' hide AnimatedReveal;
 
@@ -385,6 +387,7 @@ class SyncScoreDialogs {
     bool needDivingFishToken = presetQrCode != null;
     bool isBinding = false;
     String statusText = '';
+    bool refreshIncomplete = false;
     String? bindingError;
     double? progress;
     SyncStage? currentStage;
@@ -460,11 +463,10 @@ class SyncScoreDialogs {
                 });
               }());
             }
-            final isDone = currentStage == SyncStage.completed ||
-                currentStage == SyncStage.failed ||
+            // 失败时留出阅读步骤的时间，由玩家自行关闭。
+            final autoClose = (currentStage == SyncStage.completed && !refreshIncomplete) ||
                 currentStage == SyncStage.cancelled;
-
-            if (isDone && autoCloseTimer == null) {
+            if (autoClose && autoCloseTimer == null) {
               void tick() {
                 if (!dialogContext.mounted) return;
                 countdown--;
@@ -595,8 +597,7 @@ class SyncScoreDialogs {
                             if (!qrCode.startsWith('SGWCMAID')) {
                               setState(() {
                                 currentStage = SyncStage.failed;
-                                statusText = dialogContext
-                                    .l10n.flowInvalidQRCodeUseALoginQR;
+                                statusText = dialogContext.l10n.helpQr;
                                 isSyncing = false;
                               });
                               LoadingTipsConstant.stopAutoSwitch();
@@ -649,10 +650,14 @@ class SyncScoreDialogs {
                                       .flowDoneP0ScoresSyncedAndLocalData(
                                           (result.exportedCount).toString());
                                 } else {
-                                  statusText = dialogContext.l10n
-                                      .flowP0ScoresSentToDivingFishData(
-                                          (result.exportedCount).toString(),
-                                          (refreshError).toString());
+                                  refreshIncomplete = true;
+                                  statusText = ErrorRecovery.syncFailure(
+                                    dialogContext.l10n.flowP0ScoresSentToDivingFishData(
+                                      result.exportedCount.toString(),
+                                      ErrorRecovery.summary(refreshError, dialogContext.l10n.helpReadError),
+                                    ),
+                                    dialogContext.l10n, submitted: true,
+                                  );
                                 }
                               });
                             } else if (result.errorMessage == '用户取消同步') {
@@ -677,7 +682,7 @@ class SyncScoreDialogs {
                                 finishAttempt(ok: false);
                                 setState(() {
                                   currentStage = SyncStage.failed;
-                                  statusText = msg;
+                                  statusText = ErrorRecovery.syncFailure(msg, dialogContext.l10n);
                                 });
                               }
                             }
@@ -721,6 +726,8 @@ class SyncScoreDialogs {
                       ],
 
                       // ===== 进度显示 =====
+                      if (!isSyncing && !needDivingFishToken && currentStage == SyncStage.failed)
+                        Text(statusText, style: TextStyle(color: AppColors.errorRed(brightness))),
                       if (isSyncing) ...[
                         const SizedBox(height: 12),
                         Text(statusText,
@@ -794,7 +801,7 @@ class SyncScoreDialogs {
                             : null;
                         Navigator.of(dialogContext).pop(fc);
                       },
-                      child: Text(countdown > 0
+                      child: Text(autoClose && countdown > 0
                           ? dialogContext.l10n.flowOKP0((countdown).toString())
                           : dialogContext.l10n.featureOK),
                     ),
@@ -860,10 +867,8 @@ class SyncScoreDialogs {
                                 setState(() {
                                   isBinding = false;
                                   isSyncing = false;
-                                  bindingError = manager
-                                          .lastLoginFailure?.message ??
-                                      dialogContext.l10n
-                                          .flowDivingFishSignInFailedTryAgain;
+                                  bindingError = ErrorRecovery.summary(
+                                      manager.lastLoginFailure?.message, dialogContext.l10n.helpFish);
                                 });
                                 return;
                               }
@@ -921,11 +926,14 @@ class SyncScoreDialogs {
                                 final fc =
                                     DivingFishProbeManager().currentFriendCode;
                                 if (refreshError != null) {
-                                  AppToast.show(
-                                      dialogContext.l10n
-                                          .flowSyncSucceededButDataRefreshFailedP0(
-                                              (refreshError).toString()),
-                                      tone: AppToastTone.error);
+                                  AppToast.showError(AppError(
+                                    code: 'SYNC-REFRESH-INCOMPLETE',
+                                    stage: '同步后刷新水鱼数据',
+                                    source: 'shuiyu',
+                                    userMessage: dialogContext.l10n
+                                        .flowSyncSucceededButDataRefreshFailedP0(
+                                            refreshError.toString()),
+                                  ));
                                 }
                                 if (ModalRoute.of(dialogContext)?.isCurrent ==
                                     true) {
@@ -937,9 +945,8 @@ class SyncScoreDialogs {
                                   isBinding = false;
                                   isSyncing = false;
                                   currentStage = SyncStage.failed;
-                                  bindingError = exportResult.errorMessage ??
-                                      dialogContext
-                                          .l10n.flowExportFailedTryAgain;
+                                  bindingError = ErrorRecovery.syncFailure(
+                                      exportResult.errorMessage, dialogContext.l10n);
                                 });
                               }
                             },

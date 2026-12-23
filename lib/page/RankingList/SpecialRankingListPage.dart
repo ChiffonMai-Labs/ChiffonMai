@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import '../../widgets/AnimatedChoiceBar.dart';
@@ -83,7 +84,8 @@ class _SpecialRankingListPageState extends State<SpecialRankingListPage> {
     } catch (e) {
       if (!mounted || generation != _requestGeneration) return;
       setState(() {
-        _errorMessage = appL10n.flowCouldNotFetchLeaderboardP0((e).toString());
+        _errorMessage = ErrorRecovery.inline(e, appL10n,
+            fallback: appL10n.helpReadRanking, steps: appL10n.helpRankingLoad);
         _usingCachedData = false;
         _isLoading = false;
       });

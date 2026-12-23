@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:flutter/material.dart';
@@ -870,7 +871,7 @@ class AwmcErrorBanner extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              message,
+              '${ErrorRecovery.summary(message, context.l10n.helpReadError)}\n${context.l10n.helpLoad}',
               style: TextStyle(fontSize: 13, color: scheme.error, height: 1.4),
             ),
           ),

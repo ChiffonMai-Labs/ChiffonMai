@@ -354,10 +354,9 @@ class _PortableNowPlayingPageState extends State<PortableNowPlayingPage>
         );
       }
     } on AudioDownloadSourceException catch (e) {
-      if (mounted) _showDownloadHint(e.message);
+      if (mounted) AppToast.showError(e, stage: '下载音频');
     } catch (e) {
-      if (mounted)
-        _showDownloadHint(context.l10n.flowDownloadFailedP02((e).toString()));
+      if (mounted) AppToast.showError(e, stage: '下载音频');
     } finally {
       if (mounted) {
         setState(() {
@@ -367,14 +366,6 @@ class _PortableNowPlayingPageState extends State<PortableNowPlayingPage>
         });
       }
     }
-  }
-
-  void _showDownloadHint(String message) {
-    AppToast.show(
-      message,
-      tone: AppToastTone.error,
-      duration: const Duration(seconds: 4),
-    );
   }
 
   Widget _content(BuildContext context, PortableSong song) {

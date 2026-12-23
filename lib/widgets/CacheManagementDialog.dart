@@ -38,7 +38,7 @@ class _CacheManagementDialogState extends State<_CacheManagementDialog> {
       final usage = await _service.inspect();
       if (mounted) setState(() => _usage = usage);
     } catch (e) {
-      if (mounted) setState(() => _error = appL10n.flowCouldNotReadCacheUsageP0((e).toString()));
+      if (mounted) setState(() => _error = '${appL10n.helpCacheRead}\n${appL10n.helpCache}');
     }
   }
 
@@ -59,7 +59,7 @@ class _CacheManagementDialogState extends State<_CacheManagementDialog> {
       final usage = await _service.inspect();
       if (mounted) setState(() => _usage = usage);
     } catch (e) {
-      if (mounted) setState(() => _error = context.l10n.flowCouldNotClearCacheP0((e).toString()));
+      if (mounted) setState(() => _error = '${context.l10n.helpCacheClear}\n${context.l10n.helpCache}');
     } finally {
       if (mounted) {
         setState(() {

@@ -93,7 +93,7 @@ class _MaimaiHubLoginDialogState extends State<_MaimaiHubLoginDialog> {
       if (!mounted) return;
       setState(() {
         _loggingIn = false;
-        _error = context.l10n.flowSignInFailedP0((e).toString());
+        _error = context.l10n.helpLoginQr;
       });
     }
   }

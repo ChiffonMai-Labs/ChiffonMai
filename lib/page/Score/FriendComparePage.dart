@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import '../Awmc/AwmcPersonalPage.dart';
 import 'package:my_first_flutter_app/l10n/FeatureLocalizations.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
@@ -168,7 +169,7 @@ class _FriendComparePageState extends State<FriendComparePage> {
       if (mounted) {
         setState(() {
           _error = mapped;
-          _errorMessage = mapped.userMessage;
+          _errorMessage = ErrorRecovery.resolve(mapped, context.l10n).message;
           _isLoading = false;
         });
       }
@@ -204,7 +205,7 @@ class _FriendComparePageState extends State<FriendComparePage> {
       if (mounted) {
         setState(() {
           _error = mapped;
-          _errorMessage = mapped.userMessage;
+          _errorMessage = ErrorRecovery.resolve(mapped, context.l10n).message;
           _isLoading = false;
         });
       }

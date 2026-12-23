@@ -65,6 +65,7 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
       await showErrorMessageDialog(
         context,
         title: context.l10n.flowCannotSave,
+        stage: '配置同步凭据',
         message: context.l10n.flowEnterYourAWMCNETScoreImportToken,
       );
       return;
@@ -109,7 +110,9 @@ class _AccountSyncPageState extends State<AccountSyncPage> {
     } catch (e) {
       if (mounted) {
         await showErrorMessageDialog(context,
-            message: context.l10n.flowSignOutFailedP0((e).toString()));
+            error: e,
+            stage: '退出账号',
+            title: context.l10n.featureSignOutOfDivingFish);
       }
       return;
     }

@@ -54,10 +54,7 @@ Future<void> _launchAttendanceExternal(
     }
   } catch (e) {
     if (context.mounted) {
-      AppToast.show(
-        context.l10n.hubOpenFailed(e.toString()),
-        tone: AppToastTone.error,
-      );
+      AppToast.showError(e, stage: '打开链接', title: context.l10n.helpLink);
     }
   }
 }
