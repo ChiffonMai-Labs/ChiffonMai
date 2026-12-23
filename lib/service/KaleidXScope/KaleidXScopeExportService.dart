@@ -332,21 +332,52 @@ class KaleidXScopeExportService {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _guideLine(c, '1 · ${l10n.flowGateConditions}',
-                        prerequisite ?? l10n.flowNotSet3),
-                    const SizedBox(height: 10),
-                    _guideLine(
-                        c, '2 · ${l10n.flowKeyRequiredToChallenge}', keyRequirement ?? '-'),
-                    const SizedBox(height: 10),
-                    _guideLine(
-                      c,
-                      '3 · ${l10n.flowKALEIDXSCOPEMode}',
-                      [
-                        l10n.flowFirstSongP0(track1 ?? l10n.flowNotSet3),
-                        if (track2 != null) l10n.flowSecondSongP0(track2),
-                        if (track3 != null) l10n.flowThirdSongP0(track3),
-                      ].join(' / '),
-                    ),
+                    if (const {
+                      'blue',
+                      'white',
+                      'purple',
+                      'black',
+                      'yellow',
+                      'red',
+                    }.contains(gateColorKey)) ...[
+                      _guideLine(c, '1 · ${l10n.flowGateConditions}',
+                          prerequisite ?? l10n.flowNotSet3),
+                      const SizedBox(height: 10),
+                      _guideLine(
+                        c,
+                        '2 · ${l10n.flowKALEIDXSCOPEMode}',
+                        [
+                          l10n.flowFirstSongP0(track1 ?? l10n.flowNotSet3),
+                          if (track2 != null && track2.isNotEmpty)
+                            l10n.flowSecondSongP0(track2),
+                          if (track3 != null && track3.isNotEmpty)
+                            l10n.flowThirdSongP0(track3),
+                        ].join(' / '),
+                      ),
+                    ] else ...[
+                      _guideLine(c, '1 · ${l10n.flowGateConditions}',
+                          prerequisite ?? l10n.flowNotSet3),
+                      if (keyRequirement != null &&
+                          keyRequirement.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        _guideLine(
+                            c,
+                            '2 · ${l10n.flowKeyRequiredToChallenge}',
+                            keyRequirement),
+                      ],
+                      const SizedBox(height: 10),
+                      _guideLine(
+                        c,
+                        '${keyRequirement != null && keyRequirement.isNotEmpty ? 3 : 2} · ${l10n.flowKALEIDXSCOPEMode}',
+                        [
+                          l10n.flowFirstSongP0(track1 ?? l10n.flowNotSet3),
+                          if (track2 != null && track2.isNotEmpty)
+                            l10n.flowSecondSongP0(track2),
+                          if (track3 != null && track3.isNotEmpty)
+                            l10n.flowThirdSongP0(track3),
+                        ].join(' / '),
+                      ),
+                    ],
                   ],
                 ),
               ),

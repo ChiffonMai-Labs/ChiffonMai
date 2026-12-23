@@ -72,7 +72,7 @@
       },
       "challenges": [
         {
-          "name": "棱镜塔挑战条件（来源推算）",
+          "name": "棱镜塔挑战条件",
           "phases": [
             {
               "startDate": "2026-10-01",
@@ -117,12 +117,12 @@
       "frameImageUrl": null,
       "frameCollectionId": null,
       "frameCollectionType": null,
-      "prerequisite": "通关蓝、白、紫、黑、黄、红六门；完成 7sRef 区域 4 第 27 格（2000km）使棱镜塔出现。",
-      "keyRequirement": "六门全部通关后取得挑战资格。",
+      "prerequisite": "通关蓝、白、紫、黑、黄、红六扇门集齐 6 个碎片合成万能钥匙（MASTER KEY），并完成 7sRef 区域 4（2000km）使棱镜塔出现。",
+      "keyRequirement": "舞萌 DX 2027 中前六门虽已无条件开放，但进入棱镜塔仍需实际通关全部六门。",
       "track1Desc": "从 7sRef 区域 1–4 的课题曲池随机选择，排除 ヨミビトシラズ。",
       "track2Desc": "从 7sRef 各区域完美挑战曲池随机选择。",
-      "track3Desc": "固定 World's end BLACKBOX（DX，ID 11818）。",
-      "guideNote": "Stage 2 · Phase #7。通关后进入 Phase #???（ERROR），再通关 ERROR 后出现希望之门。\n来源站将国行放宽日期标为推算，以下时间表不是官方确认值；以游戏内实际条件为准。开放时间为 2026-10-01 10:00（北京时间），后续条件预计在对应日期 04:00 切换。"
+      "track3Desc": "固定：World's end BLACKBOX（DX，ID 11818）。",
+      "guideNote": "Stage 2 · Phase #7。通关后立即进入隐藏相位 Phase #???（乱码之门 · ERROR），完成后解锁希望之门。下方难度与 LIFE 放宽时间表以游戏内实际条件为准。"
     },
     {
       "color": "error",
@@ -158,12 +158,12 @@
       "frameImageUrl": null,
       "frameCollectionId": null,
       "frameCollectionType": null,
-      "prerequisite": "通关棱镜塔（Phase #7）后立即出现隐藏相位 Phase #??? : ERROR。",
-      "keyRequirement": "无需另找钥匙；本相位出现后，通关前不能从列表重选。",
+      "prerequisite": "通关棱镜塔（Phase #7）后立即自动出现隐藏相位 Phase #??? : ERROR。",
+      "keyRequirement": "无需另找钥匙；出现后在通关前无法从列表切走或重选。",
       "track1Desc": "从 PRiSM / PRiSM PLUS 区域完美挑战曲随机选择。",
       "track2Desc": "从六门和棱镜塔已解锁的课题曲随机选择。",
-      "track3Desc": "固定乱码特殊谱面 Xaleid◆scopiX (2)（DX，ID 11879），与最终相 ID 11820 不同。",
-      "guideNote": "本页含剧情剧透。前两首选曲时不显示历史成绩；第三首的歌曲信息被乱码遮蔽，出现从 2:38 开始的红色倒计时。倒计时结束后进入异常配置和剧情蓝屏，随后提示「サイゴノキボウ ヲミツケテ」，引导希望之门。未通关最终曲时，结算显示 D / 0.0000%，最终曲不进入拍照或 DX NET 游玩记录。来源未给出本相位独立 LIFE 放宽表，故不套用其它门的推算表。"
+      "track3Desc": "固定：乱码特殊谱面 Xaleid◆scopiX (2)（DX，ID 11879），与最终相 ID 11820 不同。",
+      "guideNote": "本页含剧情剧透。前两首选曲时不显示历史成绩；第三首曲目信息被乱码遮蔽，中途出现自 2:38 起倒数的红色计时器。在倒计时结束前保留生命值不归零即可触发蓝屏剧情演出视为通关，并强制装备称号「サイゴノキボウ ヲミツケテ」，引导至希望之门。未通关时结算显示 D / 0.0000%，最终曲不进入拍照或游玩记录。"
     },
     {
       "color": "hope",
@@ -185,7 +185,7 @@
       },
       "challenges": [
         {
-          "name": "希望之门挑战条件（来源推算）",
+          "name": "希望之门挑战条件",
           "phases": [
             {
               "startDate": "2026-10-01",
@@ -230,12 +230,12 @@
       "frameImageUrl": null,
       "frameCollectionId": null,
       "frameCollectionType": null,
-      "prerequisite": "先通关棱镜塔，再通关 Phase #???（ERROR）。",
-      "keyRequirement": "国行直接出现希望之门，无需 DX PASS 实体卡。",
-      "track1Desc": "固定 プリズム△▽リズム（标准谱面，ID 1736）。",
-      "track2Desc": "固定 Believe the Rainbow（DX，ID 10835）。",
-      "track3Desc": "固定 AFTER PANDORA（标准谱面，ID 1819，曲师：削除）。",
-      "guideNote": "来源站入口编号为 09，游戏内阶段为 Stage 2 · Phase #8；三首均为固定曲目，不进行随机选曲。\n来源站将国行放宽日期标为推算，以下时间表不是官方确认值；以游戏内实际条件为准。开放时间为 2026-10-01 10:00（北京时间），后续条件预计在对应日期 04:00 切换。"
+      "prerequisite": "先通关棱镜塔（Phase #7），再通关乱码之门（Phase #??? : ERROR）。",
+      "keyRequirement": "国行无需实体 DX PASS 卡或网页解谜，通关乱码之门后直接出现并可挑战。",
+      "track1Desc": "固定：プリズム△▽リズム（ST，ID 1736）。",
+      "track2Desc": "固定：Believe the Rainbow（DX，ID 10835）。",
+      "track3Desc": "固定：AFTER PANDORA（ST，ID 1819，曲师：削除）。",
+      "guideNote": "Stage 2 · Phase #8。三首均为固定曲目，不进行随机选曲；通关后解锁最终相。下方难度与 LIFE 放宽时间表以游戏内实际条件为准。"
     },
     {
       "color": "final",
@@ -253,7 +253,7 @@
       },
       "challenges": [
         {
-          "name": "最终相挑战条件（来源推算）",
+          "name": "最终相挑战条件",
           "phases": [
             {
               "startDate": "2026-10-01",
@@ -331,11 +331,11 @@
       "frameCollectionId": null,
       "frameCollectionType": null,
       "prerequisite": "通关希望之门（Phase #8）后直接解锁。",
-      "keyRequirement": "国行无需额外 DX PASS 实体卡。",
-      "track1Desc": "单曲 Xaleid◆scopiX（DX，ID 11820，曲师：xi）；初始课题为 Re:MASTER，定数 15.0。",
+      "keyRequirement": "国行无需 Card Maker 实体卡片或额外刷卡操作，可直接挑战最终相。",
+      "track1Desc": "单曲：Xaleid◆scopiX（DX，ID 11820，曲师：xi）；初始课题为 Re:MASTER，定数 15.0。",
       "track2Desc": null,
       "track3Desc": null,
-      "guideNote": "最终相只有一首课题曲，不是三首课程。前半按通常方式扣 LIFE；中途暂停并回满 LIFE 后进入后半，后半所有非 Critical Perfect 判定也扣 LIFE。通关后播放 ALL COMPLETE，解锁搭档 Ris 与 Ref:rain (for 7th Heaven)。放宽表的双数值表示前半 / 后半 LIFE。\n来源站将国行放宽日期标为推算，以下时间表不是官方确认值；以游戏内实际条件为准。开放时间为 2026-10-01 10:00（北京时间），后续条件预计在对应日期 04:00 切换。"
+      "guideNote": "最终相仅含 1 首课题曲，采用两段命条机制：前半段按常规方式扣 LIFE；中途暂停并回满 LIFE 后进入后半段，后半段所有非 Critical Perfect 判定均会扣 LIFE。首次通关后触发 ALL COMPLETE 并追加不可跳过的特殊曲 Ref:rain (for 7th Heaven)，完成后解锁搭档 Ris。双数值表示前半 / 后半 LIFE，具体放宽条件以游戏内实际为准。"
     }
   ]
 }

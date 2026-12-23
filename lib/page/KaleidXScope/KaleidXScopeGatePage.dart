@@ -3,9 +3,7 @@ import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:my_first_flutter_app/constant/CacheKeyConstant.dart';
 import 'package:my_first_flutter_app/entity/DivingFish/Song.dart';
 import 'package:my_first_flutter_app/entity/KaleidXScope/KaleidXScopeGate.dart';
 import 'package:my_first_flutter_app/manager/DivingFish/MaimaiMusicDataManager.dart';
@@ -20,119 +18,149 @@ import 'package:my_first_flutter_app/utils/AppTheme.dart';
 import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
 import 'package:my_first_flutter_app/utils/CoverUtil.dart';
 import 'package:my_first_flutter_app/utils/StringUtil.dart';
-import 'package:my_first_flutter_app/widgets/AppSwitch.dart';
 import 'package:my_first_flutter_app/widgets/AppUi.dart';
 import 'package:my_first_flutter_app/widgets/BackgroundPageScaffold.dart';
 import 'package:my_first_flutter_app/widgets/KaleidXScopeSourceNotice.dart';
 import 'package:my_first_flutter_app/widgets/LxnsAssetImage.dart';
 import 'package:my_first_flutter_app/widgets/ProgressUi.dart';
-import 'package:my_first_flutter_app/widgets/SmoothLinearProgressIndicator.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/KaleidDateUtil.dart';
 import '../../widgets/ImageLoadingIndicator.dart';
 
-/// 各门的固定配置：接口缺字段时的兜底文案、门图、能否标记曲目。
+/// 各门的固定配置：接口缺字段时的兜底文案与门图。
 class _GateConfig {
   final String title;
   final String? asset;
-  final String? markKey;
   final String? doorName;
   final String? prerequisite;
-  final bool prerequisiteIsArea;
+  final bool directChallenge;
   final String? keyRequirement;
   final String? guideNote;
   final String? track1;
   final String? track2;
   final String? track3;
-  final int? frameCollectionId;
 
   const _GateConfig({
     required this.title,
     this.asset,
-    this.markKey,
     this.doorName,
     this.prerequisite,
-    this.prerequisiteIsArea = false,
+    this.directChallenge = false,
     this.keyRequirement,
     this.guideNote,
     this.track1,
     this.track2,
     this.track3,
-    this.frameCollectionId,
   });
 }
 
-const _commonTrack1 = '所有区域歌曲';
-const _commonTrack2 = '所有区域内的完美挑战曲';
-const _commonTrack3 = '固定，即为隐藏歌曲';
+const _directGatePrerequisite = '舞萌 DX 2027 起已无条件开放，无需跑图或收集钥匙，直接挑战即可。';
+const _directGateNote = '通关后解锁对应课题曲并获得棱镜塔碎片；集齐 6 门碎片后可挑战棱镜塔。';
 
 const Map<String, _GateConfig> _gateConfigs = {
   'blue': _GateConfig(
     title: '蓝色之门详情',
     asset: 'assets/kaleidxscope/blue.webp',
-    markKey: CacheKeyConstant.kaleidXBlueGateMarkedSongs,
     doorName: '青门（蓝色之门）门扉',
-    prerequisite: '天空街区域6',
-    prerequisiteIsArea: true,
-    track1: _commonTrack1,
-    track2: _commonTrack2,
-    track3: _commonTrack3,
+    prerequisite: _directGatePrerequisite,
+    directChallenge: true,
+    guideNote: _directGateNote,
+    track1: '天空街区域课题曲随机选择',
+    track2: '天空街区域完美挑战曲随机选择',
+    track3: '固定：果ての空、僕らが見た光。（DX，ID 11740）',
   ),
   'white': _GateConfig(
     title: '白门详情',
     asset: 'assets/kaleidxscope/white.webp',
     doorName: '白门门扉',
-    prerequisite: '天界区域8',
-    prerequisiteIsArea: true,
-    track1: _commonTrack1,
-    track2: _commonTrack2,
-    track3: _commonTrack3,
-    frameCollectionId: 459504,
+    prerequisite: _directGatePrerequisite,
+    directChallenge: true,
+    guideNote: _directGateNote,
+    track1: '天界区域课题曲随机选择',
+    track2: '天界区域完美挑战曲随机选择',
+    track3: '固定：氷滅の135小節（DX，ID 11745）',
   ),
   'purple': _GateConfig(
     title: '紫色之门详情',
     asset: 'assets/kaleidxscope/purple.webp',
     doorName: '紫门门扉',
-    prerequisite: '紫蔷薇区域10',
-    prerequisiteIsArea: true,
-    track1: _commonTrack1,
-    track2: _commonTrack2,
-    track3: _commonTrack3,
+    prerequisite: _directGatePrerequisite,
+    directChallenge: true,
+    guideNote: _directGateNote,
+    track1: '紫蔷薇区域课题曲随机选择',
+    track2: '紫蔷薇区域完美挑战曲随机选择',
+    track3: '固定：有明/Ariake（DX，ID 11749）',
   ),
   'black': _GateConfig(
     title: '黑色之门详情',
     asset: 'assets/kaleidxscope/black.webp',
-    markKey: CacheKeyConstant.kaleidXBlackGateMarkedSongs,
     doorName: '黑门门扉',
-    prerequisite: '大都会区域9',
-    prerequisiteIsArea: true,
-    keyRequirement: '完成下方曲目池内的11首歌曲（全部游玩）',
-    guideNote: '可：跳过（Track Skip）/不可：段位认定和宴会场',
-    track1: _commonTrack1,
-    track2: _commonTrack2,
-    track3: _commonTrack3,
+    prerequisite: _directGatePrerequisite,
+    directChallenge: true,
+    guideNote: _directGateNote,
+    track1: '大都会区域课题曲随机选择',
+    track2: '大都会区域完美挑战曲随机选择',
+    track3: '固定：宙天（DX，ID 11753）',
   ),
   'yellow': _GateConfig(
     title: '黄色之门详情',
     asset: 'assets/kaleidxscope/yellow.webp',
     doorName: '黄门门扉',
-    prerequisite: '七彩区域（なないろちほー）',
-    keyRequirement: '在门更新之后，使用随机选曲，随出一次以下曲目池中的任意一首并游玩',
-    guideNote: '（不限难度，不需要一次随出可以返回重试，可以使用收藏分类）',
-    track1: '启程区域随机选曲',
-    track2: '启程区域随机完美挑战曲、MAXRAGE和UniTas',
-    track3: 'Åntinomiε',
+    prerequisite: _directGatePrerequisite,
+    directChallenge: true,
+    guideNote: _directGateNote,
+    track1: '启程区域课题曲随机选择',
+    track2: '启程区域完美挑战曲、MAXRAGE 和 UniTas',
+    track3: '固定：Åntinomiε（DX，ID 11809）',
   ),
   'red': _GateConfig(
     title: '红色之门详情',
     asset: 'assets/kaleidxscope/red.webp',
-    markKey: CacheKeyConstant.kaleidXRedGateMarkedSongs,
     doorName: '赤门（红色之门）门扉',
+    prerequisite: _directGatePrerequisite,
+    directChallenge: true,
+    guideNote: _directGateNote,
+    track1: '世界树区域课题曲随机选择',
+    track2: '世界树区域完美挑战曲与一か罰（DX，ID 11015）',
+    track3: '固定：FLΛME/FRΦST（DX，ID 11814）',
   ),
-  'prism': _GateConfig(title: '棱镜塔详情', asset: 'assets/kaleidxscope/prism.png'),
-  'error': _GateConfig(title: '乱码之门详情'),
-  'hope': _GateConfig(title: '希望之门详情', asset: 'assets/kaleidxscope/hope.png'),
-  'final': _GateConfig(title: '最终相详情', asset: 'assets/kaleidxscope/final.png'),
+  'prism': _GateConfig(
+    title: '棱镜塔详情',
+    asset: 'assets/kaleidxscope/prism.png',
+    prerequisite: '通关蓝、白、紫、黑、黄、红六扇门集齐 6 个碎片合成万能钥匙（MASTER KEY），并完成 7sRef 区域 4（2000km）使棱镜塔出现。',
+    keyRequirement: '舞萌 DX 2027 中前六门虽已无条件开放，但进入棱镜塔仍需实际通关全部六门。',
+    track1: '从 7sRef 区域 1–4 的课题曲池随机选择，排除 ヨミビトシラズ。',
+    track2: '从 7sRef 各区域完美挑战曲池随机选择。',
+    track3: "固定：World's end BLACKBOX（DX，ID 11818）。",
+    guideNote: 'Stage 2 · Phase #7。通关后立即进入隐藏相位 Phase #???（乱码之门 · ERROR），完成后解锁希望之门。',
+  ),
+  'error': _GateConfig(
+    title: '乱码之门详情',
+    prerequisite: '通关棱镜塔（Phase #7）后立即自动出现隐藏相位 Phase #??? : ERROR。',
+    keyRequirement: '无需另找钥匙；出现后在通关前无法从列表切走或重选。',
+    track1: '从 PRiSM / PRiSM PLUS 区域完美挑战曲随机选择。',
+    track2: '从六门和棱镜塔已解锁的课题曲随机选择。',
+    track3: '固定：乱码特殊谱面 Xaleid◆scopiX (2)（DX，ID 11879），与最终相 ID 11820 不同。',
+    guideNote: '本页含剧情剧透。前两首选曲时不显示历史成绩；第三首中途出现自 2:38 起倒数的红色计时器，归零前保留生命值不归零即可触发蓝屏剧情演出视为通关，并引导至希望之门。',
+  ),
+  'hope': _GateConfig(
+    title: '希望之门详情',
+    asset: 'assets/kaleidxscope/hope.png',
+    prerequisite: '先通关棱镜塔（Phase #7），再通关乱码之门（Phase #??? : ERROR）。',
+    keyRequirement: '国行无需实体 DX PASS 卡或网页解谜，通关乱码之门后直接出现并可挑战。',
+    track1: '固定：プリズム△▽リズム（ST，ID 1736）。',
+    track2: '固定：Believe the Rainbow（DX，ID 10835）。',
+    track3: '固定：AFTER PANDORA（ST，ID 1819，曲师：削除）。',
+    guideNote: 'Stage 2 · Phase #8。三首均为固定曲目，不进行随机选曲；通关后解锁最终相。',
+  ),
+  'final': _GateConfig(
+    title: '最终相详情',
+    asset: 'assets/kaleidxscope/final.png',
+    prerequisite: '通关希望之门（Phase #8）后直接解锁。',
+    keyRequirement: '国行无需 Card Maker 实体卡片或额外刷卡操作，可直接挑战最终相。',
+    track1: '单曲：Xaleid◆scopiX（DX，ID 11820，曲师：xi）；初始课题为 Re:MASTER，定数 15.0。',
+    guideNote: '最终相仅含 1 首课题曲，采用两段命条机制：前半段正常扣 LIFE，后半段所有非 Critical Perfect 判定均扣 LIFE。首次通关后追加 Ref:rain (for 7th Heaven)，完成后解锁搭档 Ris。',
+  ),
 };
 
 /// 所有门共用的详情页，门之间的差异都在 [_gateConfigs] 和门接口的数据里。
@@ -158,8 +186,6 @@ class _KaleidXScopeGatePageState extends State<KaleidXScopeGatePage> {
 
   int _tab = 0; // 0 攻略，1 曲目
   int _songSource = 0; // 曲目标签里当前看哪一组
-  bool _isMarkMode = false;
-  Set<String> _markedIds = {};
 
   _GateConfig get _config =>
       _gateConfigs[widget.color] ?? _GateConfig(title: widget.title);
@@ -172,7 +198,6 @@ class _KaleidXScopeGatePageState extends State<KaleidXScopeGatePage> {
   void initState() {
     super.initState();
     _load();
-    _loadMarkedSongs();
   }
 
   Future<void> _load() async {
@@ -198,31 +223,6 @@ class _KaleidXScopeGatePageState extends State<KaleidXScopeGatePage> {
         setState(() => _error = appL10n.flowCouldNotLoadTheGuideTryAgain);
     } finally {
       if (mounted) setState(() => _isLoading = false);
-    }
-  }
-
-  Future<void> _loadMarkedSongs() async {
-    final key = _config.markKey;
-    if (key == null) return;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final cached = prefs.getString(key);
-      if (cached != null && cached.isNotEmpty && mounted) {
-        setState(() => _markedIds = cached.split(',').toSet());
-      }
-    } catch (e) {
-      debugPrint('加载标记歌曲缓存失败: $e');
-    }
-  }
-
-  Future<void> _saveMarkedSongs() async {
-    final key = _config.markKey;
-    if (key == null) return;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(key, _markedIds.join(','));
-    } catch (e) {
-      debugPrint('保存标记歌曲缓存失败: $e');
     }
   }
 
@@ -526,7 +526,7 @@ class _KaleidXScopeGatePageState extends State<KaleidXScopeGatePage> {
       );
 
   Widget _buildFrame(KaleidXScopeGate gate) {
-    final id = gate.frameCollectionId ?? _config.frameCollectionId;
+    final id = gate.frameCollectionId;
     final source = gate.frameImageUrl ?? (id == null ? null : lxnsFrameUrl(id));
     if (source == null) return const SizedBox.shrink();
     final url = collectionAssetProxyUrl(source);
@@ -583,31 +583,57 @@ class _KaleidXScopeGatePageState extends State<KaleidXScopeGatePage> {
         (config.track2 == null ? null : context.featureText(config.track2!));
     final track3 = gate.track3Desc ??
         (config.track3 == null ? null : context.featureText(config.track3!));
+    final trackStep = [
+      _bodyText(context.l10n.flowFirstSongP0(
+          (track1 ?? context.l10n.flowNotSet3).toString())),
+      if (track2 != null && track2.isNotEmpty)
+        _bodyText(context.l10n.flowSecondSongP0(track2)),
+      if (track3 != null && track3.isNotEmpty)
+        _bodyText(context.l10n.flowThirdSongP0(track3)),
+    ];
+
+    // 舞萌 DX 2027 起青～赤六门无条件直接开放，省略已废弃的钥匙条件步骤与背景板展示。
+    if (config.directChallenge) {
+      return AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildStep(1, context.l10n.flowGateConditions, [
+              _bodyText(prerequisite ?? context.l10n.flowNotSet3),
+              if (note?.isNotEmpty == true) _bodyText(note!),
+            ]),
+            _buildStep(
+              2,
+              context.l10n.flowKALEIDXSCOPEMode,
+              trackStep,
+              last: true,
+            ),
+          ],
+        ),
+      );
+    }
+
+    final hasFrame = gate.frameCollectionId != null || gate.frameImageUrl != null;
+    final hasKeyStep =
+        key?.isNotEmpty == true || hasFrame || note?.isNotEmpty == true;
+
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildStep(1, context.l10n.flowGateConditions, [
-            _bodyText(prerequisite == null
-                ? context.l10n.flowNotSet3
-                : '${config.prerequisiteIsArea ? context.l10n.featureDone : ''}$prerequisite'),
+            _bodyText(prerequisite ?? context.l10n.flowNotSet3),
           ]),
-          _buildStep(2, context.l10n.flowKeyRequiredToChallenge, [
-            if (key?.isNotEmpty == true) _bodyText(key!),
-            _buildFrame(gate),
-            if (note?.isNotEmpty == true) _bodyText(note!),
-          ]),
+          if (hasKeyStep)
+            _buildStep(2, context.l10n.flowKeyRequiredToChallenge, [
+              if (key?.isNotEmpty == true) _bodyText(key!),
+              if (hasFrame) _buildFrame(gate),
+              if (note?.isNotEmpty == true) _bodyText(note!),
+            ]),
           _buildStep(
-            3,
+            hasKeyStep ? 3 : 2,
             context.l10n.flowKALEIDXSCOPEMode,
-            [
-              _bodyText(context.l10n.flowFirstSongP0(
-                  (track1 ?? context.l10n.flowNotSet3).toString())),
-              if (track2 != null)
-                _bodyText(context.l10n.flowSecondSongP0((track2).toString())),
-              if (track3 != null)
-                _bodyText(context.l10n.flowThirdSongP0((track3).toString())),
-            ],
+            trackStep,
             last: true,
           ),
         ],
@@ -874,65 +900,6 @@ class _KaleidXScopeGatePageState extends State<KaleidXScopeGatePage> {
 
   // ===== 曲目 =====
 
-  Widget _buildMarkPanel(List<int> ids) {
-    final scheme = Theme.of(context).colorScheme;
-    final marked = ids.where((id) => _markedIds.contains('$id')).length;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppDesignTokens.cardGap),
-      child: AppCard(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        context.l10n.flowMarkedP0P1(
-                            (marked).toString(), (ids.length).toString()),
-                        style: AppTheme.number(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: scheme.onSurface,
-                        ),
-                      ),
-                      Text(
-                        _isMarkMode
-                            ? context.l10n.flowTapASongToToggleCompletion
-                            : context
-                                .l10n.flowEnableMarkingThenTapSongsToRecord,
-                        style: TextStyle(
-                            fontSize: 12, color: scheme.onSurfaceVariant),
-                      ),
-                    ],
-                  ),
-                ),
-                Semantics(
-                  label: context.l10n.flowMarkingMode,
-                  child: AppSwitch(
-                    value: _isMarkMode,
-                    onChanged: (value) => setState(() => _isMarkMode = value),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            SmoothLinearProgressIndicator(
-              value: ids.isEmpty ? 0 : marked / ids.length,
-              minHeight: 6,
-              color: _accent,
-              backgroundColor: AppSurfaces.inset(context),
-              borderRadius: BorderRadius.circular(3),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   List<Widget> _buildSongSlivers() {
     final sources = _songSources;
     if (sources.isEmpty) {
@@ -950,8 +917,6 @@ class _KaleidXScopeGatePageState extends State<KaleidXScopeGatePage> {
     }
     final index = _songSource.clamp(0, sources.length - 1).toInt();
     final (title, ids) = sources[index];
-    // 只有曲目池能标记：钥匙条件针对的是曲目池。
-    final markable = _config.markKey != null && title == '曲目池';
     final scheme = Theme.of(context).colorScheme;
     return [
       _boxSliver(Column(
@@ -967,7 +932,6 @@ class _KaleidXScopeGatePageState extends State<KaleidXScopeGatePage> {
             ),
             const SizedBox(height: AppDesignTokens.cardGap),
           ],
-          if (markable) _buildMarkPanel(ids),
         ],
       )),
       ProgressSongSliver(
@@ -984,35 +948,13 @@ class _KaleidXScopeGatePageState extends State<KaleidXScopeGatePage> {
         rowBuilder: (item, showDivider) {
           final id = item['id'] as int;
           final song = _songMap[id];
-          final marked = markable && _markedIds.contains('$id');
           return _SongRow(
             songId: id,
             song: song,
             typeLabel: _typeLabel,
             showDivider: showDivider,
             dividerColor: scheme.outlineVariant,
-            trailing: markable && (_isMarkMode || marked)
-                ? Icon(
-                    marked
-                        ? Icons.check_circle_rounded
-                        : Icons.radio_button_unchecked_rounded,
-                    size: 22,
-                    color: marked
-                        ? AppColors.successForeground(
-                            Theme.of(context).brightness)
-                        : scheme.outline,
-                  )
-                : null,
-            onTap: () {
-              if (markable && _isMarkMode) {
-                setState(() {
-                  if (!_markedIds.remove('$id')) _markedIds.add('$id');
-                });
-                _saveMarkedSongs();
-              } else if (song != null) {
-                _openSong(song);
-              }
-            },
+            onTap: song == null ? null : () => _openSong(song),
           );
         },
       ),
@@ -1109,7 +1051,7 @@ class _KaleidXScopeGatePageState extends State<KaleidXScopeGatePage> {
               final prerequisite = gate.prerequisite ??
                   (config.prerequisite == null
                       ? null
-                      : '${config.prerequisiteIsArea ? context.l10n.featureDone : ''}${context.featureText(config.prerequisite!)}');
+                      : context.featureText(config.prerequisite!));
               final keyRequirement = gate.keyRequirement ??
                   (config.keyRequirement == null
                       ? null
@@ -1128,9 +1070,7 @@ class _KaleidXScopeGatePageState extends State<KaleidXScopeGatePage> {
                       : context.featureText(config.track3!));
               final pool = List<int>.from(_poolIds);
               final songs = Map<int, Song>.from(_songMap);
-              final marked = Set<String>.from(_markedIds);
               final accent = _accent;
-              final markable = config.markKey != null;
               final quality = await ExportQualitySelector.show(
                 context,
                 estimatedPngSize: ImageEncodeUtil.estimatePngSize(
@@ -1153,8 +1093,8 @@ class _KaleidXScopeGatePageState extends State<KaleidXScopeGatePage> {
                   track3: track3,
                   songMap: songs,
                   poolIds: pool,
-                  markedIds: marked,
-                  markable: markable,
+                  markedIds: const <String>{},
+                  markable: false,
                   theme: previewQuality.theme,
                   background: previewQuality.background,
                 ),
@@ -1177,8 +1117,8 @@ class _KaleidXScopeGatePageState extends State<KaleidXScopeGatePage> {
                   track3: track3,
                   songMap: songs,
                   poolIds: pool,
-                  markedIds: marked,
-                  markable: markable,
+                  markedIds: const <String>{},
+                  markable: false,
                   theme: quality.theme,
                   background: quality.background,
                   jpegQuality: quality.jpegQuality,
@@ -1204,7 +1144,6 @@ class _SongRow extends StatelessWidget {
   final String Function(String) typeLabel;
   final bool showDivider;
   final Color dividerColor;
-  final Widget? trailing;
   final VoidCallback? onTap;
 
   const _SongRow({
@@ -1215,7 +1154,6 @@ class _SongRow extends StatelessWidget {
     required this.dividerColor,
     this.caption,
     this.captionColor,
-    this.trailing,
     this.onTap,
   });
 
@@ -1286,7 +1224,6 @@ class _SongRow extends StatelessWidget {
                 ],
               ),
             ),
-            if (trailing != null) ...[const SizedBox(width: 8), trailing!],
           ],
         ),
       ),
