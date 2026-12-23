@@ -15,6 +15,7 @@ import '../../utils/AppScalePreferences.dart';
 import '../../utils/AppTheme.dart';
 import '../../utils/ConfettiPreferences.dart';
 import '../../utils/WavyProgressPreferences.dart';
+import '../../utils/ListSwipePreferences.dart';
 import '../../utils/ExportSettings.dart';
 import '../../utils/NavigationPreferences.dart';
 import '../../utils/ThemeManager.dart';
@@ -80,6 +81,7 @@ class _SettingsPageState extends State<SettingsPage> {
     NavigationPreferences.instance.load();
     ConfettiPreferences.instance.load();
     WavyProgressPreferences.instance.load();
+    ListSwipePreferences.instance.load();
     CommentBlockStore.syncWithServer();
     AwmcGatewaySettings.loadProbeTimeoutSeconds().then((seconds) {
       if (mounted) setState(() => _awmcProbeTimeoutSeconds = seconds);
@@ -442,6 +444,43 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  Widget _buildListSwipeSettings() {
+    final preferences = ListSwipePreferences.instance;
+    return ListenableBuilder(
+      listenable: preferences,
+      builder: (context, _) {
+        final scheme = Theme.of(context).colorScheme;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppSwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: preferences.enabled,
+              onChanged: preferences.loaded ? preferences.setEnabled : null,
+              secondary: Icon(Icons.swipe_rounded, color: scheme.primary),
+              title: Text(context.l10n.listSwipeActionsTitle),
+              subtitle: Text(context.l10n.listSwipeActionsToggleHint),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              context.l10n.wavyProgressBarScopeTitle,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              context.l10n.listSwipeActionsScopeHint,
+              style: _hintStyle(),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   Widget _buildSongSearchSwipeSettings() {
     final preferences = SearchInteractionPreferences.instance;
     return ListenableBuilder(
@@ -696,6 +735,12 @@ class _SettingsPageState extends State<SettingsPage> {
           title: context.l10n.songSearchSwipeSettingsTitle,
           icon: Icons.swipe_rounded,
           children: [_buildSongSearchSwipeSettings()],
+        ),
+        GuessSettingSection(
+          card: true,
+          title: context.l10n.listSwipeActionsTitle,
+          icon: Icons.swipe_left_rounded,
+          children: [_buildListSwipeSettings()],
         ),
       ]);
 

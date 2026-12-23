@@ -2029,6 +2029,32 @@ class AppColors {
               activeBackground: const Color(0xFFEA580C),
               activeForeground: Colors.white,
             ),
+      'remove' => dark
+          ? (
+              background: const Color(0xFF4A1D24),
+              foreground: const Color(0xFFFCA5A5),
+              activeBackground: const Color(0xFFDC2626),
+              activeForeground: Colors.white,
+            )
+          : (
+              background: const Color(0xFFFDE2E2),
+              foreground: const Color(0xFFB91C1C),
+              activeBackground: const Color(0xFFDC2626),
+              activeForeground: Colors.white,
+            ),
+      'skip' => dark
+          ? (
+              background: const Color(0xFF452A18),
+              foreground: const Color(0xFFFDBA74),
+              activeBackground: const Color(0xFFEA580C),
+              activeForeground: Colors.white,
+            )
+          : (
+              background: const Color(0xFFFCE6D2),
+              foreground: const Color(0xFFC2410C),
+              activeBackground: const Color(0xFFEA580C),
+              activeForeground: Colors.white,
+            ),
       _ => (
           background: scheme.primaryContainer,
           foreground: scheme.onPrimaryContainer,

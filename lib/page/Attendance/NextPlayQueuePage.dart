@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 
+import '../../entity/Favorite/FavoriteFolder.dart';
+import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
 import '../../manager/DivingFish/UserBest50Manager.dart';
 import '../../manager/DivingFish/UserPlayDataManager.dart';
 import '../../service/Attendance/NextPlayQueueStore.dart';
@@ -8,11 +10,16 @@ import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppTheme.dart';
 import '../../utils/CoverUtil.dart';
 import '../../utils/CurrentDataSourceNotifier.dart';
+import '../../utils/ListSwipePreferences.dart';
+import '../../utils/SongDetailPreferences.dart';
+import '../../widgets/AppToast.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
+import '../../widgets/BookmarkFolderSelectorDialog.dart';
 import '../../widgets/EmptyState.dart';
 import '../../widgets/MarqueeText.dart';
 import '../../widgets/SmoothLinearProgressIndicator.dart';
+import '../../widgets/SwipeActionRow.dart';
 import '../song_info/SongInfoPage.dart';
 
 class NextPlayQueuePage extends StatefulWidget {
@@ -26,11 +33,13 @@ class _NextPlayQueuePageState extends State<NextPlayQueuePage> {
   final Map<String, Map<int, double>> _scoresBySong =
       <String, Map<int, double>>{};
   int _scoresLoadGeneration = 0;
+  bool _executingSwipeAction = false;
 
   @override
   void initState() {
     super.initState();
     _store.ensureLoaded();
+    ListSwipePreferences.instance.load();
     _store.addListener(_changed);
     UserBest50Manager.dataRevision.addListener(_loadCachedScores);
     CurrentDataSourceNotifier.instance.addListener(_loadCachedScores);
@@ -43,6 +52,101 @@ class _NextPlayQueuePageState extends State<NextPlayQueuePage> {
     UserBest50Manager.dataRevision.removeListener(_loadCachedScores);
     CurrentDataSourceNotifier.instance.removeListener(_loadCachedScores);
     super.dispose();
+  }
+
+  Future<void> _removeWithUndo(NextPlayEntry entry, int index) async {
+    if (!mounted || _executingSwipeAction) return;
+    _executingSwipeAction = true;
+    try {
+      await _store.remove(entry.occurrenceId);
+      if (!mounted) return;
+      AppToast.show(
+        context.l10n.nextPlayRemovedFromQueue,
+        tone: AppToastTone.info,
+        actionLabel: context.l10n.flowUndo,
+        onAction: () async {
+          try {
+            await _store.insertAt(index, entry);
+          } catch (_) {
+            if (mounted) _showSaveError(entry);
+          }
+        },
+      );
+    } catch (_) {
+      if (mounted) _showSaveError(entry);
+    } finally {
+      _executingSwipeAction = false;
+    }
+  }
+
+  void _showSaveError(NextPlayEntry entry) {
+    AppToast.show(
+      context.l10n.flowSaveFailedP0(entry.title),
+      tone: AppToastTone.error,
+    );
+  }
+
+  Future<void> _openBookmarkForEntry(NextPlayEntry entry) async {
+    if (_executingSwipeAction) return;
+    _executingSwipeAction = true;
+    try {
+      final isUtage = entry.songId.length >= 6;
+      final cachedSong =
+          await MaimaiMusicDataManager().getCachedSongById(entry.songId);
+      await SongDetailPreferences.instance.load();
+      if (!mounted) return;
+
+      List<FavoriteChart> charts;
+      int selectedIdx;
+      if (cachedSong != null) {
+        final effectiveCount = cachedSong.charts.isNotEmpty
+            ? cachedSong.charts.length
+            : cachedSong.level.length;
+        final count = effectiveCount > 0 ? effectiveCount : 1;
+        charts = List<FavoriteChart>.generate(
+          count,
+          (i) => FavoriteChart(
+            songId: entry.songId,
+            levelIndex: i,
+            songTitle: cachedSong.basicInfo.title,
+            level: i < cachedSong.level.length ? cachedSong.level[i] : '',
+            ds: i < cachedSong.ds.length ? cachedSong.ds[i].toDouble() : 0.0,
+            songType: cachedSong.type,
+          ),
+        );
+        final defaultIdx = entry.difficultyIndices.isNotEmpty
+            ? entry.difficultyIndices.first
+            : SongDetailPreferences.instance.openingDifficulty(
+                entry.songId,
+                chartCount: count,
+                isUtage: isUtage,
+              );
+        selectedIdx = defaultIdx.clamp(0, charts.length - 1);
+      } else {
+        final levelIndex = entry.difficultyIndices.isNotEmpty
+            ? entry.difficultyIndices.first
+            : 0;
+        charts = [
+          FavoriteChart(
+            songId: entry.songId,
+            levelIndex: levelIndex,
+            songTitle: entry.title,
+            level: '',
+            ds: 0.0,
+            songType: entry.type ?? '',
+          ),
+        ];
+        selectedIdx = 0;
+      }
+
+      await showBookmarkFolderSelectorDialog(
+        context,
+        chart: charts[selectedIdx],
+        availableCharts: charts,
+      );
+    } finally {
+      _executingSwipeAction = false;
+    }
   }
 
   void _changed() => mounted ? setState(() {}) : null;
@@ -277,22 +381,29 @@ class _NextPlayQueuePageState extends State<NextPlayQueuePage> {
               icon: Icons.queue_music_rounded,
               message: context.l10n.flowNoSongsAddedYetUseAddTo,
             )
-          : ReorderableListView.builder(
-              padding: const EdgeInsets.fromLTRB(
-                AppDesignTokens.gutter,
-                8,
-                AppDesignTokens.gutter,
-                28,
-              ),
-              itemCount: entries.length,
-              buildDefaultDragHandles: false,
-              proxyDecorator: _buildReorderProxyDecorator,
-              onReorder: _store.reorder,
-              itemBuilder: (context, index) => _buildSongCard(
-                context,
-                entries[index],
-                index,
-              ),
+          : ListenableBuilder(
+              listenable: ListSwipePreferences.instance,
+              builder: (context, _) {
+                final swipeEnabled = ListSwipePreferences.instance.enabled;
+                return ReorderableListView.builder(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppDesignTokens.gutter,
+                    8,
+                    AppDesignTokens.gutter,
+                    28,
+                  ),
+                  itemCount: entries.length,
+                  buildDefaultDragHandles: false,
+                  proxyDecorator: _buildReorderProxyDecorator,
+                  onReorder: _store.reorder,
+                  itemBuilder: (context, index) => _buildSongCard(
+                    context,
+                    entries[index],
+                    index,
+                    swipeEnabled: swipeEnabled,
+                  ),
+                );
+              },
             ),
     );
   }
@@ -300,8 +411,9 @@ class _NextPlayQueuePageState extends State<NextPlayQueuePage> {
   Widget _buildSongCard(
     BuildContext context,
     NextPlayEntry entry,
-    int index,
-  ) {
+    int index, {
+    required bool swipeEnabled,
+  }) {
     final scheme = Theme.of(context).colorScheme;
     final brightness = Theme.of(context).brightness;
     final isUtage = entry.songId.length >= 6;
@@ -322,16 +434,35 @@ class _NextPlayQueuePageState extends State<NextPlayQueuePage> {
       padding: const EdgeInsets.only(bottom: 10),
       child: ReorderableDelayedDragStartListener(
         index: index,
-        child: Material(
-          color: AppSurfaces.card(context),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
-            side: BorderSide(
-              color: scheme.outlineVariant.withValues(alpha: 0.55),
-            ),
+        child: SwipeActionRow(
+          dismissKey: ValueKey('next-play-swipe-${entry.occurrenceId}'),
+          enabled: swipeEnabled,
+          borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+          cardColor: AppSurfaces.card(context),
+          leftAction: SwipeRowAction.styled(
+            context,
+            styleKey: 'remove',
+            icon: Icons.delete_outline_rounded,
+            label: context.l10n.nextPlayRemoveFromQueue,
+            onTrigger: () => _removeWithUndo(entry, index),
           ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
+          rightAction: SwipeRowAction.styled(
+            context,
+            styleKey: 'favorite',
+            icon: Icons.favorite_rounded,
+            label: context.l10n.songSearchSwipeActionFavorite,
+            onTrigger: () => _openBookmarkForEntry(entry),
+          ),
+          child: Material(
+            color: AppSurfaces.card(context),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+              side: BorderSide(
+                color: scheme.outlineVariant.withValues(alpha: 0.55),
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => SongInfoPage(songId: entry.songId),
@@ -520,6 +651,7 @@ class _NextPlayQueuePageState extends State<NextPlayQueuePage> {
                 ],
               ),
             ),
+          ),
           ),
         ),
       ),

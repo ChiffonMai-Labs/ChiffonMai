@@ -15,6 +15,7 @@ import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
 import '../../utils/AppTheme.dart';
 import '../../utils/ChartDifficulty.dart';
 import '../../utils/CoverUtil.dart';
+import '../../utils/ListSwipePreferences.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 import '../song_info/SongInfoPage.dart';
 import '../../utils/AppDesignTokens.dart';
@@ -22,6 +23,7 @@ import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/MarqueeText.dart';
+import '../../widgets/SwipeActionRow.dart';
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 /// 吃分推荐：按「仅这一张谱达标后 B50 涨多少」挑谱。算法由 AWMC 提供。
@@ -50,16 +52,20 @@ class _GainRecommendPageState extends State<GainRecommendPage> {
 
   _RouteFilter _route;
   final Set<GainChartKey> _seen = {};
-  final Set<GainChartKey> _skipped = {};
+  // 记录跳过时的批次，防止旧撤销操作影响新一轮推荐。
+  final Map<GainChartKey, int> _skipped = {};
+  int _pageRevision = 0;
   final Set<GainChartKey> _shown = {};
   Set<GainChartKey> _feedbackExcluded = {};
   GainPage? _page;
   int _batch = 1;
   int _loadGeneration = 0;
+  bool _executingSwipeAction = false;
 
   @override
   void initState() {
     super.initState();
+    ListSwipePreferences.instance.load();
     AppRemoteConfigService.instance.dx2027ApRatingBonus.addListener(_load);
     _load();
   }
@@ -103,9 +109,10 @@ class _GainRecommendPageState extends State<GainRecommendPage> {
     final sorted = route == null
         ? snapshot.sorted
         : {route: snapshot.sorted[route] ?? const <GainCandidate>[]};
+    _pageRevision++;
     _page = selectGainPage(
       sorted,
-      excluded: {..._seen, ..._skipped, ..._feedbackExcluded},
+      excluded: {..._seen, ..._skipped.keys, ..._feedbackExcluded},
     );
     _shown.addAll(_page!.items.map((c) => c.key));
   }
@@ -159,11 +166,20 @@ class _GainRecommendPageState extends State<GainRecommendPage> {
   Future<void> _onFeedback(GainCandidate c, String action) async {
     final label = '${c.title} [${c.level}]';
     if (action == 'skip') {
+      final prevIndex =
+          _page?.items.indexWhere((item) => item.key == c.key) ?? -1;
+      if (prevIndex < 0) return;
+      final revision = _pageRevision;
       setState(() {
-        _skipped.add(c.key);
+        _skipped[c.key] = revision;
         _removeFromPage(c.key);
       });
-      AppToast.show(context.l10n.flowSkippedP0ForThisSession((label).toString()), tone: AppToastTone.success);
+      AppToast.show(
+        context.l10n.flowSkippedP0ForThisSession((label).toString()),
+        tone: AppToastTone.success,
+        actionLabel: context.l10n.flowUndo,
+        onAction: () => _undoSkip(c, prevIndex, revision),
+      );
       return;
     }
     final kind =
@@ -190,6 +206,63 @@ class _GainRecommendPageState extends State<GainRecommendPage> {
       actionLabel: context.l10n.flowUndo,
       onAction: () => _undoFeedback(c.key),
     );
+  }
+
+  /// 撤销本次跳过：从跳过集合移除，并尝试插回当前批次原位置。
+  void _undoSkip(GainCandidate c, int prevIndex, int revision) {
+    if (!mounted || _skipped[c.key] != revision) return;
+    setState(() {
+      _skipped.remove(c.key);
+      if (_pageRevision != revision || _feedbackExcluded.contains(c.key)) return;
+      final page = _page;
+      if (page != null && !page.items.any((item) => item.key == c.key)) {
+        final nextItems = List<GainCandidate>.of(page.items);
+        final safeIndex = prevIndex.clamp(0, nextItems.length);
+        nextItems.insert(safeIndex, c);
+        _page = GainPage(nextItems, page.partialCount, page.remaining);
+      }
+    });
+  }
+
+  Future<void> _onSwipePracticeOrNextPlay(
+      GainCandidate c, GainBaseline baseline) async {
+    if (_executingSwipeAction) return;
+    _executingSwipeAction = true;
+    try {
+      if (!c.requiresAp) {
+        await _practiceTarget(c, baseline);
+        return;
+      }
+      final song =
+          await MaimaiMusicDataManager().getCachedSongById('${c.songId}');
+      if (!mounted) return;
+      await NextPlayQueueStore.instance.add(
+        songId: '${c.songId}',
+        title: c.title,
+        artist: song?.basicInfo.artist ?? '',
+        type: c.type,
+        difficultyIndices: [c.levelIndex],
+        count: 1,
+        targetAchievement: c.target,
+        initialAchievement: c.achievements,
+        initialAchievements: c.achievements == null
+            ? const {}
+            : {c.levelIndex: c.achievements!},
+      );
+      if (mounted) {
+        AppToast.show(
+          context.l10n.flowAddedToPlayNext,
+          tone: AppToastTone.success,
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        AppToast.show(context.l10n.flowSaveFailedP0(c.title),
+            tone: AppToastTone.error);
+      }
+    } finally {
+      _executingSwipeAction = false;
+    }
   }
 
   /// 撤销后谱面不会自动插回当前批，下一次换批 / 重新开始时才可能再出现。
@@ -459,29 +532,47 @@ class _GainRecommendPageState extends State<GainRecommendPage> {
                 )
               else ...[
                 _buildPageHeader(context, snapshot, page),
-                for (final (index, c) in page.items.indexed)
-                  EntranceAnimation(
-                    // 换批或换路线时重播
-                    key: ValueKey('$_batch-$_route-${c.songId}-${c.levelIndex}'),
-                    index: index,
-                    offset: const Offset(0, 10),
-                    duration: const Duration(milliseconds: 340),
-                    child: _CandidateCard(
-                      candidate: c,
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => SongInfoPage(
-                            songId: c.songId.toString(),
-                            initialLevelIndex: c.levelIndex,
+                ListenableBuilder(
+                  listenable: ListSwipePreferences.instance,
+                  builder: (context, _) {
+                    final swipeEnabled = ListSwipePreferences.instance.enabled;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (index, c) in page.items.indexed)
+                          EntranceAnimation(
+                            // 换批或换路线时重播
+                            key: ValueKey(
+                                '$_batch-$_route-${c.songId}-${c.levelIndex}'),
+                            index: index,
+                            offset: const Offset(0, 10),
+                            duration: const Duration(milliseconds: 340),
+                            child: _CandidateCard(
+                              candidate: c,
+                              swipeEnabled: swipeEnabled,
+                              swipeKey: ValueKey(
+                                  'gain-swipe-$_batch-$_route-${c.songId}-${c.levelIndex}'),
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => SongInfoPage(
+                                    songId: c.songId.toString(),
+                                    initialLevelIndex: c.levelIndex,
+                                  ),
+                                ),
+                              ),
+                              onFeedback: (action) => _onFeedback(c, action),
+                              onPractice: () =>
+                                  _practiceTarget(c, snapshot.result.baseline),
+                              onSwipePracticeOrNextPlay: () =>
+                                  _onSwipePracticeOrNextPlay(
+                                      c, snapshot.result.baseline),
+                            ),
                           ),
-                        ),
-                      ),
-                      onFeedback: (action) => _onFeedback(c, action),
-                      onPractice: () =>
-                          _practiceTarget(c, snapshot.result.baseline),
-                    ),
-                  ),
+                      ],
+                    );
+                  },
+                ),
                 if (page.partialCount != null)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
@@ -683,15 +774,21 @@ class _SummaryCard extends StatelessWidget {
 
 class _CandidateCard extends StatelessWidget {
   final GainCandidate candidate;
+  final bool swipeEnabled;
+  final Key swipeKey;
   final VoidCallback onTap;
   final ValueChanged<String> onFeedback;
   final VoidCallback onPractice;
+  final VoidCallback onSwipePracticeOrNextPlay;
 
   const _CandidateCard({
     required this.candidate,
+    required this.swipeEnabled,
+    required this.swipeKey,
     required this.onTap,
     required this.onFeedback,
     required this.onPractice,
+    required this.onSwipePracticeOrNextPlay,
   });
 
   @override
@@ -705,10 +802,33 @@ class _CandidateCard extends StatelessWidget {
     final songId = c.songId.toString();
     return Padding(
       padding: const EdgeInsets.only(bottom: AppDesignTokens.cardGap),
-      child: AppCard(
-        radius: AppDesignTokens.radiusMedium,
-        padding: const EdgeInsets.fromLTRB(10, 10, 4, 10),
-        onTap: onTap,
+      child: SwipeActionRow(
+        dismissKey: swipeKey,
+        enabled: swipeEnabled,
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+        cardColor: AppSurfaces.card(context),
+        leftAction: SwipeRowAction.styled(
+          context,
+          styleKey: 'skip',
+          icon: Icons.skip_next_rounded,
+          label: context.l10n.flowSkipThisTime,
+          onTrigger: () => onFeedback('skip'),
+        ),
+        rightAction: SwipeRowAction.styled(
+          context,
+          styleKey: 'nextPlay',
+          icon: c.requiresAp
+              ? Icons.playlist_add_rounded
+              : Icons.track_changes_rounded,
+          label: c.requiresAp
+              ? context.l10n.songSearchSwipeActionNextPlay
+              : context.l10n.awmcPracticeTarget,
+          onTrigger: onSwipePracticeOrNextPlay,
+        ),
+        child: AppCard(
+          radius: AppDesignTokens.radiusMedium,
+          padding: const EdgeInsets.fromLTRB(10, 10, 4, 10),
+          onTap: onTap,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -827,6 +947,7 @@ class _CandidateCard extends StatelessWidget {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

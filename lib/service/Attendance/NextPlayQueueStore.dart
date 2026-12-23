@@ -134,9 +134,35 @@ class NextPlayQueueStore extends ChangeNotifier {
 
   Future<void> remove(String occurrenceId) async {
     await ensureLoaded();
-    _entries = _entries.where((e) => e.occurrenceId != occurrenceId).toList();
+    final next = _entries.where((e) => e.occurrenceId != occurrenceId).toList();
+    if (next.length == _entries.length) return;
+    await _saveEdit(next);
+  }
+
+  /// 按指定位置插回条目（用于左滑移出后的撤销恢复，按 occurrenceId 去重）。
+  Future<void> insertAt(int index, NextPlayEntry entry) async {
+    await ensureLoaded();
+    if (_entries.any((e) => e.occurrenceId == entry.occurrenceId)) return;
+    final next = [..._entries];
+    final safeIndex = index.clamp(0, next.length).toInt();
+    next.insert(safeIndex, entry);
+    await _saveEdit(next);
+  }
+
+  Future<void> _saveEdit(List<NextPlayEntry> next) async {
+    final previous = _entries;
+    _entries = next;
     notifyListeners();
-    await _save();
+    try {
+      await _save();
+    } catch (_) {
+      // 写入期间若已有后续操作，不能用旧快照覆盖新队列。
+      if (identical(_entries, next)) {
+        _entries = previous;
+        notifyListeners();
+      }
+      rethrow;
+    }
   }
 
   /// 按曲目 ID 批量移出队列中对应的所有记录，返回被移出的唯一曲目数量。
@@ -175,9 +201,13 @@ class NextPlayQueueStore extends ChangeNotifier {
 
   Future<void> _save() async {
     final snapshot = jsonEncode([for (final e in _entries) e.toJson()]);
-    _writing = (_writing ?? Future<void>.value()).then((_) async {
+    final previous = _writing ?? Future<void>.value();
+    // 本次失败仍交给调用方处理，后续写入可继续执行。
+    _writing = previous.catchError((Object _) {}).then((_) async {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_key, snapshot);
+      if (!await prefs.setString(_key, snapshot)) {
+        throw StateError('下次想玩队列写入失败');
+      }
     });
     await _writing;
   }

@@ -18858,4 +18858,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String nextPlayBatchRemoved(String p0) {
     return 'Removed $p0 charts from Play Next';
   }
+
+  @override
+  String get listSwipeActionsTitle => 'List Swipe Actions';
+
+  @override
+  String get listSwipeActionsToggleHint =>
+      'Swipe left or right on supported list rows for quick actions';
+
+  @override
+  String get listSwipeActionsScopeHint =>
+      'Applies only to 4 lists: Play Next (swipe left to remove with undo, right to bookmark), Gain Recommendations (swipe left to skip, right to set practice target or add to Play Next), Portable Player library (swipe left to add to Play Next, right to open song details), and Score Search list mode (swipe left to bookmark, right to add to Play Next; disabled in cover grid mode). Song Search swipe actions remain configured separately above; main tabs and grid views are unaffected.';
 }

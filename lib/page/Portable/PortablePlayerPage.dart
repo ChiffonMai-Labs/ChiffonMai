@@ -26,9 +26,11 @@ import '../../service/Portable/PortablePlayerController.dart';
 import '../../service/Portable/PortableSongLibrary.dart';
 import '../../service/Portable/PortableSongDownloadService.dart';
 import '../Attendance/NextPlayQueuePage.dart';
+import '../song_info/SongInfoPage.dart';
 import '../../widgets/NextPlayAddDialog.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/ExportPathUtil.dart';
+import '../../utils/ListSwipePreferences.dart';
 import '../../utils/PortablePlayerScope.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 import '../../widgets/PortablePlaybackModeButton.dart';
@@ -40,6 +42,7 @@ import '../../widgets/AppUi.dart';
 import '../../widgets/MarqueeText.dart';
 import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppToast.dart';
+import '../../widgets/SwipeActionRow.dart';
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 class PortablePlayerPage extends StatefulWidget {
@@ -80,6 +83,7 @@ class _PortablePlayerPageState extends State<PortablePlayerPage> {
   int? _downloadingLxnsId;
   double? _downloadProgress;
   double? _downloadSpeedBytesPerSecond;
+  bool _executingSwipeAction = false;
 
   /// 拖动进度条时的临时值（0~1）。拖动期间以它为准，松手 seek 完再交还给
   /// positionStream —— 否则 200ms 一跳的流会把拇指拽回旧位置。
@@ -92,6 +96,7 @@ class _PortablePlayerPageState extends State<PortablePlayerPage> {
   void initState() {
     super.initState();
     unawaited(PortablePlayerScope.loadPreferences());
+    ListSwipePreferences.instance.load();
     // 重新进入随身听是唤起悬浮球的明确入口。
     PortablePlayerScope.wakeBall();
     // 告诉 AppShell 收掉悬浮球：这一页自己就是播放入口，不用球再来一个
@@ -302,6 +307,50 @@ class _PortablePlayerPageState extends State<PortablePlayerPage> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const PortableNowPlayingPage()),
     );
+  }
+
+  Future<void> _addSongToNextPlay(PortableSong song) async {
+    if (_executingSwipeAction) return;
+    _executingSwipeAction = true;
+    try {
+      final added = await showNextPlayAddDialog(
+        context,
+        songId: song.divingFishId,
+        title: song.title,
+        artist: song.artist,
+        type: song.hasDx ? 'DX' : 'SD',
+        coverId: song.audioId,
+        difficulties: NextPlayDifficultyOption.standard(
+          count: song.difficultyConstants.isEmpty
+              ? 5
+              : song.difficultyConstants.length,
+          constants: song.difficultyConstants
+              .map((value) => value.toStringAsFixed(1))
+              .toList(),
+        ),
+      );
+      if (mounted && added) {
+        AppToast.show(context.l10n.flowAddedToPlayNext,
+            tone: AppToastTone.success);
+      }
+    } finally {
+      _executingSwipeAction = false;
+    }
+  }
+
+  Future<void> _openSongDetail(PortableSong song) async {
+    if (_executingSwipeAction) return;
+    _executingSwipeAction = true;
+    try {
+      FocusManager.instance.primaryFocus?.unfocus();
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => SongInfoPage(songId: song.divingFishId),
+        ),
+      );
+    } finally {
+      _executingSwipeAction = false;
+    }
   }
 
   /// 把「正在播放」那一行滚进视野（顶部栏的小定位按钮）。
@@ -663,25 +712,35 @@ class _PortablePlayerPageState extends State<PortablePlayerPage> {
     return Column(
       children: [
         Expanded(
-          child: ListView.builder(
-            controller: _listController,
-            itemExtent: _rowExtentOf(context),
-            padding: const EdgeInsets.only(top: 4),
-            itemCount: _filtered.length,
-            itemBuilder: (context, index) {
-              final row = _buildRow(_filtered[index], scheme);
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(
-                    AppDesignTokens.gutter, 0, AppDesignTokens.gutter, 8),
-                child: _playListEntrance
-                    ? EntranceAnimation(
-                        index: index,
-                        enabled: true,
-                        offset: const Offset(0, 12),
-                        duration: const Duration(milliseconds: 360),
-                        child: row,
-                      )
-                    : row,
+          child: ListenableBuilder(
+            listenable: ListSwipePreferences.instance,
+            builder: (context, _) {
+              final swipeEnabled = ListSwipePreferences.instance.enabled;
+              return ListView.builder(
+                controller: _listController,
+                itemExtent: _rowExtentOf(context),
+                padding: const EdgeInsets.only(top: 4),
+                itemCount: _filtered.length,
+                itemBuilder: (context, index) {
+                  final row = _buildRow(
+                    _filtered[index],
+                    scheme,
+                    swipeEnabled: swipeEnabled,
+                  );
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                        AppDesignTokens.gutter, 0, AppDesignTokens.gutter, 8),
+                    child: _playListEntrance
+                        ? EntranceAnimation(
+                            index: index,
+                            enabled: true,
+                            offset: const Offset(0, 12),
+                            duration: const Duration(milliseconds: 360),
+                            child: row,
+                          )
+                        : row,
+                  );
+                },
               );
             },
           ),
@@ -717,16 +776,41 @@ class _PortablePlayerPageState extends State<PortablePlayerPage> {
     );
   }
 
-  Widget _buildRow(PortableSong song, ColorScheme scheme) {
+  Widget _buildRow(
+    PortableSong song,
+    ColorScheme scheme, {
+    required bool swipeEnabled,
+  }) {
     final current = _player.currentSong;
     final isCurrent = current != null && current.lxnsId == song.lxnsId;
     final isPending = _pendingLxnsId == song.lxnsId;
+    final cardColor =
+        isCurrent ? scheme.primaryContainer : AppSurfaces.card(context);
 
-    return Material(
-      color: isCurrent ? scheme.primaryContainer : AppSurfaces.card(context),
-      clipBehavior: Clip.antiAlias,
+    return SwipeActionRow(
+      dismissKey: ValueKey('portable-swipe-${song.lxnsId}'),
+      enabled: swipeEnabled,
       borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
-      child: InkWell(
+      cardColor: cardColor,
+      leftAction: SwipeRowAction.styled(
+        context,
+        styleKey: 'nextPlay',
+        icon: Icons.playlist_add_rounded,
+        label: context.l10n.songSearchSwipeActionNextPlay,
+        onTrigger: () => _addSongToNextPlay(song),
+      ),
+      rightAction: SwipeRowAction.styled(
+        context,
+        styleKey: 'openDetail',
+        icon: Icons.info_outline_rounded,
+        label: context.l10n.songSearchSwipeActionOpenDetail,
+        onTrigger: () => _openSongDetail(song),
+      ),
+      child: Material(
+        color: cardColor,
+        clipBehavior: Clip.antiAlias,
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+        child: InkWell(
         onTap: () => _onTapSong(song),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
@@ -790,26 +874,7 @@ class _PortablePlayerPageState extends State<PortablePlayerPage> {
                 tooltip: context.l10n.flowAddToPlayNext,
                 visualDensity: VisualDensity.compact,
                 icon: const Icon(Icons.playlist_add, size: 21),
-                onPressed: () async {
-                  final added = await showNextPlayAddDialog(context,
-                      songId: song.divingFishId,
-                      title: song.title,
-                      artist: song.artist,
-                      type: song.hasDx ? 'DX' : 'SD',
-                      coverId: song.audioId,
-                      difficulties: NextPlayDifficultyOption.standard(
-                        count: song.difficultyConstants.isEmpty
-                            ? 5
-                            : song.difficultyConstants.length,
-                        constants: song.difficultyConstants
-                            .map((value) => value.toStringAsFixed(1))
-                            .toList(),
-                      ));
-                  if (mounted && added) {
-                    AppToast.show(context.l10n.flowAddedToPlayNext,
-                        tone: AppToastTone.success);
-                  }
-                },
+                onPressed: () => _addSongToNextPlay(song),
               ),
               // 行内 loading：只在这一首「还在建源 / 还在缓冲」时转。
               // 别只看 `_player.isLoading` —— 见 playAt 的注释：`play()` 的
@@ -828,6 +893,7 @@ class _PortablePlayerPageState extends State<PortablePlayerPage> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

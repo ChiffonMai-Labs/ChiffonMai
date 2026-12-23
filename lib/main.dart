@@ -2,6 +2,7 @@ import 'utils/CurrentDataSourceNotifier.dart';
 import 'utils/AppLanguagePreferences.dart';
 import 'utils/AppModePreferences.dart';
 import 'utils/WavyProgressPreferences.dart';
+import 'utils/ListSwipePreferences.dart';
 import 'utils/AppScalePreferences.dart';
 import 'utils/RatingSegmentPreferences.dart';
 import 'utils/SongDetailPreferences.dart';
@@ -79,6 +80,7 @@ Future<void> _initIndependentPreferences() async {
     RatingSegmentPreferences.instance.load(),
     AppModePreferences.instance.load(),
     WavyProgressPreferences.instance.load(),
+    ListSwipePreferences.instance.load(),
     RankingAnonymousFilter.load(),
     AppRemoteConfigService.instance.loadCached(),
   ]);

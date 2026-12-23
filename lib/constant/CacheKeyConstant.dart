@@ -21,6 +21,9 @@ class CacheKeyConstant {
   static const String songSearchRightSwipeAction =
       'song_search_right_swipe_action';
 
+  /// 第一梯队列表页左右滑动快捷操作总开关。
+  static const String listSwipeActionsEnabled = 'list_swipe_actions_enabled';
+
   /// 首页搜索区域是否避让输入法。
   static const String searchAvoidKeyboard = 'search_avoid_keyboard';
 

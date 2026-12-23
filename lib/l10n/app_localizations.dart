@@ -31320,6 +31320,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已将 {p0} 首谱面移出下次想玩'**
   String nextPlayBatchRemoved(String p0);
+
+  /// No description provided for @listSwipeActionsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'列表滑动快捷操作'**
+  String get listSwipeActionsTitle;
+
+  /// No description provided for @listSwipeActionsToggleHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在部分列表页左右滑动条目以快速执行常用操作'**
+  String get listSwipeActionsToggleHint;
+
+  /// No description provided for @listSwipeActionsScopeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅作用于以下 4 个列表：下次想玩（左滑移出并支持撤销、右滑加入收藏夹）、吃分推荐（左滑本次跳过、右滑设为练习目标或加入下次想玩）、随身听曲库（左滑加入下次想玩、右滑打开歌曲详情）、成绩查询列表模式（左滑加入收藏夹、右滑加入下次想玩，曲绘网格模式不生效）。乐曲查询页的滑动操作仍由上方独立配置控制，主导航与网格视图不受影响。'**
+  String get listSwipeActionsScopeHint;
 }
 
 class _AppLocalizationsDelegate

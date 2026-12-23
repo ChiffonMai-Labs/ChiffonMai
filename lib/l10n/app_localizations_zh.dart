@@ -17821,6 +17821,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String nextPlayBatchRemoved(String p0) {
     return '已将 $p0 首谱面移出下次想玩';
   }
+
+  @override
+  String get listSwipeActionsTitle => '列表滑动快捷操作';
+
+  @override
+  String get listSwipeActionsToggleHint => '在部分列表页左右滑动条目以快速执行常用操作';
+
+  @override
+  String get listSwipeActionsScopeHint =>
+      '仅作用于以下 4 个列表：下次想玩（左滑移出并支持撤销、右滑加入收藏夹）、吃分推荐（左滑本次跳过、右滑设为练习目标或加入下次想玩）、随身听曲库（左滑加入下次想玩、右滑打开歌曲详情）、成绩查询列表模式（左滑加入收藏夹、右滑加入下次想玩，曲绘网格模式不生效）。乐曲查询页的滑动操作仍由上方独立配置控制，主导航与网格视图不受影响。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -35645,4 +35655,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String nextPlayBatchRemoved(String p0) {
     return '已將 $p0 首譜面移出下次想玩';
   }
+
+  @override
+  String get listSwipeActionsTitle => '列表滑動快捷操作';
+
+  @override
+  String get listSwipeActionsToggleHint => '在部分列表頁左右滑動條目以快速執行常用操作';
+
+  @override
+  String get listSwipeActionsScopeHint =>
+      '僅作用於以下 4 個列表：下次想玩（左滑移出並支援復原、右滑加入收藏夾）、吃分推薦（左滑本次跳過、右滑設為練習目標或加入下次想玩）、隨身聽曲庫（左滑加入下次想玩、右滑開啟歌曲詳情）、成績查詢列表模式（左滑加入收藏夾、右滑加入下次想玩，曲繪網格模式不生效）。樂曲查詢頁的滑動操作仍由上方獨立設定控制，主導覽與網格檢視不受影響。';
 }

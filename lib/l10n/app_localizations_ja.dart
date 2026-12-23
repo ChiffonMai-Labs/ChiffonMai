@@ -18161,4 +18161,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String nextPlayBatchRemoved(String p0) {
     return '$p0 譜面を次に遊ぶから削除しました';
   }
+
+  @override
+  String get listSwipeActionsTitle => 'リストスワイプ操作';
+
+  @override
+  String get listSwipeActionsToggleHint => '対応リストの項目を左右スワイプして素早く操作します';
+
+  @override
+  String get listSwipeActionsScopeHint =>
+      '対象は次の4画面のみ：次に遊ぶ（左スワイプで削除・元に戻す可、右スワイプでお気に入り追加）、レート稼ぎおすすめ（左スワイプで今回スキップ、右スワイプで練習目標設定または次に遊ぶ追加）、ポータブル曲一覧（左スワイプで次に遊ぶ追加、右スワイプで楽曲詳細）、スコア検索のリスト表示（左スワイプでお気に入り追加、右スワイプで次に遊ぶ追加、ジャケットグリッドでは無効）。楽曲検索のスワイプ操作は上の個別設定で管理され、メインタブやグリッド表示には影響しません。';
 }

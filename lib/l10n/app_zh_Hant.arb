@@ -5389,5 +5389,8 @@
   "randomHistoryCollapsedSummary": "共 {p0} 次 · 最近 {p1}",
   "nextPlayRemoveFromQueue": "移出下次想玩",
   "nextPlayRemovedFromQueue": "已移出下次想玩",
-  "nextPlayBatchRemoved": "已將 {p0} 首譜面移出下次想玩"
+  "nextPlayBatchRemoved": "已將 {p0} 首譜面移出下次想玩",
+  "listSwipeActionsTitle": "列表滑動快捷操作",
+  "listSwipeActionsToggleHint": "在部分列表頁左右滑動條目以快速執行常用操作",
+  "listSwipeActionsScopeHint": "僅作用於以下 4 個列表：下次想玩（左滑移出並支援復原、右滑加入收藏夾）、吃分推薦（左滑本次跳過、右滑設為練習目標或加入下次想玩）、隨身聽曲庫（左滑加入下次想玩、右滑開啟歌曲詳情）、成績查詢列表模式（左滑加入收藏夾、右滑加入下次想玩，曲繪網格模式不生效）。樂曲查詢頁的滑動操作仍由上方獨立設定控制，主導覽與網格檢視不受影響。"
 }

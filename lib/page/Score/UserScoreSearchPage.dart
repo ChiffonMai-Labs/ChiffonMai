@@ -14,12 +14,17 @@ import 'package:my_first_flutter_app/constant/VersionListConstant.dart';
 import 'package:my_first_flutter_app/widgets/BackgroundPageScaffold.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/GuessSettingsUi.dart';
+import '../../entity/Favorite/FavoriteFolder.dart';
 import '../../utils/AppDesignTokens.dart';
+import '../../utils/ListSwipePreferences.dart';
 import '../../utils/SearchInteractionPreferences.dart';
+import '../../widgets/BookmarkFolderSelectorDialog.dart';
 import '../../widgets/MarqueeText.dart';
 import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppToast.dart';
+import '../../widgets/NextPlayAddDialog.dart';
 import '../../widgets/ProgressUi.dart' show GroupedRowShell;
+import '../../widgets/SwipeActionRow.dart';
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 class UserScoreSearchPage extends StatefulWidget {
@@ -193,7 +198,124 @@ class _UserScoreSearchPageState extends State<UserScoreSearchPage> {
   @override
   void initState() {
     super.initState();
+    ListSwipePreferences.instance.load();
     _loadData();
+  }
+
+  bool _executingSwipeAction = false;
+
+  Future<void> _openBookmarkForRecord(dynamic song) async {
+    if (_executingSwipeAction) return;
+    _executingSwipeAction = true;
+    try {
+      final songIdStr = song['song_id']?.toString() ?? '';
+      if (songIdStr.isEmpty) return;
+      final levelIndex = ChartDifficulty.parseStandardIndex(song['level_index']) ??
+          ((song['level_index'] as num?)?.toInt() ?? 0);
+      final cachedSong =
+          await MaimaiMusicDataManager().getCachedSongById(songIdStr);
+      if (!mounted) return;
+
+      List<FavoriteChart> charts;
+      int selectedIdx;
+      if (cachedSong != null) {
+        final effectiveCount = cachedSong.charts.isNotEmpty
+            ? cachedSong.charts.length
+            : cachedSong.level.length;
+        final count = effectiveCount > 0 ? effectiveCount : 1;
+        charts = List<FavoriteChart>.generate(
+          count,
+          (i) => FavoriteChart(
+            songId: songIdStr,
+            levelIndex: i,
+            songTitle: cachedSong.basicInfo.title,
+            level: i < cachedSong.level.length ? cachedSong.level[i] : '',
+            ds: i < cachedSong.ds.length ? cachedSong.ds[i].toDouble() : 0.0,
+            songType: cachedSong.type,
+          ),
+        );
+        selectedIdx = levelIndex.clamp(0, charts.length - 1);
+      } else {
+        charts = [
+          FavoriteChart(
+            songId: songIdStr,
+            levelIndex: levelIndex,
+            songTitle: song['title']?.toString() ?? '',
+            level: song['level']?.toString() ?? '',
+            ds: double.tryParse(song['ds']?.toString() ?? '0') ?? 0.0,
+            songType:
+                song['type']?.toString().toUpperCase() == 'DX' ? 'DX' : 'SD',
+            achievement:
+                double.tryParse(song['achievements']?.toString() ?? ''),
+          ),
+        ];
+        selectedIdx = 0;
+      }
+
+      await showBookmarkFolderSelectorDialog(
+        context,
+        chart: charts[selectedIdx],
+        availableCharts: charts,
+      );
+    } finally {
+      _executingSwipeAction = false;
+    }
+  }
+
+  Future<void> _addRecordToNextPlay(dynamic song) async {
+    if (_executingSwipeAction) return;
+    _executingSwipeAction = true;
+    try {
+      final songIdStr = song['song_id']?.toString() ?? '';
+      if (songIdStr.isEmpty) return;
+      final levelIndex = ChartDifficulty.parseStandardIndex(song['level_index']);
+      final cachedSong =
+          await MaimaiMusicDataManager().getCachedSongById(songIdStr);
+      if (!mounted) return;
+      final title =
+          cachedSong?.basicInfo.title ?? (song['title']?.toString() ?? '');
+      final artist = cachedSong?.basicInfo.artist ?? '';
+      final songType = cachedSong?.type ??
+          (song['type']?.toString().toUpperCase() == 'DX' ? 'DX' : 'SD');
+      final constants =
+          cachedSong?.ds.map<String?>((v) => '$v').toList() ?? const <String?>[];
+      final isUtage = ChartDifficulty.isUtageSong(songIdStr, type: songType);
+      final effectiveCount = cachedSong == null
+          ? 0
+          : (cachedSong.charts.isNotEmpty
+              ? cachedSong.charts.length
+              : cachedSong.level.length);
+      // 缺少曲库时只提供成绩对应的宴谱，保留原始难度索引。
+      final difficulties = isUtage
+          ? List.generate(
+              effectiveCount > 0 ? effectiveCount : 1,
+              (index) => NextPlayDifficultyOption(
+                index: effectiveCount > 0 ? index : (levelIndex ?? 0),
+                name: ChartDifficulty.labelOf(index, isUtage: true),
+                constant: index < constants.length ? constants[index] : null,
+              ),
+            )
+          : NextPlayDifficultyOption.standard(
+              count: effectiveCount > 0 ? effectiveCount : 5,
+              constants: constants,
+            );
+      final added = await showNextPlayAddDialog(
+        context,
+        songId: songIdStr,
+        title: title,
+        artist: artist,
+        type: songType,
+        coverId: int.tryParse(songIdStr),
+        difficulties: difficulties,
+        initialSelectedDifficulty: levelIndex,
+      );
+      if (mounted && added) {
+        AppToast.show(context.l10n.flowAddedToPlayNext,
+            tone: AppToastTone.success);
+      }
+    } finally {
+      _executingSwipeAction = false;
+    }
   }
 
   // 初始化按钮尺寸变量
@@ -1397,20 +1519,58 @@ class _UserScoreSearchPageState extends State<UserScoreSearchPage> {
     if (count == 0) {
       return const SliverToBoxAdapter(child: SizedBox.shrink());
     }
+    final cardColor = AppSurfaces.card(context);
     return SliverList.builder(
       itemCount: count,
-      itemBuilder: (context, index) => _entrance.wrap(
-        token,
-        index,
-        GroupedRowShell(
-          first: index == 0,
-          last: index == count - 1,
-          child: _buildListRow(_pagedSongs[index], showDivider: index > 0),
-        ),
-        maxAnimatedIndex: 10,
-        duration: const Duration(milliseconds: 300),
-        offset: const Offset(0, 8),
-      ),
+      itemBuilder: (context, index) {
+        final song = _pagedSongs[index];
+        final isFirst = index == 0;
+        final isLast = index == count - 1;
+        final radius = BorderRadius.vertical(
+          top: isFirst
+              ? const Radius.circular(AppDesignTokens.radiusCard)
+              : Radius.zero,
+          bottom: isLast
+              ? const Radius.circular(AppDesignTokens.radiusCard)
+              : Radius.zero,
+        );
+        return _entrance.wrap(
+          token,
+          index,
+          GroupedRowShell(
+            first: isFirst,
+            last: isLast,
+            child: ListenableBuilder(
+              listenable: ListSwipePreferences.instance,
+              builder: (context, _) => SwipeActionRow(
+                dismissKey: ValueKey(
+                    'score-swipe-$token-$index-${song['song_id']}-${song['level_index']}'),
+                enabled: ListSwipePreferences.instance.enabled,
+                borderRadius: radius,
+                cardColor: cardColor,
+                leftAction: SwipeRowAction.styled(
+                  context,
+                  styleKey: 'favorite',
+                  icon: Icons.favorite_rounded,
+                  label: context.l10n.songSearchSwipeActionFavorite,
+                  onTrigger: () => _openBookmarkForRecord(song),
+                ),
+                rightAction: SwipeRowAction.styled(
+                  context,
+                  styleKey: 'nextPlay',
+                  icon: Icons.playlist_add_rounded,
+                  label: context.l10n.songSearchSwipeActionNextPlay,
+                  onTrigger: () => _addRecordToNextPlay(song),
+                ),
+                child: _buildListRow(song, showDivider: index > 0),
+              ),
+            ),
+          ),
+          maxAnimatedIndex: 10,
+          duration: const Duration(milliseconds: 300),
+          offset: const Offset(0, 8),
+        );
+      },
     );
   }
 
