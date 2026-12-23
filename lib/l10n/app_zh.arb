@@ -892,7 +892,76 @@
       }
     }
   },
-  "growthRulesBody": "按北京时间，每天首次启动 App 时检查签到；本机登录或验证账号成功后，也会为当天尚未签到的账号自动签到。\n\n首日 20 经验；连续签到每天多 5 点，第 7 天起每天 50 点。中断后从 20 点重新开始，累计经验保留。\n\nLv.1 升级需 100 经验，之后每级多需 20 点。\n\n成长记录跟随对应数据源账号，同一账号同日只能领取一次。",
+  "xpCenter": "成长中心",
+  "xpToday": "今日经验",
+  "xpHistory": "最近 40 笔",
+  "xpPost": "首次发表评论",
+  "xpRate": "首次给谱面评分",
+  "xpCheckin": "每日签到",
+  "xpSync": "首次刷新成绩",
+  "xpBest": "刷新谱面纪录",
+  "xpRating": "Rating 提升",
+  "xpQuiz": "单人猜对",
+  "xpMulti": "多人完赛",
+  "xpBug": "问题已解决",
+  "xpFeature": "建议已实现",
+  "xpFailed": "经验暂时无法确认。请检查网络和登录状态，再打开成长中心核对记录。",
+  "xpReceived": "本次额外获得 {points} 经验",
+  "xpSubmit": "登录后首次提交",
+  "xpWeek": "每周委托",
+  "xpDays": "累计签到（可核实）",
+  "xpChallenge": "在线猜歌练习（不计经验）",
+  "xpLeft": "今日剩余题数",
+  "xpArtist": "哪首歌的艺术家是",
+  "xpGenre": "哪首歌属于",
+  "xpBpm": "哪首歌的 BPM 是",
+  "xpCorrect": "答对了",
+  "xpMiss": "本题未答对，答案为",
+  "xpWait": "请稍后再试，每题限时 90 秒。",
+  "xpSurvey": "官方问卷",
+  "xpAttendance": "签到里程碑",
+  "xpExplore": "新增谱面成绩",
+  "xpJump": "Rating 提升 50",
+  "xpPlan": "想玩谱面进步",
+  "xpGoal": "达成想玩目标",
+  "xpLongGoal": "长期目标",
+  "xpLibrary": "游玩谱面里程碑",
+  "xpBand": "定数档全 SSS",
+  "xpStreak": "猜歌连胜",
+  "xpVariety": "三种线索全答对",
+  "xpWin": "多人独胜",
+  "xpGroup": "四人完赛",
+  "xpReview": "首次有效评分",
+  "xpComment": "精选评论",
+  "xpEvent": "官方活动",
+  "xpGrant": "特别贡献",
+  "xpPlate": "牌子成就",
+  "xpCollection": "收藏成就",
+  "xpCorrection": "资料纠错",
+  "xpBonus": "每周加成",
+  "xpRules": "每天自动签到 +50，首次成功刷新本人成绩 +20。每项每天结算一次，无需额外操作。\n\n累计签到 7、30、60、100、180、365、730 天分别额外获得 30、100、150、300、500、1000、2000 经验，中断签到不减经验也不清零累计天数。关联账号的官方问卷每份 30～100，在提交设备结算一次。",
+  "@xpReceived": {"placeholders": {"points": {"type": "String"}}},
+  "xpTabHistory": "经验明细",
+  "xpNeedToLevelUp": "还差 {points} EXP 升级",
+  "@xpNeedToLevelUp": {"placeholders": {"points": {"type": "String"}}},
+  "xpTotalCheckinDays": "累计签到 {days} 天",
+  "@xpTotalCheckinDays": {"placeholders": {"days": {"type": "String"}}},
+  "xpNextMilestoneTitle": "下一里程碑 · 累计 {days} 天",
+  "@xpNextMilestoneTitle": {"placeholders": {"days": {"type": "String"}}},
+  "xpNextMilestoneProgress": "{current} / {target} 天 · +{reward} EXP",
+  "@xpNextMilestoneProgress": {"placeholders": {"current": {"type": "String"}, "target": {"type": "String"}, "reward": {"type": "String"}}},
+  "xpTodayEarned": "今日已获 +{points} EXP",
+  "@xpTodayEarned": {"placeholders": {"points": {"type": "String"}}},
+  "xpTodayEmpty": "今日暂无经验入账",
+  "xpCollapseDetails": "收起明细",
+  "xpExpandDetails": "查看明细",
+  "xpHistoryEmpty": "还没有经验记录，签到或刷新成绩后会显示在这里。",
+  "xpHistorySubtitle": "最近 40 笔经验记录（按天分组）",
+  "xpRulesTitle": "成长规则",
+  "xpRulesSecDailyTitle": "日常获取",
+  "xpRulesSecMilestoneTitle": "累计里程碑与问卷",
+  "xpRulesSecResetTitle": "重置与升级",
+  "growthRulesBody": "按北京时间每天零点重置，各数据源账号分别记录。无需上榜、涨分或参加游戏。Lv.1 升级需 100 经验，之后每级多需 20 点。",
   "hubOpenRelatedProject": "打开友情链接：{name}",
   "@hubOpenRelatedProject": {
     "placeholders": {
@@ -3212,7 +3281,7 @@
   "flowObtainingAccessToken": "正在换取访问令牌...",
   "flowRenewingAccessToken": "正在续期访问令牌...",
   "flowAuthorizationFailedCheckYourCode": "授权失败，请检查授权码是否正确",
-  "flowLXNSAuthorizationExpiredEnterANewAuthorization": "落雪授权已过期，请重新输入授权码",
+  "flowLXNSAuthorizationExpiredEnterANewAuthorization": "落雪授权已过期，请重新完成落雪授权后再试",
   "flowAuthorizedRefreshingDataInParallel": "授权成功，正在并行刷新数据...",
   "flowPreparingLXNSData": "准备落雪数据",
   "flowLXNSProfileRetrieved": "落雪玩家信息已获取",
@@ -10892,7 +10961,7 @@
   },
   "awmcUnplayed": "未游玩",
   "flowDivingFishReadAuthorizedNeedWriteReauth": "已授权读取成绩；点击下方「重新授权」一次，即可开启线路 1 免导入 Token 同步。",
-  "flowDivingFishWriteConsentRequiredMessage": "水鱼账号尚未授予写入权限，请点击「重新授权」并在浏览器确认后再试。",
+  "flowDivingFishWriteConsentRequiredMessage": "水鱼账号尚未授予写入权限，请重新完成水鱼授权并在浏览器确认后再试。",
   "flowDivingFishWriteAuthDialogTitle": "需要水鱼写入授权",
   "flowDivingFishWriteAuthDialogBody": "水鱼线路 1 已支持通过官方 OAuth 免导入 Token 同步成绩。请点击「前往授权」在浏览器完成一次包含写入权限的授权后再试。",
   "flowDivingFishWriteAuthDialogBodyWithFallback": "水鱼线路 1 已支持通过官方 OAuth 免导入 Token 同步成绩，请完成一次写入授权；若暂时不便授权，也可继续使用本地缓存的导入 Token。",
@@ -11075,7 +11144,7 @@
   "errDiagnosticCopied": "已复制排查信息，可直接粘贴反馈",
   "errTechnicalDetails": "技术详情",
   "errExportFullLogs": "导出完整日志",
-  "errDiagnosticHint": "反馈问题时请截图此条或点击下方「复制排查信息」",
+  "errDiagnosticHint": "按以上步骤仍未解决时，反馈请截图此条或点击下方「复制排查信息」",
   "errNetworkOffline": "暂时连接不上服务。",
   "errNetworkTimeout": "等待结果的时间过长，暂时没有收到回复。",
   "errNetworkTls": "暂时无法建立安全连接。",
@@ -12516,5 +12585,80 @@
   "helpStyle": "请先查看机台装扮是否已经更新。没有变化时，核对当前账号并检查网络，稍后再同步装扮。",
   "helpImageSave": "请检查手机剩余空间和相册的保存权限。先查看相册里是否已经有这张图片，避免重复保存。",
   "helpWallpaper": "请先在相册中打开原图，确认已下载到本机。若图片过大，先另存为小一些的 JPG 或 PNG，再回来选择。",
-  "helpPickTitle": "没有成功读取所选文件。"
+  "helpPickTitle": "没有成功读取所选文件。",
+  "flowTagSource": "标签数据源",
+  "flowGuessTagSourceHint": "控制单人猜歌提示中使用的 MASTER 谱面标签来源，下一局生效",
+  "guessLockedClues": "已锁定线索（{count}）",
+  "@guessLockedClues": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "guessFilterSummary": "筛选：{summary}",
+  "@guessFilterSummary": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "guessModify": "修改",
+  "guessAllVersions": "全版本",
+  "guessAllGenres": "全分类",
+  "guessStageRevealed": "原地已揭晓",
+  "guessPromptRegion": "题目区域",
+  "guessInfoEmptyTitle": "无提示 · 开始第一猜",
+  "guessInfoEmptyBody": "在底部搜索框输入任意歌曲作为探路，根据绿 / 琥珀 / 灰色块与箭头缩小范围。",
+  "guessInferenceBoard": "推理概览",
+  "guessAudioClipTab": "题目",
+  "guessAudioOriginalTab": "原声",
+  "guessEndedTag": "结束",
+  "guessRemainingShort": "剩",
+  "guessRemainingSongsShort": "剩曲",
+  "guessDetailsShort": "详情",
+  "guessHitOnAttempt": "第 {count} 次命中",
+  "@guessHitOnAttempt": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "guessAlreadyRevealedChars": "已开：",
+  "guessNoLockedCluesYet": "尚未锁定匹配属性，再猜一首缩小范围",
+  "guessCoverHiddenTitle": "曲绘已隐去",
+  "guessCoverHiddenBody": "凭记忆在底部搜索作答",
+  "guessOpenSettingsBroaden": "去设置放宽条件",
+  "guessStageCrop": "局部裁切",
+  "guessStageFullCover": "完整曲绘",
+  "guessStageFlash": "快闪记忆",
+  "guessStageTile": "翻格拼图",
+  "guessStageChartPeek": "谱面片段",
+  "guessStageAlias": "社区别名提示",
+  "guessStageLetters": "开字母挑战",
+  "mpLobbyPlayersRange": "2–6 人联机",
+  "mpLobbyModesCount": "{count} 种模式",
+  "@mpLobbyModesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mpLobbySupportedModes": "支持玩法一览",
+  "mpLobbyReconnectHint": "意外切后台或断线后，原座位将为你保留 120 秒。",
+  "mpRoomSharedLeft": "共享剩",
+  "mpRoomWaitingForHostAction": "等待房主点击「{action}」…",
+  "@mpRoomWaitingForHostAction": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "mpRoomSpectating": "你已投降，正在观战",
+  "mpRoomSpectatingHint": "等待其他玩家作答或倒计时结束",
+  "mpRoomStandings": "当前积分榜"
 }

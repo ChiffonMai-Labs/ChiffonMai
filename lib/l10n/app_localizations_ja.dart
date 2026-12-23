@@ -1972,8 +1972,210 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get xpCenter => '成長センター';
+
+  @override
+  String get xpToday => '今日の経験値';
+
+  @override
+  String get xpHistory => '直近の40件';
+
+  @override
+  String get xpPost => '本日初のコメント';
+
+  @override
+  String get xpRate => '本日初の譜面評価';
+
+  @override
+  String get xpCheckin => '毎日のチェックイン';
+
+  @override
+  String get xpSync => '初回の成績更新';
+
+  @override
+  String get xpBest => '譜面の自己記録更新';
+
+  @override
+  String get xpRating => 'Rating 上昇';
+
+  @override
+  String get xpQuiz => 'ソロ正解';
+
+  @override
+  String get xpMulti => 'マルチ完走';
+
+  @override
+  String get xpBug => '不具合解決';
+
+  @override
+  String get xpFeature => '要望実現';
+
+  @override
+  String get xpFailed => '経験値を確認できません。通信とログイン状態を確認し、成長センターを開き直してください。';
+
+  @override
+  String xpReceived(String points) {
+    return '追加で $points EXP を獲得';
+  }
+
+  @override
+  String get xpSubmit => 'ログイン後の初回回答';
+
+  @override
+  String get xpWeek => '週間チャレンジ';
+
+  @override
+  String get xpDays => '確認済みチェックイン数';
+
+  @override
+  String get xpChallenge => 'オンライン練習（経験値なし）';
+
+  @override
+  String get xpLeft => '本日の残り問題数';
+
+  @override
+  String get xpArtist => 'このアーティストの曲は？';
+
+  @override
+  String get xpGenre => 'このジャンルの曲は？';
+
+  @override
+  String get xpBpm => 'この BPM の曲は？';
+
+  @override
+  String get xpCorrect => '正解';
+
+  @override
+  String get xpMiss => '正解';
+
+  @override
+  String get xpWait => '少し待ってお試しください。制限時間は90秒です。';
+
+  @override
+  String get xpSurvey => '公式アンケート';
+
+  @override
+  String get xpAttendance => 'チェックイン記念';
+
+  @override
+  String get xpExplore => '新規プレイ譜面';
+
+  @override
+  String get xpJump => 'Rating 50 上昇';
+
+  @override
+  String get xpPlan => '次に遊ぶ譜面の更新';
+
+  @override
+  String get xpGoal => '次に遊ぶ目標達成';
+
+  @override
+  String get xpLongGoal => '長期目標';
+
+  @override
+  String get xpLibrary => '譜面数記念';
+
+  @override
+  String get xpBand => '同一定数で全 SSS';
+
+  @override
+  String get xpStreak => '曲当て連勝';
+
+  @override
+  String get xpVariety => '全ヒント種別正解';
+
+  @override
+  String get xpWin => 'マルチ単独優勝';
+
+  @override
+  String get xpGroup => '4人完走';
+
+  @override
+  String get xpReview => '初回有効評価';
+
+  @override
+  String get xpComment => '選出コメント';
+
+  @override
+  String get xpEvent => '公式イベント';
+
+  @override
+  String get xpGrant => '特別貢献';
+
+  @override
+  String get xpPlate => 'プレート達成';
+
+  @override
+  String get xpCollection => 'コレクション達成';
+
+  @override
+  String get xpCorrection => '情報修正';
+
+  @override
+  String get xpBonus => '週間ボーナス';
+
+  @override
+  String get xpRules =>
+      '毎日自動チェックイン +50、自分の成績の初回更新 +20。各項目1日1回、追加の操作は不要です。\n\n累計7、30、60、100、180、365、730日でそれぞれ30、100、150、300、500、1000、2000 EXP を追加。連続日数が途切れても減額や累計リセットはありません。アカウント連携アンケートは回答端末で1件につき1回30～100 EXP。';
+
+  @override
+  String get xpTabHistory => '経験値履歴';
+
+  @override
+  String xpNeedToLevelUp(String points) {
+    return '次のレベルまで $points EXP';
+  }
+
+  @override
+  String xpTotalCheckinDays(String days) {
+    return '累計チェックイン $days 日';
+  }
+
+  @override
+  String xpNextMilestoneTitle(String days) {
+    return '次のマイルストーン・累計 $days 日';
+  }
+
+  @override
+  String xpNextMilestoneProgress(String current, String target, String reward) {
+    return '$current/$target日・+$reward EXP';
+  }
+
+  @override
+  String xpTodayEarned(String points) {
+    return '今日 +$points EXP';
+  }
+
+  @override
+  String get xpTodayEmpty => '今日の獲得経験値はまだありません';
+
+  @override
+  String get xpCollapseDetails => '閉じる';
+
+  @override
+  String get xpExpandDetails => '詳細';
+
+  @override
+  String get xpHistoryEmpty => '経験値履歴はまだありません。チェックインやスコア更新で記録されます。';
+
+  @override
+  String get xpHistorySubtitle => '直近40件の履歴（日別）';
+
+  @override
+  String get xpRulesTitle => '成長ルール';
+
+  @override
+  String get xpRulesSecDailyTitle => '毎日の獲得';
+
+  @override
+  String get xpRulesSecMilestoneTitle => '累計マイルストーン・アンケート';
+
+  @override
+  String get xpRulesSecResetTitle => 'リセットとレベルアップ';
+
+  @override
   String get growthRulesBody =>
-      '中国時間で毎日の初回起動時にチェックインを確認します。この端末でログインやアカウント認証に成功した際も、その日まだチェックインしていないアカウントを自動チェックインします。\n\n初日は20 EXP、連続チェックインで毎日5 EXPずつ増え、7日目から毎日50 EXPになります。途切れると20 EXPに戻りますが、累計経験値は保持されます。\n\nLv.1 のレベルアップには100 EXPが必要です。以後はレベルごとに必要量が20 EXP増えます。\n\n成長記録は各データソースのアカウントに紐づきます。同じアカウントは1日1回受け取れます。';
+      '中国時間の午前0時にリセット。データソースのアカウントごとに記録します。ランキング参加、成績向上、ゲームは不要です。Lv.1 は100 EXP、以降は各レベルで20ずつ増えます。';
 
   @override
   String hubOpenRelatedProject(String name) {
@@ -5375,7 +5577,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowLXNSAuthorizationExpiredEnterANewAuthorization =>
-      '落雪の認証期限が切れました。認証コードを再入力してください';
+      '落雪の認証期限が切れました。再度認証してからお試しください';
 
   @override
   String get flowAuthorizedRefreshingDataInParallel => '認証しました。データを並列更新中…';
@@ -16365,7 +16567,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get errExportFullLogs => '完全なログを出力';
 
   @override
-  String get errDiagnosticHint => '報告時はこの行のスクリーンショットまたは下の「診断情報をコピー」をご利用ください';
+  String get errDiagnosticHint =>
+      '上記の方法で解決しない場合は、この行のスクリーンショットまたは下の「診断情報をコピー」をご利用ください';
 
   @override
   String get errNetworkOffline => 'サービスに接続できませんでした。';
@@ -18701,4 +18904,135 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get helpPickTitle => '選択したファイルを読み取れません。';
+
+  @override
+  String get flowTagSource => 'タグデータソース';
+
+  @override
+  String get flowGuessTagSourceHint =>
+      'ソロ曲当てのヒントに表示する MASTER 譜面タグの取得元を選択します（次のラウンドから反映）';
+
+  @override
+  String guessLockedClues(int count) {
+    return '確定ヒント（$count）';
+  }
+
+  @override
+  String guessFilterSummary(String summary) {
+    return '絞込：$summary';
+  }
+
+  @override
+  String get guessModify => '変更';
+
+  @override
+  String get guessAllVersions => '全バージョン';
+
+  @override
+  String get guessAllGenres => '全ジャンル';
+
+  @override
+  String get guessStageRevealed => '公開済み';
+
+  @override
+  String get guessPromptRegion => '出題範囲';
+
+  @override
+  String get guessInfoEmptyTitle => 'ヒントなし · まずは1曲予想';
+
+  @override
+  String get guessInfoEmptyBody => '下の検索欄から好きな曲を入力し、緑・琥珀・灰と矢印で絞り込みましょう。';
+
+  @override
+  String get guessInferenceBoard => '推理ボード';
+
+  @override
+  String get guessAudioClipTab => '出題';
+
+  @override
+  String get guessAudioOriginalTab => '原曲';
+
+  @override
+  String get guessEndedTag => '終了';
+
+  @override
+  String get guessRemainingShort => '残';
+
+  @override
+  String get guessRemainingSongsShort => '残曲';
+
+  @override
+  String get guessDetailsShort => '詳細';
+
+  @override
+  String guessHitOnAttempt(int count) {
+    return '$count回目で正解';
+  }
+
+  @override
+  String get guessAlreadyRevealedChars => '公開済み：';
+
+  @override
+  String get guessNoLockedCluesYet => '一致ヒントはまだありません。もう1曲予想してみましょう';
+
+  @override
+  String get guessCoverHiddenTitle => 'ジャケット非表示';
+
+  @override
+  String get guessCoverHiddenBody => '記憶を頼りに下の検索欄から回答してください';
+
+  @override
+  String get guessOpenSettingsBroaden => '設定で条件を緩める';
+
+  @override
+  String get guessStageCrop => '一部切り抜き';
+
+  @override
+  String get guessStageFullCover => 'フルジャケット';
+
+  @override
+  String get guessStageFlash => 'フラッシュ記憶';
+
+  @override
+  String get guessStageTile => 'タイルめくり';
+
+  @override
+  String get guessStageChartPeek => '譜面クリップ';
+
+  @override
+  String get guessStageAlias => 'エイリアスヒント';
+
+  @override
+  String get guessStageLetters => '文字オープン';
+
+  @override
+  String get mpLobbyPlayersRange => '2〜6人対戦';
+
+  @override
+  String mpLobbyModesCount(int count) {
+    return '$countモード';
+  }
+
+  @override
+  String get mpLobbySupportedModes => '対応モード一覧';
+
+  @override
+  String get mpLobbyReconnectHint => '切断やバックグラウンド移行後も120秒間は座席が保持されます。';
+
+  @override
+  String get mpRoomSharedLeft => '共有残';
+
+  @override
+  String mpRoomWaitingForHostAction(String action) {
+    return 'ホストが「$action」を押すのを待っています…';
+  }
+
+  @override
+  String get mpRoomSpectating => '降参済み・観戦中';
+
+  @override
+  String get mpRoomSpectatingHint => '他のプレイヤーの回答または時間切れを待っています';
+
+  @override
+  String get mpRoomStandings => '現在の順位';
 }

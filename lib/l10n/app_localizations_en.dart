@@ -2110,8 +2110,212 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get xpCenter => 'Growth center';
+
+  @override
+  String get xpToday => 'EXP today';
+
+  @override
+  String get xpHistory => 'Last 40 rewards';
+
+  @override
+  String get xpPost => 'First comment';
+
+  @override
+  String get xpRate => 'First chart rating';
+
+  @override
+  String get xpCheckin => 'Daily check-in';
+
+  @override
+  String get xpSync => 'First score refresh';
+
+  @override
+  String get xpBest => 'Personal best';
+
+  @override
+  String get xpRating => 'Rating increase';
+
+  @override
+  String get xpQuiz => 'Solo quiz win';
+
+  @override
+  String get xpMulti => 'Multiplayer finish';
+
+  @override
+  String get xpBug => 'Bug resolved';
+
+  @override
+  String get xpFeature => 'Feature delivered';
+
+  @override
+  String get xpFailed =>
+      'EXP could not be confirmed. Check your connection and sign-in, then reopen the growth center to review your rewards.';
+
+  @override
+  String xpReceived(String points) {
+    return 'Earned $points bonus EXP';
+  }
+
+  @override
+  String get xpSubmit => 'First signed-in submission';
+
+  @override
+  String get xpWeek => 'Weekly challenges';
+
+  @override
+  String get xpDays => 'Verified check-ins';
+
+  @override
+  String get xpChallenge => 'Online practice · No EXP';
+
+  @override
+  String get xpLeft => 'Questions left today';
+
+  @override
+  String get xpArtist => 'Which song is by';
+
+  @override
+  String get xpGenre => 'Which song belongs to';
+
+  @override
+  String get xpBpm => 'Which song has this BPM';
+
+  @override
+  String get xpCorrect => 'Correct';
+
+  @override
+  String get xpMiss => 'Correct answer';
+
+  @override
+  String get xpWait => 'Try again shortly. Each question lasts 90 seconds.';
+
+  @override
+  String get xpSurvey => 'Official survey';
+
+  @override
+  String get xpAttendance => 'Check-in milestone';
+
+  @override
+  String get xpExplore => 'New charts played';
+
+  @override
+  String get xpJump => 'Rating gain of 50';
+
+  @override
+  String get xpPlan => 'Play Next improvement';
+
+  @override
+  String get xpGoal => 'Play Next goals met';
+
+  @override
+  String get xpLongGoal => 'Long-term goal';
+
+  @override
+  String get xpLibrary => 'Chart milestone';
+
+  @override
+  String get xpBand => 'All SSS in a difficulty band';
+
+  @override
+  String get xpStreak => 'Quiz streak';
+
+  @override
+  String get xpVariety => 'All clue types solved';
+
+  @override
+  String get xpWin => 'Multiplayer win';
+
+  @override
+  String get xpGroup => 'Four-player finish';
+
+  @override
+  String get xpReview => 'First eligible rating';
+
+  @override
+  String get xpComment => 'Approved comment';
+
+  @override
+  String get xpEvent => 'Official event';
+
+  @override
+  String get xpGrant => 'Special contribution';
+
+  @override
+  String get xpPlate => 'Plate achievement';
+
+  @override
+  String get xpCollection => 'Collection milestone';
+
+  @override
+  String get xpCorrection => 'Data correction';
+
+  @override
+  String get xpBonus => 'Weekly bonus';
+
+  @override
+  String get xpRules =>
+      'Daily check-in +50, first successful refresh of your scores +20. Each earns EXP once per day with no extra steps.\n\nReach 7, 30, 60, 100, 180, 365 and 730 check-in days for 30, 100, 150, 300, 500, 1000 and 2000 bonus EXP respectively. Missing a day does not reduce EXP or reset your total. Account-linked surveys earn 30–100 each, once on the submitting device.';
+
+  @override
+  String get xpTabHistory => 'EXP Log';
+
+  @override
+  String xpNeedToLevelUp(String points) {
+    return '$points EXP to next level';
+  }
+
+  @override
+  String xpTotalCheckinDays(String days) {
+    return '$days check-in days';
+  }
+
+  @override
+  String xpNextMilestoneTitle(String days) {
+    return 'Next milestone · $days days';
+  }
+
+  @override
+  String xpNextMilestoneProgress(String current, String target, String reward) {
+    return '$current/$target days · +$reward EXP';
+  }
+
+  @override
+  String xpTodayEarned(String points) {
+    return 'Today +$points EXP';
+  }
+
+  @override
+  String get xpTodayEmpty => 'No EXP earned today yet';
+
+  @override
+  String get xpCollapseDetails => 'Hide';
+
+  @override
+  String get xpExpandDetails => 'Details';
+
+  @override
+  String get xpHistoryEmpty =>
+      'No EXP records yet. Check in or refresh scores to get started.';
+
+  @override
+  String get xpHistorySubtitle => 'Last 40 EXP entries (grouped by day)';
+
+  @override
+  String get xpRulesTitle => 'Growth rules';
+
+  @override
+  String get xpRulesSecDailyTitle => 'Daily EXP';
+
+  @override
+  String get xpRulesSecMilestoneTitle => 'Milestones & surveys';
+
+  @override
+  String get xpRulesSecResetTitle => 'Reset & leveling';
+
+  @override
   String get growthRulesBody =>
-      'Check-in is checked on the first app launch each day, using China time. Signing in or verifying an account on this device also checks in that account if needed.\n\nEarn 20 EXP on day one, then 5 more per consecutive day, up to 50 EXP daily from day seven. A missed day resets the daily reward to 20 EXP; total EXP is kept.\n\nLv.1 needs 100 EXP to level up. Each later level needs 20 EXP more.\n\nGrowth records belong to the account on each data source. Each account can claim once per day.';
+      'Each data source account resets at midnight China time. No ranking, score gain or game required. Lv.1 needs 100 EXP, then 20 more per level.';
 
   @override
   String hubOpenRelatedProject(String name) {
@@ -5612,7 +5816,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowLXNSAuthorizationExpiredEnterANewAuthorization =>
-      'LXNS authorization expired. Enter a new authorization code.';
+      'LXNS authorization has expired. Please re-authorize LXNS and try again.';
 
   @override
   String get flowAuthorizedRefreshingDataInParallel =>
@@ -16588,7 +16792,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowDivingFishWriteConsentRequiredMessage =>
-      'Diving-Fish write permission has not been granted yet. Tap “Authorize again” and confirm in your browser.';
+      'Diving-Fish write permission has not been granted yet. Re-authorize Diving Fish and confirm in your browser.';
 
   @override
   String get flowDivingFishWriteAuthDialogTitle =>
@@ -16984,7 +17188,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errDiagnosticHint =>
-      'Screenshot this bar or tap Copy diagnostics below when reporting';
+      'If the steps above don\'t help, screenshot this bar or tap Copy diagnostics below when reporting';
 
   @override
   String get errNetworkOffline => 'Could not connect to the service.';
@@ -19407,4 +19611,139 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpPickTitle => 'Could not read the selected file.';
+
+  @override
+  String get flowTagSource => 'Tag source';
+
+  @override
+  String get flowGuessTagSourceHint =>
+      'Choose which source supplies MASTER chart tags in solo guess hints (applies to the next round)';
+
+  @override
+  String guessLockedClues(int count) {
+    return 'Locked clues ($count)';
+  }
+
+  @override
+  String guessFilterSummary(String summary) {
+    return 'Filter: $summary';
+  }
+
+  @override
+  String get guessModify => 'Edit';
+
+  @override
+  String get guessAllVersions => 'All versions';
+
+  @override
+  String get guessAllGenres => 'All genres';
+
+  @override
+  String get guessStageRevealed => 'Revealed';
+
+  @override
+  String get guessPromptRegion => 'Target area';
+
+  @override
+  String get guessInfoEmptyTitle => 'No clues · Make your first guess';
+
+  @override
+  String get guessInfoEmptyBody =>
+      'Search any song below to probe, then narrow down using green / amber / gray clues and arrows.';
+
+  @override
+  String get guessInferenceBoard => 'Clue board';
+
+  @override
+  String get guessAudioClipTab => 'Clip';
+
+  @override
+  String get guessAudioOriginalTab => 'Original';
+
+  @override
+  String get guessEndedTag => 'Ended';
+
+  @override
+  String get guessRemainingShort => 'Left';
+
+  @override
+  String get guessRemainingSongsShort => 'Left';
+
+  @override
+  String get guessDetailsShort => 'Details';
+
+  @override
+  String guessHitOnAttempt(int count) {
+    return 'Solved in $count';
+  }
+
+  @override
+  String get guessAlreadyRevealedChars => 'Opened: ';
+
+  @override
+  String get guessNoLockedCluesYet =>
+      'No matched clues yet — guess another song to narrow down';
+
+  @override
+  String get guessCoverHiddenTitle => 'Cover hidden';
+
+  @override
+  String get guessCoverHiddenBody => 'Recall the cover and search below';
+
+  @override
+  String get guessOpenSettingsBroaden => 'Open settings';
+
+  @override
+  String get guessStageCrop => 'Cropped cover';
+
+  @override
+  String get guessStageFullCover => 'Full cover';
+
+  @override
+  String get guessStageFlash => 'Flash memory';
+
+  @override
+  String get guessStageTile => 'Tile reveal';
+
+  @override
+  String get guessStageChartPeek => 'Chart clip';
+
+  @override
+  String get guessStageAlias => 'Community alias';
+
+  @override
+  String get guessStageLetters => 'Letter reveal';
+
+  @override
+  String get mpLobbyPlayersRange => '2–6 players';
+
+  @override
+  String mpLobbyModesCount(int count) {
+    return '$count modes';
+  }
+
+  @override
+  String get mpLobbySupportedModes => 'Supported modes';
+
+  @override
+  String get mpLobbyReconnectHint =>
+      'Your seat is held for 120 seconds if you disconnect or switch apps.';
+
+  @override
+  String get mpRoomSharedLeft => 'Shared';
+
+  @override
+  String mpRoomWaitingForHostAction(String action) {
+    return 'Waiting for host to tap \"$action\"…';
+  }
+
+  @override
+  String get mpRoomSpectating => 'You surrendered · Spectating';
+
+  @override
+  String get mpRoomSpectatingHint =>
+      'Waiting for other players or the timer to finish';
+
+  @override
+  String get mpRoomStandings => 'Standings';
 }

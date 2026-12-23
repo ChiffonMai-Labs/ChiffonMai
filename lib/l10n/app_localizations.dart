@@ -3755,10 +3755,388 @@ abstract class AppLocalizations {
   /// **'称号 #{id}'**
   String homeTrophyId(String id);
 
+  /// No description provided for @xpCenter.
+  ///
+  /// In zh, this message translates to:
+  /// **'成长中心'**
+  String get xpCenter;
+
+  /// No description provided for @xpToday.
+  ///
+  /// In zh, this message translates to:
+  /// **'今日经验'**
+  String get xpToday;
+
+  /// No description provided for @xpHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近 40 笔'**
+  String get xpHistory;
+
+  /// No description provided for @xpPost.
+  ///
+  /// In zh, this message translates to:
+  /// **'首次发表评论'**
+  String get xpPost;
+
+  /// No description provided for @xpRate.
+  ///
+  /// In zh, this message translates to:
+  /// **'首次给谱面评分'**
+  String get xpRate;
+
+  /// No description provided for @xpCheckin.
+  ///
+  /// In zh, this message translates to:
+  /// **'每日签到'**
+  String get xpCheckin;
+
+  /// No description provided for @xpSync.
+  ///
+  /// In zh, this message translates to:
+  /// **'首次刷新成绩'**
+  String get xpSync;
+
+  /// No description provided for @xpBest.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新谱面纪录'**
+  String get xpBest;
+
+  /// No description provided for @xpRating.
+  ///
+  /// In zh, this message translates to:
+  /// **'Rating 提升'**
+  String get xpRating;
+
+  /// No description provided for @xpQuiz.
+  ///
+  /// In zh, this message translates to:
+  /// **'单人猜对'**
+  String get xpQuiz;
+
+  /// No description provided for @xpMulti.
+  ///
+  /// In zh, this message translates to:
+  /// **'多人完赛'**
+  String get xpMulti;
+
+  /// No description provided for @xpBug.
+  ///
+  /// In zh, this message translates to:
+  /// **'问题已解决'**
+  String get xpBug;
+
+  /// No description provided for @xpFeature.
+  ///
+  /// In zh, this message translates to:
+  /// **'建议已实现'**
+  String get xpFeature;
+
+  /// No description provided for @xpFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'经验暂时无法确认。请检查网络和登录状态，再打开成长中心核对记录。'**
+  String get xpFailed;
+
+  /// No description provided for @xpReceived.
+  ///
+  /// In zh, this message translates to:
+  /// **'本次额外获得 {points} 经验'**
+  String xpReceived(String points);
+
+  /// No description provided for @xpSubmit.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后首次提交'**
+  String get xpSubmit;
+
+  /// No description provided for @xpWeek.
+  ///
+  /// In zh, this message translates to:
+  /// **'每周委托'**
+  String get xpWeek;
+
+  /// No description provided for @xpDays.
+  ///
+  /// In zh, this message translates to:
+  /// **'累计签到（可核实）'**
+  String get xpDays;
+
+  /// No description provided for @xpChallenge.
+  ///
+  /// In zh, this message translates to:
+  /// **'在线猜歌练习（不计经验）'**
+  String get xpChallenge;
+
+  /// No description provided for @xpLeft.
+  ///
+  /// In zh, this message translates to:
+  /// **'今日剩余题数'**
+  String get xpLeft;
+
+  /// No description provided for @xpArtist.
+  ///
+  /// In zh, this message translates to:
+  /// **'哪首歌的艺术家是'**
+  String get xpArtist;
+
+  /// No description provided for @xpGenre.
+  ///
+  /// In zh, this message translates to:
+  /// **'哪首歌属于'**
+  String get xpGenre;
+
+  /// No description provided for @xpBpm.
+  ///
+  /// In zh, this message translates to:
+  /// **'哪首歌的 BPM 是'**
+  String get xpBpm;
+
+  /// No description provided for @xpCorrect.
+  ///
+  /// In zh, this message translates to:
+  /// **'答对了'**
+  String get xpCorrect;
+
+  /// No description provided for @xpMiss.
+  ///
+  /// In zh, this message translates to:
+  /// **'本题未答对，答案为'**
+  String get xpMiss;
+
+  /// No description provided for @xpWait.
+  ///
+  /// In zh, this message translates to:
+  /// **'请稍后再试，每题限时 90 秒。'**
+  String get xpWait;
+
+  /// No description provided for @xpSurvey.
+  ///
+  /// In zh, this message translates to:
+  /// **'官方问卷'**
+  String get xpSurvey;
+
+  /// No description provided for @xpAttendance.
+  ///
+  /// In zh, this message translates to:
+  /// **'签到里程碑'**
+  String get xpAttendance;
+
+  /// No description provided for @xpExplore.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增谱面成绩'**
+  String get xpExplore;
+
+  /// No description provided for @xpJump.
+  ///
+  /// In zh, this message translates to:
+  /// **'Rating 提升 50'**
+  String get xpJump;
+
+  /// No description provided for @xpPlan.
+  ///
+  /// In zh, this message translates to:
+  /// **'想玩谱面进步'**
+  String get xpPlan;
+
+  /// No description provided for @xpGoal.
+  ///
+  /// In zh, this message translates to:
+  /// **'达成想玩目标'**
+  String get xpGoal;
+
+  /// No description provided for @xpLongGoal.
+  ///
+  /// In zh, this message translates to:
+  /// **'长期目标'**
+  String get xpLongGoal;
+
+  /// No description provided for @xpLibrary.
+  ///
+  /// In zh, this message translates to:
+  /// **'游玩谱面里程碑'**
+  String get xpLibrary;
+
+  /// No description provided for @xpBand.
+  ///
+  /// In zh, this message translates to:
+  /// **'定数档全 SSS'**
+  String get xpBand;
+
+  /// No description provided for @xpStreak.
+  ///
+  /// In zh, this message translates to:
+  /// **'猜歌连胜'**
+  String get xpStreak;
+
+  /// No description provided for @xpVariety.
+  ///
+  /// In zh, this message translates to:
+  /// **'三种线索全答对'**
+  String get xpVariety;
+
+  /// No description provided for @xpWin.
+  ///
+  /// In zh, this message translates to:
+  /// **'多人独胜'**
+  String get xpWin;
+
+  /// No description provided for @xpGroup.
+  ///
+  /// In zh, this message translates to:
+  /// **'四人完赛'**
+  String get xpGroup;
+
+  /// No description provided for @xpReview.
+  ///
+  /// In zh, this message translates to:
+  /// **'首次有效评分'**
+  String get xpReview;
+
+  /// No description provided for @xpComment.
+  ///
+  /// In zh, this message translates to:
+  /// **'精选评论'**
+  String get xpComment;
+
+  /// No description provided for @xpEvent.
+  ///
+  /// In zh, this message translates to:
+  /// **'官方活动'**
+  String get xpEvent;
+
+  /// No description provided for @xpGrant.
+  ///
+  /// In zh, this message translates to:
+  /// **'特别贡献'**
+  String get xpGrant;
+
+  /// No description provided for @xpPlate.
+  ///
+  /// In zh, this message translates to:
+  /// **'牌子成就'**
+  String get xpPlate;
+
+  /// No description provided for @xpCollection.
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏成就'**
+  String get xpCollection;
+
+  /// No description provided for @xpCorrection.
+  ///
+  /// In zh, this message translates to:
+  /// **'资料纠错'**
+  String get xpCorrection;
+
+  /// No description provided for @xpBonus.
+  ///
+  /// In zh, this message translates to:
+  /// **'每周加成'**
+  String get xpBonus;
+
+  /// No description provided for @xpRules.
+  ///
+  /// In zh, this message translates to:
+  /// **'每天自动签到 +50，首次成功刷新本人成绩 +20。每项每天结算一次，无需额外操作。\n\n累计签到 7、30、60、100、180、365、730 天分别额外获得 30、100、150、300、500、1000、2000 经验，中断签到不减经验也不清零累计天数。关联账号的官方问卷每份 30～100，在提交设备结算一次。'**
+  String get xpRules;
+
+  /// No description provided for @xpTabHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'经验明细'**
+  String get xpTabHistory;
+
+  /// No description provided for @xpNeedToLevelUp.
+  ///
+  /// In zh, this message translates to:
+  /// **'还差 {points} EXP 升级'**
+  String xpNeedToLevelUp(String points);
+
+  /// No description provided for @xpTotalCheckinDays.
+  ///
+  /// In zh, this message translates to:
+  /// **'累计签到 {days} 天'**
+  String xpTotalCheckinDays(String days);
+
+  /// No description provided for @xpNextMilestoneTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一里程碑 · 累计 {days} 天'**
+  String xpNextMilestoneTitle(String days);
+
+  /// No description provided for @xpNextMilestoneProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'{current} / {target} 天 · +{reward} EXP'**
+  String xpNextMilestoneProgress(String current, String target, String reward);
+
+  /// No description provided for @xpTodayEarned.
+  ///
+  /// In zh, this message translates to:
+  /// **'今日已获 +{points} EXP'**
+  String xpTodayEarned(String points);
+
+  /// No description provided for @xpTodayEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'今日暂无经验入账'**
+  String get xpTodayEmpty;
+
+  /// No description provided for @xpCollapseDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起明细'**
+  String get xpCollapseDetails;
+
+  /// No description provided for @xpExpandDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看明细'**
+  String get xpExpandDetails;
+
+  /// No description provided for @xpHistoryEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有经验记录，签到或刷新成绩后会显示在这里。'**
+  String get xpHistoryEmpty;
+
+  /// No description provided for @xpHistorySubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近 40 笔经验记录（按天分组）'**
+  String get xpHistorySubtitle;
+
+  /// No description provided for @xpRulesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'成长规则'**
+  String get xpRulesTitle;
+
+  /// No description provided for @xpRulesSecDailyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'日常获取'**
+  String get xpRulesSecDailyTitle;
+
+  /// No description provided for @xpRulesSecMilestoneTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'累计里程碑与问卷'**
+  String get xpRulesSecMilestoneTitle;
+
+  /// No description provided for @xpRulesSecResetTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'重置与升级'**
+  String get xpRulesSecResetTitle;
+
   /// No description provided for @growthRulesBody.
   ///
   /// In zh, this message translates to:
-  /// **'按北京时间，每天首次启动 App 时检查签到；本机登录或验证账号成功后，也会为当天尚未签到的账号自动签到。\n\n首日 20 经验；连续签到每天多 5 点，第 7 天起每天 50 点。中断后从 20 点重新开始，累计经验保留。\n\nLv.1 升级需 100 经验，之后每级多需 20 点。\n\n成长记录跟随对应数据源账号，同一账号同日只能领取一次。'**
+  /// **'按北京时间每天零点重置，各数据源账号分别记录。无需上榜、涨分或参加游戏。Lv.1 升级需 100 经验，之后每级多需 20 点。'**
   String get growthRulesBody;
 
   /// No description provided for @hubOpenRelatedProject.
@@ -9513,7 +9891,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowLXNSAuthorizationExpiredEnterANewAuthorization.
   ///
   /// In zh, this message translates to:
-  /// **'落雪授权已过期，请重新输入授权码'**
+  /// **'落雪授权已过期，请重新完成落雪授权后再试'**
   String get flowLXNSAuthorizationExpiredEnterANewAuthorization;
 
   /// No description provided for @flowAuthorizedRefreshingDataInParallel.
@@ -27467,7 +27845,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowDivingFishWriteConsentRequiredMessage.
   ///
   /// In zh, this message translates to:
-  /// **'水鱼账号尚未授予写入权限，请点击「重新授权」并在浏览器确认后再试。'**
+  /// **'水鱼账号尚未授予写入权限，请重新完成水鱼授权并在浏览器确认后再试。'**
   String get flowDivingFishWriteConsentRequiredMessage;
 
   /// No description provided for @flowDivingFishWriteAuthDialogTitle.
@@ -28146,7 +28524,7 @@ abstract class AppLocalizations {
   /// No description provided for @errDiagnosticHint.
   ///
   /// In zh, this message translates to:
-  /// **'反馈问题时请截图此条或点击下方「复制排查信息」'**
+  /// **'按以上步骤仍未解决时，反馈请截图此条或点击下方「复制排查信息」'**
   String get errDiagnosticHint;
 
   /// No description provided for @errNetworkOffline.
@@ -32172,6 +32550,246 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'没有成功读取所选文件。'**
   String get helpPickTitle;
+
+  /// No description provided for @flowTagSource.
+  ///
+  /// In zh, this message translates to:
+  /// **'标签数据源'**
+  String get flowTagSource;
+
+  /// No description provided for @flowGuessTagSourceHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'控制单人猜歌提示中使用的 MASTER 谱面标签来源，下一局生效'**
+  String get flowGuessTagSourceHint;
+
+  /// No description provided for @guessLockedClues.
+  ///
+  /// In zh, this message translates to:
+  /// **'已锁定线索（{count}）'**
+  String guessLockedClues(int count);
+
+  /// No description provided for @guessFilterSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'筛选：{summary}'**
+  String guessFilterSummary(String summary);
+
+  /// No description provided for @guessModify.
+  ///
+  /// In zh, this message translates to:
+  /// **'修改'**
+  String get guessModify;
+
+  /// No description provided for @guessAllVersions.
+  ///
+  /// In zh, this message translates to:
+  /// **'全版本'**
+  String get guessAllVersions;
+
+  /// No description provided for @guessAllGenres.
+  ///
+  /// In zh, this message translates to:
+  /// **'全分类'**
+  String get guessAllGenres;
+
+  /// No description provided for @guessStageRevealed.
+  ///
+  /// In zh, this message translates to:
+  /// **'原地已揭晓'**
+  String get guessStageRevealed;
+
+  /// No description provided for @guessPromptRegion.
+  ///
+  /// In zh, this message translates to:
+  /// **'题目区域'**
+  String get guessPromptRegion;
+
+  /// No description provided for @guessInfoEmptyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'无提示 · 开始第一猜'**
+  String get guessInfoEmptyTitle;
+
+  /// No description provided for @guessInfoEmptyBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'在底部搜索框输入任意歌曲作为探路，根据绿 / 琥珀 / 灰色块与箭头缩小范围。'**
+  String get guessInfoEmptyBody;
+
+  /// No description provided for @guessInferenceBoard.
+  ///
+  /// In zh, this message translates to:
+  /// **'推理概览'**
+  String get guessInferenceBoard;
+
+  /// No description provided for @guessAudioClipTab.
+  ///
+  /// In zh, this message translates to:
+  /// **'题目'**
+  String get guessAudioClipTab;
+
+  /// No description provided for @guessAudioOriginalTab.
+  ///
+  /// In zh, this message translates to:
+  /// **'原声'**
+  String get guessAudioOriginalTab;
+
+  /// No description provided for @guessEndedTag.
+  ///
+  /// In zh, this message translates to:
+  /// **'结束'**
+  String get guessEndedTag;
+
+  /// No description provided for @guessRemainingShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'剩'**
+  String get guessRemainingShort;
+
+  /// No description provided for @guessRemainingSongsShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'剩曲'**
+  String get guessRemainingSongsShort;
+
+  /// No description provided for @guessDetailsShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'详情'**
+  String get guessDetailsShort;
+
+  /// No description provided for @guessHitOnAttempt.
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {count} 次命中'**
+  String guessHitOnAttempt(int count);
+
+  /// No description provided for @guessAlreadyRevealedChars.
+  ///
+  /// In zh, this message translates to:
+  /// **'已开：'**
+  String get guessAlreadyRevealedChars;
+
+  /// No description provided for @guessNoLockedCluesYet.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未锁定匹配属性，再猜一首缩小范围'**
+  String get guessNoLockedCluesYet;
+
+  /// No description provided for @guessCoverHiddenTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'曲绘已隐去'**
+  String get guessCoverHiddenTitle;
+
+  /// No description provided for @guessCoverHiddenBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'凭记忆在底部搜索作答'**
+  String get guessCoverHiddenBody;
+
+  /// No description provided for @guessOpenSettingsBroaden.
+  ///
+  /// In zh, this message translates to:
+  /// **'去设置放宽条件'**
+  String get guessOpenSettingsBroaden;
+
+  /// No description provided for @guessStageCrop.
+  ///
+  /// In zh, this message translates to:
+  /// **'局部裁切'**
+  String get guessStageCrop;
+
+  /// No description provided for @guessStageFullCover.
+  ///
+  /// In zh, this message translates to:
+  /// **'完整曲绘'**
+  String get guessStageFullCover;
+
+  /// No description provided for @guessStageFlash.
+  ///
+  /// In zh, this message translates to:
+  /// **'快闪记忆'**
+  String get guessStageFlash;
+
+  /// No description provided for @guessStageTile.
+  ///
+  /// In zh, this message translates to:
+  /// **'翻格拼图'**
+  String get guessStageTile;
+
+  /// No description provided for @guessStageChartPeek.
+  ///
+  /// In zh, this message translates to:
+  /// **'谱面片段'**
+  String get guessStageChartPeek;
+
+  /// No description provided for @guessStageAlias.
+  ///
+  /// In zh, this message translates to:
+  /// **'社区别名提示'**
+  String get guessStageAlias;
+
+  /// No description provided for @guessStageLetters.
+  ///
+  /// In zh, this message translates to:
+  /// **'开字母挑战'**
+  String get guessStageLetters;
+
+  /// No description provided for @mpLobbyPlayersRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'2–6 人联机'**
+  String get mpLobbyPlayersRange;
+
+  /// No description provided for @mpLobbyModesCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 种模式'**
+  String mpLobbyModesCount(int count);
+
+  /// No description provided for @mpLobbySupportedModes.
+  ///
+  /// In zh, this message translates to:
+  /// **'支持玩法一览'**
+  String get mpLobbySupportedModes;
+
+  /// No description provided for @mpLobbyReconnectHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'意外切后台或断线后，原座位将为你保留 120 秒。'**
+  String get mpLobbyReconnectHint;
+
+  /// No description provided for @mpRoomSharedLeft.
+  ///
+  /// In zh, this message translates to:
+  /// **'共享剩'**
+  String get mpRoomSharedLeft;
+
+  /// No description provided for @mpRoomWaitingForHostAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'等待房主点击「{action}」…'**
+  String mpRoomWaitingForHostAction(String action);
+
+  /// No description provided for @mpRoomSpectating.
+  ///
+  /// In zh, this message translates to:
+  /// **'你已投降，正在观战'**
+  String get mpRoomSpectating;
+
+  /// No description provided for @mpRoomSpectatingHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'等待其他玩家作答或倒计时结束'**
+  String get mpRoomSpectatingHint;
+
+  /// No description provided for @mpRoomStandings.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前积分榜'**
+  String get mpRoomStandings;
 }
 
 class _AppLocalizationsDelegate

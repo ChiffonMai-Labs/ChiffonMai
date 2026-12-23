@@ -1942,8 +1942,210 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get xpCenter => '成长中心';
+
+  @override
+  String get xpToday => '今日经验';
+
+  @override
+  String get xpHistory => '最近 40 笔';
+
+  @override
+  String get xpPost => '首次发表评论';
+
+  @override
+  String get xpRate => '首次给谱面评分';
+
+  @override
+  String get xpCheckin => '每日签到';
+
+  @override
+  String get xpSync => '首次刷新成绩';
+
+  @override
+  String get xpBest => '刷新谱面纪录';
+
+  @override
+  String get xpRating => 'Rating 提升';
+
+  @override
+  String get xpQuiz => '单人猜对';
+
+  @override
+  String get xpMulti => '多人完赛';
+
+  @override
+  String get xpBug => '问题已解决';
+
+  @override
+  String get xpFeature => '建议已实现';
+
+  @override
+  String get xpFailed => '经验暂时无法确认。请检查网络和登录状态，再打开成长中心核对记录。';
+
+  @override
+  String xpReceived(String points) {
+    return '本次额外获得 $points 经验';
+  }
+
+  @override
+  String get xpSubmit => '登录后首次提交';
+
+  @override
+  String get xpWeek => '每周委托';
+
+  @override
+  String get xpDays => '累计签到（可核实）';
+
+  @override
+  String get xpChallenge => '在线猜歌练习（不计经验）';
+
+  @override
+  String get xpLeft => '今日剩余题数';
+
+  @override
+  String get xpArtist => '哪首歌的艺术家是';
+
+  @override
+  String get xpGenre => '哪首歌属于';
+
+  @override
+  String get xpBpm => '哪首歌的 BPM 是';
+
+  @override
+  String get xpCorrect => '答对了';
+
+  @override
+  String get xpMiss => '本题未答对，答案为';
+
+  @override
+  String get xpWait => '请稍后再试，每题限时 90 秒。';
+
+  @override
+  String get xpSurvey => '官方问卷';
+
+  @override
+  String get xpAttendance => '签到里程碑';
+
+  @override
+  String get xpExplore => '新增谱面成绩';
+
+  @override
+  String get xpJump => 'Rating 提升 50';
+
+  @override
+  String get xpPlan => '想玩谱面进步';
+
+  @override
+  String get xpGoal => '达成想玩目标';
+
+  @override
+  String get xpLongGoal => '长期目标';
+
+  @override
+  String get xpLibrary => '游玩谱面里程碑';
+
+  @override
+  String get xpBand => '定数档全 SSS';
+
+  @override
+  String get xpStreak => '猜歌连胜';
+
+  @override
+  String get xpVariety => '三种线索全答对';
+
+  @override
+  String get xpWin => '多人独胜';
+
+  @override
+  String get xpGroup => '四人完赛';
+
+  @override
+  String get xpReview => '首次有效评分';
+
+  @override
+  String get xpComment => '精选评论';
+
+  @override
+  String get xpEvent => '官方活动';
+
+  @override
+  String get xpGrant => '特别贡献';
+
+  @override
+  String get xpPlate => '牌子成就';
+
+  @override
+  String get xpCollection => '收藏成就';
+
+  @override
+  String get xpCorrection => '资料纠错';
+
+  @override
+  String get xpBonus => '每周加成';
+
+  @override
+  String get xpRules =>
+      '每天自动签到 +50，首次成功刷新本人成绩 +20。每项每天结算一次，无需额外操作。\n\n累计签到 7、30、60、100、180、365、730 天分别额外获得 30、100、150、300、500、1000、2000 经验，中断签到不减经验也不清零累计天数。关联账号的官方问卷每份 30～100，在提交设备结算一次。';
+
+  @override
+  String get xpTabHistory => '经验明细';
+
+  @override
+  String xpNeedToLevelUp(String points) {
+    return '还差 $points EXP 升级';
+  }
+
+  @override
+  String xpTotalCheckinDays(String days) {
+    return '累计签到 $days 天';
+  }
+
+  @override
+  String xpNextMilestoneTitle(String days) {
+    return '下一里程碑 · 累计 $days 天';
+  }
+
+  @override
+  String xpNextMilestoneProgress(String current, String target, String reward) {
+    return '$current / $target 天 · +$reward EXP';
+  }
+
+  @override
+  String xpTodayEarned(String points) {
+    return '今日已获 +$points EXP';
+  }
+
+  @override
+  String get xpTodayEmpty => '今日暂无经验入账';
+
+  @override
+  String get xpCollapseDetails => '收起明细';
+
+  @override
+  String get xpExpandDetails => '查看明细';
+
+  @override
+  String get xpHistoryEmpty => '还没有经验记录，签到或刷新成绩后会显示在这里。';
+
+  @override
+  String get xpHistorySubtitle => '最近 40 笔经验记录（按天分组）';
+
+  @override
+  String get xpRulesTitle => '成长规则';
+
+  @override
+  String get xpRulesSecDailyTitle => '日常获取';
+
+  @override
+  String get xpRulesSecMilestoneTitle => '累计里程碑与问卷';
+
+  @override
+  String get xpRulesSecResetTitle => '重置与升级';
+
+  @override
   String get growthRulesBody =>
-      '按北京时间，每天首次启动 App 时检查签到；本机登录或验证账号成功后，也会为当天尚未签到的账号自动签到。\n\n首日 20 经验；连续签到每天多 5 点，第 7 天起每天 50 点。中断后从 20 点重新开始，累计经验保留。\n\nLv.1 升级需 100 经验，之后每级多需 20 点。\n\n成长记录跟随对应数据源账号，同一账号同日只能领取一次。';
+      '按北京时间每天零点重置，各数据源账号分别记录。无需上榜、涨分或参加游戏。Lv.1 升级需 100 经验，之后每级多需 20 点。';
 
   @override
   String hubOpenRelatedProject(String name) {
@@ -5290,7 +5492,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get flowLXNSAuthorizationExpiredEnterANewAuthorization =>
-      '落雪授权已过期，请重新输入授权码';
+      '落雪授权已过期，请重新完成落雪授权后再试';
 
   @override
   String get flowAuthorizedRefreshingDataInParallel => '授权成功，正在并行刷新数据...';
@@ -15675,7 +15877,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get flowDivingFishWriteConsentRequiredMessage =>
-      '水鱼账号尚未授予写入权限，请点击「重新授权」并在浏览器确认后再试。';
+      '水鱼账号尚未授予写入权限，请重新完成水鱼授权并在浏览器确认后再试。';
 
   @override
   String get flowDivingFishWriteAuthDialogTitle => '需要水鱼写入授权';
@@ -16039,7 +16241,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errExportFullLogs => '导出完整日志';
 
   @override
-  String get errDiagnosticHint => '反馈问题时请截图此条或点击下方「复制排查信息」';
+  String get errDiagnosticHint => '按以上步骤仍未解决时，反馈请截图此条或点击下方「复制排查信息」';
 
   @override
   String get errNetworkOffline => '暂时连接不上服务。';
@@ -18330,6 +18532,136 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get helpPickTitle => '没有成功读取所选文件。';
+
+  @override
+  String get flowTagSource => '标签数据源';
+
+  @override
+  String get flowGuessTagSourceHint => '控制单人猜歌提示中使用的 MASTER 谱面标签来源，下一局生效';
+
+  @override
+  String guessLockedClues(int count) {
+    return '已锁定线索（$count）';
+  }
+
+  @override
+  String guessFilterSummary(String summary) {
+    return '筛选：$summary';
+  }
+
+  @override
+  String get guessModify => '修改';
+
+  @override
+  String get guessAllVersions => '全版本';
+
+  @override
+  String get guessAllGenres => '全分类';
+
+  @override
+  String get guessStageRevealed => '原地已揭晓';
+
+  @override
+  String get guessPromptRegion => '题目区域';
+
+  @override
+  String get guessInfoEmptyTitle => '无提示 · 开始第一猜';
+
+  @override
+  String get guessInfoEmptyBody => '在底部搜索框输入任意歌曲作为探路，根据绿 / 琥珀 / 灰色块与箭头缩小范围。';
+
+  @override
+  String get guessInferenceBoard => '推理概览';
+
+  @override
+  String get guessAudioClipTab => '题目';
+
+  @override
+  String get guessAudioOriginalTab => '原声';
+
+  @override
+  String get guessEndedTag => '结束';
+
+  @override
+  String get guessRemainingShort => '剩';
+
+  @override
+  String get guessRemainingSongsShort => '剩曲';
+
+  @override
+  String get guessDetailsShort => '详情';
+
+  @override
+  String guessHitOnAttempt(int count) {
+    return '第 $count 次命中';
+  }
+
+  @override
+  String get guessAlreadyRevealedChars => '已开：';
+
+  @override
+  String get guessNoLockedCluesYet => '尚未锁定匹配属性，再猜一首缩小范围';
+
+  @override
+  String get guessCoverHiddenTitle => '曲绘已隐去';
+
+  @override
+  String get guessCoverHiddenBody => '凭记忆在底部搜索作答';
+
+  @override
+  String get guessOpenSettingsBroaden => '去设置放宽条件';
+
+  @override
+  String get guessStageCrop => '局部裁切';
+
+  @override
+  String get guessStageFullCover => '完整曲绘';
+
+  @override
+  String get guessStageFlash => '快闪记忆';
+
+  @override
+  String get guessStageTile => '翻格拼图';
+
+  @override
+  String get guessStageChartPeek => '谱面片段';
+
+  @override
+  String get guessStageAlias => '社区别名提示';
+
+  @override
+  String get guessStageLetters => '开字母挑战';
+
+  @override
+  String get mpLobbyPlayersRange => '2–6 人联机';
+
+  @override
+  String mpLobbyModesCount(int count) {
+    return '$count 种模式';
+  }
+
+  @override
+  String get mpLobbySupportedModes => '支持玩法一览';
+
+  @override
+  String get mpLobbyReconnectHint => '意外切后台或断线后，原座位将为你保留 120 秒。';
+
+  @override
+  String get mpRoomSharedLeft => '共享剩';
+
+  @override
+  String mpRoomWaitingForHostAction(String action) {
+    return '等待房主点击「$action」…';
+  }
+
+  @override
+  String get mpRoomSpectating => '你已投降，正在观战';
+
+  @override
+  String get mpRoomSpectatingHint => '等待其他玩家作答或倒计时结束';
+
+  @override
+  String get mpRoomStandings => '当前积分榜';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -20271,8 +20603,210 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
+  String get xpCenter => '成長中心';
+
+  @override
+  String get xpToday => '今日經驗';
+
+  @override
+  String get xpHistory => '最近 40 筆';
+
+  @override
+  String get xpPost => '首次發表評論';
+
+  @override
+  String get xpRate => '首次為譜面評分';
+
+  @override
+  String get xpCheckin => '每日簽到';
+
+  @override
+  String get xpSync => '首次重新整理成績';
+
+  @override
+  String get xpBest => '刷新譜面紀錄';
+
+  @override
+  String get xpRating => 'Rating 提升';
+
+  @override
+  String get xpQuiz => '單人猜對';
+
+  @override
+  String get xpMulti => '多人完賽';
+
+  @override
+  String get xpBug => '問題已解決';
+
+  @override
+  String get xpFeature => '建議已實現';
+
+  @override
+  String get xpFailed => '經驗暫時無法確認。請檢查網路和登入狀態，再開啟成長中心核對紀錄。';
+
+  @override
+  String xpReceived(String points) {
+    return '本次額外獲得 $points 經驗';
+  }
+
+  @override
+  String get xpSubmit => '登入後首次提交';
+
+  @override
+  String get xpWeek => '每週委託';
+
+  @override
+  String get xpDays => '累計簽到（可核實）';
+
+  @override
+  String get xpChallenge => '線上猜歌練習（不計經驗）';
+
+  @override
+  String get xpLeft => '今日剩餘題數';
+
+  @override
+  String get xpArtist => '哪首歌的藝術家是';
+
+  @override
+  String get xpGenre => '哪首歌屬於';
+
+  @override
+  String get xpBpm => '哪首歌的 BPM 是';
+
+  @override
+  String get xpCorrect => '答對了';
+
+  @override
+  String get xpMiss => '本題未答對，答案為';
+
+  @override
+  String get xpWait => '請稍後再試，每題限時 90 秒。';
+
+  @override
+  String get xpSurvey => '官方問卷';
+
+  @override
+  String get xpAttendance => '簽到里程碑';
+
+  @override
+  String get xpExplore => '新增譜面成績';
+
+  @override
+  String get xpJump => 'Rating 提升 50';
+
+  @override
+  String get xpPlan => '想玩譜面進步';
+
+  @override
+  String get xpGoal => '達成想玩目標';
+
+  @override
+  String get xpLongGoal => '長期目標';
+
+  @override
+  String get xpLibrary => '遊玩譜面里程碑';
+
+  @override
+  String get xpBand => '定數檔全 SSS';
+
+  @override
+  String get xpStreak => '猜歌連勝';
+
+  @override
+  String get xpVariety => '三種線索全答對';
+
+  @override
+  String get xpWin => '多人獨勝';
+
+  @override
+  String get xpGroup => '四人完賽';
+
+  @override
+  String get xpReview => '首次有效評分';
+
+  @override
+  String get xpComment => '精選評論';
+
+  @override
+  String get xpEvent => '官方活動';
+
+  @override
+  String get xpGrant => '特別貢獻';
+
+  @override
+  String get xpPlate => '牌子成就';
+
+  @override
+  String get xpCollection => '收藏成就';
+
+  @override
+  String get xpCorrection => '資料糾錯';
+
+  @override
+  String get xpBonus => '每週加成';
+
+  @override
+  String get xpRules =>
+      '每日自動簽到 +50，首次成功重新整理本人成績 +20。每項每天結算一次，無須額外操作。\n\n累計簽到 7、30、60、100、180、365、730 天分別額外獲得 30、100、150、300、500、1000、2000 經驗，中斷簽到不減經驗也不清零累計天數。關聯帳號的官方問卷每份 30～100，在提交裝置結算一次。';
+
+  @override
+  String get xpTabHistory => '經驗明細';
+
+  @override
+  String xpNeedToLevelUp(String points) {
+    return '還差 $points EXP 升級';
+  }
+
+  @override
+  String xpTotalCheckinDays(String days) {
+    return '累計簽到 $days 天';
+  }
+
+  @override
+  String xpNextMilestoneTitle(String days) {
+    return '下一里程碑 · 累計 $days 天';
+  }
+
+  @override
+  String xpNextMilestoneProgress(String current, String target, String reward) {
+    return '$current / $target 天 · +$reward EXP';
+  }
+
+  @override
+  String xpTodayEarned(String points) {
+    return '今日已獲 +$points EXP';
+  }
+
+  @override
+  String get xpTodayEmpty => '今日暫無經驗入帳';
+
+  @override
+  String get xpCollapseDetails => '收起明細';
+
+  @override
+  String get xpExpandDetails => '查看明細';
+
+  @override
+  String get xpHistoryEmpty => '還沒有經驗紀錄，簽到或重新整理成績後會顯示在這裡。';
+
+  @override
+  String get xpHistorySubtitle => '最近 40 筆經驗紀錄（按天分組）';
+
+  @override
+  String get xpRulesTitle => '成長規則';
+
+  @override
+  String get xpRulesSecDailyTitle => '日常獲取';
+
+  @override
+  String get xpRulesSecMilestoneTitle => '累計里程碑與問卷';
+
+  @override
+  String get xpRulesSecResetTitle => '重設與升級';
+
+  @override
   String get growthRulesBody =>
-      '按北京時間，每天首次啓動 App 時檢查簽到；本機登錄或驗證賬號成功後，也會爲當天尚未簽到的賬號自動簽到。\n\n首日 20 經驗；連續簽到每天多 5 點，第 7 天起每天 50 點。中斷後從 20 點重新開始，累計經驗保留。\n\nLv.1 升級需 100 經驗，之後每級多需 20 點。\n\n成長記錄跟隨對應數據源賬號，同一賬號同日只能領取一次。';
+      '北京時間每天零點重設，各資料來源帳號分開記錄。無須上榜、漲分或參加遊戲。Lv.1 升級需 100 經驗，之後每級多需 20 點。';
 
   @override
   String hubOpenRelatedProject(String name) {
@@ -23619,7 +24153,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flowLXNSAuthorizationExpiredEnterANewAuthorization =>
-      '落雪授權已過期，請重新輸入授權碼';
+      '落雪授權已過期，請重新完成落雪授權後再試';
 
   @override
   String get flowAuthorizedRefreshingDataInParallel => '授權成功，正在並行刷新數據...';
@@ -34007,7 +34541,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flowDivingFishWriteConsentRequiredMessage =>
-      '水魚帳號尚未授予寫入權限，請點擊「重新授權」並在瀏覽器確認後再試。';
+      '水魚帳號尚未授予寫入權限，請重新完成水魚授權並在瀏覽器確認後再試。';
 
   @override
   String get flowDivingFishWriteAuthDialogTitle => '需要水魚寫入授權';
@@ -34371,7 +34905,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get errExportFullLogs => '匯出完整日誌';
 
   @override
-  String get errDiagnosticHint => '回報問題時請截圖此條或點擊下方「複製排查資訊」';
+  String get errDiagnosticHint => '按以上步驟仍未解決時，回報請截圖此條或點擊下方「複製排查資訊」';
 
   @override
   String get errNetworkOffline => '暫時連接不上服務。';
@@ -36663,4 +37197,134 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get helpPickTitle => '沒有成功讀取所選文件。';
+
+  @override
+  String get flowTagSource => '標籤資料來源';
+
+  @override
+  String get flowGuessTagSourceHint => '控制單人猜歌提示中使用的 MASTER 譜面標籤來源，下一局生效';
+
+  @override
+  String guessLockedClues(int count) {
+    return '已鎖定線索（$count）';
+  }
+
+  @override
+  String guessFilterSummary(String summary) {
+    return '篩選：$summary';
+  }
+
+  @override
+  String get guessModify => '修改';
+
+  @override
+  String get guessAllVersions => '全版本';
+
+  @override
+  String get guessAllGenres => '全分類';
+
+  @override
+  String get guessStageRevealed => '原地已揭曉';
+
+  @override
+  String get guessPromptRegion => '題目區域';
+
+  @override
+  String get guessInfoEmptyTitle => '無提示 · 開始第一猜';
+
+  @override
+  String get guessInfoEmptyBody => '在底部搜尋框輸入任意歌曲作為探路，根據綠 / 琥珀 / 灰色塊與箭頭縮小範圍。';
+
+  @override
+  String get guessInferenceBoard => '推理概覽';
+
+  @override
+  String get guessAudioClipTab => '題目';
+
+  @override
+  String get guessAudioOriginalTab => '原聲';
+
+  @override
+  String get guessEndedTag => '結束';
+
+  @override
+  String get guessRemainingShort => '剩';
+
+  @override
+  String get guessRemainingSongsShort => '剩曲';
+
+  @override
+  String get guessDetailsShort => '詳情';
+
+  @override
+  String guessHitOnAttempt(int count) {
+    return '第 $count 次命中';
+  }
+
+  @override
+  String get guessAlreadyRevealedChars => '已開：';
+
+  @override
+  String get guessNoLockedCluesYet => '尚未鎖定符合屬性，再猜一首縮小範圍';
+
+  @override
+  String get guessCoverHiddenTitle => '曲繪已隱去';
+
+  @override
+  String get guessCoverHiddenBody => '憑記憶在底部搜尋作答';
+
+  @override
+  String get guessOpenSettingsBroaden => '去設定放寬條件';
+
+  @override
+  String get guessStageCrop => '局部裁切';
+
+  @override
+  String get guessStageFullCover => '完整曲繪';
+
+  @override
+  String get guessStageFlash => '快閃記憶';
+
+  @override
+  String get guessStageTile => '翻格拼圖';
+
+  @override
+  String get guessStageChartPeek => '譜面片段';
+
+  @override
+  String get guessStageAlias => '社群別名提示';
+
+  @override
+  String get guessStageLetters => '開字母挑戰';
+
+  @override
+  String get mpLobbyPlayersRange => '2–6 人連線';
+
+  @override
+  String mpLobbyModesCount(int count) {
+    return '$count 種模式';
+  }
+
+  @override
+  String get mpLobbySupportedModes => '支援玩法一覽';
+
+  @override
+  String get mpLobbyReconnectHint => '意外切背景或斷線後，原座位將為你保留 120 秒。';
+
+  @override
+  String get mpRoomSharedLeft => '共享剩';
+
+  @override
+  String mpRoomWaitingForHostAction(String action) {
+    return '等待房主點擊「$action」…';
+  }
+
+  @override
+  String get mpRoomSpectating => '你已投降，正在觀戰';
+
+  @override
+  String get mpRoomSpectatingHint => '等待其他玩家作答或倒數結束';
+
+  @override
+  String get mpRoomStandings => '目前積分榜';
 }
