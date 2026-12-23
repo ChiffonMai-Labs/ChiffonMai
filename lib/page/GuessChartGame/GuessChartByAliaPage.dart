@@ -12,7 +12,7 @@ import 'package:my_first_flutter_app/service/GuessChartGame/GuessChartByAliaServ
 import 'package:my_first_flutter_app/service/GuessChartGame/GuessChartCommonSettingsService.dart';
 import 'package:my_first_flutter_app/utils/CommonCacheUtil.dart';
 import 'package:my_first_flutter_app/utils/SongFilterUtil.dart';
-import '../../utils/AppTheme.dart';
+import '../../utils/AppDesignTokens.dart';
 import '../../utils/ExternalLaunchUtil.dart';
 import 'package:my_first_flutter_app/page/song_info/SongInfoPage.dart';
 import 'package:my_first_flutter_app/page/GuessChartGame/GuessChartLoadingView.dart';
@@ -619,28 +619,31 @@ class _GuessChartByAliaPageState extends State<GuessChartByAliaPage> {
 
   // 显示别名
   Widget _buildAliasDisplay() {
-    // 抽不到曲：题面区换成原因说明（整页仍照常可用，搜索框与 5 个按钮都在）
+    // 抽不到曲：题面区换成原因说明（整页仍照常可用）
     if (_targetSong == null) {
       return GuessChartNoSongNotice(
         message: _loadFailureMessage,
         height: 140,
+        onOpenSettings: _openSettingsAndRestart,
       );
     }
-    return Container(
-      width: 200,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [AppColors.defaultShadow(Theme.of(context).brightness)],
-      ),
-      child: Center(
+    final scheme = Theme.of(context).colorScheme;
+    final alias = _targetAlias ?? context.l10n.flowLoading5;
+    return GuessPromptStageCard(
+      badge: context.l10n.guessStageAlias,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+        decoration: BoxDecoration(
+          color: AppSurfaces.inset(context),
+          borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+        ),
         child: Text(
-          _targetAlias ?? context.l10n.flowLoading5,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Colors.blue,
+          '“$alias”',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
+            color: scheme.onSurface,
           ),
           textAlign: TextAlign.center,
         ),
@@ -650,11 +653,6 @@ class _GuessChartByAliaPageState extends State<GuessChartByAliaPage> {
 
   @override
   Widget build(BuildContext context) {
-    // 获取屏幕尺寸
-    final screenWidth = MediaQuery.of(context).size.width;
-
-    // 自定义常量
-
     return BackgroundPageScaffold(
       actions: [
         IconButton(
@@ -683,15 +681,19 @@ class _GuessChartByAliaPageState extends State<GuessChartByAliaPage> {
         },
         child: LayoutBuilder(
           builder: (context, constraints) {
-            // 边距
-            double padding = screenWidth * 0.04;
+            final l10n = context.l10n;
 
             return Column(
               children: [
                 // 主要内容
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(padding, 8, padding, padding),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppDesignTokens.gutter,
+                      4,
+                      AppDesignTokens.gutter,
+                      AppDesignTokens.gutter,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -699,88 +701,100 @@ class _GuessChartByAliaPageState extends State<GuessChartByAliaPage> {
                             ? Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                    // 本局状态与每日统计共用布局。
-                                    GuessGameStatusPanel(
-                                      roundLabel: context.l10n.flowGuessesLeft,
-                                      roundValue: _maxGuesses > 0
-                                          ? (_maxGuesses - _guessCount)
-                                              .clamp(0, _maxGuesses)
-                                              .toString()
-                                          : '∞',
-                                      roundTotal:
-                                          _maxGuesses > 0 ? '$_maxGuesses' : '∞',
-                                      answer: _targetSong?.basicInfo.title,
-                                      stats: _stats,
-                                      onResetStats: _resetAndRefreshStats,
-                                      timeLimit: _timeLimit,
-                                      remainingTime: _remainingTime,
-                                      isGameOver: _isGameOver,
+                                  // 本局状态与每日统计（单行紧凑 HUD + 可展开战绩）
+                                  GuessGameStatusPanel(
+                                    roundLabel: l10n.flowGuessesLeft,
+                                    roundValue: _maxGuesses > 0
+                                        ? (_maxGuesses - _guessCount)
+                                            .clamp(0, _maxGuesses)
+                                            .toString()
+                                        : '∞',
+                                    roundTotal:
+                                        _maxGuesses > 0 ? '$_maxGuesses' : '∞',
+                                    answer: _targetSong?.basicInfo.title,
+                                    stats: _stats,
+                                    onResetStats: _resetAndRefreshStats,
+                                    timeLimit: _timeLimit,
+                                    remainingTime: _remainingTime,
+                                    isGameOver: _isGameOver,
+                                    isWon: _isWon,
+                                    filterSummary: formatGuessFilterSummary(
+                                      context,
+                                      selectedVersions: _selectedVersions,
+                                      masterMinDx: _masterMinDx,
+                                      masterMaxDx: _masterMaxDx,
+                                      selectedGenres: _selectedGenres,
+                                    ),
+                                    onEditSettings: _showSettingsDialog,
+                                  ),
+                                  const SizedBox(
+                                      height: AppDesignTokens.cardGap),
+
+                                  // 别名展示（抽不到曲时这块换成原因说明）
+                                  _buildAliasDisplay(),
+
+                                  // 游戏结果显示（抽不到曲时没有答案卡片）
+                                  if (_isGameOver && _targetSong != null) ...[
+                                    const SizedBox(
+                                        height: AppDesignTokens.cardGap),
+                                    GuessAnswerCard(
+                                      song: _targetSong!,
                                       isWon: _isWon,
-                                    ),
-                                    const SizedBox(height: 20),
-
-                                    // 别名展示（抽不到曲时这块换成原因说明）
-                                    Center(
-                                      child: _buildAliasDisplay(),
-                                    ),
-
-                                    const SizedBox(height: 20),
-
-                                    // 游戏结果显示（抽不到曲时没有答案卡片）
-                                    if (_isGameOver && _targetSong != null)
-                                      GuessAnswerCard(
-                                        song: _targetSong!,
-                                        isWon: _isWon,
-                                        margin: const EdgeInsets.only(top: 20),
-                                        onTap: () {
-                                          Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (context) =>
-                                                  SongInfoPage(
-                                                songId: _targetSong!.id,
-                                              ),
+                                      guessCount: _guessCount,
+                                      margin: EdgeInsets.zero,
+                                      onTap: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) => SongInfoPage(
+                                              songId: _targetSong!.id,
                                             ),
-                                          );
-                                        },
-                                      ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ],
 
-                                    const SizedBox(height: 20),
-
-                                    // 猜测历史
-                                    if (_guessHistory.isNotEmpty)
-                                      Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          GuessHistoryHeader(
-                            ascending: _isAscending,
-                            onToggleSort: () =>
-                                setState(() => _isAscending = !_isAscending),
-                          ),
-                                          const SizedBox(height: 12),
-                                          ...(() {
-                                            // 根据排序状态处理猜测历史
-                                            List<MapEntry<int, GuessSong>>
-                                                entries = _guessHistory
-                                                    .asMap()
-                                                    .entries
-                                                    .toList();
-                                            if (!_isAscending) {
-                                              // 逆序排序
-                                              entries =
-                                                  entries.reversed.toList();
-                                            }
-                                            return entries.map((entry) {
-                                              int index = entry.key;
-                                              GuessSong guessSong = entry.value;
-                                              return _buildGuessHistoryItem(
-                                                  guessSong, index, null);
-                                            }).toList();
-                                          })(),
-                                        ],
-                                      ),
-                                  ])
+                                  // 猜测历史（线索聚合条 + 原版猜测卡片）
+                                  if (_guessHistory.isNotEmpty) ...[
+                                    const SizedBox(
+                                        height: AppDesignTokens.cardGap),
+                                    GuessLockedCluesBar(history: _guessHistory),
+                                    const SizedBox(
+                                        height: AppDesignTokens.cardGap),
+                                    Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        GuessHistoryHeader(
+                                          ascending: _isAscending,
+                                          onToggleSort: () => setState(() =>
+                                              _isAscending = !_isAscending),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        ...(() {
+                                          // 根据排序状态处理猜测历史
+                                          List<MapEntry<int, GuessSong>>
+                                              entries = _guessHistory
+                                                  .asMap()
+                                                  .entries
+                                                  .toList();
+                                          if (!_isAscending) {
+                                            // 逆序排序
+                                            entries = entries.reversed.toList();
+                                          }
+                                          return entries.map((entry) {
+                                            int index = entry.key;
+                                            GuessSong guessSong = entry.value;
+                                            return _buildGuessHistoryItem(
+                                                guessSong, index, null);
+                                          }).toList();
+                                        })(),
+                                      ],
+                                    ),
+                                  ],
+                                ],
+                              )
                             : GuessChartLoadingView(
                                 message: _loadFailureMessage,
                                 onOpenSettings: _openSettingsAndRestart,

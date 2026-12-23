@@ -1,8 +1,10 @@
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:flutter/material.dart';
 
+import '../constant/VersionListConstant.dart';
 import '../entity/DivingFish/Song.dart';
 import '../entity/GuessChartGame/GuessSong.dart';
+import '../l10n/app_localizations.dart';
 import '../utils/AppDesignTokens.dart';
 import '../utils/AppTheme.dart';
 import '../utils/StringUtil.dart';
@@ -650,6 +652,12 @@ class GuessAnswerCard extends StatelessWidget {
   final Widget? cover;
   final EdgeInsetsGeometry margin;
 
+  /// 上方舞台已原地揭晓完整曲绘时隐藏左侧缩略图，避免双图重复。
+  final bool hideCover;
+
+  /// 猜中时展示第几次命中。
+  final int? guessCount;
+
   const GuessAnswerCard({
     super.key,
     required this.song,
@@ -659,6 +667,8 @@ class GuessAnswerCard extends StatelessWidget {
     this.footer,
     this.cover,
     this.margin = const EdgeInsets.only(top: 16),
+    this.hideCover = false,
+    this.guessCount,
   });
 
   @override
@@ -728,7 +738,9 @@ class GuessAnswerCard extends StatelessWidget {
                             Text(
                               headerText ??
                                   (isWon
-                                      ? context.l10n.flowYouGotIt
+                                      ? (guessCount != null && guessCount! > 0
+                                          ? '${context.l10n.flowYouGotIt} · ${context.l10n.guessHitOnAttempt(guessCount!)}'
+                                          : context.l10n.flowYouGotIt)
                                       : context.l10n.flowThisGameSAnswer),
                               style: TextStyle(
                                 fontSize: 12.5,
@@ -741,10 +753,23 @@ class GuessAnswerCard extends StatelessWidget {
                       ),
                       const Spacer(),
                       if (onTap != null)
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          size: 18,
-                          color: accent.withValues(alpha: 0.85),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              context.l10n.guessDetailsShort,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: accent,
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                              color: accent.withValues(alpha: 0.85),
+                            ),
+                          ],
                         ),
                     ],
                   ),
@@ -752,21 +777,24 @@ class GuessAnswerCard extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Container(
-                        width: 66,
-                        height: 66,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: accent.withValues(alpha: 0.25),
+                      if (!hideCover) ...[
+                        Container(
+                          width: 66,
+                          height: 66,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: accent.withValues(alpha: 0.25),
+                            ),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(11),
+                            child: cover ??
+                                GuessCoverImage(songId: song.id, size: 66),
                           ),
                         ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(11),
-                          child: cover ?? GuessCoverImage(songId: song.id, size: 66),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
+                        const SizedBox(width: 12),
+                      ],
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -992,4 +1020,442 @@ class GuessSearchResultTile extends StatelessWidget {
       ],
     );
   }
+}
+
+/// 统一的单人猜歌题面舞台白卡片。
+class GuessPromptStageCard extends StatelessWidget {
+  final String badge;
+  final String? subtitle;
+  final Widget? trailing;
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  const GuessPromptStageCard({
+    super.key,
+    required this.badge,
+    this.subtitle,
+    this.trailing,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: AppSurfaces.card(context),
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusCard),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.55),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: scheme.shadow.withValues(
+              alpha: brightness == Brightness.dark ? 0.28 : 0.06,
+            ),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Flexible(
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius:
+                        BorderRadius.circular(AppDesignTokens.radiusPill),
+                  ),
+                  child: Text(
+                    badge,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onPrimaryContainer,
+                    ),
+                  ),
+                ),
+              ),
+              if (subtitle != null && subtitle!.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    subtitle!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+              if (trailing != null) ...[
+                const SizedBox(width: 8),
+                const Spacer(),
+                trailing!,
+              ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+/// 聚合线索中的单个胶囊数据。
+class GuessClueChip {
+  final String label;
+  final bool exact;
+
+  const GuessClueChip({required this.label, required this.exact});
+}
+
+/// 从已猜记录自动推导精确锁定项和数值/版本区间。
+class GuessClueSummary {
+  GuessClueSummary._();
+
+  static List<GuessClueChip> fromHistory(
+    List<GuessSong> history,
+    Brightness brightness,
+    AppLocalizations l10n,
+  ) {
+    final correct = AppColors.guessCorrectBg(brightness);
+    final versions = VersionListConstant.versionOrderList;
+
+    String? lockedType;
+    String? lockedGenre;
+    String? lockedArtist;
+    int? bpmExact;
+    int? bpmMin;
+    int? bpmMax;
+    double? masExact;
+    double? masMin;
+    double? masMax;
+    String? verExact;
+    int? verMin;
+    int? verMax;
+    final matchedTags = <String>{};
+
+    for (final g in history) {
+      if (g.typeBgColor == correct) {
+        lockedType = g.type == 'SD' ? 'ST' : g.type;
+      }
+      if (g.genreBgColor == correct && g.genre.isNotEmpty) {
+        lockedGenre = g.genre;
+      }
+      if (g.artistBgColor == correct && g.artist.isNotEmpty) {
+        lockedArtist = g.artist;
+      }
+
+      final bpm = g.bpm.round();
+      if (g.bpmBgColor == correct) {
+        bpmExact = bpm;
+      } else if (g.bpmArrow == '↑') {
+        final nextMin = bpm + 1;
+        bpmMin = bpmMin == null ? nextMin : (nextMin > bpmMin ? nextMin : bpmMin);
+      } else if (g.bpmArrow == '↓') {
+        final nextMax = bpm - 1;
+        bpmMax = bpmMax == null ? nextMax : (nextMax < bpmMax ? nextMax : bpmMax);
+      }
+
+      final mas = double.tryParse(g.masterDs);
+      if (mas != null) {
+        if (g.masterLevelBgColor == correct) {
+          masExact = mas;
+        } else if (g.masterLevelArrow == '↑') {
+          masMin = masMin == null ? mas : (mas > masMin ? mas : masMin);
+        } else if (g.masterLevelArrow == '↓') {
+          masMax = masMax == null ? mas : (mas < masMax ? mas : masMax);
+        }
+      }
+
+      if (g.versionBgColor == correct && g.version.isNotEmpty) {
+        verExact = StringUtil.formatVersion2(g.version);
+      } else {
+        final idx = versions.indexOf(g.version);
+        if (idx >= 0) {
+          if (g.versionArrow == '猜早了' || g.versionArrow == '↑') {
+            final nextMin = (idx + 1).clamp(0, versions.length - 1);
+            verMin = verMin == null ? nextMin : (nextMin > verMin ? nextMin : verMin);
+          } else if (g.versionArrow == '猜晚了' || g.versionArrow == '↓') {
+            final nextMax = (idx - 1).clamp(0, versions.length - 1);
+            verMax = verMax == null ? nextMax : (nextMax < verMax ? nextMax : verMax);
+          }
+        }
+      }
+
+      final tags = g.masterTags;
+      final colors = g.tagBgColors;
+      if (tags != null && colors != null) {
+        final len = tags.length < colors.length ? tags.length : colors.length;
+        for (var i = 0; i < len; i++) {
+          if (colors[i] == correct && tags[i].isNotEmpty) {
+            matchedTags.add(tags[i]);
+          }
+        }
+      }
+    }
+
+    final chips = <GuessClueChip>[];
+    if (lockedType != null) {
+      chips.add(GuessClueChip(label: '${l10n.flowType} $lockedType', exact: true));
+    }
+    if (bpmExact != null) {
+      chips.add(GuessClueChip(label: 'BPM $bpmExact', exact: true));
+    } else if (bpmMin != null || bpmMax != null) {
+      if (bpmMin != null && bpmMax != null && bpmMin == bpmMax) {
+        chips.add(GuessClueChip(label: 'BPM $bpmMin', exact: true));
+      } else {
+        chips.add(GuessClueChip(
+          label: 'BPM ${bpmMin ?? '?'}–${bpmMax ?? '?'}',
+          exact: false,
+        ));
+      }
+    }
+    if (masExact != null) {
+      chips.add(GuessClueChip(
+        label: 'MAS ${masExact.toStringAsFixed(1)}',
+        exact: true,
+      ));
+    } else if (masMin != null || masMax != null) {
+      chips.add(GuessClueChip(
+        label:
+            'MAS ${masMin?.toStringAsFixed(1) ?? '?'}–${masMax?.toStringAsFixed(1) ?? '?'}',
+        exact: false,
+      ));
+    }
+    if (verExact != null) {
+      chips.add(GuessClueChip(
+        label: '${l10n.flowVersion} $verExact',
+        exact: true,
+      ));
+    } else if (verMin != null || verMax != null) {
+      final left = verMin != null
+          ? StringUtil.formatVersion2(versions[verMin])
+          : '?';
+      final right = verMax != null
+          ? StringUtil.formatVersion2(versions[verMax])
+          : '?';
+      chips.add(GuessClueChip(
+        label: verMin != null && verMax != null && verMin == verMax
+            ? '${l10n.flowVersion} $left'
+            : '${l10n.flowVersion} $left–$right',
+        exact: verMin != null && verMax != null && verMin == verMax,
+      ));
+    }
+    if (lockedGenre != null) {
+      chips.add(GuessClueChip(
+        label: '${l10n.flowGenre} $lockedGenre',
+        exact: true,
+      ));
+    }
+    if (lockedArtist != null) {
+      chips.add(GuessClueChip(
+        label: '${l10n.flowArtist} $lockedArtist',
+        exact: true,
+      ));
+    }
+    if (matchedTags.isNotEmpty) {
+      chips.add(GuessClueChip(
+        label: '${l10n.flowMASTERTags}：${matchedTags.join(' · ')}',
+        exact: true,
+      ));
+    }
+    return chips;
+  }
+}
+
+/// 已锁定线索聚合条：支持独立可折叠白卡片，或内嵌进无提示猜歌舞台。
+class GuessLockedCluesBar extends StatefulWidget {
+  final List<GuessSong> history;
+  final bool embedded;
+
+  const GuessLockedCluesBar({
+    super.key,
+    required this.history,
+    this.embedded = false,
+  });
+
+  @override
+  State<GuessLockedCluesBar> createState() => _GuessLockedCluesBarState();
+}
+
+class _GuessLockedCluesBarState extends State<GuessLockedCluesBar> {
+  bool _expanded = true;
+
+  Widget _buildChipWrap(
+    BuildContext context,
+    List<GuessClueChip> chips,
+  ) {
+    final brightness = Theme.of(context).brightness;
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final chip in chips)
+          Builder(
+            builder: (context) {
+              final bg = chip.exact
+                  ? AppColors.guessCorrectBg(brightness)
+                  : AppColors.guessCloseBg(brightness);
+              final fg =
+                  ThemeData.estimateBrightnessForColor(bg) == Brightness.dark
+                      ? Colors.white
+                      : const Color(0xFF2B2F2E);
+              return Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius:
+                      BorderRadius.circular(AppDesignTokens.radiusPill),
+                ),
+                child: Text(
+                  chip.label,
+                  style: AppTheme.number(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: fg,
+                  ),
+                ),
+              );
+            },
+          ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final l10n = context.l10n;
+    final chips =
+        GuessClueSummary.fromHistory(widget.history, theme.brightness, l10n);
+
+    if (widget.embedded) {
+      if (chips.isEmpty) {
+        return Text(
+          l10n.guessNoLockedCluesYet,
+          style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+        );
+      }
+      return _buildChipWrap(context, chips);
+    }
+
+    if (chips.isEmpty) return const SizedBox.shrink();
+
+    final motion =
+        AppDesignTokens.motion(context, AppDesignTokens.mediumMotion);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppSurfaces.card(context),
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.55),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PressScale(
+            scale: 0.99,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => setState(() => _expanded = !_expanded),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.auto_awesome_rounded,
+                      size: 15,
+                      color: scheme.primary,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        l10n.guessLockedClues(chips.length),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    AnimatedRotation(
+                      turns: _expanded ? 0.5 : 0,
+                      duration: motion,
+                      curve: AppDesignTokens.emphasizedCurve,
+                      child: Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 18,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          ClipRect(
+            child: AnimatedSize(
+              duration: motion,
+              curve: AppDesignTokens.emphasizedCurve,
+              alignment: Alignment.topCenter,
+              child: _expanded
+                  ? Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                      child: _buildChipWrap(context, chips),
+                    )
+                  : const SizedBox(width: double.infinity),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 将单人猜歌的筛选条件格式化为一行紧凑摘要。
+String formatGuessFilterSummary(
+  BuildContext context, {
+  required List<String> selectedVersions,
+  required double masterMinDx,
+  required double masterMaxDx,
+  required List<String> selectedGenres,
+}) {
+  final l10n = context.l10n;
+  final verText = selectedVersions.isEmpty
+      ? l10n.guessAllVersions
+      : selectedVersions.length == 1
+          ? StringUtil.formatVersion2(selectedVersions.first)
+          : '${StringUtil.formatVersion2(selectedVersions.first)} +${selectedVersions.length - 1}';
+  final masText =
+      'MAS ${masterMinDx.toStringAsFixed(1)}–${masterMaxDx.toStringAsFixed(1)}';
+  final genreText = selectedGenres.isEmpty
+      ? l10n.guessAllGenres
+      : selectedGenres.length == 1
+          ? selectedGenres.first
+          : '${selectedGenres.first} +${selectedGenres.length - 1}';
+  return '$verText · $masText · $genreText';
 }

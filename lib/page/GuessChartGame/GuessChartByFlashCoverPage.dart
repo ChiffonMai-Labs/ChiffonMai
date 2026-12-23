@@ -654,11 +654,6 @@ class _GuessChartByFlashCoverPageState
 
   @override
   Widget build(BuildContext context) {
-    // 获取屏幕尺寸
-    final screenWidth = MediaQuery.of(context).size.width;
-
-    // 自定义常量
-
     return BackgroundPageScaffold(
       actions: [
         IconButton(
@@ -681,15 +676,20 @@ class _GuessChartByFlashCoverPageState
       resizeToAvoidBottomInset: false,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // 边距
-          double padding = screenWidth * 0.04;
+          final l10n = context.l10n;
+          final scheme = Theme.of(context).colorScheme;
 
           return Column(
             children: [
               // 主要内容
               Expanded(
                 child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(padding, 8, padding, padding),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppDesignTokens.gutter,
+                    4,
+                    AppDesignTokens.gutter,
+                    AppDesignTokens.gutter,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -697,9 +697,9 @@ class _GuessChartByFlashCoverPageState
                           ? Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                // 本局状态与每日统计共用布局。
+                                // 本局状态与每日统计（单行紧凑 HUD + 可展开战绩）
                                 GuessGameStatusPanel(
-                                  roundLabel: context.l10n.flowGuessesLeft,
+                                  roundLabel: l10n.flowGuessesLeft,
                                   roundValue: _maxGuesses > 0
                                       ? (_maxGuesses - _guessCount)
                                           .clamp(0, _maxGuesses)
@@ -714,61 +714,126 @@ class _GuessChartByFlashCoverPageState
                                   remainingTime: _remainingTime,
                                   isGameOver: _isGameOver,
                                   isWon: _isWon,
+                                  filterSummary: formatGuessFilterSummary(
+                                    context,
+                                    selectedVersions: _selectedVersions,
+                                    masterMinDx: _masterMinDx,
+                                    masterMaxDx: _masterMaxDx,
+                                    selectedGenres: _selectedGenres,
+                                  ),
+                                  onEditSettings: _showSettingsDialog,
                                 ),
-                                const SizedBox(height: 20),
+                                const SizedBox(height: AppDesignTokens.cardGap),
 
-                                // 快闪曲绘展示区：只在闪现的瞬间渲染，
-                                // 闪现结束后整块消失，布局与无提示猜歌一致
-                                // 抽不到曲：题面区给出原因（整页仍照常可用）
+                                // 快闪曲绘舞台
                                 if (_targetSong == null)
                                   GuessChartNoSongNotice(
                                     message: _loadFailureMessage,
                                     height: 200,
+                                    onOpenSettings: _openSettingsAndRestart,
                                   )
-                                else if (!_isGameOver && _showFlashCover)
-                                  Center(
-                                    child: Container(
-                                      width: 200,
-                                      height: 200,
-                                      decoration: BoxDecoration(
-                                        color: AppSurfaces.card(context),
-                                        borderRadius: BorderRadius.circular(AppDesignTokens.radiusCard),
-                                      ),
-                                      child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
-                                        child: GuessCoverImage(
-                                            songId: _targetSong!.id,
-                                            size: 200,
-                                            provider: _flashCoverProvider),
-                                      ),
+                                else
+                                  GuessPromptStageCard(
+                                    badge: _isGameOver
+                                        ? l10n.guessStageFullCover
+                                        : l10n.guessStageFlash,
+                                    subtitle: _isGameOver
+                                        ? l10n.guessStageRevealed
+                                        : null,
+                                    child: Center(
+                                      child: (_isGameOver || _showFlashCover)
+                                          ? Container(
+                                              width: 200,
+                                              height: 200,
+                                              decoration: BoxDecoration(
+                                                borderRadius:
+                                                    BorderRadius.circular(
+                                                        AppDesignTokens
+                                                            .radiusMedium),
+                                                border: Border.all(
+                                                  color: scheme.outlineVariant
+                                                      .withValues(alpha: 0.55),
+                                                ),
+                                              ),
+                                              child: ClipRRect(
+                                                borderRadius:
+                                                    BorderRadius.circular(
+                                                        AppDesignTokens
+                                                                .radiusMedium -
+                                                            1),
+                                                child: GuessCoverImage(
+                                                  songId: _targetSong!.id,
+                                                  size: 200,
+                                                  provider: _flashCoverProvider,
+                                                ),
+                                              ),
+                                            )
+                                          : Container(
+                                              width: 200,
+                                              height: 120,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 14),
+                                              decoration: BoxDecoration(
+                                                color:
+                                                    AppSurfaces.inset(context),
+                                                borderRadius:
+                                                    BorderRadius.circular(
+                                                        AppDesignTokens
+                                                            .radiusMedium),
+                                                border: Border.all(
+                                                  color: scheme.outlineVariant
+                                                      .withValues(alpha: 0.55),
+                                                ),
+                                              ),
+                                              child: Column(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                children: [
+                                                  Icon(
+                                                    Icons
+                                                        .visibility_off_outlined,
+                                                    size: 24,
+                                                    color:
+                                                        scheme.onSurfaceVariant,
+                                                  ),
+                                                  const SizedBox(height: 8),
+                                                  Text(
+                                                    l10n.guessCoverHiddenTitle,
+                                                    textAlign: TextAlign.center,
+                                                    style: TextStyle(
+                                                      fontSize: 12.5,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: scheme.onSurface,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    l10n.guessCoverHiddenBody,
+                                                    textAlign: TextAlign.center,
+                                                    style: TextStyle(
+                                                      fontSize: 11.5,
+                                                      color: scheme
+                                                          .onSurfaceVariant,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
                                     ),
                                   ),
-                                if (_isGameOver && _targetSong != null)
-                                  Center(
-                                    child: Container(
-                                      width: 200,
-                                      height: 200,
-                                      decoration: BoxDecoration(
-                                        color: AppSurfaces.card(context),
-                                        borderRadius: BorderRadius.circular(AppDesignTokens.radiusCard),
-                                      ),
-                                      child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
-                                        child: GuessCoverImage(
-                                            songId: _targetSong!.id,
-                                            size: 200,
-                                            provider: _flashCoverProvider),
-                                      ),
-                                    ),
-                                  ),
-                                const SizedBox(height: 20),
 
-                                // 游戏结果显示（抽不到曲时没有答案卡片）
-                                if (_isGameOver && _targetSong != null)
+                                // 游戏结果显示（隐藏缩略图避免双图重复）
+                                if (_isGameOver && _targetSong != null) ...[
+                                  const SizedBox(
+                                      height: AppDesignTokens.cardGap),
                                   GuessAnswerCard(
                                     song: _targetSong!,
                                     isWon: _isWon,
-                                    margin: const EdgeInsets.only(top: 20),
+                                    hideCover: true,
+                                    guessCount: _guessCount,
+                                    margin: EdgeInsets.zero,
                                     onTap: () {
                                       Navigator.push(
                                         context,
@@ -780,20 +845,24 @@ class _GuessChartByFlashCoverPageState
                                       );
                                     },
                                   ),
+                                ],
 
-                                const SizedBox(height: 20),
-
-                                // 猜测历史
-                                if (_guessHistory.isNotEmpty)
+                                // 猜测历史（线索聚合条 + 原版猜测卡片）
+                                if (_guessHistory.isNotEmpty) ...[
+                                  const SizedBox(
+                                      height: AppDesignTokens.cardGap),
+                                  GuessLockedCluesBar(history: _guessHistory),
+                                  const SizedBox(
+                                      height: AppDesignTokens.cardGap),
                                   Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
                                       GuessHistoryHeader(
-                            ascending: _isAscending,
-                            onToggleSort: () =>
-                                setState(() => _isAscending = !_isAscending),
-                          ),
+                                        ascending: _isAscending,
+                                        onToggleSort: () => setState(
+                                            () => _isAscending = !_isAscending),
+                                      ),
                                       const SizedBox(height: 12),
                                       ...(_isAscending
                                               ? _guessHistory
@@ -811,6 +880,7 @@ class _GuessChartByFlashCoverPageState
                                       }),
                                     ],
                                   ),
+                                ],
                               ],
                             )
                           : GuessChartLoadingView(

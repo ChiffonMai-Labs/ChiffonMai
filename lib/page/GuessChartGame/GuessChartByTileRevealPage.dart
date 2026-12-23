@@ -21,9 +21,12 @@ import 'package:my_first_flutter_app/widgets/TileRevealImage.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 import '../../widgets/GuessUi.dart';
 import '../../utils/AppDesignTokens.dart';
+import '../../utils/AppTheme.dart';
 import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppToast.dart';
+import '../../widgets/AppUi.dart';
 import '../../widgets/GuessSettingsUi.dart';
+import '../../widgets/SmoothLinearProgressIndicator.dart';
 
 /// 曲绘拼图猜歌：曲绘被切成若干小块（可设置，默认 1000 块），
 /// 每隔一段时间随机揭示一批新的小块并累计显示进度，直到猜中 / 次数用完 / 超时。
@@ -718,11 +721,6 @@ class _GuessChartByTileRevealPageState
 
   @override
   Widget build(BuildContext context) {
-    // 获取屏幕尺寸
-    final screenWidth = MediaQuery.of(context).size.width;
-
-    // 自定义常量
-
     return BackgroundPageScaffold(
       actions: [
         IconButton(
@@ -751,15 +749,20 @@ class _GuessChartByTileRevealPageState
         },
         child: LayoutBuilder(
           builder: (context, constraints) {
-            // 边距
-            double padding = screenWidth * 0.04;
+            final l10n = context.l10n;
+            final scheme = Theme.of(context).colorScheme;
 
             return Column(
               children: [
                 // 主要内容
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(padding, 8, padding, padding),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppDesignTokens.gutter,
+                      4,
+                      AppDesignTokens.gutter,
+                      AppDesignTokens.gutter,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -767,9 +770,9 @@ class _GuessChartByTileRevealPageState
                             ? Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  // 本局状态与每日统计共用布局。
+                                  // 本局状态与每日统计（单行紧凑 HUD + 可展开战绩）
                                   GuessGameStatusPanel(
-                                    roundLabel: context.l10n.flowGuessesLeft,
+                                    roundLabel: l10n.flowGuessesLeft,
                                     roundValue: _maxGuesses > 0
                                         ? (_maxGuesses - _guessCount)
                                             .clamp(0, _maxGuesses)
@@ -784,55 +787,96 @@ class _GuessChartByTileRevealPageState
                                     remainingTime: _remainingTime,
                                     isGameOver: _isGameOver,
                                     isWon: _isWon,
+                                    filterSummary: formatGuessFilterSummary(
+                                      context,
+                                      selectedVersions: _selectedVersions,
+                                      masterMinDx: _masterMinDx,
+                                      masterMaxDx: _masterMaxDx,
+                                      selectedGenres: _selectedGenres,
+                                    ),
+                                    onEditSettings: _showSettingsDialog,
                                   ),
-                                  const SizedBox(height: 20),
+                                  const SizedBox(
+                                      height: AppDesignTokens.cardGap),
 
-                                  // 拼图曲绘展示（抽不到曲时这块换成原因说明）
+                                  // 拼图曲绘舞台（结算原地揭晓完整曲绘）
                                   if (_targetSong == null)
                                     GuessChartNoSongNotice(
                                       message: _loadFailureMessage,
                                       height: 200,
-                                    )
-                                  else if (!_isGameOver)
-                                    Center(
-                                      child: Column(
-                                        children: [
-                                          _buildTileRevealCover(
-                                              _targetSong!.id),
-                                          const SizedBox(height: 8),
-                                          // 拼图进度 + 读秒 + 暂停/继续
-                                          _buildTileRevealControls(),
-                                          const SizedBox(height: 8),
-                                        ],
-                                      ),
+                                      onOpenSettings: _openSettingsAndRestart,
                                     )
                                   else
-                                    Center(
-                                      child: Container(
-                                        width: _coverSize,
-                                        height: _coverSize,
-                                        decoration: BoxDecoration(
-                                          color: AppSurfaces.card(context),
-                                          borderRadius:
-                                              BorderRadius.circular(AppDesignTokens.radiusCard),
-                                        ),
-                                        child: ClipRRect(
-                                          borderRadius:
-                                              BorderRadius.circular(AppDesignTokens.radiusSmall),
-                                          child: GuessCoverImage(
-                                              songId: _targetSong!.id,
-                                              size: _coverSize),
+                                    GuessPromptStageCard(
+                                      badge: _isGameOver
+                                          ? l10n.guessStageFullCover
+                                          : l10n.guessStageTile,
+                                      subtitle: _isGameOver
+                                          ? l10n.guessStageRevealed
+                                          : null,
+                                      trailing: Text(
+                                        '${_isGameOver ? _tileCount : _revealedTileCount} / $_tileCount',
+                                        style: AppTheme.number(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: scheme.primary,
                                         ),
                                       ),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Center(
+                                            child: !_isGameOver
+                                                ? _buildTileRevealCover(
+                                                    _targetSong!.id)
+                                                : Container(
+                                                    width: _coverSize,
+                                                    height: _coverSize,
+                                                    decoration: BoxDecoration(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              AppDesignTokens
+                                                                  .radiusMedium),
+                                                      border: Border.all(
+                                                        color: scheme
+                                                            .outlineVariant
+                                                            .withValues(
+                                                                alpha: 0.55),
+                                                      ),
+                                                    ),
+                                                    child: ClipRRect(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              AppDesignTokens
+                                                                      .radiusMedium -
+                                                                  1),
+                                                      child: GuessCoverImage(
+                                                        songId: _targetSong!.id,
+                                                        size: _coverSize,
+                                                      ),
+                                                    ),
+                                                  ),
+                                          ),
+                                          if (!_isGameOver &&
+                                              _revealedTileCount <
+                                                  _tileCount) ...[
+                                            const SizedBox(height: 12),
+                                            _buildTileRevealControls(),
+                                          ],
+                                        ],
+                                      ),
                                     ),
-                                  const SizedBox(height: 20),
 
-                                  // 游戏结果显示（抽不到曲时没有答案卡片）
-                                  if (_isGameOver && _targetSong != null)
+                                  // 游戏结果显示（隐藏缩略图避免双图重复）
+                                  if (_isGameOver && _targetSong != null) ...[
+                                    const SizedBox(
+                                        height: AppDesignTokens.cardGap),
                                     GuessAnswerCard(
                                       song: _targetSong!,
                                       isWon: _isWon,
-                                      margin: const EdgeInsets.only(top: 20),
+                                      hideCover: true,
+                                      guessCount: _guessCount,
+                                      margin: EdgeInsets.zero,
                                       onTap: () {
                                         Navigator.push(
                                           context,
@@ -844,30 +888,32 @@ class _GuessChartByTileRevealPageState
                                         );
                                       },
                                     ),
+                                  ],
 
-                                  const SizedBox(height: 20),
-
-                                  // 猜测历史
-                                  if (_guessHistory.isNotEmpty)
-                                    Container(
-                                      margin: const EdgeInsets.only(top: 20),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          GuessHistoryHeader(
-                            ascending: _isAscending,
-                            onToggleSort: () =>
-                                setState(() => _isAscending = !_isAscending),
-                          ),
-                                          const SizedBox(height: 12),
-                                          Column(
-                                            children: (_isAscending
-                                                    ? _guessHistory
-                                                    : _guessHistory.reversed
-                                                        .toList())
-                                                .asMap()
-                                                .entries
+                                  // 猜测历史（线索聚合条 + 原版猜测卡片）
+                                  if (_guessHistory.isNotEmpty) ...[
+                                    const SizedBox(
+                                        height: AppDesignTokens.cardGap),
+                                    GuessLockedCluesBar(history: _guessHistory),
+                                    const SizedBox(
+                                        height: AppDesignTokens.cardGap),
+                                    Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        GuessHistoryHeader(
+                                          ascending: _isAscending,
+                                          onToggleSort: () => setState(() =>
+                                              _isAscending = !_isAscending),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        Column(
+                                          children: (_isAscending
+                                                  ? _guessHistory
+                                                  : _guessHistory.reversed
+                                                      .toList())
+                                              .asMap()
+                                              .entries
                                                 .map((entry) {
                                               int displayIndex = _isAscending
                                                   ? entry.key
@@ -877,10 +923,10 @@ class _GuessChartByTileRevealPageState
                                               return _buildGuessHistoryItem(
                                                   entry.value, displayIndex);
                                             }).toList(),
-                                          ),
-                                        ],
-                                      ),
+                                        ),
+                                      ],
                                     ),
+                                  ],
                                 ],
                               )
                             : GuessChartLoadingView(
@@ -937,78 +983,96 @@ class _GuessChartByTileRevealPageState
   /// 全部揭示完或游戏结束后按钮隐藏，只保留进度文字。
   Widget _buildTileRevealControls() {
     final scheme = Theme.of(context).colorScheme;
-    final bool allRevealed = _revealedTileCount >= _tileCount;
+    final l10n = context.l10n;
+    final pct = (_revealedTileCount / _tileCount).clamp(0.0, 1.0);
 
-    return Column(
+    return Row(
       children: [
-        Text(
-          context.l10n.flowP0RevealedP1P2Tiles(((_revealedTileCount * 100 / _tileCount).toStringAsFixed(0)).toString(), (_revealedTileCount).toString(), (_tileCount).toString()),
-          style: TextStyle(
-            fontSize: 13,
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
-        if (!allRevealed && !_isGameOver) ...[
-          const SizedBox(height: 6),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              // 读秒胶囊：暂停时变灰并显示「已暂停」
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                decoration: BoxDecoration(
-                  color: _isRevealPaused
-                      ? scheme.surfaceContainerHighest
-                      : scheme.primary.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  _isRevealPaused
-                      ? context.l10n.flowRevealPaused
-                      : context.l10n.flowNextRevealInP0S((_secondsToNextReveal.toStringAsFixed(1)).toString()),
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: _isRevealPaused
-                        ? scheme.onSurfaceVariant
-                        : scheme.primary,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              // 暂停 / 继续按钮
-              SizedBox(
-                height: 30,
-                child: OutlinedButton.icon(
-                  onPressed: _toggleRevealPause,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: _isRevealPaused
-                        ? scheme.primary
-                        : scheme.onSurfaceVariant,
-                    side: BorderSide(
-                      color: (_isRevealPaused
-                              ? scheme.primary
-                              : scheme.outlineVariant)
-                          .withValues(alpha: _isRevealPaused ? 0.6 : 1.0),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: Text(
+                      _isRevealPaused
+                          ? l10n.flowRevealPaused
+                          : l10n.flowNextRevealInP0S(
+                              _secondsToNextReveal.toStringAsFixed(1),
+                            ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  icon: Icon(
-                    _isRevealPaused ? Icons.play_arrow : Icons.pause,
-                    size: 16,
+                  const SizedBox(width: 8),
+                  Text(
+                    '${(pct * 100).round()}%',
+                    style: AppTheme.number(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
-                  label: Text(
-                    _isRevealPaused ? context.l10n.flowResumeReveal : context.l10n.flowPauseReveal,
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              SmoothLinearProgressIndicator(
+                value: pct,
+                minHeight: 6,
+                color: scheme.primary,
+                backgroundColor: AppSurfaces.track(context),
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusPill),
               ),
             ],
           ),
-        ],
+        ),
+        const SizedBox(width: 12),
+        PressScale(
+          scale: 0.96,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _toggleRevealPause,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer,
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusSmall),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    _isRevealPaused
+                        ? Icons.play_arrow_rounded
+                        : Icons.pause_rounded,
+                    size: 16,
+                    color: scheme.onPrimaryContainer,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    _isRevealPaused
+                        ? l10n.flowResumeReveal
+                        : l10n.flowPauseReveal,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onPrimaryContainer,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }

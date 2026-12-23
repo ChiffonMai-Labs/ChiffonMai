@@ -1355,7 +1355,6 @@ class _GuessChartByChartPeekPageState extends State<GuessChartByChartPeekPage> {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
 
     return BackgroundPageScaffold(
@@ -1380,13 +1379,19 @@ class _GuessChartByChartPeekPageState extends State<GuessChartByChartPeekPage> {
       resizeToAvoidBottomInset: false,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          double padding = screenWidth * 0.04;
+          final l10n = context.l10n;
+          final scheme = Theme.of(context).colorScheme;
 
           return Column(
             children: [
               Expanded(
                 child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(padding, 8, padding, padding),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppDesignTokens.gutter,
+                    4,
+                    AppDesignTokens.gutter,
+                    AppDesignTokens.gutter,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -1394,9 +1399,9 @@ class _GuessChartByChartPeekPageState extends State<GuessChartByChartPeekPage> {
                           ? Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                // 本局状态与每日统计共用布局。
+                                // 本局状态与每日统计（单行紧凑 HUD + 可展开战绩）
                                 GuessGameStatusPanel(
-                                  roundLabel: context.l10n.flowGuessesLeft,
+                                  roundLabel: l10n.flowGuessesLeft,
                                   roundValue: _maxGuesses > 0
                                       ? (_maxGuesses - _guessCount)
                                           .clamp(0, _maxGuesses)
@@ -1411,92 +1416,140 @@ class _GuessChartByChartPeekPageState extends State<GuessChartByChartPeekPage> {
                                   remainingTime: _remainingTime,
                                   isGameOver: _isGameOver,
                                   isWon: _isWon,
+                                  filterSummary: formatGuessFilterSummary(
+                                    context,
+                                    selectedVersions: _selectedVersions,
+                                    masterMinDx: _masterMinDx,
+                                    masterMaxDx: _masterMaxDx,
+                                    selectedGenres: _selectedGenres,
+                                  ),
+                                  onEditSettings: _showSettingsDialog,
                                 ),
-                                const SizedBox(height: 20),
+                                const SizedBox(height: AppDesignTokens.cardGap),
 
-                                // 谱面片段区（裸谱面 + 自制控件）
-                                // 游戏结束后保留：可无限复播且带音频对答案
-                                _buildChartClipArea(),
-                                const SizedBox(height: 10),
-                                // 播放控制行
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    // 本局播放难度的标签（带难度底色）
-                                    if (_resolvedDifficulty != null &&
-                                        GuessChartByChartPeekPage
-                                            .difficultyNames
-                                            .containsKey(_resolvedDifficulty))
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 10, vertical: 6),
-                                        decoration: BoxDecoration(
-                                          color: GuessChartByChartPeekPage
-                                                      .difficultyColors[
-                                                  _resolvedDifficulty] ??
-                                              Colors.grey,
-                                          borderRadius:
-                                              BorderRadius.circular(AppDesignTokens.radiusSmall),
-                                        ),
-                                        child: Text(
+                                // 谱面片段舞台（裸谱面保留原逻辑，结算后可带原声无限复播）
+                                GuessPromptStageCard(
+                                  badge: l10n.guessStageChartPeek,
+                                  trailing: (_resolvedDifficulty != null &&
                                           GuessChartByChartPeekPage
-                                                      .difficultyNames[
-                                                  _resolvedDifficulty!] ??
-                                              '',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.bold,
+                                              .difficultyNames
+                                              .containsKey(_resolvedDifficulty))
+                                      ? Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 9, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: GuessChartByChartPeekPage
+                                                        .difficultyColors[
+                                                    _resolvedDifficulty] ??
+                                                Colors.grey,
+                                            borderRadius: BorderRadius.circular(
+                                                AppDesignTokens.radiusPill),
                                           ),
-                                        ),
+                                          child: Text(
+                                            GuessChartByChartPeekPage
+                                                        .difficultyNames[
+                                                    _resolvedDifficulty!] ??
+                                                '',
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        )
+                                      : null,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      _buildChartClipArea(),
+                                      const SizedBox(height: 12),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              _isGameOver
+                                                  ? (_answerAudioLoading
+                                                      ? l10n.flowLoadingAudio2
+                                                      : (_answerAudioFailed
+                                                          ? l10n.flowReplayExcerptAudioUnavailable
+                                                          : (_answerAudioReady
+                                                              ? l10n.flowReplayExcerptWithAudio
+                                                              : l10n.flowReplayExcerpt)))
+                                                  : _replayLabel,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                color: scheme.onSurfaceVariant,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          FilledButton.icon(
+                                            onPressed: (_answerAudioLoading ||
+                                                    (!_isGameOver &&
+                                                        _clipFinished &&
+                                                        _replaysLeft <= 0))
+                                                ? null
+                                                : _togglePlayPause,
+                                            icon: Icon(
+                                              (_clipFinished ||
+                                                      (_isGameOver &&
+                                                          !_answerAudioFailed))
+                                                  ? Icons.replay_rounded
+                                                  : Icons.play_arrow_rounded,
+                                              size: 18,
+                                            ),
+                                            label: Text(
+                                              _isGameOver
+                                                  ? (_answerAudioLoading
+                                                      ? l10n.flowLoadingAudio2
+                                                      : (_answerAudioFailed
+                                                          ? l10n.flowReplayExcerptAudioUnavailable
+                                                          : (_answerAudioReady
+                                                              ? l10n.flowReplayExcerptWithAudio
+                                                              : l10n.flowReplayExcerpt)))
+                                                  : (!_clipStarted
+                                                      ? l10n.flowPlayExcerpt
+                                                      : (_clipFinished
+                                                          ? l10n.flowReplayP0(
+                                                              _replayLabel
+                                                                  .toString())
+                                                          : l10n.flowPause)),
+                                              style: const TextStyle(
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                            style: FilledButton.styleFrom(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 14,
+                                                      vertical: 8),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(
+                                                        AppDesignTokens
+                                                            .radiusSmall),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    const SizedBox(width: 10),
-                                    // 播放/暂停/复播
-                                    ElevatedButton.icon(
-                                      onPressed: (_answerAudioLoading ||
-                                              (!_isGameOver &&
-                                                  _clipFinished &&
-                                                  _replaysLeft <= 0))
-                                          ? null
-                                          : _togglePlayPause,
-                                      icon: Icon(
-                                        (_clipFinished ||
-                                                (_isGameOver &&
-                                                    !_answerAudioFailed))
-                                            ? Icons.replay
-                                            : Icons.play_arrow,
-                                        size: 20,
-                                      ),
-                                      label: Text(
-                                        _isGameOver
-                                            ? (_answerAudioLoading
-                                                ? context.l10n.flowLoadingAudio2
-                                                : (_answerAudioFailed
-                                                    ? context.l10n.flowReplayExcerptAudioUnavailable
-                                                    : (_answerAudioReady
-                                                        ? context.l10n.flowReplayExcerptWithAudio
-                                                        : context.l10n.flowReplayExcerpt)))
-                                            : (!_clipStarted
-                                                ? context.l10n.flowPlayExcerpt
-                                                : (_clipFinished
-                                                    ? context.l10n.flowReplayP0((_replayLabel).toString())
-                                                    : context.l10n.flowPause)),
-                                      ),
-                                      style: ElevatedButton.styleFrom(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 16),
-                                      ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                                const SizedBox(height: 20),
 
                                 // 游戏结果显示
-                                if (_isGameOver && _targetSong != null)
+                                if (_isGameOver && _targetSong != null) ...[
+                                  const SizedBox(
+                                      height: AppDesignTokens.cardGap),
                                   GuessAnswerCard(
                                     song: _targetSong!,
                                     isWon: _isWon,
-                                    margin: const EdgeInsets.only(top: 20),
+                                    guessCount: _guessCount,
+                                    margin: EdgeInsets.zero,
                                     onTap: () {
                                       Navigator.push(
                                         context,
@@ -1508,20 +1561,24 @@ class _GuessChartByChartPeekPageState extends State<GuessChartByChartPeekPage> {
                                       );
                                     },
                                   ),
+                                ],
 
-                                const SizedBox(height: 20),
-
-                                // 猜测历史
-                                if (_guessHistory.isNotEmpty)
+                                // 猜测历史（线索聚合条 + 原版猜测卡片）
+                                if (_guessHistory.isNotEmpty) ...[
+                                  const SizedBox(
+                                      height: AppDesignTokens.cardGap),
+                                  GuessLockedCluesBar(history: _guessHistory),
+                                  const SizedBox(
+                                      height: AppDesignTokens.cardGap),
                                   Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
                                       GuessHistoryHeader(
-                            ascending: _isAscending,
-                            onToggleSort: () =>
-                                setState(() => _isAscending = !_isAscending),
-                          ),
+                                        ascending: _isAscending,
+                                        onToggleSort: () => setState(
+                                            () => _isAscending = !_isAscending),
+                                      ),
                                       const SizedBox(height: 12),
                                       ...(_isAscending
                                               ? _guessHistory
@@ -1539,6 +1596,7 @@ class _GuessChartByChartPeekPageState extends State<GuessChartByChartPeekPage> {
                                       }),
                                     ],
                                   ),
+                                ],
                               ],
                             )
                           : Center(

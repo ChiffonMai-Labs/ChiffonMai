@@ -39,6 +39,7 @@ import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/ChartPeekPlaybackUi.dart';
 import '../../widgets/ErrorMessageDialog.dart';
+import '../song_info/SongInfoPage.dart';
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 class GameRoomPage extends StatefulWidget {
@@ -90,6 +91,8 @@ class _GameRoomPageState extends State<GameRoomPage> {
   DateTime? _roundDeadline;
   int _modeGeneration = 0;
   final Map<String, Future<GuessSong?>> _guessDetails = {};
+  final Map<String, GuessSong> _resolvedGuessSongs = {};
+  bool _showOriginalAudioTab = false;
   bool _audioLoading = false;
   bool _actionPending = false;
   String? _pendingAction, _pendingSongId, _pendingLetter;
@@ -233,16 +236,17 @@ class _GameRoomPageState extends State<GameRoomPage> {
         : (isDraw ? context.l10n.flowNoOneScoredInThisGame : null);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: isDraw
-            ? scheme.surfaceContainerHighest
-            : AppColors.successSurface(brightness),
-        borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+            ? AppSurfaces.card(context)
+            : AppColors.podiumSurface(brightness),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isDraw
-              ? scheme.outlineVariant
-              : AppColors.successForeground(brightness).withValues(alpha: 0.4),
+              ? scheme.outlineVariant.withValues(alpha: 0.55)
+              : AppColors.warningOrange(brightness).withValues(alpha: 0.35),
         ),
       ),
       child: Column(
@@ -252,11 +256,9 @@ class _GameRoomPageState extends State<GameRoomPage> {
             headline,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: isDraw
-                  ? scheme.onSurface
-                  : AppColors.successForeground(brightness),
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: scheme.onSurface,
             ),
           ),
           if (subline != null) ...[
@@ -265,10 +267,8 @@ class _GameRoomPageState extends State<GameRoomPage> {
               subline,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 14,
-                color: isDraw
-                    ? scheme.onSurfaceVariant
-                    : AppColors.successForeground(brightness),
+                fontSize: 12.5,
+                color: scheme.onSurfaceVariant,
               ),
             ),
           ],
@@ -287,21 +287,44 @@ class _GameRoomPageState extends State<GameRoomPage> {
         [];
     if (correctGuesses.isEmpty) return const SizedBox.shrink();
     final latestGuess = correctGuesses.last;
+    final brightness = Theme.of(context).brightness;
+    final scheme = Theme.of(context).colorScheme;
 
     return Container(
-      padding: const EdgeInsets.all(12),
-      margin: const EdgeInsets.only(bottom: 12),
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.successSurface(Theme.of(context).brightness),
-        borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
-      ),
-      child: Text(
-        context.l10n.flowP0GotItP1Points((_getGuessPlayerDisplayName(latestGuess.playerId, latestGuess.playerNickname)).toString(), (latestGuess.score).toString()),
-        style: TextStyle(
-          color: AppColors.successForeground(Theme.of(context).brightness),
-          fontSize: 16,
-          fontWeight: FontWeight.bold,
+        color: AppColors.podiumSurface(brightness),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: AppColors.warningOrange(brightness).withValues(alpha: 0.35),
         ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.emoji_events_rounded,
+            size: 22,
+            color: AppColors.warningOrange(brightness),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              context.l10n.flowP0GotItP1Points(
+                _getGuessPlayerDisplayName(
+                  latestGuess.playerId,
+                  latestGuess.playerNickname,
+                ),
+                latestGuess.score.toString(),
+              ),
+              style: TextStyle(
+                color: scheme.onSurface,
+                fontSize: 14.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1143,356 +1166,355 @@ class _GameRoomPageState extends State<GameRoomPage> {
         scoreOf: _settledScoreOf,
       );
 
+  bool _hasInStageFullCover(GameType type) =>
+      type == GameType.cover ||
+      type == GameType.blurred ||
+      type == GameType.pixelated ||
+      type == GameType.flash ||
+      type == GameType.tileReveal;
+
+  String _stageBadgeOf(BuildContext context, GameType type, bool revealed) {
+    final l10n = context.l10n;
+    if (revealed && _hasInStageFullCover(type)) {
+      return l10n.guessStageFullCover;
+    }
+    return switch (type) {
+      GameType.info => l10n.guessInferenceBoard,
+      GameType.cover => l10n.guessStageCrop,
+      GameType.blurred => l10n.featureBlurredCoverQuiz,
+      GameType.pixelated => l10n.featurePixelCoverQuiz,
+      GameType.flash => l10n.guessStageFlash,
+      GameType.tileReveal => l10n.guessStageTile,
+      GameType.chartPeek => l10n.guessStageChartPeek,
+      GameType.alia => l10n.guessStageAlias,
+      GameType.letters => l10n.guessStageLetters,
+      _ => type.localizedName,
+    };
+  }
+
+  Widget _buildRoundHud() {
+    final room = _currentRoom ?? widget.room;
+    final state = _gameState;
+    if (state == null) return const SizedBox.shrink();
+    return MultiplayerRoundHud(
+      room: room,
+      maxGuesses: state.maxGuesses,
+      currentGuesses: state.currentGuesses,
+      timeLimit: state.timeLimit,
+      remainingTime: _remainingTime,
+      isOver: state.isRoundOver || state.isGameOver,
+      currentPlayerId: _manager.currentPlayerId,
+      displayName: _getPlayerDisplayName,
+      scoreOf: _settledScoreOf,
+    );
+  }
+
+  List<GuessSong> _resolvedGuessesInOrder() {
+    final state = _gameState;
+    if (state == null || state.guesses.isEmpty) return const [];
+    final list = <GuessSong>[];
+    final targetId = _targetSong?.id;
+    final brightnessName = Theme.of(context).brightness.name;
+    for (final g in state.guesses) {
+      final key = '${g.songId}:$targetId:$brightnessName';
+      final resolved = _resolvedGuessSongs[key];
+      if (resolved != null) list.add(resolved);
+    }
+    return list;
+  }
+
+  Widget _buildPlayingStageCard() {
+    final room = _currentRoom ?? widget.room;
+    final type = room.gameType;
+    final l10n = context.l10n;
+    if (type == GameType.info) {
+      final resolved = _resolvedGuessesInOrder();
+      if (resolved.isEmpty) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(top: AppDesignTokens.cardGap),
+        child: GuessPromptStageCard(
+          badge: l10n.guessInferenceBoard,
+          child: GuessLockedCluesBar(history: resolved, embedded: true),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: AppDesignTokens.cardGap),
+      child: GuessPromptStageCard(
+        badge: _stageBadgeOf(context, type, false),
+        child: _buildModeSpecificHint(),
+      ),
+    );
+  }
+
+  Widget _buildRevealStageCard() {
+    final room = _currentRoom ?? widget.room;
+    final state = _gameState;
+    final target = _targetSong;
+    if (state == null || target == null) return const SizedBox.shrink();
+    final type = room.gameType;
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+
+    if (type == GameType.reverseAudio || type == GameType.pitchAudio) {
+      final musicId = LuoXueSongUtil.toLxnsMusicId(target.id);
+      if (musicId <= 0) return const SizedBox.shrink();
+      final seed =
+          '${room.roomId}-${state.roundId ?? state.currentRound}-${target.id}';
+      return Padding(
+        padding: const EdgeInsets.only(top: AppDesignTokens.cardGap),
+        child: GuessPromptStageCard(
+          badge: _showOriginalAudioTab
+              ? l10n.guessAudioOriginalTab
+              : type.localizedName,
+          trailing: Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              color: AppSurfaces.track(context),
+              borderRadius: BorderRadius.circular(AppDesignTokens.radiusPill),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PressScale(
+                  scale: 0.96,
+                  child: GestureDetector(
+                    onTap: () => setState(() => _showOriginalAudioTab = false),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: !_showOriginalAudioTab
+                            ? AppSurfaces.card(context)
+                            : Colors.transparent,
+                        borderRadius:
+                            BorderRadius.circular(AppDesignTokens.radiusPill),
+                      ),
+                      child: Text(
+                        l10n.guessAudioClipTab,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: !_showOriginalAudioTab
+                              ? scheme.onSurface
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                PressScale(
+                  scale: 0.96,
+                  child: GestureDetector(
+                    onTap: () => setState(() => _showOriginalAudioTab = true),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _showOriginalAudioTab
+                            ? AppSurfaces.card(context)
+                            : Colors.transparent,
+                        borderRadius:
+                            BorderRadius.circular(AppDesignTokens.radiusPill),
+                      ),
+                      child: Text(
+                        l10n.guessAudioOriginalTab,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: _showOriginalAudioTab
+                              ? scheme.onSurface
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          child: _showOriginalAudioTab
+              ? GuessOriginalAudioCard(
+                  key: ValueKey(seed),
+                  musicId: musicId.toString(),
+                  mode: type == GameType.reverseAudio
+                      ? GuessAudioMode.reverseAudio
+                      : GuessAudioMode.pitchAudio,
+                  duration: room.playDuration,
+                  rate: room.audioRate,
+                  seed: seed,
+                )
+              : _buildAudioPlayerHint(room.roomId, state.currentRound, target.id),
+        ),
+      );
+    }
+
+    if (_hasInStageFullCover(type)) {
+      return Padding(
+        padding: const EdgeInsets.only(top: AppDesignTokens.cardGap),
+        child: GuessPromptStageCard(
+          badge: _stageBadgeOf(context, type, true),
+          subtitle: l10n.guessStageRevealed,
+          child: _buildModeSpecificHint(),
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+
   Widget _buildGameArea(Brightness brightness) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
     if (_gameState == null) {
       return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.sports_esports_outlined,
-              size: 44,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              (_currentRoom?.status == RoomStatus.playing ||
-                      _currentRoom?.status == RoomStatus.ended)
-                  ? context.l10n.flowRestoringGame
-                  : context.l10n.flowWaitingForTheGameToStart,
-              style: TextStyle(
-                fontSize: 15,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.sports_esports_outlined,
+                size: 40,
+                color: scheme.onSurfaceVariant,
               ),
-            ),
-          ],
+              const SizedBox(height: 10),
+              Text(
+                (_currentRoom?.status == RoomStatus.playing ||
+                        _currentRoom?.status == RoomStatus.ended)
+                    ? l10n.flowRestoringGame
+                    : l10n.flowWaitingForTheGameToStart,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
 
     if (_gameState!.isGameOver) {
       return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.emoji_events,
-                  size: 26, color: AppColors.warningOrange(brightness)),
-              const SizedBox(width: 8),
-               Text(context.l10n.flowGameOver,
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-            ],
-          ),
-          const SizedBox(height: 12),
+          _buildRoundHud(),
+          const SizedBox(height: AppDesignTokens.cardGap),
           _buildGameResultBanner(brightness),
-          const SizedBox(height: 16),
-          _buildAudioAnswerArea(),
-
-          // 显示答案区域（绿色背景）
-          if (_targetSong != null) _buildAnswerDisplay(),
-
-          const SizedBox(height: 16),
+          _buildRevealStageCard(),
+          if (_targetSong != null) ...[
+            const SizedBox(height: AppDesignTokens.cardGap),
+            _buildAnswerDisplay(),
+          ],
+          const SizedBox(height: AppDesignTokens.cardGap),
           _buildScoreboard(),
-
-          // 服务端已完成终局结算；房主可直接开启一局新游戏。
-          if (_currentPlayer?.isHost == true)
-            Container(
-              margin: const EdgeInsets.only(top: 20),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  ElevatedButton(
-                    onPressed: _actionPending ? null : _handleRestartGame,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                    ),
-                    child:  Text(context.l10n.flowPlayAgain),
-                  ),
-                ],
-              ),
-            ),
         ],
       );
     }
 
     if (_gameState!.isRoundOver) {
+      final winnerBanner = _buildRoundWinner();
       return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.flag,
-                  size: 22, color: Theme.of(context).colorScheme.primary),
-              const SizedBox(width: 8),
-               Text(context.l10n.flowRoundOver,
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          // 显示当前回合答对的玩家（只显示最新的答对记录）
-          _buildRoundWinner(),
-          _buildAudioAnswerArea(),
-
-          // 显示答案区域（绿色背景）
-          if (_targetSong != null) _buildAnswerDisplay(),
-
-          const SizedBox(height: 16),
-
-          // 显示排行榜（放在下一轮按钮之前）
+          _buildRoundHud(),
+          if (winnerBanner is! SizedBox) ...[
+            const SizedBox(height: AppDesignTokens.cardGap),
+            winnerBanner,
+          ],
+          _buildRevealStageCard(),
+          if (_targetSong != null) ...[
+            const SizedBox(height: AppDesignTokens.cardGap),
+            _buildAnswerDisplay(),
+          ],
+          const SizedBox(height: AppDesignTokens.cardGap),
           _buildScoreboard(),
-
-          const SizedBox(height: 16),
-
-          // 以服务端确认的回合结束状态开放下一轮，包括共享次数耗尽。
-          if (_currentPlayer?.isHost == true)
-            ElevatedButton(
-              onPressed: _actionPending ? null : _handleNextRound,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Theme.of(context).colorScheme.onPrimary,
-              ),
-              child:  Text(context.l10n.flowNextRound2),
-            ),
         ],
       );
     }
 
-    // 如果当前玩家已投降，显示等待提示
+    // 如果当前玩家已投降，显示观战等待卡片
     if (_hasSurrendered) {
       return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 16),
-          Icon(
-            Icons.hourglass_empty,
-            size: 40,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(height: 12),
-           Text(
-            context.l10n.flowYouSurrenderedWaitingForOtherPlayers,
-            style: TextStyle(
-                fontSize: 17, fontWeight: FontWeight.bold, color: Colors.grey),
-          ),
-          const SizedBox(height: 12),
-
-          // 显示剩余时间（给投降玩家看）
-          if (_remainingTime > 0)
-            Text(
-              context.l10n.flowTimeRemainingP0S((_remainingTime).toString()),
-              style: TextStyle(
-                fontSize: 15,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+          _buildRoundHud(),
+          const SizedBox(height: AppDesignTokens.cardGap),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+            decoration: BoxDecoration(
+              color: AppSurfaces.card(context),
+              borderRadius: BorderRadius.circular(AppDesignTokens.radiusCard),
+              border: Border.all(
+                color: scheme.outlineVariant.withValues(alpha: 0.55),
               ),
             ),
-
-          const SizedBox(height: 16),
-
-          // 猜测历史（从游戏状态获取，实时更新）
-          if (_gameState != null && _gameState!.guesses.isNotEmpty)
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.hourglass_empty_rounded,
+                  size: 32,
+                  color: scheme.onSurfaceVariant,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  l10n.mpRoomSpectating,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.mpRoomSpectatingHint,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (_gameState!.guesses.isNotEmpty) ...[
+            const SizedBox(height: AppDesignTokens.cardGap),
             _buildGuessHistory(),
+          ],
         ],
       );
     }
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // 模式专属提示（曲绘截取/模糊曲绘/音频播放器）
-        _buildModeSpecificHint(),
-
-        // 状态徽章行：倒计时 + 剩余次数。
-        // 原先这两条是两行裸文字，和模式提示、搜索框混在一起没有视觉分组，
-        // 玩家扫一眼看不到「还剩多少时间/几次机会」。改成带图标的徽章，
-        // 并用底色表达危险程度（时间紧迫 / 次数将尽）。
-        _buildStatusBadges(brightness),
+        _buildRoundHud(),
+        _buildPlayingStageCard(),
         if (_actionPending ||
             (_gameState!.timeLimit > 0 && _remainingTime == 0))
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(_actionPending ? context.l10n.flowWaitingForServerConfirmation : context.l10n.flowTimeIsUpWaitingForRoundResults),
+            child: Text(
+              _actionPending
+                  ? l10n.flowWaitingForServerConfirmation
+                  : l10n.flowTimeIsUpWaitingForRoundResults,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            ),
           ),
-
-        const SizedBox(height: 12),
-
-        // 猜测历史（从游戏状态获取，实时更新）
-        if (_gameState != null && _gameState!.guesses.isNotEmpty)
+        if (_gameState!.guesses.isNotEmpty) ...[
+          const SizedBox(height: AppDesignTokens.cardGap),
           _buildGuessHistory(),
+        ],
       ],
     );
   }
-
-  Widget _buildSearchField() {
-    // 搜索框加一个前置图标，避免它和上面的模式提示糊成一团
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                enabled: _canAct && !_hasSurrendered,
-                controller: _searchController,
-                decoration: InputDecoration(
-                  hintText: context.l10n.flowSearchSongIDBPMChartDesignerAnd,
-                  prefixIcon: GuessSearchIcon(searching: _isSearching),
-                  border: const OutlineInputBorder(),
-                  isDense: true,
-                  suffixIcon: _searchController.text.isEmpty
-                      ? null
-                      : IconButton(
-                          icon: const Icon(Icons.clear, size: 20),
-                          onPressed: () {
-                            setState(() {
-                              _clearSearchInput();
-                            });
-                          },
-                        ),
-                ),
-                onChanged: _handleSearchInput,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  /// 状态徽章行：剩余时间 + 剩余猜测次数（房间共享）。
-  ///
-  /// 两者都是「一眼要知道」的读数，用同一种徽章形态并排显示；进入危险区间
-  /// （时间 ≤10 秒 / 次数 ≤3）时整块变底色，比只改文字颜色更容易被注意到。
-  Widget _buildStatusBadges(Brightness brightness) {
-    if (_gameState == null) return const SizedBox.shrink();
-    final scheme = Theme.of(context).colorScheme;
-    final maxGuesses = _gameState!.maxGuesses;
-    final int? guessesLeft = maxGuesses <= 0
-        ? null
-        : max(0, maxGuesses - _gameState!.currentGuesses);
-    final limit = _gameState!.timeLimit;
-    final unlimited = limit <= 0;
-    final urgent = !unlimited && _remainingTime <= 15;
-    final ringColor =
-        urgent ? AppColors.errorRed(brightness) : scheme.primary;
-    final timeLabel = unlimited
-        ? context.l10n.flowNoTimeLimit
-        : (_remainingTime <= 0
-            ? context.l10n.flowTimeIsUp
-            : (urgent ? context.l10n.flowAlmostOutOfTime : context.l10n.flowPlentyOfTime));
-    final muted = TextStyle(fontSize: 11, color: scheme.onSurfaceVariant);
-    final low = guessesLeft != null && guessesLeft <= 3;
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: AppCard(
-                radius: 18,
-                padding: const EdgeInsets.all(10),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          SizedBox.expand(
-                            child: TweenAnimationBuilder<double>(
-                              tween: Tween(
-                                  end: unlimited
-                                      ? 1
-                                      : (_remainingTime / limit)
-                                          .clamp(0.0, 1.0)),
-                              duration: AppDesignTokens.motion(
-                                  context, const Duration(seconds: 1)),
-                              builder: (context, value, _) =>
-                                  CircularProgressIndicator(
-                                value: value,
-                                strokeWidth: 5,
-                                strokeCap: StrokeCap.round,
-                                color: ringColor,
-                                backgroundColor: AppSurfaces.track(context),
-                              ),
-                            ),
-                          ),
-                          Text(unlimited ? '∞' : '$_remainingTime',
-                              style: AppTheme.number(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: scheme.onSurface)),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(context.l10n.flowTimeLeft, style: muted),
-                          Text(timeLabel,
-                              style: const TextStyle(
-                                  fontSize: 13, fontWeight: FontWeight.w600)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: AppCard(
-                radius: 18,
-                padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(context.l10n.flowGuessesLeft, style: muted),
-                    const SizedBox(height: 6),
-                    // 次数不多时用圆点一眼数清，太多就显示数字
-                    if (guessesLeft != null && maxGuesses <= 10)
-                      Wrap(
-                        spacing: 4,
-                        runSpacing: 4,
-                        children: [
-                          for (var i = 0; i < maxGuesses; i++)
-                            AnimatedContainer(
-                              duration: AppDesignTokens.motion(
-                                  context, AppDesignTokens.mediumMotion),
-                              width: 10,
-                              height: 10,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: i < guessesLeft
-                                    ? (low
-                                        ? AppColors.warningOrange(brightness)
-                                        : scheme.primary)
-                                    : AppSurfaces.track(context),
-                              ),
-                            ),
-                        ],
-                      )
-                    else
-                      Text(guessesLeft == null ? context.l10n.flowAny : context.l10n.flowP0Times((guessesLeft).toString()),
-                          style: AppTheme.number(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: scheme.onSurface)),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
 
   Widget _buildSearchResultItem(Song song, {bool showDivider = true}) {
     final aliases = _songAliasManager.aliases[song.title] ?? const [];
@@ -1540,9 +1562,17 @@ class _GameRoomPageState extends State<GameRoomPage> {
       guesses.sort((a, b) => b.guessedAt.compareTo(a.guessedAt));
     }
 
+    final roomType = _currentRoom?.gameType ?? widget.room.gameType;
+    final resolvedClues = _resolvedGuessesInOrder();
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (roomType != GameType.letters &&
+            roomType != GameType.info &&
+            resolvedClues.isNotEmpty) ...[
+          GuessLockedCluesBar(history: resolvedClues),
+          const SizedBox(height: AppDesignTokens.cardGap),
+        ],
         GuessHistoryHeader(
           ascending: _isAscending,
           count: guesses.length,
@@ -1570,6 +1600,18 @@ class _GameRoomPageState extends State<GameRoomPage> {
       builder: (context, snapshot) {
         final guessSong = snapshot.data;
         if (guessSong != null) {
+          if (!_resolvedGuessSongs.containsKey(detailsKey)) {
+            final generation = _modeGeneration;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted ||
+                  _isLeaving ||
+                  generation != _modeGeneration ||
+                  _resolvedGuessSongs.containsKey(detailsKey)) {
+                return;
+              }
+              setState(() => _resolvedGuessSongs[detailsKey] = guessSong);
+            });
+          }
           return GuessHistoryCard(
             guessSong: guessSong,
             index: guessNumber - 1,
@@ -1672,48 +1714,21 @@ class _GameRoomPageState extends State<GameRoomPage> {
       song: _targetSong!,
       isWon: false,
       headerText: context.l10n.flowThisGameSAnswer,
-      margin: const EdgeInsets.only(top: 20),
+      hideCover: _hasInStageFullCover(roomType),
+      margin: EdgeInsets.zero,
       cover: CoverUtil.buildCoverWidgetWithContext(context, _targetSong!.id, 66),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => SongInfoPage(songId: _targetSong!.id),
+          ),
+        );
+      },
       footer: roomType == GameType.chartPeek
           ? _buildChartPeekHint(
               widget.room.roomId, _gameState!.currentRound, _targetSong!.id)
           : null,
-    );
-  }
-
-  Widget _buildAudioAnswerArea() {
-    final room = _currentRoom ?? widget.room;
-    final state = _gameState;
-    final target = _targetSong;
-    if (state == null || target == null ||
-        (!state.isRoundOver && !state.isGameOver) ||
-        (room.gameType != GameType.reverseAudio &&
-            room.gameType != GameType.pitchAudio)) {
-      return const SizedBox.shrink();
-    }
-    final musicId = LuoXueSongUtil.toLxnsMusicId(target.id);
-    if (musicId <= 0) return const SizedBox.shrink();
-    final seed = '${room.roomId}-${state.roundId ?? state.currentRound}-${target.id}';
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildAudioPlayerHint(room.roomId, state.currentRound, target.id),
-          const SizedBox(height: 16),
-          GuessOriginalAudioCard(
-            key: ValueKey(seed),
-            musicId: musicId.toString(),
-            mode: room.gameType == GameType.reverseAudio
-                ? GuessAudioMode.reverseAudio : GuessAudioMode.pitchAudio,
-            duration: room.playDuration,
-            rate: room.audioRate,
-            seed: seed,
-          ),
-          const SizedBox(height: 16),
-          _buildSearchField(),
-        ],
-      ),
     );
   }
 
@@ -1750,102 +1765,119 @@ class _GameRoomPageState extends State<GameRoomPage> {
         return a.playerId.compareTo(b.playerId);
       });
 
-    return Column(
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.emoji_events_outlined, size: 20, color: scheme.primary),
-            const SizedBox(width: 6),
-            Text(
-              context.l10n.featureLeaderboards,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: scheme.onSurface,
-              ),
-            ),
-          ],
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppSurfaces.card(context),
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusCard),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.55),
         ),
-        const SizedBox(height: 10),
-        ...sortedPlayers.asMap().entries.map((entry) {
-          final int index = entry.key;
-          final PlayerEntity player = entry.value;
-          final bool isMe = player.playerId == _manager.currentPlayerId;
-          final int gain = roundGains[player.playerId] ?? 0;
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.emoji_events_outlined,
+                  size: 18, color: scheme.primary),
+              const SizedBox(width: 6),
+              Text(
+                context.l10n.mpRoomStandings,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: scheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ...sortedPlayers.asMap().entries.map((entry) {
+            final int index = entry.key;
+            final PlayerEntity player = entry.value;
+            final bool isMe = player.playerId == _manager.currentPlayerId;
+            final int gain = roundGains[player.playerId] ?? 0;
 
-          return Container(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-            margin: const EdgeInsets.symmetric(vertical: 3),
-            decoration: BoxDecoration(
-              color: index < 3
-                  ? AppColors.podiumSurface(brightness)
-                  : scheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
-              border: isMe
-                  ? Border.all(color: scheme.primary, width: 1.5)
-                  : Border.all(color: scheme.outlineVariant),
-            ),
-            child: Row(
-              children: [
-                // 名次徽章：前三名用奖牌，其余用序号
-                SizedBox(
-                  width: 30,
-                  child: index < 3
-                      ? Text(
-                          const ['🥇', '🥈', '🥉'][index],
-                          style: const TextStyle(fontSize: 17),
-                          textAlign: TextAlign.center,
-                        )
-                      : Text(
-                          '${index + 1}',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: scheme.onSurfaceVariant,
+            return Container(
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+              margin: const EdgeInsets.symmetric(vertical: 3),
+              decoration: BoxDecoration(
+                color: index < 3
+                    ? AppColors.podiumSurface(brightness)
+                    : AppSurfaces.inset(context),
+                borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+                border: isMe
+                    ? Border.all(color: scheme.primary, width: 1.5)
+                    : Border.all(
+                        color: scheme.outlineVariant.withValues(alpha: 0.45),
+                      ),
+              ),
+              child: Row(
+                children: [
+                  // 名次徽章：前三名用奖牌，其余用序号
+                  SizedBox(
+                    width: 30,
+                    child: index < 3
+                        ? Text(
+                            const ['🥇', '🥈', '🥉'][index],
+                            style: const TextStyle(fontSize: 17),
+                            textAlign: TextAlign.center,
+                          )
+                        : Text(
+                            '${index + 1}',
+                            style: AppTheme.number(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                            textAlign: TextAlign.center,
                           ),
-                          textAlign: TextAlign.center,
-                        ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    _getPlayerDisplayName(player),
-                    style: TextStyle(
-                      fontWeight: isMe ? FontWeight.bold : FontWeight.normal,
-                    ),
-                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-                // 本回合增量：让「得分怎么来的」一眼可见
-                if (gain > 0) ...[
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppColors.successSurface(brightness),
-                      borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
-                    ),
+                  const SizedBox(width: 10),
+                  Expanded(
                     child: Text(
-                      '+$gain',
+                      _getPlayerDisplayName(player),
                       style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.successForeground(brightness),
+                        fontWeight: isMe ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  // 本回合增量：让「得分怎么来的」一眼可见
+                  if (gain > 0) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppColors.successSurface(brightness),
+                        borderRadius:
+                            BorderRadius.circular(AppDesignTokens.radiusSmall),
+                      ),
+                      child: Text(
+                        '+$gain',
+                        style: AppTheme.number(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.successForeground(brightness),
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 8),
+                  ],
+                  Text(
+                    context.l10n.flowP0Points((player.score).toString()),
+                    style: AppTheme.number(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                  const SizedBox(width: 8),
                 ],
-                Text(
-                  context.l10n.flowP0Points((player.score).toString()),
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ],
-            ),
-          );
-        }),
-      ],
+              ),
+            );
+          }),
+        ],
+      ),
     );
   }
 
@@ -2305,7 +2337,8 @@ class _GameRoomPageState extends State<GameRoomPage> {
   /// 回合开始时整张曲绘显示 flashDurationMs（房间设置，各端一致），随后消失，
   /// 之后只能凭记忆猜 —— 与单人「曲绘快闪猜歌」同一套规则。
   Widget _buildFlashCoverHint(String targetSongId) {
-    final bool isGameOver = _gameState?.isGameOver ?? false;
+    final bool isGameOver =
+        (_gameState?.isGameOver ?? false) || (_gameState?.isRoundOver ?? false);
     final bool showCover = isGameOver || _flashVisible;
     final Brightness brightness = Theme.of(context).brightness;
 
@@ -2369,7 +2402,8 @@ class _GameRoomPageState extends State<GameRoomPage> {
   Widget _buildTileRevealHint(
       String roomId, int roundNumber, String targetSongId) {
     final int tileCount = _currentRoom?.tileCount ?? 1000;
-    final bool isGameOver = _gameState?.isGameOver ?? false;
+    final bool isGameOver =
+        (_gameState?.isGameOver ?? false) || (_gameState?.isRoundOver ?? false);
 
     // 游戏结束：直接给完整曲绘对答案
     if (isGameOver) {
@@ -2976,7 +3010,8 @@ class _GameRoomPageState extends State<GameRoomPage> {
 
     final rect = _cropRect!;
     final double size = 200.0;
-    final bool isGameOver = _gameState?.isGameOver ?? false;
+    final bool isGameOver =
+        (_gameState?.isGameOver ?? false) || (_gameState?.isRoundOver ?? false);
     // 提前解析实际存在的资源，避免倒计时、搜索或主题重建时反复触发
     // 不存在的 DX 原始 ID 的 errorBuilder，导致已加载的备用曲绘消失。
     final provider = _croppedCoverProvider;
@@ -3101,7 +3136,8 @@ class _GameRoomPageState extends State<GameRoomPage> {
   Widget _buildBlurredCoverHint(
       String roomId, int roundNumber, String targetSongId) {
     final int blurLevel = _currentRoom?.blurLevel ?? 50;
-    final bool isGameOver = _gameState?.isGameOver ?? false;
+    final bool isGameOver =
+        (_gameState?.isGameOver ?? false) || (_gameState?.isRoundOver ?? false);
 
     // 使用确定性种子微调模糊程度，确保所有玩家一致
     final int effectiveBlur = GameSeedUtil.generateBlurLevel(
@@ -3485,6 +3521,8 @@ class _GameRoomPageState extends State<GameRoomPage> {
   void _resetModeSpecificState() {
     _modeGeneration++;
     _guessDetails.clear();
+    _resolvedGuessSongs.clear();
+    _showOriginalAudioTab = false;
     _audioLoading = false;
     _openLetterController.clear();
     _cropRect = null;
@@ -3556,7 +3594,9 @@ class _GameRoomPageState extends State<GameRoomPage> {
     final state = _gameState;
     // 对局进行中：标题显示玩法和轮次，输入框贴底。
     final inRound = state != null && !state.isGameOver && !state.isRoundOver;
+    final isPostRound = state != null && (state.isGameOver || state.isRoundOver);
     final showInputBar = inRound && !_hasSurrendered;
+    final hasBottomBar = showInputBar || waiting || isPostRound;
     return PopScope(
       canPop: _canPopAfterLeave,
       onPopInvokedWithResult: (didPop, result) {
@@ -3614,29 +3654,31 @@ class _GameRoomPageState extends State<GameRoomPage> {
                     AppDesignTokens.gutter,
                     4,
                     AppDesignTokens.gutter,
-                    24 +
-                        (showInputBar
+                    AppDesignTokens.gutter +
+                        (hasBottomBar
                             ? 0
                             : MediaQuery.viewInsetsOf(context).bottom +
-                                (waiting
-                                    ? 0
-                                    : MediaQuery.paddingOf(context).bottom))),
+                                MediaQuery.paddingOf(context).bottom)),
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      MultiplayerRoomHeader(room: room, compact: !waiting),
-                      SizedBox(height: waiting ? 16 : 4),
+                      if (waiting || wide) ...[
+                        MultiplayerRoomHeader(room: room, compact: !waiting),
+                        SizedBox(height: waiting ? 14 : 8),
+                      ],
                       if (wide)
                         Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               SizedBox(width: 280, child: _buildPlayerList()),
-                              const SizedBox(width: 28),
+                              const SizedBox(width: 24),
                               Expanded(child: gameArea),
                             ])
                       else ...[
-                        _buildPlayerList(),
-                        SizedBox(height: waiting ? 16 : 12),
+                        if (waiting) ...[
+                          _buildPlayerList(),
+                          const SizedBox(height: 14),
+                        ],
                         gameArea,
                       ],
                     ]),
@@ -3666,6 +3708,17 @@ class _GameRoomPageState extends State<GameRoomPage> {
                   busy: _actionPending,
                   onReady: _handleReady,
                   onStart: _handleStartGame),
+            if (isPostRound)
+              MultiplayerPostRoundBar(
+                isHost: _currentPlayer?.isHost == true,
+                busy: _actionPending,
+                actionLabel: state.isGameOver
+                    ? context.l10n.flowPlayAgain
+                    : context.l10n.flowNextRound2,
+                onAction: state.isGameOver
+                    ? _handleRestartGame
+                    : _handleNextRound,
+              ),
           ]),
         ),
       ),

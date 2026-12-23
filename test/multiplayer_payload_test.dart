@@ -6,6 +6,7 @@
 // 「倒计时从 60 开始」「开字母一直空白」这类难查的问题。
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show Locale;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_first_flutter_app/entity/Multiplayer/GameStateEntity.dart';
@@ -51,6 +52,10 @@ Map<String, dynamic> _stateOfMessage(Map<String, dynamic> message) =>
     _stateOfPayload(_payload(message));
 
 void main() {
+  final dispatcher =
+      TestWidgetsFlutterBinding.ensureInitialized().platformDispatcher;
+  dispatcher.localesTestValue = const [Locale('zh')];
+  tearDownAll(dispatcher.clearLocalesTestValue);
   final file = File('test/fixtures/mp_payloads.json');
   final Map<String, dynamic> fixtures =
       json.decode(file.readAsStringSync()) as Map<String, dynamic>;
@@ -465,14 +470,15 @@ void main() {
     });
 
     test('每个模式都有非空显示名与描述（平铺按钮直接显示它们）', () {
-      // 创建房间页把九个模式平铺成一格一个按钮，按钮上就是 name、
+      // 创建房间页把各个模式平铺成一格一个按钮，按钮上就是 name、
       // 下方展示 description；缺了就只剩一个空白格子。
       for (final type in GameType.values) {
         expect(type.name.trim(), isNotEmpty, reason: '${type.apiKey} 缺显示名');
         expect(type.description.trim(), isNotEmpty,
             reason: '${type.apiKey} 缺描述');
       }
-      expect(GameType.values.length, 11);
+      expect(GameType.values.map((type) => type.apiKey),
+          unorderedEquals([..._modes, 'reverseAudio', 'pitchAudio', 'pixelated']));
     });
   });
 }

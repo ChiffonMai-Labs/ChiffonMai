@@ -152,6 +152,7 @@ class _GuessChartBySongExcerptPageState
   DateTime? _gameStartTime;
   bool _resultRecorded = false;
   int _statsGeneration = 0;
+  bool _showOriginalAudioTab = false;
 
   @override
   void initState() {
@@ -312,6 +313,7 @@ class _GuessChartBySongExcerptPageState
       _currentPlayDuration = _playDuration; // 应用新的播放时长设置
       _remainingTime = _timeLimit; // 重置倒计时
       _resultRecorded = false;
+      _showOriginalAudioTab = false;
       _gameStartTime = DateTime.now(); // 记录游戏开始时间
     });
 
@@ -1043,10 +1045,117 @@ class _GuessChartBySongExcerptPageState
                 : (_hasPlayed ? context.l10n.flowReplay : context.l10n.flowPlaySongExcerpt);
     final timeStyle =
         AppTheme.number(fontSize: 11.5, color: scheme.onSurfaceVariant);
-    return AppCard(
-      padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      decoration: BoxDecoration(
+        color: AppSurfaces.inset(context),
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+      ),
       child: Row(
         children: [
+          // 左侧黑胶圆盘视觉
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const RadialGradient(
+                colors: [
+                  Color(0xFF3B4248),
+                  Color(0xFF1C2024),
+                  Color(0xFF101214),
+                ],
+                stops: [0.0, 0.4, 1.0],
+              ),
+              border: Border.all(
+                color: scheme.outlineVariant.withValues(alpha: 0.6),
+                width: 1.5,
+              ),
+            ),
+            child: Center(
+              child: Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: scheme.primary,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: const Center(
+                  child: CircleAvatar(
+                    radius: 3.5,
+                    backgroundColor: Color(0xFF101214),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          // 中间标题 + 倍速标签 + 进度条 + 起止时间
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    if (widget.mode == GuessAudioMode.pitchAudio) ...[
+                      const SizedBox(width: 6),
+                      AppBadge(
+                        text: guessAudioRateLabel(_currentAudioRate),
+                        background: scheme.primaryContainer,
+                        foreground: scheme.onPrimaryContainer,
+                      ),
+                    ],
+                  ],
+                ),
+                SizedBox(
+                  height: 30,
+                  child: SliderTheme(
+                    data: AppTheme.compactExpressiveSliderTheme(
+                      context,
+                      inactiveColor: AppSurfaces.track(context),
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                    ),
+                    child: Slider(
+                      value: _currentPosition.clamp(0.0, total),
+                      max: total,
+                      onChanged: _onSeek,
+                    ),
+                  ),
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      context.l10n
+                          .flowP0Seconds2(_currentPosition.toStringAsFixed(1)),
+                      style: timeStyle,
+                    ),
+                    Text(
+                      context.l10n.flowP0Seconds2(total.toStringAsFixed(1)),
+                      style: timeStyle,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          // 右侧圆形主播放键
           PressScale(
             child: Semantics(
               button: true,
@@ -1062,18 +1171,19 @@ class _GuessChartBySongExcerptPageState
                   child: AnimatedContainer(
                     duration: AppDesignTokens.motion(
                         context, const Duration(milliseconds: 180)),
-                    width: 56,
-                    height: 56,
+                    width: 46,
+                    height: 46,
                     decoration: BoxDecoration(
                       color: _audioLoading
-                          ? AppSurfaces.inset(context)
+                          ? AppSurfaces.track(context)
                           : scheme.primary,
                       shape: BoxShape.circle,
                     ),
                     child: _audioLoading
                         ? Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: ExpressiveLoadingIndicator(size: 20, color: scheme.primary),
+                            padding: const EdgeInsets.all(13),
+                            child: ExpressiveLoadingIndicator(
+                                size: 20, color: scheme.primary),
                           )
                         : AnimatedSwitcher(
                             duration: AppDesignTokens.motion(
@@ -1087,72 +1197,13 @@ class _GuessChartBySongExcerptPageState
                                       ? Icons.replay_rounded
                                       : Icons.play_arrow_rounded,
                               key: ValueKey(label),
-                              size: 32,
+                              size: 28,
                               color: scheme.onPrimary,
                             ),
                           ),
                   ),
                 ),
               ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                          color: scheme.onSurface,
-                        ),
-                      ),
-                    ),
-                    if (widget.mode == GuessAudioMode.pitchAudio) ...[
-                      const SizedBox(width: 8),
-                      AppBadge(
-                        text: guessAudioRateLabel(_currentAudioRate),
-                        background: scheme.primaryContainer,
-                        foreground: scheme.onPrimaryContainer,
-                      ),
-                    ],
-                  ],
-                ),
-                // 轨道居中，整条区域都可拖动。
-                SizedBox(
-                  height: 32,
-                  child: SliderTheme(
-                    data: AppTheme.compactExpressiveSliderTheme(
-                      context,
-                      inactiveColor: AppSurfaces.inset(context),
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                    ),
-                    child: Slider(
-                      value: _currentPosition.clamp(0.0, total),
-                      max: total,
-                      onChanged: _onSeek,
-                    ),
-                  ),
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      context.l10n.flowP0Seconds2(_currentPosition.toStringAsFixed(1)),
-                      style: timeStyle,
-                    ),
-                    Text(
-                      context.l10n.flowP0Seconds2(total.toStringAsFixed(1)),
-                      style: timeStyle,
-                    ),
-                  ],
-                ),
-              ],
             ),
           ),
         ],
@@ -1162,11 +1213,6 @@ class _GuessChartBySongExcerptPageState
 
   @override
   Widget build(BuildContext context) {
-    // 获取屏幕尺寸
-    final screenWidth = MediaQuery.of(context).size.width;
-
-    // 自定义常量
-
     return BackgroundPageScaffold(
       actions: [
         IconButton(
@@ -1195,15 +1241,24 @@ class _GuessChartBySongExcerptPageState
         },
         child: LayoutBuilder(
           builder: (context, constraints) {
-            // 边距
-            double padding = screenWidth * 0.04;
+            final l10n = context.l10n;
+            final scheme = Theme.of(context).colorScheme;
+            final hasOriginalAudio = _isGameOver &&
+                _targetSong != null &&
+                _luoXueSongId != null &&
+                widget.mode != GuessAudioMode.normal;
 
             return Column(
               children: [
                 // 主要内容
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(padding, 8, padding, padding),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppDesignTokens.gutter,
+                      4,
+                      AppDesignTokens.gutter,
+                      AppDesignTokens.gutter,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -1211,108 +1266,242 @@ class _GuessChartBySongExcerptPageState
                             ? Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                    // 本局状态与每日统计共用布局。
-                                    GuessGameStatusPanel(
-                                      roundLabel: context.l10n.flowGuessesLeft,
-                                      roundValue: _maxGuesses > 0
-                                          ? (_maxGuesses - _guessCount)
-                                              .clamp(0, _maxGuesses)
-                                              .toString()
-                                          : '∞',
-                                      roundTotal:
-                                          _maxGuesses > 0 ? '$_maxGuesses' : '∞',
-                                      answer: _targetSong?.basicInfo.title,
-                                      stats: _stats,
-                                      onResetStats: _resetAndRefreshStats,
-                                      timeLimit: _timeLimit,
-                                      remainingTime: _remainingTime,
-                                      isGameOver: _isGameOver,
-                                      isWon: _isWon,
+                                  // 本局状态与每日统计（单行紧凑 HUD + 可展开战绩）
+                                  GuessGameStatusPanel(
+                                    roundLabel: l10n.flowGuessesLeft,
+                                    roundValue: _maxGuesses > 0
+                                        ? (_maxGuesses - _guessCount)
+                                            .clamp(0, _maxGuesses)
+                                            .toString()
+                                        : '∞',
+                                    roundTotal:
+                                        _maxGuesses > 0 ? '$_maxGuesses' : '∞',
+                                    answer: _targetSong?.basicInfo.title,
+                                    stats: _stats,
+                                    onResetStats: _resetAndRefreshStats,
+                                    timeLimit: _timeLimit,
+                                    remainingTime: _remainingTime,
+                                    isGameOver: _isGameOver,
+                                    isWon: _isWon,
+                                    filterSummary: formatGuessFilterSummary(
+                                      context,
+                                      selectedVersions: _selectedVersions,
+                                      masterMinDx: _masterMinDx,
+                                      masterMaxDx: _masterMaxDx,
+                                      selectedGenres: _selectedGenres,
                                     ),
-                                    const SizedBox(height: 20),
+                                    onEditSettings: _showSettingsDialog,
+                                  ),
+                                  const SizedBox(
+                                      height: AppDesignTokens.cardGap),
 
-                                    // 音乐播放器（抽不到曲时这块换成原因说明）
-                                    Center(
-                                      child: Column(
-                                        children: [
-                                          _buildMusicPlayer(),
-                                          const SizedBox(height: 16),
-                                        ],
-                                      ),
-                                    ),
-
-                                    if (_isGameOver &&
-                                        _targetSong != null &&
-                                        _luoXueSongId != null &&
-                                        widget.mode != GuessAudioMode.normal)
-                                      Padding(
-                                        padding:
-                                            const EdgeInsets.only(bottom: 16),
-                                        child: GuessOriginalAudioCard(
-                                          key: ValueKey(_audioSeed),
-                                          musicId: _luoXueSongId.toString(),
-                                          mode: widget.mode,
-                                          duration: _currentPlayDuration,
-                                          rate: _currentAudioRate,
-                                          seed: _audioSeed,
-                                          singlePlayer: true,
-                                        ),
-                                      ),
-
-                                    // 游戏结果显示
-                                    if (_isGameOver && _targetSong != null)
-                                      GuessAnswerCard(
-                                        song: _targetSong!,
-                                        isWon: _isWon,
-                                        margin: const EdgeInsets.only(top: 20),
-                                        onTap: () {
-                                          Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (context) =>
-                                                  SongInfoPage(
-                                                songId: _targetSong!.id,
+                                  // 音频题面舞台（结算后原地切换「题目 | 原声」）
+                                  if (_targetSong == null)
+                                    GuessChartNoSongNotice(
+                                      message: _loadFailureMessage,
+                                      height: 140,
+                                      onOpenSettings: _openSettingsAndRestart,
+                                    )
+                                  else
+                                    GuessPromptStageCard(
+                                      badge: (hasOriginalAudio &&
+                                              _showOriginalAudioTab)
+                                          ? l10n.guessAudioOriginalTab
+                                          : widget.mode.title,
+                                      trailing: hasOriginalAudio
+                                          ? Container(
+                                              padding: const EdgeInsets.all(2),
+                                              decoration: BoxDecoration(
+                                                color:
+                                                    AppSurfaces.track(context),
+                                                borderRadius:
+                                                    BorderRadius.circular(
+                                                        AppDesignTokens
+                                                            .radiusPill),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  PressScale(
+                                                    scale: 0.96,
+                                                    child: GestureDetector(
+                                                      onTap: () => setState(() =>
+                                                          _showOriginalAudioTab =
+                                                              false),
+                                                      child: Container(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .symmetric(
+                                                          horizontal: 10,
+                                                          vertical: 3,
+                                                        ),
+                                                        decoration:
+                                                            BoxDecoration(
+                                                          color:
+                                                              !_showOriginalAudioTab
+                                                                  ? AppSurfaces
+                                                                      .card(
+                                                                          context)
+                                                                  : Colors
+                                                                      .transparent,
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(
+                                                            AppDesignTokens
+                                                                .radiusPill,
+                                                          ),
+                                                        ),
+                                                        child: Text(
+                                                          l10n.guessAudioClipTab,
+                                                          style: TextStyle(
+                                                            fontSize: 12,
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                            color: !_showOriginalAudioTab
+                                                                ? scheme
+                                                                    .onSurface
+                                                                : scheme
+                                                                    .onSurfaceVariant,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  PressScale(
+                                                    scale: 0.96,
+                                                    child: GestureDetector(
+                                                      onTap: () {
+                                                        if (_isPlaying) {
+                                                          _pausePlayback();
+                                                        }
+                                                        setState(() =>
+                                                            _showOriginalAudioTab =
+                                                                true);
+                                                      },
+                                                      child: Container(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .symmetric(
+                                                          horizontal: 10,
+                                                          vertical: 3,
+                                                        ),
+                                                        decoration:
+                                                            BoxDecoration(
+                                                          color:
+                                                              _showOriginalAudioTab
+                                                                  ? AppSurfaces
+                                                                      .card(
+                                                                          context)
+                                                                  : Colors
+                                                                      .transparent,
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(
+                                                            AppDesignTokens
+                                                                .radiusPill,
+                                                          ),
+                                                        ),
+                                                        child: Text(
+                                                          l10n.guessAudioOriginalTab,
+                                                          style: TextStyle(
+                                                            fontSize: 12,
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                            color: _showOriginalAudioTab
+                                                                ? scheme
+                                                                    .onSurface
+                                                                : scheme
+                                                                    .onSurfaceVariant,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            )
+                                          : Text(
+                                              '${_currentPlayDuration}s',
+                                              style: AppTheme.number(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w600,
+                                                color: scheme.onSurfaceVariant,
                                               ),
                                             ),
-                                          );
-                                        },
-                                      ),
-                                    const SizedBox(height: 20),
+                                      child: (hasOriginalAudio &&
+                                              _showOriginalAudioTab)
+                                          ? GuessOriginalAudioCard(
+                                              key: ValueKey(_audioSeed),
+                                              musicId: _luoXueSongId.toString(),
+                                              mode: widget.mode,
+                                              duration: _currentPlayDuration,
+                                              rate: _currentAudioRate,
+                                              seed: _audioSeed,
+                                              singlePlayer: true,
+                                            )
+                                          : _buildMusicPlayer(),
+                                    ),
 
-                                    // 猜测历史
-                                    if (_guessHistory.isNotEmpty)
-                                      Container(
-                                        margin: const EdgeInsets.only(top: 20),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.stretch,
-                                          children: [
-                                            GuessHistoryHeader(
-                            ascending: _isAscending,
-                            onToggleSort: () =>
-                                setState(() => _isAscending = !_isAscending),
-                          ),
-                                            const SizedBox(height: 12),
-                                            Column(
-                                              children: (_isAscending
-                                                      ? _guessHistory
-                                                      : [..._guessHistory]
-                                                          .reversed
-                                                          .toList())
-                                                  .asMap()
-                                                  .entries
-                                                  .map((entry) =>
-                                                      _buildGuessHistoryItem(
-                                                          entry.value,
-                                                          _guessHistory.indexOf(
-                                                              entry.value),
-                                                          null))
-                                                  .toList(),
+                                  // 游戏结果显示
+                                  if (_isGameOver && _targetSong != null) ...[
+                                    const SizedBox(
+                                        height: AppDesignTokens.cardGap),
+                                    GuessAnswerCard(
+                                      song: _targetSong!,
+                                      isWon: _isWon,
+                                      guessCount: _guessCount,
+                                      margin: EdgeInsets.zero,
+                                      onTap: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) => SongInfoPage(
+                                              songId: _targetSong!.id,
                                             ),
-                                          ],
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ],
+
+                                  // 猜测历史（线索聚合条 + 原版猜测卡片）
+                                  if (_guessHistory.isNotEmpty) ...[
+                                    const SizedBox(
+                                        height: AppDesignTokens.cardGap),
+                                    GuessLockedCluesBar(history: _guessHistory),
+                                    const SizedBox(
+                                        height: AppDesignTokens.cardGap),
+                                    Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        GuessHistoryHeader(
+                                          ascending: _isAscending,
+                                          onToggleSort: () => setState(() =>
+                                              _isAscending = !_isAscending),
                                         ),
-                                      ),
-                                  ])
+                                        const SizedBox(height: 12),
+                                        Column(
+                                          children: (_isAscending
+                                                  ? _guessHistory
+                                                  : [..._guessHistory]
+                                                      .reversed
+                                                      .toList())
+                                              .asMap()
+                                              .entries
+                                              .map((entry) =>
+                                                  _buildGuessHistoryItem(
+                                                      entry.value,
+                                                      _guessHistory
+                                                          .indexOf(entry.value),
+                                                      null))
+                                              .toList(),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ],
+                              )
                             : GuessChartLoadingView(
                                 message: _loadFailureMessage,
                                 onOpenSettings: _openSettingsAndRestart,

@@ -11,10 +11,12 @@ import 'package:my_first_flutter_app/widgets/BackgroundPageScaffold.dart';
 import '../../widgets/AppToast.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppError.dart';
+import '../../utils/AppTheme.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/ChartPeekPlaybackUi.dart';
 import '../../widgets/GuessAudioRateSlider.dart';
 import '../../widgets/GuessSettingsUi.dart';
+import '../../widgets/MarqueeText.dart';
 import 'package:simai_flutter/simai_flutter.dart';
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
@@ -487,17 +489,27 @@ class _RoomCreatePageState extends State<RoomCreatePage> {
                               duration: motion,
                               curve: AppDesignTokens.emphasizedCurve,
                               alignment: Alignment.topCenter,
-                              child: FadeSwitcher(
-                                value: _gameType,
-                                sizeFollowsCurrent: true,
-                                child: Text(
-                                  _gameType.localizedDescription,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    height: 1.45,
-                                    color: scheme.onSurfaceVariant,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Divider(
+                                    height: 16,
+                                    thickness: 1,
+                                    color: AppSurfaces.hairline(context),
                                   ),
-                                ),
+                                  FadeSwitcher(
+                                    value: _gameType,
+                                    sizeFollowsCurrent: true,
+                                    child: Text(
+                                      _gameType.localizedDescription,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        height: 1.45,
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
@@ -570,19 +582,69 @@ class _RoomCreatePageState extends State<RoomCreatePage> {
                 BottomActionBar(
                   children: [
                     Expanded(
-                      child: SizedBox(
-                        height: 52,
-                        child: FilledButton(
-                          onPressed: _isCreating ? null : _handleCreateRoom,
-                          child: _isCreating
-                              ? ExpressiveLoadingIndicator(size: 22, color: scheme.onPrimary)
-                              :  Text(
-                                  context.l10n.flowCreateRoom,
-                                  style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700),
+                      child: Builder(
+                        builder: (context) {
+                          final l10n = context.l10n;
+                          final playerLabels = [
+                            l10n.flow2Players,
+                            l10n.flow3Players,
+                            l10n.flow4Players,
+                            l10n.flow5Players,
+                            l10n.flow6Players,
+                          ];
+                          final playerText =
+                              playerLabels[(_maxPlayers - 2).clamp(0, 4)];
+                          final guessText = _maxGuesses > 0
+                              ? l10n.flowP0Times(_maxGuesses.toString())
+                              : l10n.flowUnlimitedGuesses;
+                          final timeText = _timeLimit > 0
+                              ? '${_timeLimit}s'
+                              : l10n.flowNoTimeLimit;
+                          return Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              MarqueeText(
+                                text: _gameType.localizedName,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: scheme.onSurface,
                                 ),
+                              ),
+                              const SizedBox(height: 1),
+                              MarqueeText(
+                                text: '$playerText · $guessText · $timeText',
+                                style: AppTheme.number(
+                                  fontSize: 12,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    SizedBox(
+                      height: 48,
+                      child: FilledButton(
+                        onPressed: _isCreating ? null : _handleCreateRoom,
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                                AppDesignTokens.radiusMedium),
+                          ),
                         ),
+                        child: _isCreating
+                            ? ExpressiveLoadingIndicator(
+                                size: 22, color: scheme.onPrimary)
+                            : Text(
+                                context.l10n.flowCreateRoom,
+                                style: const TextStyle(
+                                    fontSize: 14, fontWeight: FontWeight.w700),
+                              ),
                       ),
                     ),
                   ],

@@ -81,9 +81,12 @@ class _LocalSongQuizPageState extends State<LocalSongQuizPage> {
   }
 
   void _pick(Song song) => setState(() {
+        if (_picked != null) return;
         _picked = song;
         _rounds++;
-        if (song == _answer) _wins++;
+        if (song == _answer) {
+          _wins++;
+        }
       });
 
   List<(String, bool Function(Song))> get _questions => [

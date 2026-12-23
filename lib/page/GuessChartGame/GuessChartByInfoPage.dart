@@ -18,6 +18,8 @@ import '../../utils/ExternalLaunchUtil.dart';
 import 'package:my_first_flutter_app/page/GuessChartGame/GuessChartLoadingView.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 import '../../widgets/GuessUi.dart';
+import '../../utils/AppDesignTokens.dart';
+import '../../utils/AppTheme.dart';
 import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/GuessSettingsUi.dart';
@@ -588,11 +590,6 @@ class _GuessChartByInfoPageState extends State<GuessChartByInfoPage> {
 
   @override
   Widget build(BuildContext context) {
-    // 获取屏幕尺寸
-    final screenWidth = MediaQuery.of(context).size.width;
-
-    // 自定义常量
-
     return BackgroundPageScaffold(
       actions: [
         IconButton(
@@ -615,15 +612,20 @@ class _GuessChartByInfoPageState extends State<GuessChartByInfoPage> {
       resizeToAvoidBottomInset: false,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // 边距
-          double padding = screenWidth * 0.04;
+          final scheme = Theme.of(context).colorScheme;
+          final l10n = context.l10n;
 
           return Column(
             children: [
               // 主要内容
               Expanded(
                 child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(padding, 8, padding, padding),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppDesignTokens.gutter,
+                    4,
+                    AppDesignTokens.gutter,
+                    AppDesignTokens.gutter,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -631,9 +633,9 @@ class _GuessChartByInfoPageState extends State<GuessChartByInfoPage> {
                           ? Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                // 本局状态与每日统计共用布局。
+                                // 本局状态与每日统计（单行紧凑 HUD + 可展开战绩）
                                 GuessGameStatusPanel(
-                                  roundLabel: context.l10n.flowGuessesLeft,
+                                  roundLabel: l10n.flowGuessesLeft,
                                   roundValue: _maxGuesses > 0
                                       ? (_maxGuesses - _guessCount)
                                           .clamp(0, _maxGuesses)
@@ -648,15 +650,94 @@ class _GuessChartByInfoPageState extends State<GuessChartByInfoPage> {
                                   remainingTime: _remainingTime,
                                   isGameOver: _isGameOver,
                                   isWon: _isWon,
+                                  filterSummary: formatGuessFilterSummary(
+                                    context,
+                                    selectedVersions: _selectedVersions,
+                                    masterMinDx: _masterMinDx,
+                                    masterMaxDx: _masterMaxDx,
+                                    selectedGenres: _selectedGenres,
+                                  ),
+                                  onEditSettings: _showSettingsDialog,
                                 ),
-                                const SizedBox(height: 20),
+                                const SizedBox(height: AppDesignTokens.cardGap),
 
-                                // 抽不到曲：题面区给出原因（整页仍照常可用：
-                                // 搜索框与规则/设置/刷新/排序/投降都还在）
+                                // 抽不到曲：题面区给出原因（整页仍照常可用）
                                 if (_loadFailureMessage.isNotEmpty)
                                   GuessChartNoSongNotice(
                                     message: _loadFailureMessage,
-                                    height: 120,
+                                    height: 140,
+                                    onOpenSettings: _openSettingsAndRestart,
+                                  )
+                                else if (!_isGameOver && _guessHistory.isEmpty)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                      vertical: 24,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppSurfaces.card(context),
+                                      borderRadius: BorderRadius.circular(
+                                          AppDesignTokens.radiusCard),
+                                      border: Border.all(
+                                        color: scheme.outlineVariant
+                                            .withValues(alpha: 0.55),
+                                      ),
+                                    ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          width: 44,
+                                          height: 44,
+                                          decoration: BoxDecoration(
+                                            color: scheme.primaryContainer,
+                                            borderRadius: BorderRadius.circular(
+                                                AppDesignTokens.radiusMedium),
+                                          ),
+                                          child: Icon(
+                                            Icons.help_outline_rounded,
+                                            size: 24,
+                                            color: scheme.onPrimaryContainer,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 10),
+                                        Text(
+                                          l10n.guessInfoEmptyTitle,
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 14.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: scheme.onSurface,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          l10n.guessInfoEmptyBody,
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            height: 1.45,
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                else if (!_isGameOver)
+                                  GuessPromptStageCard(
+                                    badge: l10n.guessInferenceBoard,
+                                    trailing: Text(
+                                      '${_guessHistory.length}',
+                                      style: AppTheme.number(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                    child: GuessLockedCluesBar(
+                                      history: _guessHistory,
+                                      embedded: true,
+                                    ),
                                   ),
 
                                 // 游戏结果显示（抽不到曲时没有答案卡片）
@@ -664,7 +745,8 @@ class _GuessChartByInfoPageState extends State<GuessChartByInfoPage> {
                                   GuessAnswerCard(
                                     song: _targetSong!,
                                     isWon: _isWon,
-                                    margin: const EdgeInsets.only(top: 20),
+                                    guessCount: _guessCount,
+                                    margin: EdgeInsets.zero,
                                     onTap: () {
                                       Navigator.push(
                                         context,
@@ -677,19 +759,19 @@ class _GuessChartByInfoPageState extends State<GuessChartByInfoPage> {
                                     },
                                   ),
 
-                                const SizedBox(height: 20),
-
-                                // 猜测历史
-                                if (_guessHistory.isNotEmpty)
+                                // 猜测历史（完全保留原版卡片与标题栏）
+                                if (_guessHistory.isNotEmpty) ...[
+                                  const SizedBox(
+                                      height: AppDesignTokens.cardGap),
                                   Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
                                       GuessHistoryHeader(
-                            ascending: _isAscending,
-                            onToggleSort: () =>
-                                setState(() => _isAscending = !_isAscending),
-                          ),
+                                        ascending: _isAscending,
+                                        onToggleSort: () => setState(
+                                            () => _isAscending = !_isAscending),
+                                      ),
                                       const SizedBox(height: 12),
                                       ...(_isAscending
                                               ? _guessHistory
@@ -708,6 +790,7 @@ class _GuessChartByInfoPageState extends State<GuessChartByInfoPage> {
                                       }),
                                     ],
                                   ),
+                                ],
                               ],
                             )
                           : GuessChartLoadingView(

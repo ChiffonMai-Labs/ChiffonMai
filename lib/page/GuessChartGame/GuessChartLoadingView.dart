@@ -2,6 +2,7 @@ import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:flutter/material.dart';
 
 import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
+import '../../utils/AppDesignTokens.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/ExpressiveLoadingIndicator.dart';
 
@@ -207,43 +208,79 @@ class GuessChartNoSongNotice extends StatelessWidget {
   /// 失败原因（复用 [_loadFailureMessage] 的文案常量）。
   final String message;
 
-  /// 题面区高度。各页题面大小不一（曲绘 200、音频条…），按需传。
+  /// 题面区最小高度。各页题面大小不一（曲绘 200、音频条…），按需传。
   final double height;
+
+  /// 点击「去设置放宽条件」的回调；为空时不渲染按钮。
+  final VoidCallback? onOpenSettings;
 
   const GuessChartNoSongNotice({
     super.key,
     required this.message,
     this.height = 160,
+    this.onOpenSettings,
   });
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      height: height,
+      constraints: BoxConstraints(minHeight: height),
       width: double.infinity,
       alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
+        color: AppSurfaces.card(context),
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusCard),
         // 边框统一走 outlineVariant（见 AGENTS.md 第 7 条）
-        border: Border.all(color: scheme.outlineVariant),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.55),
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.search_off, size: 32, color: scheme.outline),
-          const SizedBox(height: 10),
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: AppSurfaces.inset(context),
+              borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+            ),
+            child: Icon(Icons.search_off_rounded,
+                size: 26, color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 12),
           Text(
             message,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: 13.5,
               height: 1.5,
               color: scheme.onSurfaceVariant,
             ),
           ),
+          if (onOpenSettings != null) ...[
+            const SizedBox(height: 14),
+            FilledButton(
+              onPressed: onOpenSettings,
+              style: FilledButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                  borderRadius:
+                      BorderRadius.circular(AppDesignTokens.radiusSmall),
+                ),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+              ),
+              child: Text(
+                context.l10n.guessOpenSettingsBroaden,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

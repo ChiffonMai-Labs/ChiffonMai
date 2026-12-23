@@ -41,6 +41,7 @@ class _GuessSongByOpenLettersPageState
   Map<String, String> _maskedTitles = {};
   List<String> _guessedSongs = [];
   List<Song> _guessHistory = [];
+  final List<String> _openedLetters = [];
   bool _isGameOver = false;
   bool _isWon = false;
   String _loadFailureMessage = ''; // 开局取曲失败时的提示（空 = 加载中/没失败）
@@ -188,6 +189,7 @@ class _GuessSongByOpenLettersPageState
       _maskedTitles = {};
       _guessedSongs = [];
       _guessHistory = [];
+      _openedLetters.clear();
       _openLetterController.clear();
       _answerController.clear();
       _searchResults = [];
@@ -311,6 +313,10 @@ class _GuessSongByOpenLettersPageState
 
     setState(() {
       _maskedTitles = newMaskedTitles;
+      final normalized = letter.toUpperCase();
+      if (!_openedLetters.contains(normalized)) {
+        _openedLetters.add(normalized);
+      }
       _openLetterController.clear();
     });
   }
@@ -456,99 +462,87 @@ class _GuessSongByOpenLettersPageState
 
   // 构建歌曲掩码显示
   Widget _buildSongMaskDisplay() {
-    // 抽不到曲：题面区换成原因说明（整页仍照常可用，搜索框与 5 个按钮都在）
-    if (_targetSongs.isEmpty) {
-      return GuessChartNoSongNotice(
-        message: _loadFailureMessage,
-        height: 140,
-      );
-    }
     final scheme = Theme.of(context).colorScheme;
     final brightness = Theme.of(context).brightness;
     final accent = AppColors.successForeground(brightness);
     return Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: _targetSongs.map((song) {
+      children: _targetSongs.asMap().entries.map((entry) {
+        final idx = entry.key;
+        final song = entry.value;
         final isGuessed = _guessedSongs.contains(song.id);
         final revealed = _isGameOver || isGuessed;
         final bgColor = isGuessed
             ? AppColors.guessAnswerCardBg(brightness)
-            : AppSurfaces.card(context);
+            : AppSurfaces.inset(context);
         final borderColor = isGuessed
-            ? accent.withValues(alpha: brightness == Brightness.dark ? 0.42 : 0.35)
-            : scheme.outlineVariant.withValues(alpha: 0.55);
+            ? accent.withValues(
+                alpha: brightness == Brightness.dark ? 0.42 : 0.35)
+            : Colors.transparent;
 
         return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: EdgeInsets.only(top: idx == 0 ? 0 : 6),
           child: Material(
             color: bgColor,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-              side: BorderSide(color: borderColor, width: isGuessed ? 1.2 : 1),
+              borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+              side: BorderSide(color: borderColor, width: isGuessed ? 1.2 : 0),
             ),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
+              splashFactory: NoSplash.splashFactory,
+              highlightColor: Colors.transparent,
               onTap: revealed ? () => _navigateToSongInfo(song.id) : null,
               child: Padding(
-                padding: const EdgeInsets.all(14),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 child: Row(
                   children: [
-                    if (revealed) ...[
-                      Container(
-                        width: 58,
-                        height: 58,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: isGuessed
-                                ? accent.withValues(alpha: 0.28)
-                                : scheme.outlineVariant.withValues(alpha: 0.5),
-                          ),
+                    SizedBox(
+                      width: 22,
+                      child: Text(
+                        '${idx + 1}.',
+                        style: AppTheme.number(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: isGuessed
+                              ? accent.withValues(alpha: 0.85)
+                              : scheme.onSurfaceVariant,
                         ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(11),
-                          child: GuessCoverImage(songId: song.id, size: 58),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                    ],
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: revealed
-                            ? CrossAxisAlignment.start
-                            : CrossAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (revealed) ...[
-                            SongTypeBadge(
-                              songId: song.id,
-                              type: song.type,
-                              fontSize: 9.5,
-                            ),
-                            const SizedBox(height: 5),
-                          ],
-                          Text(
-                            _maskedTitles[song.id] ?? '',
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: isGuessed
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              color: isGuessed ? accent : scheme.onSurface,
-                            ),
-                            textAlign:
-                                revealed ? TextAlign.left : TextAlign.center,
-                          ),
-                        ],
                       ),
                     ),
-                    if (revealed)
+                    if (revealed) ...[
+                      SongTypeBadge(
+                        songId: song.id,
+                        type: song.type,
+                        fontSize: 9.5,
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(
+                      child: Text(
+                        _maskedTitles[song.id] ?? '',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight:
+                              isGuessed ? FontWeight.w700 : FontWeight.w600,
+                          letterSpacing: revealed ? 0 : 1.0,
+                          color: isGuessed ? accent : scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    if (isGuessed)
+                      Icon(
+                        Icons.check_rounded,
+                        size: 16,
+                        color: accent,
+                      )
+                    else if (revealed)
                       Icon(
                         Icons.chevron_right_rounded,
-                        size: 20,
-                        color: isGuessed
-                            ? accent.withValues(alpha: 0.85)
-                            : scheme.onSurfaceVariant,
+                        size: 18,
+                        color: scheme.onSurfaceVariant,
                       ),
                   ],
                 ),
@@ -878,17 +872,29 @@ class _GuessSongByOpenLettersPageState
 
   @override
   Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    // 获取屏幕尺寸
-    final screenWidth = MediaQuery.of(context).size.width;
-
-    // 自定义常量
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
 
     return BackgroundPageScaffold(
-      title: context.l10n.featureMaimaiLetterReveal,
+      title: l10n.featureMaimaiLetterReveal,
       resizeToAvoidBottomInset: false,
-      contentPadding:
-          EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 10),
+      actions: [
+        IconButton(
+          tooltip: l10n.flowRules,
+          icon: const Icon(Icons.info_outline_rounded, size: 20),
+          onPressed: _showRulesDialog,
+        ),
+        IconButton(
+          tooltip: l10n.flowSettings,
+          icon: const Icon(Icons.settings_outlined, size: 20),
+          onPressed: _showSettingsDialog,
+        ),
+        IconButton(
+          tooltip: l10n.flowNewQuestion,
+          icon: const Icon(Icons.refresh_rounded, size: 20),
+          onPressed: _startNewGame,
+        ),
+      ],
       child: GestureDetector(
         onTap: () {
           setState(() {
@@ -897,15 +903,17 @@ class _GuessSongByOpenLettersPageState
         },
         child: LayoutBuilder(
           builder: (context, constraints) {
-            // 边距
-            double padding = screenWidth * 0.04;
-
             return Column(
               children: [
                 // 主要内容
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(padding, 8, padding, padding),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppDesignTokens.gutter,
+                      4,
+                      AppDesignTokens.gutter,
+                      AppDesignTokens.gutter,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -913,293 +921,243 @@ class _GuessSongByOpenLettersPageState
                             ? Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                    // 本局状态与每日统计共用布局。
-                                    GuessGameStatusPanel(
-                                      roundLabel: context.l10n.flowRemainingSongs,
-                                      roundValue: (_targetSongs.length - _guessedSongs.length)
-                                          .clamp(0, _targetSongs.length)
-                                          .toString(),
-                                      roundTotal: '${_targetSongs.length}',
-                                      winMessage: context.l10n.flowYouGuessedEverySong,
-                                      stats: _stats,
-                                      onResetStats: _resetAndRefreshStats,
-                                      timeLimit: _timeLimit,
-                                      remainingTime: _remainingTime,
-                                      isGameOver: _isGameOver,
-                                      isWon: _isWon,
+                                  // 本局状态与每日统计（单行紧凑 HUD + 可展开战绩）
+                                  GuessGameStatusPanel(
+                                    roundLabel: l10n.flowRemainingSongs,
+                                    roundValue: (_targetSongs.length -
+                                            _guessedSongs.length)
+                                        .clamp(0, _targetSongs.length)
+                                        .toString(),
+                                    roundTotal: '${_targetSongs.length}',
+                                    winMessage: l10n.flowYouGuessedEverySong,
+                                    stats: _stats,
+                                    onResetStats: _resetAndRefreshStats,
+                                    timeLimit: _timeLimit,
+                                    remainingTime: _remainingTime,
+                                    isGameOver: _isGameOver,
+                                    isWon: _isWon,
+                                    isSongCountMode: true,
+                                    filterSummary: formatGuessFilterSummary(
+                                      context,
+                                      selectedVersions: _selectedVersions,
+                                      masterMinDx: _masterMinDx,
+                                      masterMaxDx: _masterMaxDx,
+                                      selectedGenres: _selectedGenres,
                                     ),
-                                    const SizedBox(height: 20),
+                                    onEditSettings: _showSettingsDialog,
+                                  ),
+                                  const SizedBox(
+                                      height: AppDesignTokens.cardGap),
 
-                                    // 歌曲掩码显示
-                                    _buildSongMaskDisplay(),
-
-                                    const SizedBox(height: 20),
-
-                                    // 开字母输入：输入框沿用主题样式，按钮与输入框等高并列。
-                                    // 以前整行包在白色卡片里，按钮四周会露出一圈白底。
-                                    IntrinsicHeight(
-                                      child: Row(
+                                  // 统一题面舞台：掩码歌曲列表 + 已开字符 + 单字开字母输入
+                                  if (_targetSongs.isEmpty)
+                                    GuessChartNoSongNotice(
+                                      message: _loadFailureMessage,
+                                      height: 160,
+                                      onOpenSettings: _openSettingsAndRestart,
+                                    )
+                                  else
+                                    GuessPromptStageCard(
+                                      badge: l10n.guessStageLetters,
+                                      trailing: Text(
+                                        '${_openedLetters.length}',
+                                        style: AppTheme.number(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: scheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                      child: Column(
                                         crossAxisAlignment:
                                             CrossAxisAlignment.stretch,
                                         children: [
-                                          Expanded(
-                                            child: TextField(
-                                              controller: _openLetterController,
-                                              enabled: !_isGameOver,
-                                              textInputAction:
-                                                  TextInputAction.done,
-                                              onSubmitted: (_) {
-                                                if (!_isGameOver) {
-                                                  _handleOpenLetter();
-                                                }
-                                              },
-                                              decoration: InputDecoration(
-                                                hintText: context
-                                                    .l10n.flowEnterOneCharacter2,
-                                              ),
-                                              inputFormatters: [
-                                                LengthLimitingTextInputFormatter(
-                                                    1),
+                                          _buildSongMaskDisplay(),
+                                          if (_openedLetters.isNotEmpty) ...[
+                                            const SizedBox(height: 10),
+                                            Wrap(
+                                              spacing: 6,
+                                              runSpacing: 6,
+                                              crossAxisAlignment:
+                                                  WrapCrossAlignment.center,
+                                              children: [
+                                                Text(
+                                                  l10n.guessAlreadyRevealedChars,
+                                                  style: TextStyle(
+                                                    fontSize: 12,
+                                                    color:
+                                                        scheme.onSurfaceVariant,
+                                                  ),
+                                                ),
+                                                for (final ch in _openedLetters)
+                                                  Container(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 2,
+                                                    ),
+                                                    decoration: BoxDecoration(
+                                                      color: scheme
+                                                          .primaryContainer,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              6),
+                                                    ),
+                                                    child: Text(
+                                                      ch,
+                                                      style: AppTheme.number(
+                                                        fontSize: 12,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: scheme
+                                                            .onPrimaryContainer,
+                                                      ),
+                                                    ),
+                                                  ),
                                               ],
                                             ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          FilledButton(
-                                            onPressed: _isGameOver
-                                                ? null
-                                                : _handleOpenLetter,
-                                            style: FilledButton.styleFrom(
-                                              padding: const EdgeInsets.symmetric(
-                                                  horizontal: 20),
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(
-                                                        AppDesignTokens
-                                                            .radiusSmall),
-                                              ),
-                                            ),
-                                            child: Text(
-                                                context.l10n.flowRevealLetters),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-
-                                    const SizedBox(height: 20),
-
-                                    // 猜曲输入框和结果
-                                    Container(
-                                      child: Column(
-                                        children: [
-                                          Container(
-                                            decoration: BoxDecoration(
-                                              color: AppSurfaces.card(context),
-                                              borderRadius:
-                                                  BorderRadius.circular(AppDesignTokens.radiusMedium),
-                                            ),
-                                            child: TextField(
-                                              controller: _answerController,
-                                              onChanged: _handleSearchInput,
-                                              enabled: !_isGameOver,
-                                              decoration: InputDecoration(
-                                                hintText: context.l10n.flowSearchTitleAliasIDAndMore,
-                                                prefixIcon: GuessSearchIcon(
-                                                    searching: _isSearching),
-                                                border: const OutlineInputBorder(
-                                                  borderRadius:
-                                                      BorderRadius.all(Radius.circular(8)),
-                                                  borderSide: BorderSide.none,
-                                                ),
-                                                contentPadding:
-                                                    const EdgeInsets.all(12),
-                                              ),
-                                            ),
-                                          ),
-                                          // 搜索结果
-                                          if (_showSearchResults &&
-                                              _searchResults.isNotEmpty)
-                                            Container(
-                                              clipBehavior: Clip.antiAlias,
-                                              decoration: BoxDecoration(
-                                                borderRadius:
-                                                    BorderRadius.circular(18),
-                                                color: AppSurfaces.card(context),
-                                                border: Border.all(
-                                                  color: Theme.of(context)
-                                                      .colorScheme
-                                                      .outlineVariant
-                                                      .withValues(alpha: 0.6),
-                                                ),
-                                                boxShadow: [
-                                                  AppColors.defaultShadow(
-                                                      brightness)
-                                                ],
-                                              ),
-                                              constraints: BoxConstraints(
-                                                  maxHeight:
-                                                      MediaQuery.of(context)
-                                                              .size
-                                                              .height *
-                                                          0.3),
-                                              child: ListView.builder(
-                                                // 去掉 ListView 默认把状态栏安全区算进列表顶部的空白
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        vertical: 4),
-                                                itemCount:
-                                                    _searchResults.length,
-                                                itemBuilder: (context, index) {
-                                                  return _buildSearchResultItem(
-                                                    _searchResults[index],
-                                                    showDivider: index <
-                                                        _searchResults.length -
-                                                            1,
-                                                  );
-                                                },
-                                              ),
-                                            ),
-                                        ],
-                                      ),
-                                    ),
-
-                                    // 按钮区域
-                                    Container(
-                                      margin: const EdgeInsets.only(top: 12),
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          // 规则按钮
-                                          IconButton(
-                                            icon: Icon(Icons.info_outline,
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .onSurface,
-                                                size: 24),
-                                            onPressed: _showRulesDialog,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          // 设置按钮
-                                          IconButton(
-                                            icon: Icon(Icons.settings,
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .onSurface,
-                                                size: 24),
-                                            onPressed: _showSettingsDialog,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          // 刷新按钮
-                                          IconButton(
-                                            icon: Icon(Icons.refresh,
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .onSurface,
-                                                size: 24),
-                                            onPressed: _startNewGame,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          // 排序按钮
-                                          IconButton(
-                                            icon: Icon(
-                                              _isAscending
-                                                  ? Icons.sort_by_alpha
-                                                  : Icons
-                                                      .sort_by_alpha_outlined,
-                                              color: Theme.of(context)
-                                                  .colorScheme
-                                                  .onSurface,
-                                              size: 24,
-                                            ),
-                                            onPressed: () {
-                                              setState(() {
-                                                _isAscending = !_isAscending;
-                                              });
-                                            },
-                                          ),
-                                          const SizedBox(width: 8),
-                                          // 投降按钮
-                                          if (!_isGameOver)
-                                            TextButton(
-                                              onPressed: () {
-                                                // 显示所有未显示的字符
-                                                for (var song in _targetSongs) {
-                                                  _maskedTitles[song.id] =
-                                                      song.basicInfo.title;
-                                                }
-
-                                                setState(() {
-                                                  _isGameOver = true;
-                                                  _isWon = false;
-                                                  // 记录失败
-                                                  _recordGameResult(false);
-                                                });
-                                              },
-                                              child:  Text(context.l10n.flowSurrender),
-                                            ),
-                                          // 开始新游戏按钮
-                                          if (_isGameOver)
-                                            ElevatedButton(
-                                              onPressed: _startNewGame,
-                                              child:  Text(context.l10n.flowNewGame),
-                                            ),
-                                        ],
-                                      ),
-                                    ),
-
-                                    // 猜测历史
-                                    if (_guessHistory.isNotEmpty)
-                                      Container(
-                                        margin: const EdgeInsets.only(top: 20),
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 8, vertical: 16),
-                                        decoration: BoxDecoration(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .surfaceContainerHighest,
-                                          borderRadius:
-                                              BorderRadius.circular(AppDesignTokens.radiusSmall),
-                                        ),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              context.l10n.flowGuessHistory,
-                                              style: TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.bold,
-                                              ),
+                                          ],
+                                          if (!_isGameOver) ...[
+                                            const SizedBox(height: 12),
+                                            Divider(
+                                              height: 1,
+                                              color:
+                                                  AppSurfaces.hairline(context),
                                             ),
                                             const SizedBox(height: 12),
-                                            ..._guessHistory
-                                                .asMap()
-                                                .entries
-                                                .map((entry) => {
-                                                      'song': entry.value,
-                                                      'index': entry.key
-                                                    })
-                                                .toList()
-                                                .asMap()
-                                                .entries
-                                                .map((entry) {
-                                              // 获取当前显示的歌曲
-                                              Song song = _isAscending
-                                                  ? _guessHistory[entry.key]
-                                                  : _guessHistory[
-                                                      _guessHistory.length -
-                                                          1 -
-                                                          entry.key];
-                                              // 找到歌曲在原始列表中的索引
-                                              int originalIndex =
-                                                  _guessHistory.indexOf(song);
-                                              return _buildGuessHistoryItem(
-                                                  song, originalIndex);
-                                            }).toList(),
+                                            IntrinsicHeight(
+                                              child: Row(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.stretch,
+                                                children: [
+                                                  Expanded(
+                                                    child: TextField(
+                                                      controller:
+                                                          _openLetterController,
+                                                      enabled: !_isGameOver,
+                                                      textInputAction:
+                                                          TextInputAction.done,
+                                                      onSubmitted: (_) {
+                                                        if (!_isGameOver) {
+                                                          _handleOpenLetter();
+                                                        }
+                                                      },
+                                                      decoration:
+                                                          InputDecoration(
+                                                        isDense: true,
+                                                        hintText: l10n
+                                                            .flowEnterOneCharacter2,
+                                                        filled: true,
+                                                        fillColor:
+                                                            AppSurfaces.inset(
+                                                                context),
+                                                        border:
+                                                            OutlineInputBorder(
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(
+                                                            AppDesignTokens
+                                                                .radiusSmall,
+                                                          ),
+                                                          borderSide:
+                                                              BorderSide.none,
+                                                        ),
+                                                      ),
+                                                      inputFormatters: [
+                                                        LengthLimitingTextInputFormatter(
+                                                            1),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 8),
+                                                  FilledButton(
+                                                    onPressed: _isGameOver
+                                                        ? null
+                                                        : _handleOpenLetter,
+                                                    style: FilledButton
+                                                        .styleFrom(
+                                                      padding: const EdgeInsets
+                                                          .symmetric(
+                                                          horizontal: 18),
+                                                      shape:
+                                                          RoundedRectangleBorder(
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(
+                                                          AppDesignTokens
+                                                              .radiusSmall,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    child: Text(
+                                                      l10n.flowRevealLetters,
+                                                      style: const TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
                                           ],
-                                        ),
+                                        ],
                                       ),
-                                  ])
+                                    ),
+
+                                  // 猜测历史（保留原列表样式 + 排序切换）
+                                  if (_guessHistory.isNotEmpty) ...[
+                                    const SizedBox(
+                                        height: AppDesignTokens.cardGap),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            l10n.flowGuessHistoryP0(
+                                                _guessHistory.length.toString()),
+                                            style: const TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                        TextButton.icon(
+                                          onPressed: () => setState(() =>
+                                              _isAscending = !_isAscending),
+                                          icon: Icon(
+                                            _isAscending
+                                                ? Icons.arrow_downward_rounded
+                                                : Icons.arrow_upward_rounded,
+                                            size: 16,
+                                          ),
+                                          label: Text(
+                                            _isAscending
+                                                ? l10n.flowOldestFirst
+                                                : l10n.flowNewestFirst,
+                                            style:
+                                                const TextStyle(fontSize: 13),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 6),
+                                    ..._guessHistory
+                                        .asMap()
+                                        .entries
+                                        .map((entry) {
+                                      final song = _isAscending
+                                          ? _guessHistory[entry.key]
+                                          : _guessHistory[
+                                              _guessHistory.length -
+                                                  1 -
+                                                  entry.key];
+                                      final originalIndex =
+                                          _guessHistory.indexOf(song);
+                                      return _buildGuessHistoryItem(
+                                          song, originalIndex);
+                                    }),
+                                  ],
+                                ],
+                              )
                             : GuessChartLoadingView(
                                 message: _loadFailureMessage,
                                 onOpenSettings: _openSettingsAndRestart,
@@ -1215,6 +1173,34 @@ class _GuessSongByOpenLettersPageState
                     ),
                   ),
                 ),
+                // 底部统一贴底搜索栏 GuessInputBar
+                if (_isGameStarted)
+                  GuessInputBar(
+                    controller: _answerController,
+                    onChanged: _handleSearchInput,
+                    hintText: l10n.flowSearchTitleAliasIDAndMore,
+                    isGameOver: _isGameOver,
+                    onSurrender: () {
+                      // 显示所有未显示的字符
+                      for (var song in _targetSongs) {
+                        _maskedTitles[song.id] = song.basicInfo.title;
+                      }
+                      _countdownTimer?.cancel();
+                      setState(() {
+                        _isGameOver = true;
+                        _isWon = false;
+                      });
+                      _recordGameResult(false);
+                    },
+                    onNewGame: _startNewGame,
+                    showResults: _showSearchResults,
+                    searching: _isSearching,
+                    resultCount: _searchResults.length,
+                    resultBuilder: (context, index) => _buildSearchResultItem(
+                      _searchResults[index],
+                      showDivider: index < _searchResults.length - 1,
+                    ),
+                  ),
               ],
             );
           },

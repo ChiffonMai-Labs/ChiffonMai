@@ -24,6 +24,7 @@ import '../../utils/AppDesignTokens.dart';
 import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/GuessSettingsUi.dart';
+import '../../utils/AppTheme.dart';
 import '../../utils/CoverUtil.dart';
 
 /// 高斯模糊和像素马赛克共用答题流程，各自保留独立统计。
@@ -744,11 +745,6 @@ class _GuessChartByBlurredCoverPageState
 
   @override
   Widget build(BuildContext context) {
-    // 获取屏幕尺寸
-    final screenWidth = MediaQuery.of(context).size.width;
-
-    // 自定义常量
-
     return BackgroundPageScaffold(
       actions: [
         IconButton(
@@ -777,15 +773,20 @@ class _GuessChartByBlurredCoverPageState
         },
         child: LayoutBuilder(
           builder: (context, constraints) {
-            // 边距
-            double padding = screenWidth * 0.04;
+            final l10n = context.l10n;
+            final scheme = Theme.of(context).colorScheme;
 
             return Column(
               children: [
                 // 主要内容
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(padding, 8, padding, padding),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppDesignTokens.gutter,
+                      4,
+                      AppDesignTokens.gutter,
+                      AppDesignTokens.gutter,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -793,9 +794,9 @@ class _GuessChartByBlurredCoverPageState
                             ? Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  // 本局状态与每日统计共用布局。
+                                  // 本局状态与每日统计（单行紧凑 HUD + 可展开战绩）
                                   GuessGameStatusPanel(
-                                    roundLabel: context.l10n.flowGuessesLeft,
+                                    roundLabel: l10n.flowGuessesLeft,
                                     roundValue: _maxGuesses > 0
                                         ? (_maxGuesses - _guessCount)
                                             .clamp(0, _maxGuesses)
@@ -810,58 +811,101 @@ class _GuessChartByBlurredCoverPageState
                                     remainingTime: _remainingTime,
                                     isGameOver: _isGameOver,
                                     isWon: _isWon,
+                                    filterSummary: formatGuessFilterSummary(
+                                      context,
+                                      selectedVersions: _selectedVersions,
+                                      masterMinDx: _masterMinDx,
+                                      masterMaxDx: _masterMaxDx,
+                                      selectedGenres: _selectedGenres,
+                                    ),
+                                    onEditSettings: _showSettingsDialog,
                                   ),
-                                  const SizedBox(height: 20),
+                                  const SizedBox(
+                                      height: AppDesignTokens.cardGap),
 
-                                  // 曲绘展示（抽不到曲时这块换成原因说明）
+                                  // 题面舞台（结算原地平滑切换为清晰原图）
                                   if (_targetSong == null)
                                     GuessChartNoSongNotice(
                                       message: _loadFailureMessage,
                                       height: 200,
-                                    )
-                                  else if (!_isGameOver)
-                                    Center(
-                                      child: Column(
-                                        children: [
-                                          _buildBlurredCover(_targetSong!.id),
-                                          const SizedBox(height: 16),
-                                        ],
-                                      ),
+                                      onOpenSettings: _openSettingsAndRestart,
                                     )
                                   else
-                                    Center(
-                                      child: Container(
-                                        width: 200,
-                                        height: 200,
-                                        decoration: BoxDecoration(
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color:
-                                                  Colors.black.withOpacity(0.2),
-                                              blurRadius: 10,
-                                              offset: Offset(0, 5),
+                                    GuessPromptStageCard(
+                                      badge: widget.pixelated
+                                          ? l10n.featurePixelCoverQuiz
+                                          : l10n.featureBlurredCoverQuiz,
+                                      subtitle: _isGameOver
+                                          ? l10n.guessStageRevealed
+                                          : null,
+                                      trailing: _isGameOver
+                                          ? null
+                                          : Text(
+                                              widget.pixelated
+                                                  ? '${_currentPixelationLevel}%'
+                                                  : '${_currentBlurLevel}%',
+                                              style: AppTheme.number(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w700,
+                                                color: scheme.onSurfaceVariant,
+                                              ),
                                             ),
-                                          ],
-                                        ),
-                                        child: ClipRRect(
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                          child: GuessCoverImage(
-                                              songId: _targetSong!.id,
-                                              size: 200),
+                                      child: Center(
+                                        child: AnimatedSwitcher(
+                                          duration: AppDesignTokens.motion(
+                                            context,
+                                            AppDesignTokens.mediumMotion,
+                                          ),
+                                          child: !_isGameOver
+                                              ? KeyedSubtree(
+                                                  key: const ValueKey(
+                                                      'obscured'),
+                                                  child: _buildBlurredCover(
+                                                      _targetSong!.id),
+                                                )
+                                              : Container(
+                                                  key: const ValueKey(
+                                                      'revealed'),
+                                                  width: 200,
+                                                  height: 200,
+                                                  decoration: BoxDecoration(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            AppDesignTokens
+                                                                .radiusMedium),
+                                                    border: Border.all(
+                                                      color: scheme
+                                                          .outlineVariant
+                                                          .withValues(
+                                                              alpha: 0.55),
+                                                    ),
+                                                  ),
+                                                  child: ClipRRect(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            AppDesignTokens
+                                                                    .radiusMedium -
+                                                                1),
+                                                    child: GuessCoverImage(
+                                                      songId: _targetSong!.id,
+                                                      size: 200,
+                                                    ),
+                                                  ),
+                                                ),
                                         ),
                                       ),
                                     ),
-                                  const SizedBox(height: 20),
 
-                                  // 游戏结果显示（抽不到曲时没有答案卡片）
-                                  if (_isGameOver && _targetSong != null)
+                                  // 游戏结果显示（隐藏缩略图避免双图重复）
+                                  if (_isGameOver && _targetSong != null) ...[
+                                    const SizedBox(
+                                        height: AppDesignTokens.cardGap),
                                     GuessAnswerCard(
                                       song: _targetSong!,
                                       isWon: _isWon,
-                                      margin: const EdgeInsets.only(top: 20),
+                                      hideCover: true,
+                                      guessCount: _guessCount,
+                                      margin: EdgeInsets.zero,
                                       onTap: () {
                                         Navigator.push(
                                           context,
@@ -873,41 +917,42 @@ class _GuessChartByBlurredCoverPageState
                                         );
                                       },
                                     ),
+                                  ],
 
-                                  const SizedBox(height: 20),
-
-                                  // 猜测历史
-                                  if (_guessHistory.isNotEmpty)
-                                    Container(
-                                      margin: const EdgeInsets.only(top: 20),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          GuessHistoryHeader(
-                            ascending: _isAscending,
-                            onToggleSort: () =>
-                                setState(() => _isAscending = !_isAscending),
-                          ),
-                                          const SizedBox(height: 12),
-                                          Column(
-                                            children: _getSortedGuessHistory()
-                                                .asMap()
-                                                .entries
-                                                .map((entry) {
-                                              // 获取原始索引（保持序号不变）
-                                              final originalIndex =
-                                                  _guessHistory
-                                                      .indexOf(entry.value);
-                                              return _buildGuessHistoryItem(
-                                                  entry.value,
-                                                  originalIndex,
-                                                  null);
-                                            }).toList(),
-                                          ),
-                                        ],
-                                      ),
+                                  // 猜测历史（线索聚合条 + 原版猜测卡片）
+                                  if (_guessHistory.isNotEmpty) ...[
+                                    const SizedBox(
+                                        height: AppDesignTokens.cardGap),
+                                    GuessLockedCluesBar(history: _guessHistory),
+                                    const SizedBox(
+                                        height: AppDesignTokens.cardGap),
+                                    Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        GuessHistoryHeader(
+                                          ascending: _isAscending,
+                                          onToggleSort: () => setState(() =>
+                                              _isAscending = !_isAscending),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        Column(
+                                          children: _getSortedGuessHistory()
+                                              .asMap()
+                                              .entries
+                                              .map((entry) {
+                                            // 获取原始索引（保持序号不变）
+                                            final originalIndex = _guessHistory
+                                                .indexOf(entry.value);
+                                            return _buildGuessHistoryItem(
+                                                entry.value,
+                                                originalIndex,
+                                                null);
+                                          }).toList(),
+                                        ),
+                                      ],
                                     ),
+                                  ],
                                 ],
                               )
                             : GuessChartLoadingView(

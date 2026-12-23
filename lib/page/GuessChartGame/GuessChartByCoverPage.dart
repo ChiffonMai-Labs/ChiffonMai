@@ -19,6 +19,7 @@ import '../../utils/ExternalLaunchUtil.dart';
 import 'package:my_first_flutter_app/page/GuessChartGame/GuessChartLoadingView.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 import '../../widgets/GuessUi.dart';
+import '../../utils/AppDesignTokens.dart';
 import '../../utils/CoverUtil.dart';
 import '../../utils/GuessCoverCrop.dart';
 import '../../widgets/AppDialogs.dart';
@@ -699,11 +700,6 @@ class _GuessChartByCoverPageState extends State<GuessChartByCoverPage> {
 
   @override
   Widget build(BuildContext context) {
-    // 获取屏幕尺寸
-    final screenWidth = MediaQuery.of(context).size.width;
-
-    // 自定义常量
-
     return BackgroundPageScaffold(
       actions: [
         IconButton(
@@ -732,15 +728,20 @@ class _GuessChartByCoverPageState extends State<GuessChartByCoverPage> {
         },
         child: LayoutBuilder(
           builder: (context, constraints) {
-            // 边距
-            double padding = screenWidth * 0.04;
+            final l10n = context.l10n;
+            final scheme = Theme.of(context).colorScheme;
 
             return Column(
               children: [
                 // 主要内容
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(padding, 8, padding, padding),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppDesignTokens.gutter,
+                      4,
+                      AppDesignTokens.gutter,
+                      AppDesignTokens.gutter,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -748,9 +749,9 @@ class _GuessChartByCoverPageState extends State<GuessChartByCoverPage> {
                             ? Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  // 本局状态与每日统计共用布局。
+                                  // 本局状态与每日统计（单行紧凑 HUD + 可展开战绩）
                                   GuessGameStatusPanel(
-                                    roundLabel: context.l10n.flowGuessesLeft,
+                                    roundLabel: l10n.flowGuessesLeft,
                                     roundValue: _maxGuesses > 0
                                         ? (_maxGuesses - _guessCount)
                                             .clamp(0, _maxGuesses)
@@ -765,82 +766,147 @@ class _GuessChartByCoverPageState extends State<GuessChartByCoverPage> {
                                     remainingTime: _remainingTime,
                                     isGameOver: _isGameOver,
                                     isWon: _isWon,
+                                    filterSummary: formatGuessFilterSummary(
+                                      context,
+                                      selectedVersions: _selectedVersions,
+                                      masterMinDx: _masterMinDx,
+                                      masterMaxDx: _masterMaxDx,
+                                      selectedGenres: _selectedGenres,
+                                    ),
+                                    onEditSettings: _showSettingsDialog,
                                   ),
-                                  const SizedBox(height: 20),
+                                  const SizedBox(
+                                      height: AppDesignTokens.cardGap),
 
-                                  // 曲绘展示（抽不到曲时这块换成原因说明）
+                                  // 题面舞台（结算原地揭晓完整曲绘并框出裁切区域，不重复双图）
                                   if (_targetSong == null)
                                     GuessChartNoSongNotice(
                                       message: _loadFailureMessage,
                                       height: 200,
-                                    )
-                                  else if (!_isGameOver)
-                                    Center(
-                                      child:
-                                          _buildCroppedCover(_targetSong!.id),
+                                      onOpenSettings: _openSettingsAndRestart,
                                     )
                                   else
-                                    Center(
-                                      child: Container(
-                                        width: 200, // 减小为原来的2/3 (300 -> 200)
-                                        height: 200, // 减小为原来的2/3 (300 -> 200)
-                                        decoration: BoxDecoration(
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color:
-                                                  Colors.black.withOpacity(0.2),
-                                              blurRadius: 10,
-                                              offset: Offset(0, 5),
-                                            ),
-                                          ],
-                                        ),
-                                        child: ClipRRect(
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                          child: Stack(
-                                            fit: StackFit.expand,
-                                            children: [
-                                              GuessCoverImage(
-                                                  songId: _targetSong!.id,
-                                                  size: 200,
-                                                  provider: _coverProvider),
-                                              // 红框框选出本轮截取的区域
-                                              if (_cropX1 != null &&
-                                                  _cropY1 != null &&
-                                                  _cropX2 != null &&
-                                                  _cropY2 != null)
-                                                Positioned(
-                                                  left: _cropX1! * 200,
-                                                  top: _cropY1! * 200,
-                                                  width: (_cropX2! - _cropX1!) *
-                                                      200,
-                                                  height:
-                                                      (_cropY2! - _cropY1!) *
-                                                          200,
-                                                  child: Container(
-                                                    decoration: BoxDecoration(
-                                                      border: Border.all(
-                                                        color: Colors.red,
-                                                        width: 2,
-                                                      ),
-                                                    ),
+                                    GuessPromptStageCard(
+                                      badge: _isGameOver
+                                          ? l10n.guessStageFullCover
+                                          : l10n.guessStageCrop,
+                                      subtitle: _isGameOver
+                                          ? l10n.guessStageRevealed
+                                          : null,
+                                      child: Center(
+                                        child: !_isGameOver
+                                            ? _buildCroppedCover(
+                                                _targetSong!.id)
+                                            : Container(
+                                                width: 200,
+                                                height: 200,
+                                                decoration: BoxDecoration(
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                          AppDesignTokens
+                                                              .radiusMedium),
+                                                  border: Border.all(
+                                                    color: scheme.outlineVariant
+                                                        .withValues(
+                                                            alpha: 0.55),
                                                   ),
                                                 ),
-                                            ],
-                                          ),
-                                        ),
+                                                child: ClipRRect(
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                          AppDesignTokens
+                                                                  .radiusMedium -
+                                                              1),
+                                                  child: Stack(
+                                                    fit: StackFit.expand,
+                                                    children: [
+                                                      GuessCoverImage(
+                                                        songId: _targetSong!.id,
+                                                        size: 200,
+                                                        provider:
+                                                            _coverProvider,
+                                                      ),
+                                                      if (_cropX1 != null &&
+                                                          _cropY1 != null &&
+                                                          _cropX2 != null &&
+                                                          _cropY2 != null)
+                                                        Positioned(
+                                                          left: _cropX1! * 200,
+                                                          top: _cropY1! * 200,
+                                                          width: (_cropX2! -
+                                                                  _cropX1!) *
+                                                              200,
+                                                          height: (_cropY2! -
+                                                                  _cropY1!) *
+                                                              200,
+                                                          child: Container(
+                                                            decoration:
+                                                                BoxDecoration(
+                                                              border:
+                                                                  Border.all(
+                                                                color: const Color(
+                                                                    0xFFFF3B5C),
+                                                                width: 2,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      if (_cropX1 != null &&
+                                                          _cropY1 != null &&
+                                                          _cropX2 != null &&
+                                                          _cropY2 != null)
+                                                        Positioned(
+                                                          left: 8,
+                                                          bottom: 8,
+                                                          child: Container(
+                                                            padding:
+                                                                const EdgeInsets
+                                                                    .symmetric(
+                                                              horizontal: 8,
+                                                              vertical: 2,
+                                                            ),
+                                                            decoration:
+                                                                BoxDecoration(
+                                                              color: const Color(
+                                                                  0xFFFF3B5C),
+                                                              borderRadius:
+                                                                  BorderRadius
+                                                                      .circular(
+                                                                AppDesignTokens
+                                                                    .radiusPill,
+                                                              ),
+                                                            ),
+                                                            child: Text(
+                                                              l10n.guessPromptRegion,
+                                                              style:
+                                                                  const TextStyle(
+                                                                fontSize: 11,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w700,
+                                                                color: Colors
+                                                                    .white,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
                                       ),
                                     ),
-                                  const SizedBox(height: 20),
 
-                                  // 游戏结果显示
-                                  if (_isGameOver && _targetSong != null)
+                                  // 游戏结果显示（上方舞台已揭晓大图，隐藏缩略图避免双图重复）
+                                  if (_isGameOver && _targetSong != null) ...[
+                                    const SizedBox(
+                                        height: AppDesignTokens.cardGap),
                                     GuessAnswerCard(
                                       song: _targetSong!,
                                       isWon: _isWon,
-                                      margin: const EdgeInsets.only(top: 20),
+                                      hideCover: true,
+                                      guessCount: _guessCount,
+                                      margin: EdgeInsets.zero,
                                       onTap: () {
                                         Navigator.push(
                                           context,
@@ -852,20 +918,24 @@ class _GuessChartByCoverPageState extends State<GuessChartByCoverPage> {
                                         );
                                       },
                                     ),
+                                  ],
 
-                                  const SizedBox(height: 20),
-
-                                  // 猜测历史
-                                  if (_guessHistory.isNotEmpty)
+                                  // 猜测历史（线索聚合条 + 原版猜测卡片）
+                                  if (_guessHistory.isNotEmpty) ...[
+                                    const SizedBox(
+                                        height: AppDesignTokens.cardGap),
+                                    GuessLockedCluesBar(history: _guessHistory),
+                                    const SizedBox(
+                                        height: AppDesignTokens.cardGap),
                                     Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
                                         GuessHistoryHeader(
-                            ascending: _isAscending,
-                            onToggleSort: () =>
-                                setState(() => _isAscending = !_isAscending),
-                          ),
+                                          ascending: _isAscending,
+                                          onToggleSort: () => setState(() =>
+                                              _isAscending = !_isAscending),
+                                        ),
                                         const SizedBox(height: 12),
                                         ...(_isAscending
                                                 ? _guessHistory
@@ -885,6 +955,7 @@ class _GuessChartByCoverPageState extends State<GuessChartByCoverPage> {
                                         }),
                                       ],
                                     ),
+                                  ],
                                 ],
                               )
                             : GuessChartLoadingView(
