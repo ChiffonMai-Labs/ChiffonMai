@@ -19,6 +19,7 @@
 | --- | --- | --- |
 | 页面、组件、主题、动画、输入、列表性能、异步加载 | [UI 开发规范](docs/development/ui-guidelines.md) | §7–8、§11、§14–15、§17–19、§22 |
 | 界面文案、服务提示、通知、语言偏好、ARB | [多语言](docs/development/localization.md) | §22.15 |
+| 新模块报错、服务端错误、弹窗、轻提示、页面内失败状态 | [错误提示与推荐解决方法](docs/development/ui-guidelines.md#2217-错误提示与推荐解决方法) 和 [多语言](docs/development/localization.md) | §22.17、§22.15 |
 | Android 原生、平台通道、更新、签名、返回手势、小组件 | [Android 开发与发布](docs/development/android.md) | §6、§10 |
 | iOS 小组件、锁屏样式、实时活动、App Group | [iOS 小组件](docs/development/ios-widgets.md) | - |
 | 谱面播放、音频初始化、刷新率、播放器依赖 | [谱面播放器](docs/development/chart-player.md) | §5、§16 |
@@ -31,6 +32,7 @@
 - 点击不加波纹和高亮遮罩。键盘弹出时保持输入框布局树稳定，页面切换前清理焦点。
 - 大列表按需构建，耗时计算避免阻塞交互（§22.14）。可预知布局的异步页先展示框架与占位，刷新时保留已有数据（§22.16）。
 - 新增文案先查 ARB，界面用 `context.l10n`，服务层用 `appL10n`。不要用译文做逻辑判断或持久化键。修改 ARB 后运行 `flutter gen-l10n`，不手改生成文件。
+- 新增或修改功能时，同步覆盖失败分支（§22.17）。普通玩家要能看懂发生了什么、哪些操作已成功、下一步去哪点什么。复用 `AppError`、`ErrorRecovery`、`showErrorMessageDialog` 和 `AppToast.showError`，独立页面与服务端直接返回的错误也要有处理方法。禁止把「上游」「网关」、异常原文或内部字段当作玩家提示。提交结果不明时先核对，避免重复扫码、上传或发帖。
 
 ### Android 与播放器
 
