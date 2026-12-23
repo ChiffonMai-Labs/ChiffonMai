@@ -127,6 +127,9 @@ class TrackStartAssetCache {
       'assets/trackstart/UI_MSS_DXScore_Star_02.png',
       'assets/trackstart/UI_MSS_DXScore_Star_03.png',
       'assets/trackstart/UI_MSS_MBase_Icon_Blank.png',
+      'assets/submonitor/UI_CMN_Num_26p.png',
+      'assets/trackstart/UI_TST_Text_Track_EN.png',
+      'assets/trackstart/UI_TST_Text_Track_Slash.png',
       if (config.clearBadge.assetPath != null) config.clearBadge.assetPath!,
       if (config.syncBadge.assetPath != null) config.syncBadge.assetPath!,
       if (config.showScore) 'assets/gamrank/${config.rankAssetKey}.png',
@@ -135,6 +138,10 @@ class TrackStartAssetCache {
         'assets/trackstart/UI_TST_Text_01.png',
         'assets/trackstart/UI_MSS_MBase_Text_DXscore.png',
         'assets/trackstart/UI_MSS_MBase_Text_NotesDesigner.png',
+      ] else ...[
+        'assets/trackstart/UI_TST_Diff_${p}_EN.png',
+        'assets/trackstart/UI_TST_Text_DXScore_EN.png',
+        'assets/trackstart/UI_TST_Text_NotesDesigner_EN.png',
       ],
       if (config.chartType == SubMonitorChartType.utage) ...[
         'assets/submonitor/UI_TST_Infoicon_Utage.png',
@@ -1407,10 +1414,130 @@ class _TrackStartPainter extends CustomPainter {
     }
   }
 
+  // UI_CMN_Num_26p.png (136×160, 4×4 网格 34×40 格) 各字符在格内的实测墨迹边界
+  static const Map<String, ({int col, int row, double l, double r, double t, double b})>
+      _num26pInkMap = {
+    '0': (col: 0, row: 0, l: 6, r: 27, t: 5, b: 34),
+    '1': (col: 1, row: 0, l: 8, r: 22, t: 6, b: 33),
+    '2': (col: 2, row: 0, l: 7, r: 27, t: 5, b: 33),
+    '3': (col: 3, row: 0, l: 6, r: 26, t: 6, b: 34),
+    '4': (col: 0, row: 1, l: 6, r: 28, t: 6, b: 34),
+    '5': (col: 1, row: 1, l: 6, r: 27, t: 6, b: 34),
+    '6': (col: 2, row: 1, l: 6, r: 27, t: 6, b: 34),
+    '7': (col: 3, row: 1, l: 7, r: 27, t: 6, b: 33),
+    '8': (col: 0, row: 2, l: 6, r: 28, t: 5, b: 34),
+    '9': (col: 1, row: 2, l: 6, r: 27, t: 6, b: 34),
+    '+': (col: 2, row: 2, l: 8, r: 28, t: 11, b: 30),
+    '-': (col: 3, row: 2, l: 10, r: 24, t: 18, b: 24),
+    ',': (col: 0, row: 3, l: 13, r: 21, t: 17, b: 32),
+    '.': (col: 1, row: 3, l: 14, r: 22, t: 18, b: 26),
+    '%': (col: 2, row: 3, l: 5, r: 29, t: 9, b: 31),
+  };
+
+  double _measureNum26pInkWidth(
+    String text, {
+    required double inkHeight,
+    double charSpacing = 1.0,
+    double spaceWidth = 4.0,
+  }) {
+    final scale = inkHeight / 28.0;
+    var total = 0.0;
+    for (var i = 0; i < text.length; i++) {
+      final ch = text[i];
+      if (i > 0) total += charSpacing;
+      if (ch == ' ') {
+        total += spaceWidth;
+        continue;
+      }
+      final g = _num26pInkMap[ch];
+      if (g == null) continue;
+      total += (g.r - g.l) * scale;
+    }
+    return total;
+  }
+
+  /// 基于官方 `UI_CMN_Num_26p.png` 实测墨迹边界进行精确垂直居中与比例排布。
+  void _drawNum26pInk(
+    Canvas canvas,
+    String text, {
+    required double anchorX,
+    required double centerY,
+    required double inkHeight,
+    TextAlign align = TextAlign.center,
+    double charSpacing = 1.0,
+    double spaceWidth = 4.0,
+    double? maxWidth,
+    Color? tint,
+    Color? shadowColor,
+    Offset shadowOffset = const Offset(0, 1),
+  }) {
+    final sheet = assets['assets/submonitor/UI_CMN_Num_26p.png'];
+    if (sheet == null || text.isEmpty) return;
+
+    final rawW = _measureNum26pInkWidth(
+      text,
+      inkHeight: inkHeight,
+      charSpacing: charSpacing,
+      spaceWidth: spaceWidth,
+    );
+    final fitScale =
+        (maxWidth != null && rawW > maxWidth && rawW > 0) ? maxWidth / rawW : 1.0;
+    final drawW = rawW * fitScale;
+    final scaleX = (inkHeight / 28.0) * fitScale;
+    final scaleY = inkHeight / 28.0;
+    // 数字平均墨迹垂直范围 [5.5..33.5]，中心 19.5，底部基线 33.5
+    final baseTop = centerY - 14.0 * scaleY;
+    final startX = switch (align) {
+      TextAlign.left => anchorX,
+      TextAlign.right => anchorX - drawW,
+      _ => anchorX - drawW / 2,
+    };
+
+    void paintPass(Offset offset, Color? passTint) {
+      final paint = Paint()..filterQuality = FilterQuality.high;
+      if (passTint != null) {
+        paint.colorFilter = ColorFilter.mode(passTint, BlendMode.modulate);
+      }
+      var curX = startX + offset.dx;
+      for (var i = 0; i < text.length; i++) {
+        final ch = text[i];
+        if (i > 0) curX += charSpacing * fitScale;
+        if (ch == ' ') {
+          curX += spaceWidth * fitScale;
+          continue;
+        }
+        final g = _num26pInkMap[ch];
+        if (g == null) continue;
+        final srcX = g.col * 34.0 + g.l;
+        final srcY = g.row * 40.0 + g.t;
+        final srcW = g.r - g.l;
+        final srcH = g.b - g.t;
+        final gw = srcW * scaleX;
+        final gh = srcH * scaleY;
+        // 小数点在贴图中居中偏上，渲染时按实机基线对齐数字底部
+        final dstY = ch == '.'
+            ? baseTop + (28.0 - srcH) * scaleY + offset.dy
+            : baseTop + (g.t - 5.5) * scaleY + offset.dy;
+        canvas.drawImageRect(
+          sheet,
+          Rect.fromLTWH(srcX, srcY, srcW, srcH),
+          Rect.fromLTWH(curX, dstY, gw, gh),
+          paint,
+        );
+        curX += gw;
+      }
+    }
+
+    if (shadowColor != null) {
+      paintPass(shadowOffset, shadowColor);
+    }
+    paintPass(Offset.zero, tint);
+  }
+
   void _drawTrackBanner(Canvas canvas) {
-    // 以 480×480 外部出力的圆屏直径换算到 1080 坐标，顶部条对齐曲卡两边。
-    const pillRect = Rect.fromLTWH(345, 102, 390, 49);
-    final rrect = RRect.fromRectAndRadius(pillRect, const Radius.circular(24));
+    // 实测外部出力 1080 圆屏坐标：x=[350..730], y=[105..150], cy=127.5
+    const pillRect = Rect.fromLTWH(348, 104, 384, 47);
+    final rrect = RRect.fromRectAndRadius(pillRect, const Radius.circular(23.5));
     canvas.drawRRect(
       rrect.inflate(1.5),
       Paint()
@@ -1421,108 +1548,110 @@ class _TrackStartPainter extends CustomPainter {
 
     final isCn = config.uiLanguage == SubMonitorUiLanguage.cn;
     const textColor = Color(0xFF12375A);
-    final numStyle = _rodinStyle(
-      color: textColor,
-      fontSize: 33.0,
-      fontWeight: FontWeight.w800,
-    );
     final isFree = config.trackMode == SubMonitorTrackDisplayMode.free;
     final nStr = '${config.trackNumber.clamp(1, 9)}';
     final totStr = '${config.trackTotal.clamp(1, 9)}';
-
-    final spans = <InlineSpan>[
-      TextSpan(text: nStr, style: numStyle),
-      if (!isFree) ...[
-        TextSpan(
-          text: '/',
-          style: _rodinStyle(
-            color: textColor,
-            fontSize: 23,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        TextSpan(
-          text: totStr,
-          style: _rodinStyle(
-            color: textColor,
-            fontSize: 24,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ],
-    ];
-    final numPainter = TextPainter(
-      text: TextSpan(children: spans),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    final cy = pillRect.center.dy;
 
     final cnLabel = assets['assets/trackstart/UI_TST_Text_01.png'];
-    if (isCn && cnLabel != null) {
-      const labelW = 68.0;
-      final labelH = labelW * (cnLabel.height / cnLabel.width);
-      const gap = 22.0;
-      final totalW = labelW + gap + numPainter.width;
-      final startX = pillRect.center.dx - totalW / 2;
+    final enLabel = assets['assets/trackstart/UI_TST_Text_Track_EN.png'];
+    final slashImg = assets['assets/trackstart/UI_TST_Text_Track_Slash.png'];
+
+    final ui.Image? labelImg = isCn ? cnLabel : enLabel;
+    final double labelH = isCn ? 30.0 : 27.5;
+    final double labelW =
+        labelImg != null ? labelH * (labelImg.width / labelImg.height) : 120.0;
+
+    const numH = 28.0;
+    const denomH = 21.5;
+    const slashH = 22.5;
+    final nW = _measureNum26pInkWidth(nStr, inkHeight: numH, charSpacing: 0);
+    final slashW = (!isFree && slashImg != null)
+        ? slashH * (slashImg.width / slashImg.height)
+        : 0.0;
+    final totW = isFree
+        ? 0.0
+        : _measureNum26pInkWidth(totStr, inkHeight: denomH, charSpacing: 0);
+    final gap = isCn ? (isFree ? 28.0 : 24.0) : (isFree ? 44.0 : 34.0);
+    final numBlockW = isFree ? nW : (nW + 5.0 + slashW + 5.0 + totW);
+    final totalW = labelW + gap + numBlockW;
+    final startX = pillRect.center.dx - totalW / 2;
+
+    if (labelImg != null) {
       canvas.drawImageRect(
-        cnLabel,
-        Rect.fromLTWH(0, 0, cnLabel.width.toDouble(), cnLabel.height.toDouble()),
+        labelImg,
         Rect.fromLTWH(
-          startX,
-          pillRect.center.dy - labelH / 2,
-          labelW,
-          labelH,
+          0,
+          0,
+          labelImg.width.toDouble(),
+          labelImg.height.toDouble(),
         ),
-        Paint()..filterQuality = FilterQuality.high,
+        Rect.fromLTWH(startX, cy - labelH / 2, labelW, labelH),
+        Paint()
+          ..filterQuality = FilterQuality.high
+          ..colorFilter = isCn
+              ? null
+              : const ColorFilter.mode(textColor, BlendMode.modulate),
       );
-      numPainter.paint(
+    }
+
+    final numStartX = startX + labelW + gap;
+    if (isFree) {
+      _drawNum26pInk(
         canvas,
-        Offset(
-          startX + labelW + gap,
-          pillRect.center.dy - numPainter.height / 2 + 1,
-        ),
+        nStr,
+        anchorX: numStartX,
+        centerY: cy,
+        inkHeight: numH,
+        align: TextAlign.left,
+        charSpacing: 0,
+        tint: textColor,
       );
     } else {
-      // 固定英文标题的版心，字体回退时不挤压曲序。
-      final labelPainter = TextPainter(
-        text: TextSpan(
-          text: 'TRACK',
-          style: _rodinStyle(
-            color: textColor,
-            fontSize: 31.8,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.0,
+      // 常规模式 X/Y：分母底基线与分子底基线齐平
+      const baselineY = 127.5 + numH / 2;
+      _drawNum26pInk(
+        canvas,
+        nStr,
+        anchorX: numStartX,
+        centerY: cy,
+        inkHeight: numH,
+        align: TextAlign.left,
+        charSpacing: 0,
+        tint: textColor,
+      );
+      if (slashImg != null) {
+        canvas.drawImageRect(
+          slashImg,
+          Rect.fromLTWH(
+            0,
+            0,
+            slashImg.width.toDouble(),
+            slashImg.height.toDouble(),
           ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      const gap = 39.0;
-      const labelVisualW = 134.0;
-      final labelScale = labelVisualW / math.max(1.0, labelPainter.width);
-      final numVisualW = isFree ? 23.0 : numPainter.width * 0.96;
-      final totalW = labelVisualW + gap + numVisualW;
-      final startX = pillRect.center.dx - totalW / 2;
-      final labelBase = labelPainter.computeDistanceToActualBaseline(
-        TextBaseline.alphabetic,
+          Rect.fromLTWH(
+            numStartX + nW + 5.0,
+            baselineY - slashH - 1.5,
+            slashW,
+            slashH,
+          ),
+          Paint()
+            ..filterQuality = FilterQuality.high
+            ..colorFilter =
+                const ColorFilter.mode(textColor, BlendMode.modulate),
+        );
+      }
+      _drawNum26pInk(
+        canvas,
+        totStr,
+        anchorX: numStartX + nW + 5.0 + slashW + 5.0,
+        centerY: baselineY - denomH / 2,
+        inkHeight: denomH,
+        align: TextAlign.left,
+        charSpacing: 0,
+        tint: textColor,
       );
-      final numBase = numPainter.computeDistanceToActualBaseline(
-        TextBaseline.alphabetic,
-      );
-      const targetBaseY = 141.0;
-
-      canvas.save();
-      canvas.translate(startX, targetBaseY - labelBase);
-      canvas.scale(labelScale, 1.0);
-      labelPainter.paint(canvas, Offset.zero);
-      canvas.restore();
-
-      canvas.save();
-      canvas.translate(startX + labelVisualW + gap, targetBaseY - numBase);
-      canvas.scale(numVisualW / math.max(1.0, numPainter.width), 1.0);
-      numPainter.paint(canvas, Offset.zero);
-      canvas.restore();
-      labelPainter.dispose();
     }
-    numPainter.dispose();
   }
 
   void _drawSongCard(Canvas canvas) {
@@ -1763,9 +1892,10 @@ class _TrackStartPainter extends CustomPainter {
         color: Colors.white,
         fontSize: 20.0,
         fontWeight: FontWeight.w800,
+        height: 1.0,
       ),
       anchorX: 197.0,
-      centerY: 436.0,
+      centerY: 434.5,
       scaleX: 0.97,
       maxWidth: 356.0,
       minScaleX: 0.68,
@@ -1780,6 +1910,7 @@ class _TrackStartPainter extends CustomPainter {
         color: const Color(0xFFEDF4FF),
         fontSize: 18.2,
         fontWeight: FontWeight.w400,
+        height: 1.0,
       ),
       anchorX: 197.0,
       centerY: 478.0,
@@ -1820,193 +1951,52 @@ class _TrackStartPainter extends CustomPainter {
   }
 
   void _drawIntlDifficultyLabel(Canvas canvas, SubMonitorChartDifficulty diff) {
-    final (label, bgColor, glowColor, scaleX) = switch (diff) {
-      SubMonitorChartDifficulty.basic => (
-          'BASIC',
-          const Color(0xFF45C124),
-          const Color(0xFF1C9914),
-          0.84,
-        ),
-      SubMonitorChartDifficulty.advanced => (
-          'ADVANCED',
-          const Color(0xFFFFBA01),
-          const Color(0xFFD57300),
-          0.72,
-        ),
-      SubMonitorChartDifficulty.expert => (
-          'EXPERT',
-          const Color(0xFFFF5A66),
-          const Color(0xFFE73745),
-          0.82,
-        ),
-      SubMonitorChartDifficulty.master => (
-          'MASTER',
-          const Color(0xFF9F51DC),
-          const Color(0xFF7B33BA),
-          0.85,
-        ),
-      SubMonitorChartDifficulty.remaster => (
-          'Re:MASTER',
-          const Color(0xFFE6E6E6),
-          const Color(0xFF8C46C6),
-          0.84,
-        ),
-      SubMonitorChartDifficulty.utage => (
-          '宴・会・場',
-          const Color(0xFFFF65BF),
-          const Color(0xFFD62A98),
-          0.84,
-        ),
+    final p = diff.assetPrefix;
+    final (bgColor, drawScale) = switch (diff) {
+      SubMonitorChartDifficulty.basic => (const Color(0xFF45C124), 0.90),
+      SubMonitorChartDifficulty.advanced => (const Color(0xFFFFBA01), 0.91),
+      SubMonitorChartDifficulty.expert => (const Color(0xFFFF5A66), 0.90),
+      SubMonitorChartDifficulty.master => (const Color(0xFF9F51DC), 0.895),
+      SubMonitorChartDifficulty.remaster => (const Color(0xFFE6E6E6), 0.95),
+      SubMonitorChartDifficulty.utage => (const Color(0xFFFF65BF), 0.91),
     };
 
     if (diff == SubMonitorChartDifficulty.utage) {
       canvas.drawRect(
-        const Rect.fromLTWH(10, 353, 232, 52),
+        const Rect.fromLTWH(10, 352, 236, 53),
         Paint()..color = bgColor,
       );
     } else {
       canvas.drawRect(
-        const Rect.fromLTWH(8, 353, 246, 52),
+        const Rect.fromLTWH(8, 352, 246, 53),
         Paint()..color = bgColor,
       );
     }
 
-    const centerY = 378.5;
-    const anchorX = 125.0;
-    final hasCustom = fontFamily != null;
-    final effective = fontFamily ?? AppFontService.primaryFamily;
-    final baseStyle = TextStyle(
-      fontFamily: effective,
-      fontFamilyFallback: const [
-        'FOT-NewRodin Pro EB',
-        'FOT-NewRodin Pro B',
-        AppFontService.cjkFamily,
-        'Noto Sans CJK SC',
-        'Roboto',
-      ],
-      fontSize: 34.5,
-      fontWeight: hasCustom ? FontWeight.w400 : FontWeight.w800,
-      letterSpacing: 0.2,
-    );
-
-    if (diff == SubMonitorChartDifficulty.remaster) {
-      // Re:MASTER：柔紫暗影外晕 -> 半透紫轮廓 -> 厚白描边 -> 饱满紫填充
-      final remasterBlurPaint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 11.5
-        ..strokeJoin = StrokeJoin.round
-        ..color = const Color(0xFF8F47C7).withValues(alpha: 0.42)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2);
-      _paintScaledText(
-        canvas,
-        text: label,
-        style: baseStyle.copyWith(foreground: remasterBlurPaint),
-        anchorX: anchorX,
-        centerY: centerY,
-        scaleX: scaleX,
-        maxWidth: 214.0,
-        minScaleX: 0.66,
+    final tex = assets['assets/trackstart/UI_TST_Diff_${p}_EN.png'];
+    if (tex != null) {
+      // 烘焙贴图为 2× 高清图，按实测亮芯宽高比居中绘制于色带左侧版心 (126, 377)
+      final rawW = tex.width / 2.0;
+      final rawH = tex.height / 2.0;
+      var w = rawW * drawScale;
+      var h = rawH * drawScale;
+      const maxW = 216.0;
+      if (w > maxW) {
+        final fit = maxW / w;
+        w *= fit;
+        h *= fit;
+      }
+      canvas.drawImageRect(
+        tex,
+        Rect.fromLTWH(0, 0, tex.width.toDouble(), tex.height.toDouble()),
+        Rect.fromCenter(
+          center: const Offset(126.0, 376.0),
+          width: w,
+          height: h,
+        ),
+        Paint()..filterQuality = FilterQuality.high,
       );
-      final outerPurpleStroke = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 9.4
-        ..strokeJoin = StrokeJoin.round
-        ..color = const Color(0xFF964FD0).withValues(alpha: 0.65);
-      _paintScaledText(
-        canvas,
-        text: label,
-        style: baseStyle.copyWith(foreground: outerPurpleStroke),
-        anchorX: anchorX,
-        centerY: centerY,
-        scaleX: scaleX,
-        maxWidth: 214.0,
-        minScaleX: 0.66,
-      );
-      final whiteStroke = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 8.2
-        ..strokeJoin = StrokeJoin.round
-        ..color = Colors.white;
-      _paintScaledText(
-        canvas,
-        text: label,
-        style: baseStyle.copyWith(foreground: whiteStroke),
-        anchorX: anchorX,
-        centerY: centerY,
-        scaleX: scaleX,
-        maxWidth: 214.0,
-        minScaleX: 0.66,
-      );
-      final purpleBoldStroke = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0
-        ..strokeJoin = StrokeJoin.round
-        ..color = const Color(0xFFB566E8);
-      _paintScaledText(
-        canvas,
-        text: label,
-        style: baseStyle.copyWith(foreground: purpleBoldStroke),
-        anchorX: anchorX,
-        centerY: centerY,
-        scaleX: scaleX,
-        maxWidth: 214.0,
-        minScaleX: 0.66,
-      );
-      _paintScaledText(
-        canvas,
-        text: label,
-        style: baseStyle.copyWith(color: const Color(0xFFB566E8)),
-        anchorX: anchorX,
-        centerY: centerY,
-        scaleX: scaleX,
-        maxWidth: 214.0,
-        minScaleX: 0.66,
-      );
-      return;
     }
-
-    // 柔和外发光 + 外层深色描边
-    final blurGlowPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 7.0
-      ..strokeJoin = StrokeJoin.round
-      ..color = glowColor.withValues(alpha: 0.65)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0);
-    _paintScaledText(
-      canvas,
-      text: label,
-      style: baseStyle.copyWith(foreground: blurGlowPaint),
-      anchorX: anchorX,
-      centerY: centerY,
-      scaleX: scaleX,
-      maxWidth: 208.0,
-      minScaleX: 0.66,
-    );
-    final strokePaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 4.2
-      ..strokeJoin = StrokeJoin.round
-      ..color = glowColor;
-    _paintScaledText(
-      canvas,
-      text: label,
-      style: baseStyle.copyWith(foreground: strokePaint),
-      anchorX: anchorX,
-      centerY: centerY,
-      scaleX: scaleX,
-      maxWidth: 208.0,
-      minScaleX: 0.66,
-    );
-    _paintScaledText(
-      canvas,
-      text: label,
-      style: baseStyle.copyWith(color: Colors.white),
-      anchorX: anchorX,
-      centerY: centerY,
-      scaleX: scaleX,
-      maxWidth: 208.0,
-      minScaleX: 0.66,
-    );
   }
 
   void _drawCardLevel(Canvas canvas, SubMonitorChartDifficulty diff) {
@@ -2016,19 +2006,34 @@ class _TrackStartPainter extends CustomPainter {
     final plusImg = assets['assets/submonitor/UI_CMN_MusicLevel_${p}_10.png'];
     final qImg = assets['assets/submonitor/UI_CMN_MusicLevel_UTG_Question.png'];
 
-    // 对齐样图圆弧块：实测 LV 13 占 x=270..355 (w=85), y=355..397，底部基线 y=397.5
+    // 圆弧底板内框实测 x=[255..391], y=[338..406]；对齐实机 geom_14 与 sos_13+
     final hasSuffix = parsed.hasPlus || parsed.hasQuestion;
-    final baseScale = (parsed.digits.length >= 2 && hasSuffix) ? 0.82 : 0.90;
-    final lvScale = baseScale * 0.90;
-    const bottomBaselineY = 397.5;
+    final bool isTwoPlus = parsed.digits.length >= 2 && hasSuffix;
+    final baseScale = isTwoPlus
+        ? 0.86
+        : (parsed.digits.length >= 2 ? 0.94 : 0.96);
+    final lvScale = isTwoPlus ? 0.78 : 0.84;
+    final centerX = isTwoPlus ? 319.0 : 316.5;
+    const bottomBaselineY = 396.5;
 
-    // 48×60 精灵实测不透明左右边距，用于精确紧致排布
-    (double left, double right) digitBounds(String d) =>
-        d == '1' ? (6.0, 33.0) : (3.0, 42.0);
+    // 48×60 精灵全部 10 个数字的实测不透明左右边界
+    (double left, double right) digitBounds(String d) => switch (d) {
+          '0' => (3.0, 42.0),
+          '1' => (6.0, 33.0),
+          '2' => (5.0, 42.0),
+          '3' => (2.0, 41.0),
+          '4' => (2.0, 43.0),
+          '5' => (3.0, 42.0),
+          '6' => (3.0, 42.0),
+          '7' => (5.0, 42.0),
+          '8' => (3.0, 43.0),
+          '9' => (3.0, 42.0),
+          _ => (3.0, 42.0),
+        };
 
     final lvOpaqueW = 38.0 * lvScale; // [5..43]
-    final lvGap = 2.0 * baseScale;
-    final digitGap = 0.5 * baseScale;
+    final lvGap = 1.5 * baseScale;
+    final digitGap = -1.0 * baseScale;
 
     var contentW = lvOpaqueW;
     if (parsed.digits.isNotEmpty) {
@@ -2040,13 +2045,13 @@ class _TrackStartPainter extends CustomPainter {
       }
     }
     if (parsed.hasPlus && plusImg != null) {
-      contentW += 28.0 * baseScale * 0.86 - 3.0 * baseScale;
+      contentW += 28.0 * baseScale * 0.86 - 6.0 * baseScale;
     } else if (parsed.hasQuestion && qImg != null) {
       final qs = parsed.digits.isEmpty ? baseScale : baseScale * 0.78;
       contentW += 36.0 * qs;
     }
 
-    var curX = 312.5 - contentW / 2;
+    var curX = centerX - contentW / 2;
 
     if (lvIcon != null) {
       final w = lvIcon.width * lvScale;
@@ -2088,13 +2093,13 @@ class _TrackStartPainter extends CustomPainter {
     }
 
     if (parsed.hasPlus && plusImg != null) {
-      final ps = baseScale * 0.86;
+      final ps = baseScale * 0.84;
       canvas.drawImageRect(
         plusImg,
         Rect.fromLTWH(0, 0, plusImg.width.toDouble(), plusImg.height.toDouble()),
         Rect.fromLTWH(
-          curX - 11.0 * baseScale,
-          bottomBaselineY - 55.5 * baseScale - 2.0 * baseScale,
+          curX - 11.5 * baseScale,
+          bottomBaselineY - 56.5 * baseScale,
           plusImg.width * ps,
           plusImg.height * ps,
         ),
@@ -2175,72 +2180,67 @@ class _TrackStartPainter extends CustomPainter {
       }
     }
 
-    // ① 左上独立达成率框（含 2px 透明边距，可见框 x=15..170, y=507..533）
-    const achRect = Rect.fromLTWH(13, 505, 159, 30);
+    // ① 左上独立达成率框（含 2px 透明边距，可见框 x=15..172, y=507..534，中心 y=520.5）
+    const achRect = Rect.fromLTWH(13, 505, 161, 31);
+    const row1CenterY = 520.5;
     drawBluePill(achRect);
 
     if (config.showScore) {
       final scoreInt = (config.achievement * 10000).round().clamp(0, 9999999);
       final intPart = (scoreInt ~/ 10000).toString();
       final decPart = (scoreInt % 10000).toString().padLeft(4, '0');
-      final achStr = '$intPart.$decPart%';
-      _paintScaledText(
+      final achStr = '$intPart.$decPart %';
+      _drawNum26pInk(
         canvas,
-        text: achStr,
-        style: _rodinStyle(
-          color: const Color(0xFFFFEC46),
-          fontSize: 22.2,
-          fontWeight: FontWeight.w800,
-          shadows: const [
-            Shadow(
-              color: Color(0xCC0D234A),
-              blurRadius: 1.5,
-              offset: Offset(0, 1),
-            ),
-          ],
-        ),
-        anchorX: 166.0,
-        centerY: 521.0,
+        achStr,
+        anchorX: 166.5,
+        centerY: row1CenterY,
+        inkHeight: 16.8,
         align: TextAlign.right,
-        scaleX: 0.92,
-        maxWidth: 146.0,
-        minScaleX: 0.64,
+        charSpacing: 1.0,
+        spaceWidth: 4.0,
+        maxWidth: 144.0,
+        tint: const Color(0xFFFFEC46),
+        shadowColor: const Color(0xCC0D234A),
+        shadowOffset: const Offset(0, 1),
       );
     } else {
-      _paintScaledText(
+      _drawNum26pInk(
         canvas,
-        text: '- - -. - - - - %',
-        style: _rodinStyle(
-          color: const Color(0xCCFFFFFF),
-          fontSize: 18.0,
-          fontWeight: FontWeight.w700,
-        ),
-        anchorX: 92.5,
-        centerY: 521.0,
-        scaleX: 0.82,
+        '---.---- %',
+        anchorX: 93.5,
+        centerY: row1CenterY,
+        inkHeight: 15.0,
+        align: TextAlign.center,
+        charSpacing: 1.2,
+        spaceWidth: 3.5,
         maxWidth: 142.0,
+        tint: const Color(0xCCFFFFFF),
       );
     }
 
-    // ② 中上独立评级框（可见框 x=175..255, y=507..533，右缘齐平 255）
-    const rankRect = Rect.fromLTWH(173, 505, 84, 30);
+    // ② 中上独立评级框（可见框 x=176..255, y=507..534，中心 (215.5, 520.5)）
+    const rankRect = Rect.fromLTWH(174, 505, 83, 31);
     drawBluePill(rankRect);
     if (config.showScore) {
       final rankImg = assets['assets/gamrank/${config.rankAssetKey}.png'];
       if (rankImg != null) {
-        const rh = 22.5;
-        final rw = math.min(72.0, rh * (rankImg.width / rankImg.height));
-        final drawH = rw / (rankImg.width / rankImg.height);
+        // 裁去所有 gamrank PNG 顶 2px / 底 3px 的不对称透明边距，确保严格光学居中
+        final src = Rect.fromLTRB(
+          2,
+          2,
+          rankImg.width.toDouble() - 2,
+          rankImg.height.toDouble() - 3,
+        );
+        const targetH = 23.5;
+        final srcAspect = src.width / src.height;
+        final rw = math.min(72.0, targetH * srcAspect);
+        final drawH = rw / srcAspect;
         canvas.drawImageRect(
           rankImg,
-          Rect.fromLTWH(
-            0,
-            0,
-            rankImg.width.toDouble(),
-            rankImg.height.toDouble(),
-          ),
+          src,
           Rect.fromCenter(
-            center: const Offset(215.0, 520.0),
+            center: const Offset(215.5, row1CenterY),
             width: rw,
             height: drawH,
           ),
@@ -2249,8 +2249,9 @@ class _TrackStartPainter extends CustomPainter {
       }
     }
 
-    // ③ 中左 DXSCORE 横栏（可见框 x=15..255, y=537..563）+ L 型右下可回缩星星托盘
-    const dxRect = Rect.fromLTWH(13, 535, 244, 30);
+    // ③ 中左 DXSCORE 横栏（可见框 x=15..255, y=538..564，中心 y=551.0）+ L 型右下可回缩星星托盘
+    const dxRect = Rect.fromLTWH(13, 536, 244, 30);
+    const row2CenterY = 551.0;
     drawBluePill(dxRect);
 
     // L 型右下星星托盘先于文本绘制：5 星占满宽度，星数降低时自左向右收回，0 星完全不显示背景区域
@@ -2294,34 +2295,37 @@ class _TrackStartPainter extends CustomPainter {
       }
     }
 
-    final dxLabelImg = assets['assets/trackstart/UI_MSS_MBase_Text_DXscore.png'];
-    if (isCn && dxLabelImg != null) {
-      canvas.drawImageRect(
-        dxLabelImg,
-        Rect.fromLTWH(
-          0,
-          0,
-          dxLabelImg.width.toDouble(),
-          dxLabelImg.height.toDouble(),
-        ),
-        const Rect.fromLTWH(20, 540.5, 86, 19.5),
-        Paint()..filterQuality = FilterQuality.high,
-      );
-    } else {
-      _paintScaledText(
-        canvas,
-        text: 'DXSCORE',
-        style: _rodinStyle(
-          color: const Color(0xFF2CE468),
-          fontSize: 19.2,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.2,
-        ),
-        anchorX: 21.5,
-        centerY: 550.5,
-        align: TextAlign.left,
-        scaleX: 0.92,
-      );
+    final dxLabelImg = assets[isCn
+        ? 'assets/trackstart/UI_MSS_MBase_Text_DXscore.png'
+        : 'assets/trackstart/UI_TST_Text_DXScore_EN.png'];
+    if (dxLabelImg != null) {
+      if (isCn) {
+        canvas.drawImageRect(
+          dxLabelImg,
+          Rect.fromLTWH(
+            0,
+            0,
+            dxLabelImg.width.toDouble(),
+            dxLabelImg.height.toDouble(),
+          ),
+          const Rect.fromLTWH(20, 541.0, 86, 19.5),
+          Paint()..filterQuality = FilterQuality.high,
+        );
+      } else {
+        final rawW = dxLabelImg.width / 2.0;
+        final rawH = dxLabelImg.height / 2.0;
+        canvas.drawImageRect(
+          dxLabelImg,
+          Rect.fromLTWH(
+            0,
+            0,
+            dxLabelImg.width.toDouble(),
+            dxLabelImg.height.toDouble(),
+          ),
+          Rect.fromLTWH(21.5, row2CenterY - rawH / 2, rawW, rawH),
+          Paint()..filterQuality = FilterQuality.high,
+        );
+      }
     }
 
     final dxValueStr = config.showScore
@@ -2332,11 +2336,12 @@ class _TrackStartPainter extends CustomPainter {
       text: dxValueStr,
       style: _maruStyle(
         color: const Color(0xFFF0F7FF),
-        fontSize: 19.0,
+        fontSize: 18.8,
         fontWeight: FontWeight.w400,
+        height: 1.0,
       ),
       anchorX: 250.0,
-      centerY: 550.5,
+      centerY: row2CenterY - 0.5,
       align: TextAlign.right,
       scaleX: 0.91,
       maxWidth: 114.0,
@@ -2344,36 +2349,37 @@ class _TrackStartPainter extends CustomPainter {
     );
 
     // ④ 左下 NOTES DESIGNER + 谱师名
-    final ndLabelImg =
-        assets['assets/trackstart/UI_MSS_MBase_Text_NotesDesigner.png'];
-    if (isCn && ndLabelImg != null) {
-      canvas.drawImageRect(
-        ndLabelImg,
-        Rect.fromLTWH(
-          0,
-          0,
-          ndLabelImg.width.toDouble(),
-          ndLabelImg.height.toDouble(),
-        ),
-        const Rect.fromLTWH(16, 568, 94, 15.5),
-        Paint()..filterQuality = FilterQuality.high,
-      );
-    } else {
-      _paintScaledText(
-        canvas,
-        text: 'NOTES DESIGNER',
-        style: _rodinStyle(
-          color: const Color(0xFF667486),
-          fontSize: 13.8,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.2,
-        ),
-        anchorX: 17.0,
-        centerY: 575.5,
-        align: TextAlign.left,
-        scaleX: 0.93,
-        maxWidth: 132.0,
-      );
+    final ndLabelImg = assets[isCn
+        ? 'assets/trackstart/UI_MSS_MBase_Text_NotesDesigner.png'
+        : 'assets/trackstart/UI_TST_Text_NotesDesigner_EN.png'];
+    if (ndLabelImg != null) {
+      if (isCn) {
+        canvas.drawImageRect(
+          ndLabelImg,
+          Rect.fromLTWH(
+            0,
+            0,
+            ndLabelImg.width.toDouble(),
+            ndLabelImg.height.toDouble(),
+          ),
+          const Rect.fromLTWH(16, 568, 94, 15.5),
+          Paint()..filterQuality = FilterQuality.high,
+        );
+      } else {
+        final rawW = ndLabelImg.width / 2.0;
+        final rawH = ndLabelImg.height / 2.0;
+        canvas.drawImageRect(
+          ndLabelImg,
+          Rect.fromLTWH(
+            0,
+            0,
+            ndLabelImg.width.toDouble(),
+            ndLabelImg.height.toDouble(),
+          ),
+          Rect.fromLTWH(16.0, 576.0 - rawH / 2, rawW, rawH),
+          Paint()..filterQuality = FilterQuality.high,
+        );
+      }
     }
 
     final charterStr =
@@ -2385,9 +2391,10 @@ class _TrackStartPainter extends CustomPainter {
         color: const Color(0xFF6A7583),
         fontSize: 15.5,
         fontWeight: FontWeight.w400,
+        height: 1.0,
       ),
-      anchorX: 13.5,
-      centerY: 595.0,
+      anchorX: 15.0,
+      centerY: 595.5,
       align: TextAlign.left,
       scaleX: 1.0,
       maxWidth: 236.0,
@@ -2396,7 +2403,7 @@ class _TrackStartPainter extends CustomPainter {
       ellipsis: '…',
     );
 
-    // ⑤ 右侧两枚圆形徽章 + 底部 BPM
+    // ⑤ 右侧两枚圆形徽章 + 底部右对齐 BPM
     final blankBadge = assets['assets/trackstart/UI_MSS_MBase_Icon_Blank.png'];
     final clearImg = config.showScore && config.clearBadge.assetPath != null
         ? assets[config.clearBadge.assetPath!]
@@ -2447,9 +2454,11 @@ class _TrackStartPainter extends CustomPainter {
         color: const Color(0xFF545C66),
         fontSize: 18.0,
         fontWeight: FontWeight.w400,
+        height: 1.0,
       ),
-      anchorX: 324.0,
-      centerY: 595.0,
+      anchorX: 378.0,
+      centerY: 595.5,
+      align: TextAlign.right,
       scaleX: 0.98,
       maxWidth: 126.0,
       minScaleX: 0.65,
