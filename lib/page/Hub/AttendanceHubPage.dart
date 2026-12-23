@@ -452,27 +452,38 @@ Widget buildAttendanceDailyRecommendCard(BuildContext context) {
           runSpacing: 6,
           children: [
             LinkPill(
+              label: context.featureText('每日推荐'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              onTap: () =>
+                  _openAttendancePage(context, const DailyRecommendPage()),
+            ),
+            LinkPill(
               label: context.featureText('随机乐曲'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               onTap: () =>
                   _openAttendancePage(context, const RandomChartPage()),
             ),
             LinkPill(
               label: context.featureText('出勤转盘'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               onTap: () =>
                   _openAttendancePage(context, const AttendanceWheelPage()),
             ),
             LinkPill(
               label: context.featureText('基于标签'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               onTap: () =>
                   _openAttendancePage(context, const RecommendByTags()),
             ),
             LinkPill(
               label: context.featureText('目标 Rating'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               onTap: () =>
                   _openAttendancePage(context, const RatingRecommendPage()),
             ),
             LinkPill(
               label: context.featureText('定数区间'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               onTap: () =>
                   _openAttendancePage(context, const DsRangeRecommendPage()),
             ),
