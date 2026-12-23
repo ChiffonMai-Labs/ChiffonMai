@@ -15,7 +15,9 @@ import '../../constant/LoadingTipsConstant.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../widgets/AppUi.dart';
+import '../../widgets/AnimatedChoiceBar.dart';
 import '../../widgets/RecommendUi.dart';
+import '../../utils/SongDetailPreferences.dart';
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 class RecommendByTags extends StatefulWidget {
@@ -45,6 +47,8 @@ class _RecommendByTagsState extends State<RecommendByTags> {
   double _maxDs = 15.0;
   bool _rangeSettingsLoaded = false;
   bool _rangeSettingsExpanded = true;
+  SongDetailTagSource _tagSource = SongDetailPreferences.instance.tagSource;
+  int _fetchGeneration = 0;
   late final TextEditingController _ratingController;
   late final TextEditingController _minDsController;
   late final TextEditingController _maxDsController;
@@ -95,15 +99,21 @@ class _RecommendByTagsState extends State<RecommendByTags> {
     });
   }
 
-  // 获取推荐结果
+  // 获取推荐结果（保留请求序号防止切换标签源时旧请求覆盖新结果）
   Future<void> _fetchRecommendations() async {
+    final gen = ++_fetchGeneration;
     try {
       if (!mounted || _isDisposed) return;
       if (!_rangeSettingsLoaded) {
+        await SongDetailPreferences.instance.load();
+        if (!mounted || _isDisposed || gen != _fetchGeneration) return;
+        _tagSource = SongDetailPreferences.instance.tagSource;
         _targetRating = await RatingRecommendService().getUserTotalRating();
+        if (!mounted || _isDisposed || gen != _fetchGeneration) return;
         _applyRatingRange();
         _rangeSettingsLoaded = true;
       }
+      final source = _tagSource;
       setState(() {
         _isLoading = true;
         _errorMessage = null;
@@ -116,7 +126,9 @@ class _RecommendByTagsState extends State<RecommendByTags> {
       final result = await recommendSongs(
         minDsOverride: _minDs,
         maxDsOverride: _maxDs,
+        tagSource: source,
       );
+      if (!mounted || _isDisposed || gen != _fetchGeneration) return;
 
       // 计算已用时间
       final elapsedTime = DateTime.now().difference(startTime).inMilliseconds;
@@ -126,7 +138,7 @@ class _RecommendByTagsState extends State<RecommendByTags> {
         await Future.delayed(Duration(milliseconds: 2000 - elapsedTime));
       }
 
-      if (!mounted || _isDisposed) return;
+      if (!mounted || _isDisposed || gen != _fetchGeneration) return;
       setState(() {
         _recommendations = _prioritizeByRange(result);
         _currentPage = 1;
@@ -137,13 +149,22 @@ class _RecommendByTagsState extends State<RecommendByTags> {
       // 即使出错，也要确保加载动画至少显示2秒
       await Future.delayed(Duration(milliseconds: 2000));
 
-      if (!mounted || _isDisposed) return;
+      if (!mounted || _isDisposed || gen != _fetchGeneration) return;
       setState(() {
         _errorMessage = ErrorRecovery.inline(e, appL10n,
             fallback: appL10n.helpReadError, steps: appL10n.helpLoad);
         _isLoading = false;
       });
     }
+  }
+
+  void _switchTagSource(SongDetailTagSource next) {
+    if (next == _tagSource) return;
+    setState(() {
+      _tagSource = next;
+    });
+    unawaited(SongDetailPreferences.instance.setTagSource(next));
+    unawaited(_fetchRecommendations());
   }
 
   void _applyRatingRange() {
@@ -373,6 +394,33 @@ class _RecommendByTagsState extends State<RecommendByTags> {
                               ),
                             ],
                           ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Text(
+                              context.l10n.flowTagSource,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const Spacer(),
+                            SizedBox(
+                              width: 152,
+                              child: AnimatedChoiceBar<SongDetailTagSource>(
+                                compact: true,
+                                values: SongDetailTagSource.values,
+                                value: _tagSource,
+                                label: (source) =>
+                                    source == SongDetailTagSource.awmc
+                                        ? 'AWMC'
+                                        : 'DXRating',
+                                onChanged: _switchTagSource,
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
                   )

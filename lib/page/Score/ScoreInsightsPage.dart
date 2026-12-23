@@ -9,10 +9,12 @@ import '../../utils/AppTheme.dart';
 import '../../utils/CoverUtil.dart';
 import '../../utils/ExportQualitySelector.dart';
 import '../../utils/ImageEncodeUtil.dart';
+import '../../utils/SongDetailPreferences.dart';
 import '../../widgets/AnimatedChoiceBar.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
+import '../../widgets/ExpressiveLoadingIndicator.dart';
 import '../../widgets/SmoothLinearProgressIndicator.dart';
 import '../song_info/SongInfoPage.dart';
 
@@ -27,12 +29,61 @@ class ScoreInsightsPage extends StatefulWidget {
 }
 
 class _ScoreInsightsPageState extends State<ScoreInsightsPage> {
-  late Future<ScoreInsights?> _source = ScoreInsights.load();
+  ScoreInsights? _score;
+  bool _loading = true;
+  bool _switchingWeaknessSource = false;
+  int _loadGen = 0;
+  int _weaknessGen = 0;
+  SongDetailTagSource _tagSource = SongDetailPreferences.instance.tagSource;
   Future<B50Audit>? _audit;
   _View _view = _View.overview;
   String? _version;
   String _genre = '';
   bool _exporting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadInitial();
+  }
+
+  Future<void> _loadInitial() async {
+    final gen = ++_loadGen;
+    setState(() => _loading = true);
+    await SongDetailPreferences.instance.load();
+    if (!mounted || gen != _loadGen) return;
+    final source = SongDetailPreferences.instance.tagSource;
+    _tagSource = source;
+    final loaded = await ScoreInsights.load(tagSource: source);
+    if (!mounted || gen != _loadGen) return;
+    setState(() {
+      _score = loaded;
+      _loading = false;
+      _audit = null;
+    });
+  }
+
+  Future<void> _switchTagSource(SongDetailTagSource next) async {
+    final current = _score;
+    if (next == _tagSource || current == null) return;
+    final gen = ++_weaknessGen;
+    setState(() {
+      _tagSource = next;
+      _switchingWeaknessSource = true;
+    });
+    SongDetailPreferences.instance.setTagSource(next);
+    try {
+      final updated = await current.reloadWeaknesses(next);
+      if (!mounted || gen != _weaknessGen) return;
+      setState(() {
+        _score = updated;
+        _switchingWeaknessSource = false;
+      });
+    } catch (_) {
+      if (!mounted || gen != _weaknessGen) return;
+      setState(() => _switchingWeaknessSource = false);
+    }
+  }
 
   void _showChart(int songId, int levelIndex) {
     FocusManager.instance.primaryFocus?.unfocus();
@@ -129,27 +180,22 @@ class _ScoreInsightsPageState extends State<ScoreInsightsPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    return FutureBuilder(
-      future: _source,
-      builder: (context, snapshot) {
-        final score = snapshot.connectionState == ConnectionState.done
-            ? snapshot.data
-            : null;
-        return BackgroundPageScaffold(
-          title: l10n.awmcScoreInsights,
-          actions: [
-            if (score != null)
-              IconButton(
-                onPressed: _exporting ? null : () => _exportImage(score),
-                tooltip: l10n.flowExport,
-                icon: const Icon(Icons.ios_share, size: 20),
-              ),
-          ],
-          contentPadding: EdgeInsets.only(
-            bottom: MediaQuery.paddingOf(context).bottom,
+    final score = _loading ? null : _score;
+    return BackgroundPageScaffold(
+      title: l10n.awmcScoreInsights,
+      actions: [
+        if (score != null)
+          IconButton(
+            onPressed: _exporting ? null : () => _exportImage(score),
+            tooltip: l10n.flowExport,
+            icon: const Icon(Icons.ios_share, size: 20),
           ),
-          child: snapshot.connectionState != ConnectionState.done
-              ? Column(
+      ],
+      contentPadding: EdgeInsets.only(
+        bottom: MediaQuery.paddingOf(context).bottom,
+      ),
+      child: _loading
+          ? Column(
                   children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(
@@ -293,10 +339,7 @@ class _ScoreInsightsPageState extends State<ScoreInsightsPage> {
                               ),
                               const SizedBox(height: 12),
                               FilledButton.tonalIcon(
-                                onPressed: () => setState(() {
-                                  _source = ScoreInsights.load();
-                                  _audit = null;
-                                }),
+                                onPressed: _loadInitial,
                                 icon:
                                     const Icon(Icons.refresh_rounded, size: 18),
                                 label: Text(l10n.flowRetry),
@@ -346,8 +389,6 @@ class _ScoreInsightsPageState extends State<ScoreInsightsPage> {
                         ),
                       ],
                     ),
-        );
-      },
     );
   }
 
@@ -418,7 +459,42 @@ class _ScoreInsightsPageState extends State<ScoreInsightsPage> {
         AppSectionHeader(
           title: l10n.awmcWeaknessPrescription,
           subtitle: l10n.awmcWeaknessSubtitle,
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+        ),
+        Padding(
           padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+          child: Row(
+            children: [
+              Text(
+                l10n.flowTagSource,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              if (_switchingWeaknessSource) ...[
+                const SizedBox(width: 8),
+                ExpressiveLoadingIndicator(
+                  size: 14,
+                  color: scheme.primary,
+                ),
+              ],
+              const Spacer(),
+              SizedBox(
+                width: 152,
+                child: AnimatedChoiceBar<SongDetailTagSource>(
+                  compact: true,
+                  values: SongDetailTagSource.values,
+                  value: _tagSource,
+                  label: (source) => source == SongDetailTagSource.awmc
+                      ? 'AWMC'
+                      : 'DXRating',
+                  onChanged: _switchTagSource,
+                ),
+              ),
+            ],
+          ),
         ),
         if (score.weaknesses.isEmpty)
           AppCard(

@@ -10,6 +10,7 @@ import '../../widgets/BackgroundPageScaffold.dart';
 import '../../widgets/GuessAudioRateSlider.dart';
 import '../../widgets/GuessSettingsUi.dart';
 import '../../utils/AppDesignTokens.dart';
+import '../../widgets/AnimatedChoiceBar.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/ChartPeekPlaybackUi.dart';
@@ -90,6 +91,7 @@ class _GuessGameSettingsPageState extends State<GuessGameSettingsPage> {
               peekBackgroundMode: s['peekBackgroundMode'] as String,
               playDurationSeconds: s['playDurationSeconds'],
               audioRate: (s['audioRate'] as num).toDouble(),
+              tagSource: s['tagSource'] as String?,
             ))
         .catchError((Object error) {
       _saveFailed = true;
@@ -195,6 +197,31 @@ class _GuessGameSettingsPageState extends State<GuessGameSettingsPage> {
                     (value) => _change('maxGuesses', value),
                     (value) => _change('timeLimit', value),
                     card: true,
+                  ),
+                  const SizedBox(height: AppDesignTokens.cardGap),
+                  GuessSettingSection(
+                    card: true,
+                    title: context.l10n.flowTagSource,
+                    icon: Icons.label_outline_rounded,
+                    children: [
+                      Text(
+                        context.l10n.flowGuessTagSourceHint,
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.4,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      AnimatedChoiceBar<String>(
+                        compact: true,
+                        values: const ['awmc', 'dxrating'],
+                        value: GuessChartCommonSettingsService
+                            .normalizeTagSource(s['tagSource'] as String?),
+                        label: (v) => v == 'dxrating' ? 'DXRating' : 'AWMC',
+                        onChanged: (v) => _change('tagSource', v),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: AppDesignTokens.cardGap),
                   _gap(

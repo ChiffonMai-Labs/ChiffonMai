@@ -13,6 +13,7 @@ import 'package:my_first_flutter_app/utils/SongQueryMatcher.dart';
 import 'package:my_first_flutter_app/page/song_info/SongInfoPage.dart';
 import 'package:my_first_flutter_app/manager/Song/SongAliasManager.dart';
 import 'package:my_first_flutter_app/service/AWMC/AwmcChartTagService.dart';
+import 'package:my_first_flutter_app/manager/DXRating/MaiTagsManager.dart';
 import 'package:my_first_flutter_app/entity/DXRating/MaiTagsModel.dart';
 import 'package:my_first_flutter_app/entity/Favorite/FavoriteFolder.dart';
 import '../Portable/SongPlayPage.dart';
@@ -203,6 +204,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
   final Set<_SearchVersion> _selectedVersions = {};
   List<String> _selectedGenres = [];
   List<int> _selectedTagIds = [];
+  List<int> _selectedDxTagIds = [];
   List<String> _selectedDifficulties = [];
   bool _showDifficultyFilter = false;
   String? _selectedCharter;
@@ -237,6 +239,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
       _selectedVersions.isNotEmpty ||
       _selectedGenres.isNotEmpty ||
       _selectedTagIds.isNotEmpty ||
+      _selectedDxTagIds.isNotEmpty ||
       _selectedDifficulties.isNotEmpty ||
       _selectedCharter != null ||
       _selectedArtist != null;
@@ -244,11 +247,15 @@ class _SongSearchPageState extends State<SongSearchPage> {
   bool get _hasSearchCriteria =>
       _searchController.text.trim().isNotEmpty || _hasNonQueryFilters;
 
-  // 标签数据
+  // 标签数据（AWMC 与自定义标签）
   Map<int, String> _tagIdToNameMap = {};
   Map<int, (String, int)> _tagIdToInfoMap = {};
   Map<int, List<int>> _tagIdsByGroupId = {};
   List<TagGroupItem> _tagGroups = [];
+  // DXRating 标签数据（独立 ID 空间，避免与 AWMC 标签 ID 冲突）
+  Map<int, LocalizedName> _dxTagIdToNameMap = {};
+  Map<int, List<int>> _dxTagIdsByGroupId = {};
+  List<TagGroupItem> _dxTagGroups = [];
   bool _isLoadingTags = false;
 
   // 歌曲标签信息缓存
@@ -258,6 +265,11 @@ class _SongSearchPageState extends State<SongSearchPage> {
   Map<String, Set<int>> _tagSongsIndex = const {};
   Map<int, String> _tagNameIndex = const {};
   String? _tagNameIndexLocale;
+  MaiTagsEntity? _cachedDxTagsEntity;
+  MaiTagsEntity? _dxIndexedTagsEntity;
+  Map<String, Set<int>> _dxTagSongsIndex = const {};
+  Map<int, String> _dxTagNameIndex = const {};
+  String? _dxTagNameIndexLocale;
 
   static String _canonicalVersion(String raw) {
     final trimmed = raw.trim();
@@ -536,6 +548,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
       _selectedVersions.clear();
       _selectedGenres.clear();
       _selectedTagIds.clear();
+      _selectedDxTagIds.clear();
       _selectedDifficulties.clear();
       _selectedCharter = null;
       _charterScope = _CharterScope.all;
@@ -639,22 +652,52 @@ class _SongSearchPageState extends State<SongSearchPage> {
     super.dispose();
   }
 
-  // 加载标签数据
+  // 并行加载 AWMC（含自定义）与 DXRating 标签数据，两源互不影响。
   Future<void> _loadTagData() async {
     setState(() {
       _isLoadingTags = true;
     });
     try {
-      final maiTagsEntity = await AwmcChartTagService.getTagsEntity();
+      final results = await Future.wait<dynamic>([
+        AwmcChartTagService.getTagsEntity().catchError((Object e) {
+          debugPrint('加载 AWMC 标签数据失败: $e');
+          return null;
+        }),
+        MaiTagsManager().getServerTags().catchError((Object e) {
+          debugPrint('加载 DXRating 标签数据失败: $e');
+          return null;
+        }),
+      ]);
+      if (!mounted) return;
+      final maiTagsEntity = results[0] as MaiTagsEntity?;
+      final dxTagsEntity = results[1] as MaiTagsEntity?;
+
       if (maiTagsEntity != null) {
+        final nameMap = await AwmcChartTagService.getTagIdToNameMap();
+        final infoMap = await AwmcChartTagService.getTagIdToInfoMap();
+        if (!mounted) return;
+        _cachedTagsEntity = maiTagsEntity;
         _tagGroups = maiTagsEntity.tagGroups;
-        _tagIdToNameMap = await AwmcChartTagService.getTagIdToNameMap();
-        _tagIdToInfoMap = await AwmcChartTagService.getTagIdToInfoMap();
+        _tagIdToNameMap = nameMap;
+        _tagIdToInfoMap = infoMap;
         final byGroup = <int, List<int>>{};
         for (final entry in _tagIdToInfoMap.entries) {
           byGroup.putIfAbsent(entry.value.$2, () => []).add(entry.key);
         }
         _tagIdsByGroupId = byGroup;
+      }
+
+      if (dxTagsEntity != null) {
+        _cachedDxTagsEntity = dxTagsEntity;
+        _dxTagGroups = dxTagsEntity.tagGroups;
+        final dxNames = <int, LocalizedName>{};
+        final dxByGroup = <int, List<int>>{};
+        for (final tag in dxTagsEntity.tags) {
+          dxNames[tag.id] = tag.localizedName;
+          dxByGroup.putIfAbsent(tag.groupId, () => []).add(tag.id);
+        }
+        _dxTagIdToNameMap = dxNames;
+        _dxTagIdsByGroupId = dxByGroup;
       }
     } catch (e) {
       debugPrint('加载标签数据失败: $e');
@@ -974,40 +1017,40 @@ class _SongSearchPageState extends State<SongSearchPage> {
         }).toList();
       }
 
-      // 应用标签筛选
-      if (_selectedTagIds.isNotEmpty) {
-        debugPrint('=== 标签筛选开始 ===');
-        debugPrint('所选标签ID: $_selectedTagIds');
+      // 应用标签筛选（AWMC/自定义 与 DXRating 分别按独立 ID 空间匹配，保持 OR 语义）
+      if (_selectedTagIds.isNotEmpty || _selectedDxTagIds.isNotEmpty) {
+        final loadResults = await Future.wait<MaiTagsEntity?>([
+          _selectedTagIds.isNotEmpty
+              ? AwmcChartTagService.getTagsEntity().catchError((_) => null)
+              : Future.value(null),
+          _selectedDxTagIds.isNotEmpty
+              ? MaiTagsManager().getServerTags().catchError((_) => null)
+              : Future.value(null),
+        ]);
+        if (!mounted || generation != _searchGeneration) return;
 
-        // 获取标签数据
-        final tagsEntity = await AwmcChartTagService.getTagsEntity();
+        final tagsEntity = loadResults[0];
+        final dxTagsEntity = loadResults[1];
+        if (tagsEntity != null) _cachedTagsEntity = tagsEntity;
+        if (dxTagsEntity != null) _cachedDxTagsEntity = dxTagsEntity;
 
-        // 缓存标签数据供后续使用
-        _cachedTagsEntity = tagsEntity;
+        final tagMap = tagsEntity != null ? _ensureTagIndex(tagsEntity) : null;
+        final dxTagMap =
+            dxTagsEntity != null ? _ensureDxTagIndex(dxTagsEntity) : null;
+        final selectedTagSet = _selectedTagIds.toSet();
+        final selectedDxTagSet = _selectedDxTagIds.toSet();
+        final tagIdToNameMap =
+            tagsEntity != null ? await AwmcChartTagService.getTagIdToNameMap() : const <int, String>{};
+        final dxTagIdToNameMap = dxTagsEntity != null
+            ? _ensureDxTagNameIndex(dxTagsEntity, context)
+            : const <int, String>{};
+        if (!mounted || generation != _searchGeneration) return;
 
-        if (tagsEntity != null) {
-          debugPrint('标签数据加载成功，tagSongs数量: ${tagsEntity.tagSongs.length}');
-
-          // 复用按 (songId, sheetType, sheetDifficulty) 建好的倒排索引，避免重复扫表。
-          final tagMap = _ensureTagIndex(tagsEntity);
-          debugPrint('构建了 ${tagMap.length} 个谱面的标签映射');
-
-          // 构建所选标签的集合
-          Set<int> selectedTagSet = Set.from(_selectedTagIds);
-
-          // 获取标签名称映射
-          final tagIdToNameMap = await AwmcChartTagService.getTagIdToNameMap();
-
-          // 清空并重建歌曲标签信息缓存
+        if (tagMap != null || dxTagMap != null) {
           _songTagInfoCache.clear();
-
-          int matchCount = 0;
           filteredResults = filteredResults.where((song) {
-            // 获取歌曲标题和类型
             final String songTitle = song.basicInfo.title;
-
-            // 根据歌曲类型确定sheetType（支持std, dx, utage）
-            String sheetType;
+            final String sheetType;
             if (song.type == 'DX') {
               sheetType = 'dx';
             } else if (_isUtageSong(song)) {
@@ -1017,67 +1060,53 @@ class _SongSearchPageState extends State<SongSearchPage> {
               sheetType = 'std';
             }
 
-            // 为当前歌曲构建标签信息
-            List<String> tagInfoList = [];
-
-            // 只检查当前选中的难度；未选择时遍历所有难度。
+            final tagInfoList = <String>[];
+            var matched = false;
             for (final i in _selectedDifficultyIndices(song)) {
               if (i >= song.level.length) continue;
-              // 根据难度索引确定难度名称
-              String sheetDifficulty = _getDifficultyByIndexForSong(song, i);
-              String difficultyDisplayName =
+              final sheetDifficulty = _getDifficultyByIndexForSong(song, i);
+              final difficultyDisplayName =
                   _getDifficultyDisplayNameForSong(song, i);
+              final key = '$songTitle|$sheetType|$sheetDifficulty';
 
-              // 构建查找键
-              String key = '$songTitle|$sheetType|$sheetDifficulty';
-              Set<int>? tagIds = tagMap[key];
-
-              if (tagIds != null && tagIds.isNotEmpty) {
-                // 构建该难度的标签信息（只显示用户所选的标签）
-                List<String> tagNames = [];
-                for (int tagId in tagIds) {
-                  if (selectedTagSet.contains(tagId)) {
-                    String? tagName = tagIdToNameMap[tagId];
-                    if (tagName != null) {
-                      tagNames.add(tagName);
-                    }
-                  }
-                }
-
-                if (tagNames.isNotEmpty) {
-                  tagInfoList
-                      .add('${difficultyDisplayName}：${tagNames.join('、')}');
-                }
-
-                // 检查是否有交集
-                for (int tagId in selectedTagSet) {
-                  if (tagIds.contains(tagId)) {
-                    matchCount++;
-                    debugPrint(
-                        '匹配成功: 歌曲[$songTitle], 类型[$sheetType], 难度[$sheetDifficulty], 标签ID[$tagId]');
-                    // 缓存标签信息
-                    _songTagInfoCache[songTitle] = tagInfoList;
-                    return true;
+              final tagNames = <String>{};
+              if (tagMap != null && selectedTagSet.isNotEmpty) {
+                final tagIds = tagMap[key];
+                if (tagIds != null && tagIds.isNotEmpty) {
+                  for (final tagId in tagIds) {
+                    if (!selectedTagSet.contains(tagId)) continue;
+                    matched = true;
+                    final tagName = tagIdToNameMap[tagId];
+                    if (tagName != null) tagNames.add(tagName);
                   }
                 }
               }
+              if (dxTagMap != null && selectedDxTagSet.isNotEmpty) {
+                final dxTagIds = dxTagMap[key];
+                if (dxTagIds != null && dxTagIds.isNotEmpty) {
+                  for (final tagId in dxTagIds) {
+                    if (!selectedDxTagSet.contains(tagId)) continue;
+                    matched = true;
+                    final tagName = dxTagIdToNameMap[tagId];
+                    if (tagName != null) tagNames.add(tagName);
+                  }
+                }
+              }
+
+              if (tagNames.isNotEmpty) {
+                tagInfoList
+                    .add('${difficultyDisplayName}：${tagNames.join('、')}');
+              }
             }
 
-            // 即使不匹配筛选条件，也缓存标签信息
             if (tagInfoList.isNotEmpty) {
               _songTagInfoCache[songTitle] = tagInfoList;
             }
-
-            return false;
+            return matched;
           }).toList();
-
-          debugPrint('标签筛选完成，匹配到 $matchCount 首歌曲');
         } else {
-          debugPrint('标签数据加载失败！');
           filteredResults = [];
         }
-
-        debugPrint('=== 标签筛选结束 ===');
       }
 
       if (!mounted || generation != _searchGeneration) return;
@@ -2410,12 +2439,105 @@ class _SongSearchPageState extends State<SongSearchPage> {
     );
   }
 
-  // 构建标签筛选组件
+  // 构建双区标签筛选组件（AWMC/自定义 与 DXRating 独立 ID 空间）
   Widget _buildTagFilter(double screenWidth, double screenHeight) {
-    // 生成已选内容文本
-    String selectedTagsText = _selectedTagIds
-        .map((tagId) => _tagIdToNameMap[tagId] ?? context.l10n.flowUnknownTag)
-        .join(', ');
+    final scheme = Theme.of(context).colorScheme;
+    final selectedNames = <String>[
+      for (final tagId in _selectedTagIds)
+        _tagIdToNameMap[tagId] ?? context.l10n.flowUnknownTag,
+      for (final tagId in _selectedDxTagIds)
+        _dxTagIdToNameMap[tagId] != null
+            ? _tagName(_dxTagIdToNameMap[tagId]!)
+            : context.l10n.flowUnknownTag,
+    ];
+    final selectedTagsText = selectedNames.join(', ');
+
+    Widget buildSourceSection({
+      required String sourceTitle,
+      required List<TagGroupItem> groups,
+      required Map<int, List<int>> idsByGroupId,
+      required String Function(int tagId) labelOf,
+      required List<int> selectedIds,
+      bool addTopGap = false,
+    }) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (addTopGap) SizedBox(height: screenHeight * 0.016),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            margin: const EdgeInsets.only(bottom: 4),
+            decoration: BoxDecoration(
+              color: AppSurfaces.inset(context),
+              borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+            ),
+            child: Text(
+              sourceTitle,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                color: scheme.primary,
+              ),
+            ),
+          ),
+          for (var groupIndex = 0; groupIndex < groups.length; groupIndex++)
+            Builder(
+              builder: (context) {
+                final group = groups[groupIndex];
+                // 查预建分组索引，避免每次构建遍历全量标签表
+                final tagsInGroup = idsByGroupId[group.id] ?? const <int>[];
+                if (tagsInGroup.isEmpty) return const SizedBox.shrink();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.only(
+                        top: groupIndex == 0 ? 4 : screenHeight * 0.005,
+                        bottom: screenHeight * 0.008,
+                      ),
+                      child: Text(
+                        _tagName(group.localizedName),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    Wrap(
+                      spacing: screenWidth * 0.02,
+                      runSpacing: screenHeight * 0.008,
+                      children: tagsInGroup.map((tagId) {
+                        return NoRipple(
+                          child: FilterChip(
+                            label: Text(
+                              labelOf(tagId),
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                            selected: selectedIds.contains(tagId),
+                            onSelected: (selected) {
+                              setState(() {
+                                if (selected) {
+                                  if (!selectedIds.contains(tagId)) {
+                                    selectedIds.add(tagId);
+                                  }
+                                } else {
+                                  selectedIds.remove(tagId);
+                                }
+                              });
+                              _debouncedFilter();
+                            },
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                );
+              },
+            ),
+        ],
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2439,7 +2561,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.onSurface,
+                          color: scheme.onSurface,
                         ),
                       ),
                       if (selectedTagsText.isNotEmpty)
@@ -2450,9 +2572,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
                               selectedTagsText,
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
+                                color: scheme.onSurfaceVariant,
                               ),
                               overflow: TextOverflow.ellipsis,
                               maxLines: 1,
@@ -2475,10 +2595,11 @@ class _SongSearchPageState extends State<SongSearchPage> {
                 ? Center(
                     child: Padding(
                       padding: EdgeInsets.all(screenHeight * 0.02),
-                      child: ExpressiveLoadingIndicator.contained(size: 48, color: Theme.of(context).colorScheme.onSurface),
+                      child: ExpressiveLoadingIndicator.contained(
+                          size: 48, color: scheme.onSurface),
                     ),
                   )
-                : _tagGroups.isEmpty
+                : _tagGroups.isEmpty && _dxTagGroups.isEmpty
                     ? Center(
                         child: Padding(
                           padding: EdgeInsets.all(screenHeight * 0.02),
@@ -2486,9 +2607,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
                             context.l10n.flowNoTagData,
                             style: TextStyle(
                               fontSize: 12,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
+                              color: scheme.onSurfaceVariant,
                             ),
                           ),
                         ),
@@ -2496,70 +2615,27 @@ class _SongSearchPageState extends State<SongSearchPage> {
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          for (var groupIndex = 0;
-                              groupIndex < _tagGroups.length;
-                              groupIndex++)
-                            Builder(
-                              builder: (context) {
-                                final group = _tagGroups[groupIndex];
-                                // 查预建分组索引，避免每次构建遍历全量标签表
-                                final tagsInGroup =
-                                    _tagIdsByGroupId[group.id] ?? const <int>[];
-                                return Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    // 分组标题
-                                    Padding(
-                                      padding: EdgeInsets.only(
-                                        top: groupIndex == 0
-                                            ? 0
-                                            : screenHeight * 0.005,
-                                        bottom: screenHeight * 0.008,
-                                      ),
-                                      child: Text(
-                                        _tagName(group.localizedName),
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .onSurface,
-                                        ),
-                                      ),
-                                    ),
-                                    // 分组下的标签
-                                    Wrap(
-                                      spacing: screenWidth * 0.02,
-                                      runSpacing: screenHeight * 0.008,
-                                      children: tagsInGroup.map((tagId) {
-                                        final tagName =
-                                            _tagIdToNameMap[tagId] ??
-                                                context.l10n.flowUnknownTag;
-                                        return FilterChip(
-                                          label: Text(
-                                            tagName,
-                                            style:
-                                                const TextStyle(fontSize: 11),
-                                          ),
-                                          selected:
-                                              _selectedTagIds.contains(tagId),
-                                          onSelected: (selected) {
-                                            setState(() {
-                                              if (selected) {
-                                                _selectedTagIds.add(tagId);
-                                              } else {
-                                                _selectedTagIds.remove(tagId);
-                                              }
-                                            });
-                                            _debouncedFilter();
-                                          },
-                                        );
-                                      }).toList(),
-                                    ),
-                                  ],
-                                );
-                              },
+                          if (_tagGroups.isNotEmpty)
+                            buildSourceSection(
+                              sourceTitle: 'AWMC',
+                              groups: _tagGroups,
+                              idsByGroupId: _tagIdsByGroupId,
+                              labelOf: (tagId) =>
+                                  _tagIdToNameMap[tagId] ??
+                                  context.l10n.flowUnknownTag,
+                              selectedIds: _selectedTagIds,
+                            ),
+                          if (_dxTagGroups.isNotEmpty)
+                            buildSourceSection(
+                              sourceTitle: 'DXRating',
+                              groups: _dxTagGroups,
+                              idsByGroupId: _dxTagIdsByGroupId,
+                              labelOf: (tagId) =>
+                                  _dxTagIdToNameMap[tagId] != null
+                                      ? _tagName(_dxTagIdToNameMap[tagId]!)
+                                      : context.l10n.flowUnknownTag,
+                              selectedIds: _selectedDxTagIds,
+                              addTopGap: _tagGroups.isNotEmpty,
                             ),
                         ],
                       ),
@@ -3202,7 +3278,9 @@ class _SongSearchPageState extends State<SongSearchPage> {
           pill('notes', context.l10n.flowNotes,
               _rangeText(_minNotesController, _maxNotesController)),
           pill(
-              'tag', context.l10n.flowTags, _countText(_selectedTagIds.length)),
+              'tag',
+              context.l10n.flowTags,
+              _countText(_selectedTagIds.length + _selectedDxTagIds.length)),
           pill('charter', context.l10n.flowCharter, _selectedCharter),
           pill('artist', context.l10n.flowArtist, _selectedArtist),
         ],
@@ -3650,16 +3728,64 @@ class _SongSearchPageState extends State<SongSearchPage> {
     return names;
   }
 
-  // 获取歌曲的标签信息（显示每个难度与用户所选标签的交集）
+  Map<String, Set<int>> _ensureDxTagIndex(MaiTagsEntity tagsEntity) {
+    if (identical(_dxIndexedTagsEntity, tagsEntity)) {
+      return _dxTagSongsIndex;
+    }
+    final map = <String, Set<int>>{};
+    for (final tagSong in tagsEntity.tagSongs) {
+      final key =
+          '${tagSong.songId}|${tagSong.sheetType}|${tagSong.sheetDifficulty}';
+      (map[key] ??= <int>{}).add(tagSong.tagId);
+    }
+    _dxIndexedTagsEntity = tagsEntity;
+    _dxTagSongsIndex = map;
+    _dxTagNameIndexLocale = null;
+    return map;
+  }
+
+  Map<int, String> _ensureDxTagNameIndex(
+      MaiTagsEntity tagsEntity, BuildContext context) {
+    final localeKey = Localizations.localeOf(context).toLanguageTag();
+    if (identical(_dxIndexedTagsEntity, tagsEntity) &&
+        _dxTagNameIndexLocale == localeKey) {
+      return _dxTagNameIndex;
+    }
+    _ensureDxTagIndex(tagsEntity);
+    final names = <int, String>{};
+    for (final tag in tagsEntity.tags) {
+      names[tag.id] = _tagName(tag.localizedName);
+    }
+    _dxTagNameIndex = names;
+    _dxTagNameIndexLocale = localeKey;
+    return names;
+  }
+
+  // 获取歌曲的标签信息（合并显示 AWMC/自定义 与 DXRating 命中的标签）
   List<String> _getTagInfoForSong(dynamic song) {
     final tagsEntity = _cachedTagsEntity;
-    if (tagsEntity == null || _selectedTagIds.isEmpty) {
+    final dxTagsEntity = _cachedDxTagsEntity;
+    if ((tagsEntity == null || _selectedTagIds.isEmpty) &&
+        (dxTagsEntity == null || _selectedDxTagIds.isEmpty)) {
       return const [];
     }
 
-    final tagMap = _ensureTagIndex(tagsEntity);
-    final tagIdToNameMap = _ensureTagNameIndex(tagsEntity, context);
+    final tagMap = tagsEntity != null && _selectedTagIds.isNotEmpty
+        ? _ensureTagIndex(tagsEntity)
+        : null;
+    final tagIdToNameMap = tagsEntity != null && _selectedTagIds.isNotEmpty
+        ? _ensureTagNameIndex(tagsEntity, context)
+        : const <int, String>{};
     final selectedTagSet = Set<int>.from(_selectedTagIds);
+
+    final dxTagMap = dxTagsEntity != null && _selectedDxTagIds.isNotEmpty
+        ? _ensureDxTagIndex(dxTagsEntity)
+        : null;
+    final dxTagIdToNameMap =
+        dxTagsEntity != null && _selectedDxTagIds.isNotEmpty
+            ? _ensureDxTagNameIndex(dxTagsEntity, context)
+            : const <int, String>{};
+    final selectedDxTagSet = Set<int>.from(_selectedDxTagIds);
 
     final String songTitle = song.basicInfo.title;
     final String sheetType;
@@ -3676,14 +3802,28 @@ class _SongSearchPageState extends State<SongSearchPage> {
     for (final i in _selectedDifficultyIndices(song)) {
       if (i >= song.level.length) continue;
       final sheetDifficulty = _getDifficultyByIndexForSong(song, i);
-      final tagIds = tagMap['$songTitle|$sheetType|$sheetDifficulty'];
-      if (tagIds == null || tagIds.isEmpty) continue;
+      final key = '$songTitle|$sheetType|$sheetDifficulty';
 
-      final tagNames = <String>[];
-      for (final tagId in tagIds) {
-        if (!selectedTagSet.contains(tagId)) continue;
-        final tagName = tagIdToNameMap[tagId];
-        if (tagName != null) tagNames.add(tagName);
+      final tagNames = <String>{};
+      if (tagMap != null) {
+        final tagIds = tagMap[key];
+        if (tagIds != null && tagIds.isNotEmpty) {
+          for (final tagId in tagIds) {
+            if (!selectedTagSet.contains(tagId)) continue;
+            final tagName = tagIdToNameMap[tagId];
+            if (tagName != null) tagNames.add(tagName);
+          }
+        }
+      }
+      if (dxTagMap != null) {
+        final dxTagIds = dxTagMap[key];
+        if (dxTagIds != null && dxTagIds.isNotEmpty) {
+          for (final tagId in dxTagIds) {
+            if (!selectedDxTagSet.contains(tagId)) continue;
+            final tagName = dxTagIdToNameMap[tagId];
+            if (tagName != null) tagNames.add(tagName);
+          }
+        }
       }
 
       if (tagNames.isNotEmpty) {

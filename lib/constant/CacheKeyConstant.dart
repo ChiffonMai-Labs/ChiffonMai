@@ -201,6 +201,7 @@ class CacheKeyConstant {
   // 歌曲片段猜歌的音频片段播放时长
   static const String guessChartPlayDuration = 'guessChart_playDuration';
   static const String guessChartAudioRate = 'guess_chart_audio_rate';
+  static const String guessChartTagSource = 'guessChart_tagSource';
 
   // KaleidXScope 标记歌曲相关
   static const String kaleidXBlackGateMarkedSongs =

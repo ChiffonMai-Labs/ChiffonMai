@@ -7,6 +7,8 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:my_first_flutter_app/manager/Song/SongAliasManager.dart';
 import 'package:my_first_flutter_app/manager/DivingFish/MaimaiMusicDataManager.dart';
 import 'package:my_first_flutter_app/service/AWMC/AwmcChartTagService.dart';
+import 'package:my_first_flutter_app/manager/DXRating/MaiTagsManager.dart';
+import 'package:my_first_flutter_app/utils/SongDetailPreferences.dart';
 import 'package:my_first_flutter_app/entity/DivingFish/Song.dart';
 import 'package:my_first_flutter_app/utils/DifficultyConstantFilter.dart';
 import 'package:my_first_flutter_app/utils/SongQueryMatcher.dart';
@@ -196,7 +198,10 @@ class SongSearchService {
   }
 
   // 根据标签筛选歌曲（支持复选，满足所选标签集中的一个即可）
-  static Future<List<Song>> filterSongsByTags(List<int> selectedTagIds) async {
+  static Future<List<Song>> filterSongsByTags(
+    List<int> selectedTagIds, {
+    SongDetailTagSource source = SongDetailTagSource.awmc,
+  }) async {
     if (selectedTagIds.isEmpty) {
       return [];
     }
@@ -207,8 +212,9 @@ class SongSearchService {
     }
 
     // 获取歌曲ID到标签ID列表的映射
-    final songIdToTagIdsMap =
-        await AwmcChartTagService.getSongIdToTagIdsMap();
+    final songIdToTagIdsMap = source == SongDetailTagSource.dxrating
+        ? await MaiTagsManager().getSongIdToTagIdsMap()
+        : await AwmcChartTagService.getSongIdToTagIdsMap();
     
     // 筛选满足条件的歌曲
     return allSongs.where((song) {

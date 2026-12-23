@@ -20,6 +20,9 @@ import 'package:my_first_flutter_app/utils/FavoriteImportFlow.dart';
 import 'package:my_first_flutter_app/utils/ExportPathUtil.dart';
 import 'package:my_first_flutter_app/widgets/BackgroundPageScaffold.dart';
 import 'package:my_first_flutter_app/service/AWMC/AwmcChartTagService.dart';
+import 'package:my_first_flutter_app/manager/DXRating/MaiTagsManager.dart';
+import 'package:my_first_flutter_app/utils/SongDetailPreferences.dart';
+import '../../widgets/AnimatedChoiceBar.dart';
 import 'package:my_first_flutter_app/manager/DivingFish/UserPlayDataManager.dart';
 import 'package:my_first_flutter_app/entity/DivingFish/RecordItem.dart';
 import 'package:my_first_flutter_app/entity/DivingFish/UserPlayDataEntity.dart';
@@ -582,6 +585,8 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
   Map<String, RecordItem> _bestRecordMap = {};
 
   // 标签统计相关
+  SongDetailTagSource _tagSource = SongDetailPreferences.instance.tagSource;
+  int _tagLoadGen = 0;
   Map<String, Map<String, int>> _tagStats = {};
   bool _isLoadingTags = false;
 
@@ -1024,186 +1029,316 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
     );
   }
 
-  /// 显示标签统计对话框（基于 AWMC 与自定义标签系统）
+  /// 显示标签统计对话框（支持 AWMC 与 DXRating 双源切换）
   void _showTagStatistics() {
-    if (_tagStats.isEmpty) {
+    if (_charts.isEmpty) {
       AppToast.show(context.l10n.flowNoTagData, tone: AppToastTone.warning);
       return;
     }
 
-    // 分组颜色映射（与 Best50Page 一致）
+    // 分组颜色映射（兼容中文与英文组名）
     const Map<String, Color> groupColors = {
       '配置': Colors.blue,
+      'Config': Colors.blue,
       '评价': Colors.amber,
+      'Evaluation': Colors.amber,
       '难度': Colors.indigo,
+      'Difficulty': Colors.indigo,
     };
 
-    showDialog(
+    var dialogSource = _tagSource;
+    var dialogStats = _tagStats;
+    var dialogLoading = _isLoadingTags;
+    var dialogGen = 0;
+
+    showDialog<void>(
       context: context,
-      builder: (ctx) => AppAlertDialog(
-        scrollable: true,
-        title: Row(
-          children: [
-            Icon(Icons.label,
-                size: 22, color: Theme.of(context).colorScheme.onSurface),
-            const SizedBox(width: 8),
-            Text(context.l10n.flowTagStatistics,
-                style: TextStyle(
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          Future<void> switchSource(SongDetailTagSource next) async {
+            if (next == dialogSource) return;
+            final gen = ++dialogGen;
+            setDialogState(() {
+              dialogSource = next;
+              dialogLoading = true;
+            });
+            setState(() {
+              _tagSource = next;
+            });
+            SongDetailPreferences.instance.setTagSource(next);
+            try {
+              final entity = next == SongDetailTagSource.dxrating
+                  ? await MaiTagsManager().getServerTags()
+                  : await AwmcChartTagService.getTagsEntity();
+              if (!mounted || !ctx.mounted || gen != dialogGen) return;
+              final computed = entity != null
+                  ? _computeTagGroupStats(entity)
+                  : <String, Map<String, int>>{};
+              setDialogState(() {
+                dialogStats = computed;
+                dialogLoading = false;
+              });
+              setState(() {
+                _tagStats = computed;
+                _isLoadingTags = false;
+              });
+            } catch (e) {
+              debugPrint('切换收藏夹标签统计源失败: $e');
+              if (!mounted || !ctx.mounted || gen != dialogGen) return;
+              setDialogState(() {
+                dialogStats = {};
+                dialogLoading = false;
+              });
+            }
+          }
+
+          final scheme = Theme.of(ctx).colorScheme;
+          return AppAlertDialog(
+            scrollable: true,
+            title: Row(
+              children: [
+                Icon(Icons.label, size: 22, color: scheme.onSurface),
+                const SizedBox(width: 8),
+                Text(
+                  ctx.l10n.flowTagStatistics,
+                  style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.onSurface)),
-          ],
-        ),
-        content: Container(
-          width: double.maxFinite,
-          constraints:
-              BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.6),
-          child: _isLoadingTags
-              ? const Center(child: ExpressiveLoadingIndicator.contained(size: 48))
-              : SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: _tagStats.entries.map((groupEntry) {
-                      final groupName = groupEntry.key;
-                      final tagCounts = groupEntry.value;
-                      final groupColor = groupColors[groupName] ?? Theme.of(context).colorScheme.onSurfaceVariant;
-                      final total = tagCounts.values.fold(0, (a, b) => a + b);
-
-                      // 对组内标签按数量降序排序
-                      final sortedTags = tagCounts.entries.toList()
-                        ..sort((a, b) => b.value.compareTo(a.value));
-
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // 分组标题
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: groupColor.withOpacity(0.15),
-                                borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    groupName,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.bold,
-                                      color: groupColor,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    context.l10n.flowP0Items3((total).toString()),
-                                    style: TextStyle(
-                                        fontSize: 12,
-                                        color: AppColors.greyHint(
-                                            Theme.of(context).brightness)),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            // 标签统计条
-                            ...sortedTags.map((tagEntry) {
-                              final percentage =
-                                  tagEntry.value / _charts.length * 100;
-                              final barColor = groupColor.withOpacity(0.7);
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 6),
-                                child: Row(
-                                  children: [
-                                    SizedBox(
-                                      width: 48,
-                                      child: Text(
-                                        tagEntry.key,
-                                        style: const TextStyle(fontSize: 13),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Expanded(
-                                      child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
-                                        child: SmoothLinearProgressIndicator(
-                                          value:
-                                              tagEntry.value / _charts.length,
-                                          minHeight: 18,
-                                          backgroundColor:
-                                              AppSurfaces.track(context),
-                                          valueColor:
-                                              AlwaysStoppedAnimation<Color>(
-                                                  barColor),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    SizedBox(
-                                      width: 60,
-                                      child: Text(
-                                        '${tagEntry.value} (${(percentage).toStringAsFixed(0)}%)',
-                                        textAlign: TextAlign.right,
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .onSurface,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }).toList(),
-                          ],
-                        ),
-                      );
-                    }).toList(),
+                    color: scheme.onSurface,
                   ),
                 ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child:  Text(context.l10n.featureClose),
-          ),
-        ],
+              ],
+            ),
+            content: Container(
+              width: double.maxFinite,
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(ctx).size.height * 0.6,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        ctx.l10n.flowTagSource,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const Spacer(),
+                      SizedBox(
+                        width: 152,
+                        child: AnimatedChoiceBar<SongDetailTagSource>(
+                          compact: true,
+                          values: SongDetailTagSource.values,
+                          value: dialogSource,
+                          label: (source) =>
+                              source == SongDetailTagSource.awmc
+                                  ? 'AWMC'
+                                  : 'DXRating',
+                          onChanged: switchSource,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Flexible(
+                    child: dialogLoading
+                        ? const Center(
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(vertical: 24),
+                              child: ExpressiveLoadingIndicator.contained(
+                                size: 48,
+                              ),
+                            ),
+                          )
+                        : dialogStats.isEmpty
+                            ? AppDialogEmpty(
+                                icon: Icons.label_off_outlined,
+                                message: ctx.l10n.flowNoTagData,
+                              )
+                            : SingleChildScrollView(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: dialogStats.entries.map((groupEntry) {
+                                    final groupName = groupEntry.key;
+                                    final tagCounts = groupEntry.value;
+                                    final groupColor = groupColors[groupName] ??
+                                        scheme.onSurfaceVariant;
+                                    final total = tagCounts.values
+                                        .fold(0, (a, b) => a + b);
+
+                                    final sortedTags = tagCounts.entries.toList()
+                                      ..sort(
+                                          (a, b) => b.value.compareTo(a.value));
+
+                                    return Padding(
+                                      padding:
+                                          const EdgeInsets.only(bottom: 16),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 8, vertical: 4),
+                                            decoration: BoxDecoration(
+                                              color: groupColor
+                                                  .withValues(alpha: 0.15),
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                      AppDesignTokens
+                                                          .radiusSmall),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(
+                                                  groupName,
+                                                  style: TextStyle(
+                                                    fontSize: 14,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: groupColor,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Text(
+                                                  ctx.l10n.flowP0Items3(
+                                                      total.toString()),
+                                                  style: TextStyle(
+                                                    fontSize: 12,
+                                                    color: AppColors.greyHint(
+                                                        Theme.of(ctx)
+                                                            .brightness),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          ...sortedTags.map((tagEntry) {
+                                            final percentage =
+                                                tagEntry.value /
+                                                    _charts.length *
+                                                    100;
+                                            final barColor = groupColor
+                                                .withValues(alpha: 0.7);
+                                            return Padding(
+                                              padding: const EdgeInsets.only(
+                                                  bottom: 6),
+                                              child: Row(
+                                                children: [
+                                                  SizedBox(
+                                                    width: 48,
+                                                    child: Text(
+                                                      tagEntry.key,
+                                                      style: const TextStyle(
+                                                          fontSize: 13),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 4),
+                                                  Expanded(
+                                                    child: ClipRRect(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              AppDesignTokens
+                                                                  .radiusSmall),
+                                                      child:
+                                                          SmoothLinearProgressIndicator(
+                                                        value: tagEntry.value /
+                                                            _charts.length,
+                                                        minHeight: 18,
+                                                        backgroundColor:
+                                                            AppSurfaces.track(
+                                                                ctx),
+                                                        valueColor:
+                                                            AlwaysStoppedAnimation<
+                                                                Color>(
+                                                                barColor),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 6),
+                                                  SizedBox(
+                                                    width: 60,
+                                                    child: Text(
+                                                      '${tagEntry.value} (${percentage.toStringAsFixed(0)}%)',
+                                                      textAlign:
+                                                          TextAlign.right,
+                                                      style: TextStyle(
+                                                        fontSize: 13,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        color: scheme.onSurface,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            );
+                                          }),
+                                        ],
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
+                              ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: Text(ctx.l10n.featureClose),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 
-  // ========== 标签数据加载与统计（基于 AWMC 与自定义标签） ==========
+  // ========== 标签数据加载与统计（支持 AWMC 与 DXRating 双源切换） ==========
 
   /// 加载标签数据并计算当前收藏夹各标签出现次数
   Future<void> _loadTagDataAndCalculateStats(int request) async {
     if (!mounted || request != _loadRequest) return;
+    final tagGen = ++_tagLoadGen;
     setState(() {
       _isLoadingTags = true;
     });
 
     try {
-      final entity = await AwmcChartTagService.getTagsEntity();
-      if (!mounted || request != _loadRequest) return;
+      await SongDetailPreferences.instance.load();
+      if (!mounted || request != _loadRequest || tagGen != _tagLoadGen) return;
+      _tagSource = SongDetailPreferences.instance.tagSource;
+      final entity = _tagSource == SongDetailTagSource.dxrating
+          ? await MaiTagsManager().getServerTags()
+          : await AwmcChartTagService.getTagsEntity();
+      if (!mounted || request != _loadRequest || tagGen != _tagLoadGen) return;
       if (entity != null) {
-        _calculateTagGroupStats(entity);
+        final stats = _computeTagGroupStats(entity);
+        setState(() => _tagStats = stats);
       } else {
         setState(() => _tagStats = {});
       }
     } catch (e) {
       debugPrint('Error loading tag data: $e');
+      if (mounted && request == _loadRequest && tagGen == _tagLoadGen) {
+        setState(() => _tagStats = {});
+      }
     } finally {
-      if (mounted && request == _loadRequest) {
+      if (mounted && request == _loadRequest && tagGen == _tagLoadGen) {
         setState(() => _isLoadingTags = false);
       }
     }
   }
 
-  /// 计算各标签分组下每个标签的出现次数
-  void _calculateTagGroupStats(MaiTagsEntity entity) {
+  /// 计算各标签分组下每个标签的出现次数（不直接 setState，供弹窗切换复用）
+  Map<String, Map<String, int>> _computeTagGroupStats(MaiTagsEntity entity) {
     final tagIdToNameMap = {
       for (final tag in entity.tags) tag.id: tag.localizedName.zhHans,
     };
@@ -1214,7 +1349,13 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
     // 构建标签ID → 分组名称 的映射
     Map<int, String> tagIdToGroupName = {};
     for (var tag in entity.tags) {
-      tagIdToGroupName[tag.id] = groupIdToNameMap[tag.groupId] ?? context.l10n.flowUncategorized;
+      tagIdToGroupName[tag.id] = groupIdToNameMap[tag.groupId] ??
+          switch (tag.groupId) {
+            1 => '配置',
+            2 => '难度',
+            3 => '评价',
+            _ => context.l10n.flowUncategorized,
+          };
     }
 
     // 获取所有歌曲标题到标签的映射
@@ -1249,7 +1390,8 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
       if (tagIds != null && tagIds.isNotEmpty) {
         for (int tagId in tagIds) {
           String tagName = tagIdToNameMap[tagId] ?? context.l10n.flowUnknownTag;
-          String groupName = tagIdToGroupName[tagId] ?? context.l10n.flowUncategorized;
+          String groupName =
+              tagIdToGroupName[tagId] ?? context.l10n.flowUncategorized;
 
           if (!stats.containsKey(groupName)) {
             stats[groupName] = {};
@@ -1262,9 +1404,7 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
       }
     }
 
-    setState(() {
-      _tagStats = stats;
-    });
+    return stats;
   }
 
   /// 将难度索引映射为标签系统使用的难度字符串

@@ -1,12 +1,15 @@
 import 'package:flutter/foundation.dart';
 
 import '../../entity/DXRating/DXDataEntity.dart';
+import '../../entity/DXRating/MaiTagsModel.dart';
 import '../../entity/DivingFish/Song.dart';
 import '../../manager/DXRating/DXDataManager.dart';
+import '../../manager/DXRating/MaiTagsManager.dart';
 import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
 import '../../manager/DivingFish/UserPlayDataManager.dart';
 import '../../utils/ChartDifficulty.dart';
 import '../../utils/RatingFormula.dart';
+import '../../utils/SongDetailPreferences.dart';
 import '../../utils/SongFilterUtil.dart';
 import '../AWMC/AwmcChartTagService.dart';
 import 'GainRecommendCore.dart';
@@ -171,7 +174,9 @@ class ScoreInsights {
     this.weaknesses = const [],
     this.hasAwmcCachedTags = false,
     this.apBonusEnabled = false,
-  });
+    this.tagSource = SongDetailTagSource.awmc,
+    List<Song> songs = const [],
+  }) : _songs = songs;
 
   final List<GainChartRecord> records;
   final List<ChartCoverage> coverage;
@@ -182,6 +187,8 @@ class ScoreInsights {
   final List<WeaknessTagItem> weaknesses;
   final bool hasAwmcCachedTags;
   final bool apBonusEnabled;
+  final SongDetailTagSource tagSource;
+  final List<Song> _songs;
 
   List<String> get historicalVersions {
     final versions = history?.versions.toList() ?? [];
@@ -189,19 +196,32 @@ class ScoreInsights {
     return {for (final version in versions) version.version}.toList();
   }
 
-  static Future<ScoreInsights?> load() async {
+  static Future<Map<GainChartKey, Set<String>>> _loadChartTagsForSource(
+    List<Song> songs,
+    SongDetailTagSource tagSource,
+  ) async {
+    if (tagSource == SongDetailTagSource.dxrating) {
+      final dxEntity = await MaiTagsManager().getServerTags();
+      if (dxEntity == null) return const {};
+      return _buildDxChartTags(songs, dxEntity);
+    }
+    Map<String, Set<String>> awmcTags = const {};
+    try {
+      awmcTags = await AwmcChartTagService.loadAllCachedTagLabels();
+    } catch (_) {}
+    return _buildChartTags(songs, awmcTags);
+  }
+
+  static Future<ScoreInsights?> load({
+    SongDetailTagSource tagSource = SongDetailTagSource.awmc,
+  }) async {
     final data = await UserPlayDataManager().getCachedUserPlayData();
     final raw = data?['records'];
     if (raw is! List) return null;
     final songs = await MaimaiMusicDataManager().getCachedSongs() ?? [];
     if (songs.isEmpty) return null;
 
-    Map<String, Set<String>> awmcTags = const {};
-    try {
-      awmcTags = await AwmcChartTagService.loadAllCachedTagLabels();
-    } catch (_) {}
-
-    final chartTags = _buildChartTags(songs, awmcTags);
+    final chartTags = await _loadChartTagsForSource(songs, tagSource);
     final apBonusEnabled = RatingFormula.apBonusEnabled;
     final calculated =
         await compute(_build, (songs, raw, chartTags, apBonusEnabled));
@@ -213,9 +233,91 @@ class ScoreInsights {
       sss: calculated.sss,
       history: await DXDataManager().readCached(),
       weaknesses: calculated.weaknesses,
-      hasAwmcCachedTags: awmcTags.isNotEmpty,
+      hasAwmcCachedTags:
+          tagSource == SongDetailTagSource.awmc && chartTags.isNotEmpty,
+      apBonusEnabled: apBonusEnabled,
+      tagSource: tagSource,
+      songs: songs,
+    );
+  }
+
+  /// 切换标签源时仅重算弱项处方，复用已加载的成绩全景与覆盖率数据。
+  Future<ScoreInsights> reloadWeaknesses(SongDetailTagSource nextSource) async {
+    final songs = _songs.isNotEmpty
+        ? _songs
+        : (await MaimaiMusicDataManager().getCachedSongs() ?? const <Song>[]);
+    if (songs.isEmpty) return this;
+    final chartTags = await _loadChartTagsForSource(songs, nextSource);
+    final weaknesses = await compute(
+      _computeWeaknessesIsolate,
+      (records, songs, chartTags, apBonusEnabled),
+    );
+    return ScoreInsights(
+      records: records,
+      coverage: coverage,
+      coverageByGenre: coverageByGenre,
+      fullCombo: fullCombo,
+      sss: sss,
+      history: history,
+      weaknesses: weaknesses,
+      hasAwmcCachedTags: nextSource == SongDetailTagSource.awmc
+          ? chartTags.isNotEmpty
+          : hasAwmcCachedTags,
+      apBonusEnabled: apBonusEnabled,
+      tagSource: nextSource,
+      songs: songs,
+    );
+  }
+
+  static List<WeaknessTagItem> _computeWeaknessesIsolate(
+    (
+      List<GainChartRecord>,
+      List<Song>,
+      Map<GainChartKey, Set<String>>,
+      bool,
+    ) input,
+  ) {
+    final (records, songs, chartTags, apBonusEnabled) = input;
+    return computeWeaknesses(
+      records: records,
+      songs: songs,
+      chartTags: chartTags,
       apBonusEnabled: apBonusEnabled,
     );
+  }
+
+  static Map<GainChartKey, Set<String>> _buildDxChartTags(
+    List<Song> songs,
+    MaiTagsEntity dxEntity,
+  ) {
+    final result = <GainChartKey, Set<String>>{};
+    final manager = MaiTagsManager();
+    for (final song in songs) {
+      final id = int.tryParse(song.id);
+      if (id == null ||
+          SongFilterUtil.isExtra(song) ||
+          ChartDifficulty.isUtageSong(id, type: song.type)) {
+        continue;
+      }
+      final sheetType = song.type == 'DX' ? 'dx' : 'std';
+      for (final (level, ds) in song.ds.indexed) {
+        if (!ChartDifficulty.isStandard(level) || !ds.isFinite || ds <= 0) {
+          continue;
+        }
+        final tags = manager.getTagsForChart(
+          dxEntity,
+          songTitle: song.title,
+          sheetType: sheetType,
+          sheetDifficulty: ChartDifficulty.apiNameOf(level),
+        );
+        if (tags.isNotEmpty) {
+          result[GainChartKey(id, level)] = {
+            for (final tag in tags) tag.localizedName.zhHans,
+          };
+        }
+      }
+    }
+    return result;
   }
 
   static Map<GainChartKey, Set<String>> _buildChartTags(

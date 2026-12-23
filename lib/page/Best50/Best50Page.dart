@@ -17,7 +17,10 @@ import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
 import '../../manager/DivingFish/UserPlayDataManager.dart';
 import '../../entity/DivingFish/Song.dart';
 import '../../service/AWMC/AwmcChartTagService.dart';
+import '../../manager/DXRating/MaiTagsManager.dart';
 import '../../entity/DXRating/MaiTagsModel.dart';
+import '../../utils/SongDetailPreferences.dart';
+import '../../widgets/AnimatedChoiceBar.dart';
 import '../song_info/SongInfoPage.dart';
 import 'package:my_first_flutter_app/utils/ExportQualitySelector.dart';
 import 'package:my_first_flutter_app/utils/ImageEncodeUtil.dart';
@@ -80,6 +83,8 @@ class _B50PageState extends State<B50Page> {
   bool _isTheoreticalMode = false;
 
   // 标签统计相关
+  SongDetailTagSource _tagSource = SongDetailPreferences.instance.tagSource;
+  int _tagLoadGen = 0;
   MaiTagsEntity? _tagsEntity;
   Map<String, Map<String, int>> _tagStats = {}; // 标签分组 → (标签名 → 统计次数)
   bool _isLoadingTags = false;
@@ -306,7 +311,23 @@ class _B50PageState extends State<B50Page> {
     });
     _calculateTheoreticalBest50();
     unawaited(_rebuildNormalTiePools());
-    _loadTagDataAndCalculateStats();
+    unawaited(_initTagSourceAndLoadStats());
+  }
+
+  Future<void> _initTagSourceAndLoadStats() async {
+    await SongDetailPreferences.instance.load();
+    if (!mounted) return;
+    _tagSource = SongDetailPreferences.instance.tagSource;
+    await _loadTagDataAndCalculateStats();
+  }
+
+  void _switchTagSource(SongDetailTagSource next) {
+    if (next == _tagSource) return;
+    setState(() {
+      _tagSource = next;
+    });
+    unawaited(SongDetailPreferences.instance.setTagSource(next));
+    unawaited(_loadTagDataAndCalculateStats());
   }
 
   Future<void> _rebuildNormalTiePools() async {
@@ -350,7 +371,7 @@ class _B50PageState extends State<B50Page> {
       _tieVersion++;
     });
     if (_tagsEntity != null && mounted) {
-      unawaited(_calculateTagGroupStats());
+      _calculateTagGroupStats();
     }
   }
 
@@ -548,7 +569,7 @@ class _B50PageState extends State<B50Page> {
       _tieVersion++;
     });
     if (!isTheo && _tagsEntity != null) {
-      unawaited(_calculateTagGroupStats());
+      _calculateTagGroupStats();
     }
   }
 
@@ -594,45 +615,74 @@ class _B50PageState extends State<B50Page> {
     });
   }
 
-  // 加载标签数据并计算统计
+  // 加载标签数据并计算统计（支持 AWMC 与 DXRating 双源切换）
   Future<void> _loadTagDataAndCalculateStats() async {
+    final gen = ++_tagLoadGen;
+    final source = _tagSource;
+    if (!mounted) return;
     setState(() {
       _isLoadingTags = true;
     });
 
     try {
-      _tagsEntity = await AwmcChartTagService.getTagsEntity();
-
-      if (_tagsEntity != null) {
-        await _calculateTagGroupStats();
+      final entity = source == SongDetailTagSource.dxrating
+          ? await MaiTagsManager().getServerTags()
+          : await AwmcChartTagService.getTagsEntity();
+      if (!mounted || gen != _tagLoadGen) return;
+      _tagsEntity = entity;
+      if (entity != null) {
+        _calculateTagGroupStats();
+      } else {
+        setState(() {
+          _tagStats = {};
+        });
       }
     } catch (e) {
       debugPrint('Error loading tag data: $e');
+      if (mounted && gen == _tagLoadGen) {
+        setState(() {
+          _tagStats = {};
+        });
+      }
     } finally {
-      setState(() {
-        _isLoadingTags = false;
-      });
+      if (mounted && gen == _tagLoadGen) {
+        setState(() {
+          _isLoadingTags = false;
+        });
+      }
     }
   }
 
-  // 计算各标签统计
-  Future<void> _calculateTagGroupStats() async {
-    if (_tagsEntity == null || _maimaiMusicData == null) {
+  // 根据当前标签实体计算各分组统计（避免 DXRating 模式误读 AWMC 名称映射）
+  void _calculateTagGroupStats() {
+    final entity = _tagsEntity;
+    if (entity == null || _maimaiMusicData == null) {
+      if (mounted) setState(() => _tagStats = {});
       return;
     }
 
-    final tagIdToNameMap = await AwmcChartTagService.getTagIdToNameMap();
-    final groupIdToNameMap = await AwmcChartTagService.getGroupIdToNameMap();
+    final tagIdToNameMap = <int, String>{
+      for (final tag in entity.tags) tag.id: tag.localizedName.zhHans,
+    };
+    final groupIdToNameMap = <int, String>{
+      for (final group in entity.tagGroups) group.id: group.localizedName.zhHans,
+    };
 
     // 构建标签ID → 分组名称 的映射
     Map<int, String> tagIdToGroupName = {};
-    for (var tag in _tagsEntity!.tags) {
-      tagIdToGroupName[tag.id] = groupIdToNameMap[tag.groupId] ?? context.l10n.flowUncategorized;
+    for (var tag in entity.tags) {
+      tagIdToGroupName[tag.id] = groupIdToNameMap[tag.groupId] ??
+          switch (tag.groupId) {
+            1 => '配置',
+            2 => '难度',
+            3 => '评价',
+            _ => context.l10n.flowUncategorized,
+          };
     }
 
     // 获取所有歌曲标题到标签的映射
     Map<String, Set<int>> songTitleToTagIds = {};
-    for (var tagSong in _tagsEntity!.tagSongs) {
+    for (var tagSong in entity.tagSongs) {
       String key =
           '${tagSong.songId}|${tagSong.sheetType}|${tagSong.sheetDifficulty}';
       if (!songTitleToTagIds.containsKey(key)) {
@@ -1069,17 +1119,20 @@ class _B50PageState extends State<B50Page> {
     );
   }
 
-  // 构建标签统计区域
+  // 构建标签统计区域（允许无数据时仍展开切换标签源）
   Widget _buildTagStatsSection(BuildContext context) {
     final tagBrightness = Theme.of(context).brightness;
     final colorScheme = Theme.of(context).colorScheme;
-    final canExpand = !_isLoadingTags && _tagStats.isNotEmpty;
+    final canExpand = !_isLoadingTags;
 
-    // 分组颜色映射
+    // 分组颜色映射（兼容中文与英文组名）
     Map<String, Color> groupColors = {
       '配置': AppColors.linkBlue(tagBrightness),
+      'Config': AppColors.linkBlue(tagBrightness),
       '评价': colorScheme.tertiary,
+      'Evaluation': colorScheme.tertiary,
       '难度': AppColors.linkBlue(tagBrightness),
+      'Difficulty': AppColors.linkBlue(tagBrightness),
     };
 
     return AppCard(
@@ -1115,14 +1168,6 @@ class _B50PageState extends State<B50Page> {
                     ),
                     if (_isLoadingTags)
                       ExpressiveLoadingIndicator(size: 18.0, color: colorScheme.onSurfaceVariant)
-                    else if (_tagStats.isEmpty)
-                      Text(
-                        context.l10n.flowNoTagData,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      )
                     else
                       AnimatedRotation(
                         turns: _isTagStatsExpanded ? 0.5 : 0.0,
@@ -1144,12 +1189,63 @@ class _B50PageState extends State<B50Page> {
             alignment: Alignment.topCenter,
             child: SizedBox(
               width: double.infinity,
-              child: _isTagStatsExpanded && canExpand
+              child: _isTagStatsExpanded
                   ? Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: _tagStats.entries.map((groupEntry) {
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                context.l10n.flowTagSource,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              const Spacer(),
+                              SizedBox(
+                                width: 152,
+                                child: AnimatedChoiceBar<SongDetailTagSource>(
+                                  compact: true,
+                                  values: SongDetailTagSource.values,
+                                  value: _tagSource,
+                                  label: (source) =>
+                                      source == SongDetailTagSource.awmc
+                                          ? 'AWMC'
+                                          : 'DXRating',
+                                  onChanged: _switchTagSource,
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (_isLoadingTags)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              child: Center(
+                                child: ExpressiveLoadingIndicator(
+                                  size: 20,
+                                  color: colorScheme.primary,
+                                ),
+                              ),
+                            )
+                          else if (_tagStats.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Center(
+                                child: Text(
+                                  context.l10n.flowNoTagData,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            )
+                          else
+                            ..._tagStats.entries.map((groupEntry) {
                           String groupName = groupEntry.key;
                           Map<String, int> tagCounts = groupEntry.value;
                           Color groupColor = groupColors[groupName] ??
@@ -1231,11 +1327,12 @@ class _B50PageState extends State<B50Page> {
                                     ],
                                   ),
                                 );
-                              }).toList(),
+                              }),
                               SizedBox(height: 4.0),
                             ],
                           );
-                        }).toList(),
+                        }),
+                        ],
                       ),
                     )
                   : const SizedBox.shrink(),

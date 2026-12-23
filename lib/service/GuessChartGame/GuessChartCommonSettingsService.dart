@@ -1,4 +1,7 @@
 import 'package:my_first_flutter_app/constant/CacheKeyConstant.dart';
+import 'package:my_first_flutter_app/entity/DXRating/MaiTagsModel.dart';
+import 'package:my_first_flutter_app/manager/DXRating/MaiTagsManager.dart';
+import 'package:my_first_flutter_app/service/AWMC/AwmcChartTagService.dart';
 import 'GuessChartSettingsStore.dart';
 import '../../utils/GuessPixelation.dart';
 
@@ -39,6 +42,7 @@ class GuessChartCommonSettingsService {
   static const String defaultPeekBackgroundMode = 'judgeLine'; // 判定线样式
   static const int defaultPlayDurationSeconds = 5; // 歌曲片段猜歌的播放时长，默认5秒
   static const double defaultAudioRate = 1.25;
+  static const String defaultTagSource = 'awmc'; // 猜歌提示使用的 MASTER 标签来源
   static const double minAudioRate = 0.1;
   static const double maxAudioRate = 5.0;
   static const double minPeekFlowSpeed = 1.0;
@@ -48,6 +52,42 @@ class GuessChartCommonSettingsService {
   static const double minPeekPlaybackRate = 0.1;
   static const double maxPeekPlaybackRate = 3.0;
   static const String _audioRateKey = CacheKeyConstant.guessChartAudioRate;
+
+  static String normalizeTagSource(String? value) =>
+      value == 'dxrating' ? 'dxrating' : defaultTagSource;
+
+  /// 按当前猜歌设置读取 MASTER 标签源实体。
+  static Future<MaiTagsEntity?> loadTagDataForCurrentSource() async {
+    final settings = await GuessChartCommonSettingsService().loadSettings();
+    final source = normalizeTagSource(settings['tagSource'] as String?);
+    if (source == 'dxrating') {
+      return MaiTagsManager().getServerTags();
+    }
+    return AwmcChartTagService.getTagsEntity();
+  }
+
+  /// 按当前猜歌设置构建 `曲名#sheetType#difficulty` → 标签 ID 列表映射。
+  static Future<Map<String, List<int>>>
+      buildSongIdToTagIdsMapForCurrentSource() async {
+    final settings = await GuessChartCommonSettingsService().loadSettings();
+    final source = normalizeTagSource(settings['tagSource'] as String?);
+    final entity = source == 'dxrating'
+        ? await MaiTagsManager().getServerTags()
+        : await AwmcChartTagService.getTagsEntity();
+    if (entity == null) return {};
+    return source == 'dxrating'
+        ? MaiTagsManager().buildSongIdToTagIdsMap(entity)
+        : AwmcChartTagService.buildSongIdToTagIdsMap(entity);
+  }
+
+  /// 按当前猜歌设置构建标签 ID → 名称映射。
+  static Future<Map<int, String>> buildTagIdToNameMapForCurrentSource() async {
+    final entity = await loadTagDataForCurrentSource();
+    if (entity == null) return {};
+    return {
+      for (final tag in entity.tags) tag.id: tag.localizedName.zhHans,
+    };
+  }
 
   static double normalizeAudioRate(num? value) =>
       value == null || !value.isFinite
@@ -149,6 +189,7 @@ class GuessChartCommonSettingsService {
     String? peekBackgroundMode,
     int? playDurationSeconds,
     double? audioRate,
+    String? tagSource,
   }) async {
     final values = <String, Object>{
       CacheKeyConstant.guessChartSelectedVersions: selectedVersions,
@@ -222,6 +263,10 @@ class GuessChartCommonSettingsService {
     }
     if (playDurationSeconds != null) {
       values[CacheKeyConstant.guessChartPlayDuration] = playDurationSeconds;
+    }
+    if (tagSource != null) {
+      values[CacheKeyConstant.guessChartTagSource] =
+          normalizeTagSource(tagSource);
     }
     await _settingsStore.write(values);
   }
@@ -331,11 +376,15 @@ class GuessChartCommonSettingsService {
         CacheKeyConstant.guessChartPlayDuration,
         defaultPlayDurationSeconds,
       ),
+      'tagSource': normalizeTagSource(
+        values[CacheKeyConstant.guessChartTagSource] as String?,
+      ),
     };
   }
 
   static const Set<String> _settingsKeys = {
     _audioRateKey,
+    CacheKeyConstant.guessChartTagSource,
     CacheKeyConstant.guessChartSelectedVersions,
     CacheKeyConstant.guessChartMasterMinDx,
     CacheKeyConstant.guessChartMasterMaxDx,
@@ -390,6 +439,7 @@ class GuessChartCommonSettingsService {
       peekBackgroundMode: defaultPeekBackgroundMode,
       playDurationSeconds: defaultPlayDurationSeconds,
       audioRate: defaultAudioRate,
+      tagSource: defaultTagSource,
     );
   }
 
@@ -428,6 +478,7 @@ class GuessChartCommonSettingsService {
         'peekHoldStyle': defaultPeekHoldStyle,
         'peekBackgroundMode': defaultPeekBackgroundMode,
         'playDurationSeconds': defaultPlayDurationSeconds,
+        'tagSource': defaultTagSource,
       };
 
   // 验证设置
@@ -517,6 +568,12 @@ class GuessChartCommonSettingsService {
     final int playDurationSeconds =
         settings['playDurationSeconds'] ?? defaultPlayDurationSeconds;
     if (playDurationSeconds < 1 || playDurationSeconds > 30) {
+      return false;
+    }
+
+    // 检查猜歌提示标签来源
+    final dynamic tagSource = settings['tagSource'];
+    if (tagSource != null && tagSource != 'awmc' && tagSource != 'dxrating') {
       return false;
     }
 

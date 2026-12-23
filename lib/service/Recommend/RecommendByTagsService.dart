@@ -13,6 +13,8 @@ import 'package:my_first_flutter_app/entity/DivingFish/UserPlayDataEntity.dart';
 import 'package:my_first_flutter_app/manager/DivingFish/MaimaiMusicDataManager.dart';
 import 'package:my_first_flutter_app/manager/DivingFish/UserPlayDataManager.dart';
 import 'package:my_first_flutter_app/service/AWMC/AwmcChartTagService.dart';
+import 'package:my_first_flutter_app/manager/DXRating/MaiTagsManager.dart';
+import 'package:my_first_flutter_app/utils/SongDetailPreferences.dart';
 import '../../constant/CacheKeyConstant.dart';
 import '../../utils/JsonIsolate.dart';
 import '../../utils/LargeCacheStore.dart';
@@ -24,9 +26,15 @@ class RecommendByTagsService {
   static const int RA_RANGE_LIMIT = 20; // Rating极差上限
 
   /**
-   * 预热本地已缓存的 AWMC 与自定义标签索引（后台尝试同步全量快照）。
+   * 预热本地已缓存的标签索引（支持 AWMC/自定义 与 DXRating 双源）。
    */
-  static Future<void> initializeTags() async {
+  static Future<void> initializeTags({
+    SongDetailTagSource tagSource = SongDetailTagSource.awmc,
+  }) async {
+    if (tagSource == SongDetailTagSource.dxrating) {
+      await MaiTagsManager().getServerTags();
+      return;
+    }
     await AwmcChartTagService.syncCatalog();
     await AwmcChartTagService.getTagsEntity();
   }
@@ -960,6 +968,7 @@ double calculateMinAchievements(double ds, int targetRa, double currentAchieveme
 Future<Map<String, List<RecommendationResult>>> recommendSongs({
   double? minDsOverride,
   double? maxDsOverride,
+  SongDetailTagSource tagSource = SongDetailTagSource.awmc,
 }) async {
   final revision = AccountSwitchService.revision;
   // 定义兜底返回值，确保异常时也能返回规范格式
@@ -969,10 +978,34 @@ Future<Map<String, List<RecommendationResult>>> recommendSongs({
   };
 
   try {
-    // 优先同步后端全量 AWMC 聚合标签快照（失败静默降级），再加载本地与自定义标签。
-    await AwmcChartTagService.syncCatalog();
-    await AwmcChartTagService.getTagsEntity();
-    debugPrint('标签数据初始化完成');
+    final isDxRating = tagSource == SongDetailTagSource.dxrating;
+    // 提前声明标签映射；DXRating 跳过 AWMC 专属目录同步与逐谱面预拉。
+    Map<int, (String, int)> tagIdToInfoMap;
+    Map<String, List<int>> chartKeyToTagIdsMap;
+    Map<String, List<int>> songIdToTagIdsMap;
+
+    if (isDxRating) {
+      final dxEntity = await MaiTagsManager().getServerTags();
+      if (dxEntity == null || dxEntity.tags.isEmpty) {
+        debugPrint('DXRating 标签数据为空，跳过推荐');
+        return defaultResult;
+      }
+      tagIdToInfoMap = {
+        for (final tag in dxEntity.tags)
+          tag.id: (tag.localizedName.zhHans, tag.groupId),
+      };
+      chartKeyToTagIdsMap = const <String, List<int>>{};
+      songIdToTagIdsMap = MaiTagsManager().buildSongIdToTagIdsMap(dxEntity);
+      debugPrint('DXRating 标签数据初始化完成');
+    } else {
+      // 优先同步后端全量 AWMC 聚合标签快照（失败静默降级），再加载本地与自定义标签。
+      await AwmcChartTagService.syncCatalog();
+      await AwmcChartTagService.getTagsEntity();
+      tagIdToInfoMap = const {};
+      chartKeyToTagIdsMap = const {};
+      songIdToTagIdsMap = const {};
+      debugPrint('AWMC 标签数据初始化完成');
+    }
 
     // 使用已经筛选的单曲Rating最高的70个谱面
     List<RecordItem> userPlayDataRecords = await getUserPlayDataRecords();
@@ -1057,97 +1090,101 @@ Future<Map<String, List<RecommendationResult>>> recommendSongs({
     if (best15maxDs < best15minDs) best15maxDs = best15minDs;
     debugPrint('Best15 定数范围: $best15minDs - $best15maxDs');
 
-    // 若本地已同步后端全量 AWMC 标签目录（≥200 张谱面），无需逐张向代理补拉。
-    var chartKeyToTagIdsMap = await AwmcChartTagService.getChartKeyToTagIdsMap();
-    var songIdToTagIdsMap = await AwmcChartTagService.getSongIdToTagIdsMap();
-    final hasBulkCatalog =
-        await AwmcChartTagService.catalogChartCount() >= 200 ||
-        chartKeyToTagIdsMap.length >= 200;
+    if (!isDxRating) {
+      // 若本地已同步后端全量 AWMC 标签目录（≥200 张谱面），无需逐张向代理补拉。
+      chartKeyToTagIdsMap = await AwmcChartTagService.getChartKeyToTagIdsMap();
+      songIdToTagIdsMap = await AwmcChartTagService.getSongIdToTagIdsMap();
+      final hasBulkCatalog =
+          await AwmcChartTagService.catalogChartCount() >= 200 ||
+          chartKeyToTagIdsMap.length >= 200;
 
-    if (!hasBulkCatalog) {
-      int playerTaggedCount = 0;
-      final missingPlayerKeys = <String>[];
-      for (final record in filteredRecords) {
-        final ids = RecommendByTagsService.collectChartTagIds(
-          songId: record.songId.toString(),
-          title: record.title,
-          type: record.type,
-          levelIndex: record.levelIndex,
+      if (!hasBulkCatalog) {
+        int playerTaggedCount = 0;
+        final missingPlayerKeys = <String>[];
+        for (final record in filteredRecords) {
+          final ids = RecommendByTagsService.collectChartTagIds(
+            songId: record.songId.toString(),
+            title: record.title,
+            type: record.type,
+            levelIndex: record.levelIndex,
+            chartKeyToTagIdsMap: chartKeyToTagIdsMap,
+            songIdToTagIdsMap: songIdToTagIdsMap,
+          );
+          if (ids.isNotEmpty) {
+            playerTaggedCount++;
+          } else {
+            final awmcKey = AwmcChartTagService.chartKey(
+              record.songId.toString(),
+              record.levelIndex,
+            );
+            if (awmcKey != null) missingPlayerKeys.add(awmcKey);
+          }
+        }
+
+        int prefetchUsed = 0;
+        const int totalPrefetchBudget = 16;
+        if (playerTaggedCount < 12 && missingPlayerKeys.isNotEmpty) {
+          final budget = min(8, totalPrefetchBudget);
+          prefetchUsed += await AwmcChartTagService.prefetchMissing(
+            missingPlayerKeys,
+            maxRequests: budget,
+          );
+          if (prefetchUsed > 0) {
+            chartKeyToTagIdsMap =
+                await AwmcChartTagService.getChartKeyToTagIdsMap();
+            songIdToTagIdsMap =
+                await AwmcChartTagService.getSongIdToTagIdsMap();
+          }
+        }
+
+        final Map<String, RecordItem> playerRecordMap = {
+          for (final record in userPlayDataRecords)
+            '${record.songId}_${record.levelIndex}': record,
+        };
+        final best55Coverage = _inspectRangeTagCoverage(
+          songs: songs,
+          playerRecordMap: playerRecordMap,
           chartKeyToTagIdsMap: chartKeyToTagIdsMap,
           songIdToTagIdsMap: songIdToTagIdsMap,
+          minDs: best55minDs,
+          maxDs: best55maxDs,
+          isNewOnly: false,
         );
-        if (ids.isNotEmpty) {
-          playerTaggedCount++;
-        } else {
-          final awmcKey = AwmcChartTagService.chartKey(
-            record.songId.toString(),
-            record.levelIndex,
+        final best15Coverage = _inspectRangeTagCoverage(
+          songs: songs,
+          playerRecordMap: playerRecordMap,
+          chartKeyToTagIdsMap: chartKeyToTagIdsMap,
+          songIdToTagIdsMap: songIdToTagIdsMap,
+          minDs: best15minDs,
+          maxDs: best15maxDs,
+          isNewOnly: true,
+        );
+
+        final remainingBudget = totalPrefetchBudget - prefetchUsed;
+        if (remainingBudget > 0 &&
+            (best55Coverage.taggedCount < 15 ||
+                best15Coverage.taggedCount < 8)) {
+          final interleavedKeys = <String>[];
+          final b55Missing = best55Coverage.missingKeys;
+          final b15Missing = best15Coverage.missingKeys;
+          final maxLen = max(b55Missing.length, b15Missing.length);
+          for (int i = 0; i < maxLen; i++) {
+            if (i < b55Missing.length) interleavedKeys.add(b55Missing[i]);
+            if (i < b15Missing.length) interleavedKeys.add(b15Missing[i]);
+            if (interleavedKeys.length >= remainingBudget * 2) break;
+          }
+          await AwmcChartTagService.prefetchMissing(
+            interleavedKeys,
+            maxRequests: remainingBudget,
           );
-          if (awmcKey != null) missingPlayerKeys.add(awmcKey);
         }
       }
 
-      int prefetchUsed = 0;
-      const int totalPrefetchBudget = 16;
-      if (playerTaggedCount < 12 && missingPlayerKeys.isNotEmpty) {
-        final budget = min(8, totalPrefetchBudget);
-        prefetchUsed += await AwmcChartTagService.prefetchMissing(
-          missingPlayerKeys,
-          maxRequests: budget,
-        );
-        if (prefetchUsed > 0) {
-          chartKeyToTagIdsMap =
-              await AwmcChartTagService.getChartKeyToTagIdsMap();
-          songIdToTagIdsMap = await AwmcChartTagService.getSongIdToTagIdsMap();
-        }
-      }
-
-      final Map<String, RecordItem> playerRecordMap = {
-        for (final record in userPlayDataRecords)
-          '${record.songId}_${record.levelIndex}': record,
-      };
-      final best55Coverage = _inspectRangeTagCoverage(
-        songs: songs,
-        playerRecordMap: playerRecordMap,
-        chartKeyToTagIdsMap: chartKeyToTagIdsMap,
-        songIdToTagIdsMap: songIdToTagIdsMap,
-        minDs: best55minDs,
-        maxDs: best55maxDs,
-        isNewOnly: false,
-      );
-      final best15Coverage = _inspectRangeTagCoverage(
-        songs: songs,
-        playerRecordMap: playerRecordMap,
-        chartKeyToTagIdsMap: chartKeyToTagIdsMap,
-        songIdToTagIdsMap: songIdToTagIdsMap,
-        minDs: best15minDs,
-        maxDs: best15maxDs,
-        isNewOnly: true,
-      );
-
-      final remainingBudget = totalPrefetchBudget - prefetchUsed;
-      if (remainingBudget > 0 &&
-          (best55Coverage.taggedCount < 15 || best15Coverage.taggedCount < 8)) {
-        final interleavedKeys = <String>[];
-        final b55Missing = best55Coverage.missingKeys;
-        final b15Missing = best15Coverage.missingKeys;
-        final maxLen = max(b55Missing.length, b15Missing.length);
-        for (int i = 0; i < maxLen; i++) {
-          if (i < b55Missing.length) interleavedKeys.add(b55Missing[i]);
-          if (i < b15Missing.length) interleavedKeys.add(b15Missing[i]);
-          if (interleavedKeys.length >= remainingBudget * 2) break;
-        }
-        await AwmcChartTagService.prefetchMissing(
-          interleavedKeys,
-          maxRequests: remainingBudget,
-        );
-      }
+      // 预热完成后统一刷新一次完整映射并计算玩家向量与候选推荐。
+      tagIdToInfoMap = await AwmcChartTagService.getTagIdToInfoMap();
+      chartKeyToTagIdsMap = await AwmcChartTagService.getChartKeyToTagIdsMap();
+      songIdToTagIdsMap = await AwmcChartTagService.getSongIdToTagIdsMap();
     }
-
-    // 预热完成后统一刷新一次完整映射并计算玩家向量与候选推荐。
-    final tagIdToInfoMap = await AwmcChartTagService.getTagIdToInfoMap();
-    chartKeyToTagIdsMap = await AwmcChartTagService.getChartKeyToTagIdsMap();
-    songIdToTagIdsMap = await AwmcChartTagService.getSongIdToTagIdsMap();
 
     final songById = {for (final s in songs) s.id: s};
     final playerStructuralProfile =

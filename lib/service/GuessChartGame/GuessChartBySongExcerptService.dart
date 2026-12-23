@@ -5,7 +5,7 @@ import 'package:my_first_flutter_app/entity/GuessChartGame/GuessSong.dart';
 import 'package:my_first_flutter_app/entity/DXRating/MaiTagsModel.dart';
 import 'package:my_first_flutter_app/entity/DivingFish/Song.dart';
 import 'package:my_first_flutter_app/manager/LuoXue/LuoXueSongsManager.dart';
-import 'package:my_first_flutter_app/service/AWMC/AwmcChartTagService.dart';
+import 'package:my_first_flutter_app/service/GuessChartGame/GuessChartCommonSettingsService.dart';
 import 'package:my_first_flutter_app/manager/DivingFish/MaimaiMusicDataManager.dart';
 import 'package:my_first_flutter_app/utils/AppTheme.dart';
 
@@ -176,10 +176,10 @@ class GuessChartBySongExcerptService {
     debugPrint('playSongExcerpt called for song $luoXueId');
   }
 
-  // 从缓存中尝试加载出 AWMC 及自定义标签数据
+  // 按当前猜歌设置加载 MASTER 标签源数据
   static Future<MaiTagsEntity?> loadTagData() async {
     try {
-      return await AwmcChartTagService.getTagsEntity();
+      return await GuessChartCommonSettingsService.loadTagDataForCurrentSource();
     } catch (e) {
       debugPrint('加载标签数据失败: $e');
       return null;
@@ -189,11 +189,8 @@ class GuessChartBySongExcerptService {
   // 构建 谱面标识 = 谱面ID + 谱面类型 + 谱面难度 到 标签ID列表 的映射
   static Future<Map<String, List<int>>> buildSongIdToTagIdsMap() async {
     try {
-      final maiTagsEntity = await loadTagData();
-      if (maiTagsEntity != null) {
-        return AwmcChartTagService.buildSongIdToTagIdsMap(maiTagsEntity);
-      }
-      return {};
+      return await GuessChartCommonSettingsService
+          .buildSongIdToTagIdsMapForCurrentSource();
     } catch (e) {
       debugPrint('构建谱面标识到标签ID列表的映射失败: $e');
       return {};
@@ -203,15 +200,8 @@ class GuessChartBySongExcerptService {
   // 构建 标签ID → 标签名称 的映射
   static Future<Map<int, String>> buildTagIdToNameMap() async {
     try {
-      final maiTagsEntity = await loadTagData();
-      if (maiTagsEntity != null) {
-        Map<int, String> tagIdToNameMap = {};
-        for (var tag in maiTagsEntity.tags) {
-          tagIdToNameMap[tag.id] = tag.localizedName.zhHans;
-        }
-        return tagIdToNameMap;
-      }
-      return {};
+      return await GuessChartCommonSettingsService
+          .buildTagIdToNameMapForCurrentSource();
     } catch (e) {
       debugPrint('构建标签ID到名称映射失败: $e');
       return {};
