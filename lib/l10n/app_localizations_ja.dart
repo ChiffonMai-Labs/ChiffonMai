@@ -134,7 +134,7 @@ class AppLocalizationsJa extends AppLocalizations {
       '画面・メッセージ・システム通知が多言語に対応しています。楽曲データ・サーバーの原文・ユーザーの投稿は原文のまま表示されます。切り替えるとすぐに反映されます。';
 
   @override
-  String get languageSaveFailed => '言語設定を保存できませんでした。もう一度お試しください。';
+  String get languageSaveFailed => '言語設定を保存できません。空き容量を確認し、言語を選び直してください。';
 
   @override
   String get homeSearchScope => 'ホームの検索対象';
@@ -201,7 +201,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get wallpaperColorApplied => '壁紙の配色を適用しました。';
 
   @override
-  String get wallpaperColorFailed => '壁紙の配色を読み取れませんでした。しばらくしてからお試しください。';
+  String get wallpaperColorFailed => '壁紙の色を取得できません。テーマカラーを手動で選んでください。';
 
   @override
   String get wallpaperApplied => '壁紙を設定しました。';
@@ -289,10 +289,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get favoriteExportExtension => 'お気に入りの拡張子';
 
   @override
-  String get syncAndGateway => '同期とゲートウェイ';
+  String get syncAndGateway => '同期と接続';
 
   @override
-  String get gatewayTimeout => 'AWMC ゲートウェイのタイムアウト';
+  String get gatewayTimeout => 'AWMC 接続待ち時間';
 
   @override
   String get gatewayTimeoutHint =>
@@ -300,7 +300,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get gatewayTimeoutDialogHint =>
-      '回線 1 は同期前に GET /v1/health で接続を確認します。応答が時間内に返らない場合は同期を中止します。';
+      'ルート 1 は同期前に AWMC への接続を確認します。時間内に応答がない場合は同期を開始しません。回線が遅い場合は待ち時間を延ばせます。';
 
   @override
   String get enterIntegerSeconds => '秒数を整数で入力してください。';
@@ -468,7 +468,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get songDifficultyMemoryClearAllConfirm => 'すべての楽曲の難易度の記録を消去しますか？';
 
   @override
-  String get settingSaveFailed => '設定を保存できませんでした。もう一度お試しください。';
+  String get settingSaveFailed => '設定を保存できません。空き容量を確認して設定を開き直してください。';
 
   @override
   String get autoInstall => '更新を自動インストール';
@@ -523,7 +523,7 @@ class AppLocalizationsJa extends AppLocalizations {
       '画像を読み取れませんでした。このシステムでは画像形式に対応していない可能性があります。';
 
   @override
-  String get wallpaperCropFailed => '画像を切り抜けませんでした。もう一度お試しください。';
+  String get wallpaperCropFailed => '切り抜けません。端末に保存した JPG または PNG でお試しください。';
 
   @override
   String get setWallpaper => '壁紙に設定';
@@ -545,12 +545,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String gatewayTimeoutSemantics(int seconds) {
-    return 'AWMC ゲートウェイのタイムアウト、現在 $seconds 秒';
+    return 'AWMC 接続待ち時間、現在 $seconds 秒';
   }
 
   @override
   String gatewayTimeoutSaved(int seconds) {
-    return 'AWMC ゲートウェイのタイムアウトを $seconds 秒に設定しました。';
+    return 'AWMC 接続待ち時間を $seconds 秒に設定しました';
   }
 
   @override
@@ -1674,7 +1674,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get featureOff => '無効';
 
   @override
-  String get featureWaitingForUpstream => '上流サービス待ち';
+  String get featureWaitingForUpstream => '同期サービス待ち';
 
   @override
   String get featureSyncing => '同期中';
@@ -1989,11 +1989,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get flowEnterYourAWMCNETTokenFirst => '先に AWMC NET Token を入力してください';
 
   @override
-  String get flowCouldNotSaveYourPersonalKeyTry => '個人キーを保存できませんでした。再試行してください';
+  String get flowCouldNotSaveYourPersonalKeyTry =>
+      'キーを保存できません。アカウントと空き容量を確認し、キー全体を貼り直します。報告には含めないでください。';
 
   @override
   String get flowCouldNotDisableAutoSyncYourKey =>
-      '自動同期を無効にできなかったためキーを保持しました。再試行してください';
+      '自動同期を停止できず、キーは残っています。状態を更新し、停止を確認してからキーを削除してください。';
 
   @override
   String get flowAWMCNETScoreImportToken => 'AWMC NET 成績取り込み Token';
@@ -2310,7 +2311,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowCouldNotSaveYourAppearanceChooseAgain =>
-      '装飾を保存できませんでした。選び直してください';
+      '装飾を保存できません。アカウントを確認し、選び直して保存してください。';
 
   @override
   String get flowChooseWhereToSaveLogs => 'ログの保存先を選択';
@@ -2443,7 +2444,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get officialType => 'ランキング種別 ID';
 
   @override
-  String get officialParams => '提供された数値 ID を入力してください。';
+  String get officialParams => 'AWMC が提供する数字の ID を入力してください。';
 
   @override
   String get officialHint => '筐体の公式データはアプリのランキングには反映されません。';
@@ -2468,16 +2469,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get officialInvalid => '有効な名前または ID を入力してください。';
 
   @override
-  String get officialGateway => 'AWMC ゲートウェイの状態';
+  String get officialGateway => 'AWMC サービスの状態';
 
   @override
   String get officialGatewayHint => '接続状態 · DX 2027 機能 · 全体の失敗率';
 
   @override
-  String get officialUp => 'ゲートウェイに接続済み';
+  String get officialUp => 'AWMC に接続済み';
 
   @override
-  String get officialDown => '接続を確認できません';
+  String get officialDown => 'AWMC への接続を確認できません';
 
   @override
   String get officialHold => '復旧までスキャンをお待ちください。';
@@ -2516,7 +2517,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get officialNoSamples => 'リクエストなし';
 
   @override
-  String get officialUnknown => '種別 ID の意味は未公開です。既知の ID を指定してください。';
+  String get officialUnknown => 'AWMC でこの番号の意味は未公開です。既知の番号で検索してください。';
 
   @override
   String get cabinetFriends => '筐体のフレンド';
@@ -2734,11 +2735,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowUsersAreProcessedInDailyBatchesNew =>
-      '毎日バッチ処理します。実行中・待機中のバッチに参加すると末尾に加わり、終了後は次のランダム順のバッチに入ります。上流の制限や混雑により後の時間帯に延期される場合があります。';
+      '毎日グループごとに処理します。新規の方は現在の列の最後に入り、次の回で順番をランダムに決めます。混雑時は次の時間帯に繰り越されます。';
 
   @override
   String get flowEachUserBatchHasAProcessingLimit =>
-      'ユーザーごとの処理には制限時間があります。上流の応答遅延・割当不足・大量アップロードで終了した場合は前回結果に理由を表示し、翌日の時間帯で再開します。キュー待機時間は含みません。';
+      '待ち時間を除き各回に制限時間があります。読み込みの遅延、利用上限、大量の送信で早く終了する場合は前回の結果を確認してください。翌日に処理が続きます。';
 
   @override
   String flowAfterReadingCabinetScoresEachUserHas(String p0) {
@@ -2747,7 +2748,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowLinkYourCabinetIdentityUsingAQR =>
-      'QR コードで筐体 ID を連携すると、3つのソースで認証情報を共有できます。通常の QR 同期でも自動連携します。水魚は読み書き権限付きの OAuth 認可、AWMC NET は QQ 紐付け（ともにインポート Token 不要）が必要で、落雪の自動同期のみ本ページでの個人 API キー設定が必要です。\n\n毎日中国時間08:00～24:00にクイック同期します。同一ユーザーの3ソースは筐体成績を1回だけ取得し、各サービスの成績と比較して変更分を送信します。\n\n処理段階・取得ページ数・アップロード件数・送信済み件数・経過時間を表示します。上流待ちでは理由と再試行予定時刻を表示し、前回結果には所要時間・筐体データ取得時刻・次回再試行時刻を表示します。\n\n上流へのリクエスト割当と制限を共有し、メンテナンス・割当不足・通信エラーでは理由を表示して一時停止します。連続再試行はしません。\n\n実行中に無効にすると後続バッチを停止します。送信済みの成績は保持し、結果が不明な送信は確認してから再試行します。';
+      'QR コードで筐体 ID を連携すると、3つのソースで認証情報を共有できます。通常の QR 同期でも自動連携します。水魚は読み書き権限付きの OAuth 認可、AWMC NET は QQ 紐付け（ともにインポート Token 不要）が必要で、落雪の自動同期のみ本ページでの個人 API キー設定が必要です。\n\n毎日中国時間08:00～24:00にクイック同期します。同一ユーザーの3ソースは筐体成績を1回だけ取得し、各サービスの成績と比較して変更分を送信します。\n\n処理段階・取得ページ数・アップロード件数・送信済み件数・経過時間を表示します。サービスの復旧待ちでは理由と再試行予定時刻を表示し、前回結果には所要時間・筐体データ取得時刻・次回再試行時刻を表示します。\n\n自動同期には利用上限があり、メンテナンス・上限到達・通信エラーでは理由を表示して一時停止します。連続再試行はしません。\n\n実行中に無効にすると後続バッチを停止します。送信済みの成績は保持し、結果が不明な送信は確認してから再試行します。';
 
   @override
   String get flowSaving => '保存中…';
@@ -2836,7 +2837,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get flowWaitingForUpstreamRecovery => '上流サービスの復旧待ち';
+  String get flowWaitingForUpstreamRecovery => '同期サービスの復旧待ち';
 
   @override
   String get flowPreviousRoundQueue => '前回の処理結果';
@@ -2917,12 +2918,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String flowAWMCGatewayUnavailableP0(String p0) {
-    return 'AWMC ゲートウェイを利用できません：$p0';
+    return 'AWMC 成績サービスに接続できません。通信環境を確認し、後でお試しください。$p0';
   }
 
   @override
   String get flowThisReadsOnlyTheActiveAccountPlay =>
-      '現在のアカウントのプレイ回数のみ取得します。新しく発行した QR コードを使ってください。上流へのリクエストは1回のみです。';
+      '現在のアカウントのプレイ回数だけを一度確認します。発行したばかりの QR コードを使ってください。';
 
   @override
   String get flowMaimaiDXCHUNITHMLoginQRSGWCMAID2 =>
@@ -2930,7 +2931,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowEnterAValidSGWCMAIDCabinetLoginQR =>
-      '有効な SGWCMAID の筐体ログイン QR コードを入力してください';
+      'maimai 公式アカウントで新しく発行した筐体ログイン QR コードの画像全体を使ってください。';
 
   @override
   String get flowReadPlayCount => '回数を取得';
@@ -3416,7 +3417,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowCouldNotDeleteCredentialsTryAgain =>
-      '認証情報を削除できませんでした。再試行してください';
+      '同期情報を削除できません。アカウントと自動同期の状態を確認してから操作してください。';
 
   @override
   String get flowDeleteUserCredentials => 'ユーザー認証情報を削除';
@@ -4218,7 +4219,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String flowSaveFailedP0(String p0) {
-    return '保存失敗：$p0';
+    return '「$p0」を保存できません。空き容量を確認し、画面を開き直してから再試行してください。';
   }
 
   @override
@@ -4439,7 +4440,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get flowCacheClearedReloading => 'キャッシュを削除しました。再読み込み中…';
 
   @override
-  String get flowCouldNotClearCache => 'キャッシュを削除できませんでした';
+  String get flowCouldNotClearCache =>
+      'キャッシュを削除できません。ダウンロード完了後に再試行してください。アプリデータの削除は不要です。';
 
   @override
   String get flowSearchCollectibleNamesDescriptionsOrIDs => 'コレクション名・説明・ID で検索';
@@ -4826,7 +4828,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get flowEnterACabinetLoginQRCodeFirst => '先に筐体ログイン QR を入力してください';
 
   @override
-  String get flowLinkFailedCheckTheQRHasNot => '連携できません。QR の有効期限を確認して再試行してください';
+  String get flowLinkFailedCheckTheQRHasNot =>
+      '連携状態を確認し、未連携なら通信環境を確認して新しい QR コードでお試しください。';
 
   @override
   String get flowEnterYourPersonalKeyFirst => '先に個人キーを入力してください';
@@ -4843,16 +4846,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get flowQuickSyncing => 'クイック同期中…';
 
   @override
-  String get flowCheckingAWMCGateway => 'AWMC ゲートウェイを確認中…';
+  String get flowCheckingAWMCGateway => 'AWMC 成績サービスに接続中…';
 
   @override
   String flowAWMCGatewayUnavailableP0SyncCancelledNo(String p0) {
-    return 'AWMC ゲートウェイを利用できません（$p0）。同期を中止しました';
+    return 'AWMC 成績サービスに接続できず、同期は開始されませんでした。通信環境を確認し、後でお試しください。$p0';
   }
 
   @override
   String flowSyncingToP0ThroughAWMCGateway(String p0) {
-    return 'AWMC ゲートウェイで$p0に同期中…';
+    return 'AWMC 経由で $p0 に同期中…';
   }
 
   @override
@@ -4871,10 +4874,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get flowSentToDivingFishThroughAWMCGateway => 'AWMC ゲートウェイから水魚に送信しました';
+  String get flowSentToDivingFishThroughAWMCGateway =>
+      'AWMC 経由で Diving Fish に同期しました';
 
   @override
-  String get flowExportedToLXNSThroughAWMCGateway => 'AWMC ゲートウェイから落雪に書き出しました';
+  String get flowExportedToLXNSThroughAWMCGateway => 'AWMC 経由で LXNS に同期しました';
 
   @override
   String flowSyncCompleteP0P1(String p0, String p1) {
@@ -4903,7 +4907,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String flowUpstreamMessageTruncatedFullLengthP0Characters(String p0) {
-    return '上流メッセージが長いため省略しました（全$p0文字）';
+    return '返信の一部のみ表示しています（全 $p0 文字）';
   }
 
   @override
@@ -4932,7 +4936,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowThisKeyIsSentOnlyWithThis =>
-      'キーは今回のリクエストで AWMC ゲートウェイに送信するだけで、端末には保存しません。';
+      '今回の同期でのみ AWMC 経由でキーを渡し、端末には保存しません。';
 
   @override
   String get flowContinue => '続行';
@@ -5141,7 +5145,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowMaimaiScoreHubSignInFailedThe =>
-      'maimai Score Hub にログインできません。QR の有効期限切れの可能性があるため再発行してください';
+      'ログインできません。新しい maimai の QR コードで maimai Score Hub にログインしてください。';
 
   @override
   String flowSignInFailedP0(String p0) {
@@ -5732,7 +5736,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowSignInFailedTheQRMayHave =>
-      'ログインできません。QR の期限切れの可能性があるため再発行してください';
+      'ログインできません。新しいログイン QR コードを取得し、他の人には共有しないでください。';
 
   @override
   String get flowAllSongs => '全曲';
@@ -5893,16 +5897,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get flowJustNow => 'たった今';
 
   @override
-  String get flowWaitingForUpstreamQuota => '上流の割当回復待ち';
+  String get flowWaitingForUpstreamQuota => '同期可能になるまで待機中';
 
   @override
-  String get flowWaitingForUpstreamService => '上流サービスの復旧待ち';
+  String get flowWaitingForUpstreamService => '成績サービスの復旧待ち';
 
   @override
-  String get flowWaitingForUpstreamGateway => '上流ゲートウェイの復旧待ち';
+  String get flowWaitingForUpstreamGateway => '成績サービスへの再接続待ち';
 
   @override
-  String get flowWaitingForUpstreamProcessing => '上流の処理待ち';
+  String get flowWaitingForUpstreamProcessing => '成績の処理待ち';
 
   @override
   String flowP0RetryAroundP1(String p0, String p1) {
@@ -5918,10 +5922,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get flowProcessingTimedOut => '処理タイムアウト';
 
   @override
-  String get flowQuotaInsufficient => '割当不足';
+  String get flowQuotaInsufficient => '現在同期の利用枠がありません';
 
   @override
-  String get flowUpstreamUnavailable => '上流サービスを利用できません';
+  String get flowUpstreamUnavailable => '成績サービスが一時的に利用できません';
 
   @override
   String get flowUploadIncomplete => 'アップロード未完了';
@@ -6053,7 +6057,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get flowPartnerCollectible => 'パートナー';
 
   @override
-  String get flowAwmcGateway => 'AWMC ゲートウェイ';
+  String get flowAwmcGateway => 'AWMC 成績サービス';
 
   @override
   String get flowNormalSource => '中国版曲庫';
@@ -6096,10 +6100,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get flowSyncComplete2 => '同期完了';
 
   @override
-  String get flowWaitingForUpstreamQuota2 => '上流の割当回復待ち…';
+  String get flowWaitingForUpstreamQuota2 => '同期可能になるまで待機中…';
 
   @override
-  String get flowWaitingForUpstreamService2 => '上流サービスの復旧待ち…';
+  String get flowWaitingForUpstreamService2 => '成績サービスの復旧待ち…';
 
   @override
   String flowReadingExistingScoresOnP0(String p0) {
@@ -6230,7 +6234,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get flowCheckingAWMCGateway2 => 'AWMC ゲートウェイを確認中…';
+  String get flowCheckingAWMCGateway2 => 'AWMC 成績サービスに接続中…';
 
   @override
   String get flowQuicklyReadingCabinetScores => '筐体成績をクイック取得中…';
@@ -6594,7 +6598,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowNoMaidataTxtFoundThisIsNot =>
-      'maidata.txtが見つかりません。有効な譜面パッケージではありません。';
+      'maidata.txt がありません。譜面パックにファイルが含まれているか確認してから取り込んでください。';
 
   @override
   String get flowUnsupportedMaidataTxtEncodingUseAUTF =>
@@ -8400,7 +8404,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get flowPathCopiedToClipboard => 'パスをクリップボードにコピーしました';
 
   @override
-  String get flowNoAppAvailableToViewImages => '画像を表示できるアプリがありません';
+  String get flowNoAppAvailableToViewImages => '写真またはファイルアプリで保存先の画像を確認してください。';
 
   @override
   String get flowCopied => 'コピーしました';
@@ -9668,7 +9672,8 @@ class AppLocalizationsJa extends AppLocalizations {
       '現在翻訳できません。後でもう一度お試しください。';
 
   @override
-  String get flowTranslationFailedTryAgainLater => '翻訳に失敗しました。後でもう一度お試しください。';
+  String get flowTranslationFailedTryAgainLater =>
+      '翻訳できません。通信環境を確認してから曲名翻訳を開き直してください。';
 
   @override
   String get flowNumberOfEntries => '追加回数';
@@ -9941,7 +9946,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rankingInvalidResponse => 'ランキングの応答形式が正しくありません';
 
   @override
-  String get ratingFetchFailed => '評価情報を取得できませんでした';
+  String get ratingFetchFailed => '評価を取得できません。通信を確認し、後でこの譜面を開き直してください。';
 
   @override
   String commentPostHttpFailed(String code) {
@@ -10424,7 +10429,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowCouldNotOpenABrowserLinkCopied3 =>
-      'ブラウザを開けませんでした。リンクをコピーしました。';
+      'リンクをコピーしました。ブラウザのアドレス欄に貼り付けて開いてください。';
 
   @override
   String get flowRelatedCommunityProjectsTapACardTo =>
@@ -10596,7 +10601,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get flowMachines => '🎮 筐体：';
 
   @override
-  String get flowCouldNotOpenTheLinkTryAgain => 'リンクを開けませんでした。後でもう一度お試しください。';
+  String get flowCouldNotOpenTheLinkTryAgain =>
+      'リンクを開けません。既定のブラウザを確認して開き直してください。';
 
   @override
   String get flowCouldNotLoadDocumentTapToRetry => '文書を読み込めません。タップして再試行。';
@@ -10714,7 +10720,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowCouldNotSaveConfirmationPleaseRetry =>
-      '確認内容を保存できませんでした。再試行してください。';
+      '確認内容を保存できません。空き容量を確認してからもう一度確定してください。';
 
   @override
   String get flowSeparateGuardianConsent => '保護者による個別の同意';
@@ -12712,7 +12718,8 @@ class AppLocalizationsJa extends AppLocalizations {
       '条件に合う楽曲がありません。設定で絞り込みを緩めてください。';
 
   @override
-  String get flowCouldNotLoadSettingsPleaseRetry => '設定を読み込めませんでした。再試行してください。';
+  String get flowCouldNotLoadSettingsPleaseRetry =>
+      '設定を読み込めません。ここを押して再読み込みしてから変更してください。';
 
   @override
   String get flowExcerptPlaybackLength => '抜粋の再生時間';
@@ -13307,11 +13314,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowWaitForRetryAfterSecondsOrQuotaResetAtBefore =>
-      'retryAfterSecondsまたはquota.resetAtまで待って再試行してください';
+      '復旧時刻は未定です。後でお試しください。';
 
   @override
   String flowRetryAfterSecondsP0S(String p0) {
-    return 'retryAfterSeconds（$p0秒）';
+    return '$p0 秒待ってからお試しください。';
   }
 
   @override
@@ -13332,7 +13339,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get flowPleaseSignIn => 'ログインしてください';
 
   @override
-  String get flowSettingsWereNotSavedPleaseRetry => '設定を保存できませんでした。再試行してください。';
+  String get flowSettingsWereNotSavedPleaseRetry =>
+      '設定が保存されませんでした。空き容量を確認して設定し直してください。';
 
   @override
   String flowP0Count(String p0) {
@@ -13344,11 +13352,12 @@ class AppLocalizationsJa extends AppLocalizations {
       'ChiffonMaiによる更新のインストールを許可してください';
 
   @override
-  String get flowCouldNotOpenInstaller => 'インストール画面を開けませんでした';
+  String get flowCouldNotOpenInstaller =>
+      'インストール画面を開けません。空き容量を確認して更新画面から再試行してください。';
 
   @override
   String get flowCouldNotOpenInstallationPermissionSettings =>
-      'インストール権限の設定を開けませんでした';
+      '端末設定で「不明なアプリのインストール」を検索し、ChiffonMai を確認してから許可し、アプリに戻ります。';
 
   @override
   String get flowActionFailedPleaseRetry => '操作に失敗しました。再試行してください。';
@@ -14217,7 +14226,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get svcTheUpstreamReturnedPagedScoresReadingStopped =>
-      '上流からページ分割されたスコアが返されたため、連続リクエストを避けるため今回の読み込みを停止しました。';
+      '一部の成績のみ届いたため読み取りを停止しました。次回の同期結果を確認してください。';
 
   @override
   String get svcNoValidScoresSupportedByTheTarget =>
@@ -14241,11 +14250,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get svcTheUpstreamQuotaCannotBeConfirmedOr =>
-      '上流の利用枠を確認できないか使い切りました。回復後にタスクを再開します。';
+      '同期の利用枠が不明か上限に達しました。復旧後は自動再開するため再スキャンは不要です。';
 
   @override
   String get svcTheUpstreamServiceIsUnavailableTheTask =>
-      '上流サービスが利用できないため、タスクを一時停止しました。回復後に再開します。';
+      '現在筐体の成績を取得できません。復旧後に自動再開するため、再設定は不要です。';
 
   @override
   String get svcThisMorningSProcessingWindowHasEnded =>
@@ -14295,7 +14304,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String svcTheAWMCGatewayIsUnavailableP0(String p0) {
-    return 'AWMCゲートウェイは現在利用できません：$p0';
+    return 'AWMC 成績サービスに接続できません。$p0';
   }
 
   @override
@@ -14308,7 +14317,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get svcTheCurrentGatewayUpstreamCannotReadWithout =>
-      '現在のゲートウェイの上流はQRコードなしの読み込みに対応していません。通常の同期を使ってください。';
+      '今回は筐体の成績取得にスキャンが必要です。通常の QR 同期を選んでください。';
 
   @override
   String svcQuickReadFailedP0(String p0) {
@@ -14317,11 +14326,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get svcTheAWMCGatewayReturnedAnInvalidScore =>
-      'AWMCゲートウェイが無効なスコアのページカーソルを返しました';
+      '残りの筐体成績を取得できません。後でお試しください。';
 
   @override
   String get svcTheAWMCGatewayReturnedPagedResultsReading =>
-      'AWMCゲートウェイがページ分割された結果を返したため、連続リクエストを避けるため読み込みを停止しました';
+      '筐体の成績が一部しか届かず読み取りを停止しました。後でお試しください。';
 
   @override
   String get svcNoValidScoresWereReadNothingWas =>
@@ -14691,7 +14700,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String svcTooManyAWMCNETRequestsTryAgain(String p0) {
-    return 'AWMC NETへのリクエストが多すぎます。しばらくしてから再試行してください。\n$p0';
+    return '現在、AWMC の成績照会は制限されています。\n$p0';
   }
 
   @override
@@ -14918,7 +14927,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get svcTheGatewayCouldNotReachItsOrigin =>
-      'ゲートウェイがオリジンに接続できませんでした。CDNが不正なヘッダーのエラーページ（SpeedOnline）を返しました。通常はゲートウェイ／オリジンのタイムアウトなので、しばらくしてから再試行してください。';
+      'AWMC から結果を取得できません。後でご確認ください。';
 
   @override
   String svcRequestFailedP0(String p0) {
@@ -14930,18 +14939,19 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get svcTheServerHasNoAWMCDeveloperKey =>
-      'サーバーにAWMC開発者キーが設定されていません。管理者に連絡してください。';
+      'AWMC 成績サービスの設定が未完了です。開発者にご報告ください。端末設定の変更は不要です。';
 
   @override
-  String get svcHTTP401TokenMissingOrInvalid => 'HTTP 401：トークンがないか無効です';
+  String get svcHTTP401TokenMissingOrInvalid =>
+      'AWMC が今回のリクエストを確認できませんでした。後でお試しください。';
 
   @override
   String get svcHTTP403InsufficientBalanceRedeemTokensIn =>
-      'HTTP 403：サービスが一時的に利用できません。しばらくしてからお試しください。';
+      'AWMC が今回のリクエストを処理できませんでした。後でお試しください。';
 
   @override
   String svcHTTPP0TheGatewayOrUpstreamFailed(String p0) {
-    return 'HTTP $p0：ゲートウェイまたは上流の転送に失敗しました';
+    return 'AWMC から結果を取得できません（$p0）';
   }
 
   @override
@@ -15103,7 +15113,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get accountAuthorizationFailed =>
-      '認証または保存に失敗しました。接続と入力内容を確認して再試行してください。';
+      '認証または保存に失敗しました。再認証する前に連携状態を確認してください。';
 
   @override
   String get accountLXNSAuthorized => 'LXNS アカウント認証済み';
@@ -15227,7 +15237,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get customTagNameDuplicate => '同じ名前のタグがあります';
 
   @override
-  String get customTagSaveFailed => 'カスタムタグを保存できませんでした。もう一度お試しください';
+  String get customTagSaveFailed => 'タグを保存できません。名前を控え、空き容量を確認してから保存し直してください。';
 
   @override
   String get customTagForChart => 'この譜面のカスタムタグ';
@@ -15611,7 +15621,8 @@ class AppLocalizationsJa extends AppLocalizations {
       'アカウントが切り替わりました。同期画面を開き直してください。';
 
   @override
-  String get cabinetAppearanceFailed => '筐体の装飾を同期できませんでした。しばらくしてからお試しください。';
+  String get cabinetAppearanceFailed =>
+      '筐体の装飾を同期できません。アカウントと通信環境を確認してから再同期してください。';
 
   @override
   String get deleteAccountTitle => 'アカウントを削除';
@@ -15706,7 +15717,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get deleteAccountNothing => '削除するアカウントはありません。';
 
   @override
-  String get deleteAccountFailed => '削除が完了しませんでした。後でもう一度お試しください。';
+  String get deleteAccountFailed =>
+      '削除が完了していません。残っている内容を確認し、削除が必要な場合のみ続行してください。';
 
   @override
   String get commentReport => '通報';
@@ -15797,7 +15809,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get awmcPlayableNotes => 'プレイ可能ノーツ数';
 
   @override
-  String get awmcChartUnavailable => 'AWMC データを取得できません';
+  String get awmcChartUnavailable =>
+      'AWMC のデータを取得できません。通信環境を確認し、後で譜面を開き直してください。';
 
   @override
   String get awmcGrowthPoster => '成長ポスター';
@@ -15860,7 +15873,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get awmcRivalIdHint => 'ライバルの筐体ID';
 
   @override
-  String get awmcLocalMusicFallback => '端末内の曲リスト · 旧ゲートウェイの代替';
+  String get awmcLocalMusicFallback => '端末の楽曲データを使用中';
 
   @override
   String get awmcNetSongHistory => 'AWMC NET のクラウド履歴';
@@ -15952,10 +15965,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get awmcCheckCatalogPage => 'このページのアイテムを照合';
 
   @override
-  String get awmcCatalogExists => '上流カタログに登録済み';
+  String get awmcCatalogExists => 'AWMC 図鑑に登録済み';
 
   @override
-  String get awmcCatalogMissing => '上流カタログに見つかりません';
+  String get awmcCatalogMissing => 'AWMC 図鑑にありません';
 
   @override
   String get awmcCatalogCheckUnknown => '照合待ち';
@@ -16355,19 +16368,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get errDiagnosticHint => '報告時はこの行のスクリーンショットまたは下の「診断情報をコピー」をご利用ください';
 
   @override
-  String get errNetworkOffline => 'サーバーに接続できません。通信状況やプロキシ設定を確認して再試行してください';
+  String get errNetworkOffline => 'サービスに接続できませんでした。';
 
   @override
-  String get errNetworkTimeout => 'サーバーへのリクエストがタイムアウトしました。通信状況を確認して再試行してください';
+  String get errNetworkTimeout => '時間内に応答がありませんでした。';
 
   @override
-  String get errNetworkTls => '安全な接続のハンドシェイクに失敗しました。端末時刻やネットワーク環境を確認してください';
+  String get errNetworkTls => '安全な接続を確立できませんでした。';
 
   @override
-  String get errNetworkInterrupted => '通信が途中で切断されました。もう一度お試しください';
+  String get errNetworkInterrupted => '通信が途切れたため結果を確認できません。';
 
   @override
-  String get errDataParseFailed => '応答データの形式が不正なため解析できませんでした';
+  String get errDataParseFailed => 'データ形式が想定と異なるため読み取れませんでした。';
 
   @override
   String get errFileIoFailed => 'ローカルファイルの読み書きに失敗しました。空き容量と権限を確認してください';
@@ -16417,7 +16430,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get errSuggestionRetryLater =>
-      'ヒント: しばらく待ってから再試行し、繰り返す場合は上の診断コードを添えてご報告ください';
+      '後でお試しください。繰り返し失敗する場合は操作手順と発生時刻をご報告ください。';
 
   @override
   String get errSuggestionCheckStorage =>
@@ -18211,4 +18224,481 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get integrityWarningLinkCopied => 'ブラウザを開けませんでした。公式ダウンロードリンクをコピーしました';
+
+  @override
+  String get helpHeading => 'まず試すこと';
+
+  @override
+  String get helpUnknown =>
+      '成績や投稿など、操作が反映されていないか先に確認してください。\n解決しない場合は診断情報をコピーし、画面名と操作内容を添えてご報告ください。パスワード、キー、QR コードは送らないでください。';
+
+  @override
+  String get helpNetwork =>
+      '1. ブラウザで普段使うサイトを開きます。\n2. 開けない場合はモバイル通信か別の Wi-Fi に切り替えます。このアプリだけなら少し待ってください。\n送信済みの場合は再送前に更新して確認してください。';
+
+  @override
+  String get helpTls =>
+      '端末の日付と時刻を自動設定にし、信頼できる別の回線で試してください。解決しない場合は診断情報を添えてご報告ください。';
+
+  @override
+  String get helpWait =>
+      '表示された再試行時刻まで待ってください。時刻がない場合は少し時間をおいて確認してください。連続で押しても早くはなりません。';
+
+  @override
+  String get helpServer =>
+      '少し待ってから画面を開き直してください。送信した場合は二重送信を避けるため結果を先に確認してください。\nこの機能だけ繰り返し失敗する場合は診断情報を添えてご報告ください。';
+
+  @override
+  String get helpForbidden =>
+      '現在のアカウントで閲覧・編集できるか確認してください。相手の許可が必要なら承認を待ちます。許可済みでも開けない場合は診断情報を添えてご報告ください。';
+
+  @override
+  String get helpMissing =>
+      '前の画面で一覧を更新し、選び直してください。見つからない場合はリンクが古い可能性があるので、共有した人に新しいリンクを依頼してください。';
+
+  @override
+  String get helpAccount =>
+      'マイページのアカウントと認証から連携管理を開きます。対象のサービスとログイン中のアカウントを確認し、連携または認証を済ませてホームでデータを更新してください。';
+
+  @override
+  String get helpFish =>
+      '1. マイページの連携管理で Diving Fish の認証画面を開きます。\n2. ブラウザのアカウントを確認し、認証します。アップロードには成績の書き込みも許可してください。\n3. アプリに戻り、再確認ボタンがあれば押してデータを更新します。';
+
+  @override
+  String get helpLx =>
+      'マイページの連携管理で LXNS の認証を選びます。ブラウザのアカウントを確認して許可し、アプリで同じアカウントを選んでデータを更新します。';
+
+  @override
+  String get helpAwmc =>
+      'マイページの連携管理で AWMC NET を選び、AWMC フォーラムにログインして認証します。アプリに戻って連携先を確認し、データを更新します。';
+
+  @override
+  String get helpMismatch =>
+      '送信を止め、選択中のアカウントと筐体のプレイヤーを確認します。同じ人のアカウントに切り替えてデータを更新してください。他の人の QR コードは使わないでください。';
+
+  @override
+  String get helpRefresh =>
+      'ホームでサービスとアカウントを選び、データを更新します。成績が表示されたら戻ってください。表示されない場合は連携先のプレイ記録を確認してください。';
+
+  @override
+  String get helpSynced =>
+      '成績は送信済みです。再スキャンは不要です。\nホームで同じサービスとアカウントを選び、データ更新だけを行ってください。反映されない場合は後で更新するか、連携先で確認してください。';
+
+  @override
+  String get helpSync =>
+      '再スキャンせず、ホームで同じアカウントを選び、データを更新して成績を確認してください。\n複数の連携先がある場合は個別に確認し、失敗が確定したものだけ再同期します。結果が不明な場合は待ってください。';
+
+  @override
+  String get helpAuto =>
+      '自動同期で前回の結果と次回の再試行時刻を確認します。待機中なら設定を変えずに待ってください。認証切れの場合は該当アカウントを再認証してください。';
+
+  @override
+  String get helpBusy =>
+      '進行中の処理が終わってから結果を確認します。完了していれば再操作は不要です。処理中はアカウントを切り替えないでください。';
+
+  @override
+  String get helpQr =>
+      '自分のアカウントで QR コードを再発行し、四辺が写った鮮明な元画像を選びます。古い画像は使わず、他の人にも送らないでください。';
+
+  @override
+  String get helpGateway =>
+      '端末でウェブページが開けるか確認し、開ける場合は少し待ってください。筐体の成績取得には AWMC を利用します。再スキャンや再連携では接続は復旧しません。';
+
+  @override
+  String get helpBackup =>
+      '元ファイルを残し、ChiffonMai の全体バックアップを選びます。お気に入りや譜面パックは各専用メニューから取り込んでください。\n転送した場合は再ダウンロードするか、元の端末で再度書き出してください。';
+
+  @override
+  String get helpBackupSize =>
+      'ファイルサイズを表示された上限と比較してください。上限を超える場合は元のまま保管し、サイズをご報告ください。編集やファイルの送信は不要です。';
+
+  @override
+  String get helpBackupVersion =>
+      'ChiffonMai で作成したファイルか確認します。新しい版で作成した場合はアプリを更新してから取り込みます。解決しなければ原本を保管し、両方のバージョンをご報告ください。';
+
+  @override
+  String get helpRestore =>
+      'バックアップ原本を保管し、アカウント、お気に入り、設定を確認します。上書き、データ消去、アンインストールは避け、不足があれば診断情報と一緒にご報告ください。';
+
+  @override
+  String get helpStorage =>
+      '端末設定で空き容量を確認します。読み込み時はファイルが端末にあり移動されていないか確認します。保存先を選べる場合は書き込み可能な端末内のフォルダを選んでください。';
+
+  @override
+  String get helpCapture =>
+      '画面を開き直し、画像と成績の表示を待ってから書き出します。生成中は画面を開いたままにし、選べる場合は解像度を下げてください。';
+
+  @override
+  String get helpImage =>
+      '写真アプリで元画像が端末にあり鮮明か確認します。元画像を選び直し、反射や遮りを避け、文字やジャケット全体が入るように切り抜いてください。';
+
+  @override
+  String get helpOcrLogin =>
+      '成績認識画面で MaimaiHub にログインし直し、ログイン済みの表示を確認してから成績画像を選び直してください。';
+
+  @override
+  String get helpMedia =>
+      '別の曲を試してください。この曲だけ失敗する場合はデータを再取得し、別の配信元があれば切り替えます。解決しない場合は曲名、譜面タイプ、難易度をご報告ください。';
+
+  @override
+  String get helpCatalog =>
+      '楽曲データを更新し、曲や一覧を開き直します。一部の譜面だけ見つからない場合は曲名、譜面タイプ、難易度をご報告ください。';
+
+  @override
+  String get helpCompare =>
+      '同じサービスを利用しているか、相手の ID が正しいか確認し、自分の成績を更新します。閲覧制限がある場合は相手に公開の希望を確認してください。';
+
+  @override
+  String get helpRoom =>
+      'ロビーで部屋が残っているか確認し、ホストに現在の番号を聞いてから参加してください。終了している場合は新しい部屋番号を使います。';
+
+  @override
+  String get helpLocation =>
+      '端末の位置情報をオンにしてアプリの使用中のみ許可し、地図で再取得します。許可しない場合は地図を手動で動かして探せます。';
+
+  @override
+  String get helpUpdate =>
+      'アプリの更新を確認し、最新版でこの機能を開き直してください。すでに最新版の場合はバージョンと診断情報をご報告ください。';
+
+  @override
+  String get helpQuotaTitle => '現在、このサービスの利用上限に達しています。';
+
+  @override
+  String get helpGatewayTitle => '筐体の成績を取得する AWMC に接続できません。';
+
+  @override
+  String get helpServiceTitle => '現在サービスから結果を取得できません。';
+
+  @override
+  String get helpLaunch =>
+      '端末設定で既定のブラウザを選びます。リンクをコピーできる場合はブラウザで開き、完了後にアプリに戻ります。';
+
+  @override
+  String get helpRanking =>
+      'ランキングのお知らせを確認します。メンテナンス中は終了を待ち、利用制限や成績の却下の場合は再送を繰り返さず理由と診断情報をご報告ください。';
+
+  @override
+  String get helpQuick =>
+      '自分のアカウントで新しい QR コードを発行し、通常同期を行います。成績の反映を確認してから次回クイック同期を試し、解決しなければ連携先と診断情報をご報告ください。';
+
+  @override
+  String get helpCredentials =>
+      '連携管理で認証を確認します。同期画面でキーが必要な場合は連携先で有効なキーをコピーし、全文を貼り付けて保存します。報告にはキーを載せないでください。';
+
+  @override
+  String get helpSubmit =>
+      '一覧や履歴を更新して投稿を確認します。表示された場合は再送不要です。表示されない場合は原文を保存し、時間をおいて試してください。';
+
+  @override
+  String get helpSyncResult => '同期結果';
+
+  @override
+  String helpRetryAt(Object time) {
+    return '端末時刻の $time 以降にお試しください。';
+  }
+
+  @override
+  String get helpInstall =>
+      'インストール許可を押し、設定画面で ChiffonMai であることを確認して許可し、戻ります。失敗が続く場合はアプリを残し、表示内容をご報告ください。';
+
+  @override
+  String get helpDownload =>
+      '空き容量と通信環境を確認して再ダウンロードしてください。検証に再び失敗した場合はインストールを中止し、現在のバージョンを残して表示内容をご報告ください。';
+
+  @override
+  String get helpPack =>
+      '完全な譜面パックを端末に保存して取り込みます。解凍や拡張子変更をした場合は元ファイルを取得し直してください。解決しない場合は形式と曲名をご報告ください。';
+
+  @override
+  String get helpAwmcAuthTitle => '先に AWMC フォーラムで認証してください。';
+
+  @override
+  String get helpProbe =>
+      'AWMC に接続できず、同期は開始されていません。ウェブページが開けるか確認し、後で再試行してください。再連携は不要です。';
+
+  @override
+  String get helpSyncService => '現在 AWMC から筐体の成績を取得できません。';
+
+  @override
+  String get helpRankingRetry =>
+      '成績は端末に保存済みで、再スキャンは不要です。後で同じアカウントを選び、ランキング設定を変えずにデータを更新します。失敗が続く場合は時刻とサービス名をご報告ください。';
+
+  @override
+  String get helpRankingRemove =>
+      '記録がまだ表示されている可能性があります。ランキングに不参加のまま、後で同じアカウントでデータを更新すると、残った記録の削除を再試行します。';
+
+  @override
+  String get helpSignOut =>
+      'アカウント管理でログイン状態を確認し、ログイン中なら通信の復旧後にログアウトします。端末の記録が失われるためアプリのデータは消去しないでください。';
+
+  @override
+  String get helpAccountCheck =>
+      '選択中のアカウントを確認します。切り替えた直後は画面を開き直し、同じプレイヤーが表示されてから操作してください。';
+
+  @override
+  String get helpNoScores =>
+      'このアカウントで筐体でプレイしたか確認してください。プレイ済みなら後で連携先の成績を確認し、空のままならサービス名とプレイ時刻をご報告ください。';
+
+  @override
+  String get helpCheckUpdate =>
+      'ウェブページが開けるか確認し、後で更新を確認します。更新だけ失敗が続く場合は現在のバージョンをご報告ください。アンインストールは不要です。';
+
+  @override
+  String get helpSearch =>
+      '絞り込みを解除し、曲名の一部で検索してください。楽曲一覧にもない場合は楽曲データを更新し、成績にだけない場合はアカウントを確認してデータを更新します。';
+
+  @override
+  String get helpIndex =>
+      '楽曲データを更新し、ジャケットの表示を確認して認識画面を再度開きます。解決しない場合は空き容量を確認し、診断情報をご報告ください。';
+
+  @override
+  String get helpRoomCreate =>
+      'ロビーに戻り、部屋が作成済みか確認します。なければ通信環境を確認して再試行し、他の人も作成できない場合は発生時刻とアプリのバージョンをご報告ください。';
+
+  @override
+  String get helpCheckFields =>
+      '入力内容を控え、必須項目、文字数、形式を確認し、指摘された箇所を修正してから送信してください。';
+
+  @override
+  String get helpAttachment =>
+      '写真アプリで表示を確認し、切り抜きや圧縮で 1 枚を 4 MB 以下にして JPG または PNG で保存し直してください。QR コードやキーなどは隠してください。';
+
+  @override
+  String get helpSurveyDone =>
+      '回答は送信済みです。再送せず一覧を更新し、反映されない場合はアンケート名と送信時刻をご報告ください。';
+
+  @override
+  String get helpSurveyClosed =>
+      'このアンケートは受付を終了しました。残したい文章をコピーしてから一覧で新しいアンケートを確認してください。';
+
+  @override
+  String get helpDevice =>
+      '残したい文章をコピーし、アプリを開き直してください。初回送信時の端末を使い、アプリデータは消去しないでください。';
+
+  @override
+  String get helpConflict =>
+      '編集内容をコピーし、一覧を更新して最新の内容を確認します。他の変更を上書きしないよう、未反映の部分だけを修正してください。';
+
+  @override
+  String get helpDeleted => '一覧を更新し、消えていれば再削除は不要です。残っている場合は削除権限を確認して再試行してください。';
+
+  @override
+  String get helpOAuth =>
+      '古い認証ページを閉じ、アプリから認証をやり直します。新しい画面でアカウントを確認して許可し、アプリに戻ってください。古いリンクは再利用できません。';
+
+  @override
+  String get helpOAuthDenied =>
+      '認証は完了していません。自分でキャンセルした場合は戻って構いません。利用する場合はアプリから認証を開き直し、アカウントと権限を確認して許可してください。';
+
+  @override
+  String get helpConfig =>
+      '現在このサービスは利用できません。端末やアカウントの設定は変えず、他の機能をご利用ください。復旧しない場合は機能名、時刻、アプリのバージョンをご報告ください。';
+
+  @override
+  String get helpAutoRunning =>
+      '自動同期で登録済みのタスク、アカウントと前回の結果を確認します。実行中は再登録や再スキャンをせず、終了を待ってください。';
+
+  @override
+  String get helpAutoRenew =>
+      '自動同期でサービスとアカウントを確認し、案内に従い再開または更新します。次回の実行時刻を確認してから画面を閉じてください。';
+
+  @override
+  String get helpAutoFull =>
+      '自動同期の枠が埋まっています。今は手動で同期し、後で空きを確認してください。再スキャンしても枠は増えません。';
+
+  @override
+  String get helpAutoMissing =>
+      '自動同期を設定したアカウントを選び、一覧を更新します。タスクがなく自動同期が必要な場合のみ再設定してください。';
+
+  @override
+  String get helpRoomReady => '参加人数と準備状態を確認し、必要な人数が揃い全員が準備できたらホストに開始を依頼してください。';
+
+  @override
+  String get helpRoomHost =>
+      'メンバー一覧でホストを確認し、ホストに操作を依頼してください。交代直後は部屋の情報が更新されるまで待ちます。';
+
+  @override
+  String get helpRound =>
+      'ラウンドと残り時間を確認します。終了、降参、回答回数切れの場合は次のラウンドを待ち、進行中なら結果が出てから次へ進んでください。';
+
+  @override
+  String get helpRoomPool =>
+      'ホストに難易度の範囲を広げるか、対象バージョンやジャンルを増やしてもらいます。曲がない場合は楽曲データを更新してください。';
+
+  @override
+  String get helpAlreadyIn =>
+      'ロビーで参加中の部屋を確認します。別の部屋に入る場合は今の部屋から退出し、退出を確認してから参加します。';
+
+  @override
+  String get helpGuess =>
+      '出題内容を確認し、余分な空白や重複を除いてください。文字を当てる場合は入力可能な文字を 1 文字ずつ送ります。';
+
+  @override
+  String get helpRankingLoad =>
+      'ランキングの種類と絞り込みを確認して更新します。集計中なら後で開き直してください。個人成績の再同期は不要です。';
+
+  @override
+  String get helpLoad => 'ウェブページを開けるか確認し、この画面を再読み込みします。他の画面が使える場合は後でお試しください。';
+
+  @override
+  String get helpCache =>
+      'ダウンロードや書き出しが終わってからキャッシュ管理を開き直します。アプリデータの削除やアンインストールは不要です。';
+
+  @override
+  String get helpSettings =>
+      '端末の空き容量を確認して設定を開き直し、保存されていない変更だけやり直します。アプリデータは消さないでください。';
+
+  @override
+  String get helpNote => 'ノートを保存できません。内容をコピーし、空き容量を確認してから保存し直してください。';
+
+  @override
+  String get helpPreview => '試聴できません。端末で音声を再生できるか確認し、ファイルを選び直してください。';
+
+  @override
+  String get helpLoginQr =>
+      'maimai 公式アカウントから新しいログイン QR コードを取得し、画像全体またはログインリンクを使ってください。他の人に共有しないでください。';
+
+  @override
+  String get helpQrTitle => 'この QR コードは利用できません。';
+
+  @override
+  String get helpPermission => 'アカウントと操作権限を確認し、管理機能の場合は権限のある管理者に依頼してください。';
+
+  @override
+  String get helpLarge => '送信内容が大きすぎます。原本を残し、添付数を減らすか画像を圧縮して再送してください。';
+
+  @override
+  String get helpReadError => '現在この内容を読み込めません。';
+
+  @override
+  String get helpSaveError => '保存結果を確認できませんでした。';
+
+  @override
+  String get helpTechnical => '正常な応答を受け取れませんでした。';
+
+  @override
+  String get helpClock => '端末の日時を自動設定にし、信頼できる回線で画面を開き直してください。';
+
+  @override
+  String get helpFriendConsent =>
+      '相手の Diving Fish アカウントを確認し、本人の端末で認証してもらってから比較します。自分の再連携は不要です。相手のログイン QR コードは求めないでください。';
+
+  @override
+  String get helpFriendTitle => 'このフレンドの成績を取得できません。';
+
+  @override
+  String get helpAuthTitle => '認証が完了していません。';
+
+  @override
+  String get helpReadRanking => 'ランキングを取得できません。';
+
+  @override
+  String get helpSearchTitle => '検索結果を表示できません。';
+
+  @override
+  String get helpOfflineTitle => 'オフラインのプレイヤーがいます。';
+
+  @override
+  String get helpOfflinePlayer =>
+      'オフラインの人に通信を確認して部屋に戻ってもらい、全員がオンラインで準備できたらホストが開始してください。';
+
+  @override
+  String get helpAdminKey =>
+      '管理キーの不足や前後の空白を確認してください。管理権限がない場合は戻り、報告にキーを含めないでください。';
+
+  @override
+  String get helpSyncSource =>
+      '移行元で正しいアカウントと成績を確認してください。空の場合は移行元に同期し、反映後に移行します。';
+
+  @override
+  String get helpMigration =>
+      '移行先の成績と両方のアカウントの認証を確認します。取り込み失敗が確定した場合だけ移行し直してください。';
+
+  @override
+  String get helpAudio =>
+      'ダウンロードできません。通信環境と空き容量を確認し、別の曲を試します。この曲だけ失敗する場合は曲名をご報告ください。';
+
+  @override
+  String get helpRandom => '譜面を抽選できません。難易度やジャンルの条件を広げ、対象譜面があるか確認してください。';
+
+  @override
+  String get helpUnknownShort => '操作が反映されたか確認し、解決しなければ機能名と時刻をご報告ください。';
+
+  @override
+  String get helpCamera =>
+      'カメラを使用できません。端末設定で ChiffonMai のカメラ権限を確認し、カメラを使う他のアプリを閉じて再試行してください。戻って画像を選ぶこともできます。';
+
+  @override
+  String get helpSaveHistory =>
+      '成績と日付を控え、履歴を開き直して反映を確認します。変更がなければ空き容量を確認して再試行してください。';
+
+  @override
+  String get helpBind =>
+      '筐体の本人確認が未完了です。アカウントを確認し、新しい自分の maimai QR コードの画像全体を使用してください。他の人には送らないでください。';
+
+  @override
+  String get helpSaveAccount => '認証情報を保存できません。空き容量と連携状態を確認し、未連携の場合のみ再認証してください。';
+
+  @override
+  String get helpCacheRead => 'キャッシュ容量を確認できません。';
+
+  @override
+  String get helpCacheClear => 'キャッシュの削除が完了しませんでした。';
+
+  @override
+  String get helpFullUnavailable =>
+      '現在は全体同期が利用できません。成績だけなら通常同期を選び、新しい QR コードを使用してください。送信済みのコードは再利用できません。';
+
+  @override
+  String get helpScoreUncertain => '成績が保存されたか確認できません。';
+
+  @override
+  String get helpScoreChanged =>
+      '同期中に連携先の成績が変わりました。まず更新し、最新の成績を確認してから再同期が必要か判断してください。';
+
+  @override
+  String get helpPartialScores =>
+      '成績をすべて取得できませんでした。既存の記録を残し、後で連携先を確認してください。同じ譜面が欠ける場合はサービス、曲名、難易度をご報告ください。';
+
+  @override
+  String get helpMatchScores =>
+      '楽曲データを更新し、両方のサービスに譜面があるか確認します。解決しない場合は曲名、譜面タイプ、難易度をご報告ください。';
+
+  @override
+  String get helpSyncHold => '筐体の成績を取得できません。先ほどの QR コードは再送せず、後で結果を確認してください。';
+
+  @override
+  String get helpRetryLimit => '現在、利用上限に達しています。';
+
+  @override
+  String get helpCheckInAccount =>
+      'チェックイン中にアカウントが変わりました。アカウントを確認してから履歴を確認してください。';
+
+  @override
+  String get helpPickFile =>
+      '端末に完全なファイルをダウンロードし、開けるか確認します。対応形式の原本を選んでください。拡張子を変更しても形式は変わりません。';
+
+  @override
+  String get helpSaveFolder =>
+      'ファイル選択画面で端末内の書き込み可能なフォルダを選び、許可して再度書き出します。失敗した場合は空き容量や別の保存先を確認してください。';
+
+  @override
+  String get helpAfterSync => '成績は同期済みですが端末のデータは未更新です。';
+
+  @override
+  String get helpLink => 'リンクを開けません。既定のブラウザを設定し、アプリに戻って開き直してください。';
+
+  @override
+  String get helpStyle =>
+      '筐体の装飾が反映されたか確認します。変化がなければアカウントと通信環境を確認し、後で再同期してください。';
+
+  @override
+  String get helpImageSave => '空き容量と写真の保存権限を確認し、重複しないよう写真アプリを確認してから再保存してください。';
+
+  @override
+  String get helpWallpaper =>
+      '写真アプリで元画像が端末にあるか確認します。大きい画像は小さめの JPG または PNG に保存して選び直してください。';
+
+  @override
+  String get helpPickTitle => '選択したファイルを読み取れません。';
 }

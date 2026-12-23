@@ -31,8 +31,9 @@ class RankingUploadException implements Exception {
   /// 已本地化的具体原因。
   final String message;
   final RankingUploadIssue issue;
+  final bool isRemoval;
 
-  const RankingUploadException(this.message, this.issue);
+  const RankingUploadException(this.message, this.issue, {this.isRemoval = false});
 
   static RankingUploadIssue issueOf(String? code) => switch (code) {
         'UPLOAD_REJECTED' => RankingUploadIssue.rejected,

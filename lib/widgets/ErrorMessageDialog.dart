@@ -7,6 +7,7 @@ import '../service/System/LogExportService.dart';
 import '../utils/AppDesignTokens.dart';
 import '../utils/AppError.dart';
 import '../utils/AppTheme.dart';
+import '../utils/ErrorRecovery.dart';
 import '../utils/ExportPathUtil.dart';
 import 'AppDialogs.dart';
 import 'AppToast.dart';
@@ -31,6 +32,7 @@ Future<void> showErrorMessageDialog(
   int? httpStatus,
   StackTrace? stack,
   VoidCallback? onRetry,
+  SyncResultContext? sync,
 }) {
   final AppError resolved;
   if (appError != null) {
@@ -73,6 +75,7 @@ Future<void> showErrorMessageDialog(
     context: context,
     builder: (ctx) => _DiagnosticErrorDialog(
       error: resolved,
+      sync: sync,
       onRetry: onRetry,
     ),
   );
@@ -80,10 +83,12 @@ Future<void> showErrorMessageDialog(
 
 class _DiagnosticErrorDialog extends StatefulWidget {
   final AppError error;
+  final SyncResultContext? sync;
   final VoidCallback? onRetry;
 
   const _DiagnosticErrorDialog({
     required this.error,
+    this.sync,
     this.onRetry,
   });
 
@@ -156,6 +161,8 @@ class _DiagnosticErrorDialogState extends State<_DiagnosticErrorDialog> {
       if (e.httpStatus != null) '状态码: HTTP ${e.httpStatus}',
       if (e.requestId != null && e.requestId!.trim().isNotEmpty)
         '请求号: ${e.requestId!.trim()}',
+      if (e.technicalDetail == null)
+        AppErrorMapper.cleanText(e.userMessage),
       if (e.technicalDetail != null && e.technicalDetail!.trim().isNotEmpty)
         '详情:\n${e.technicalDetail!.trim()}',
     ];
@@ -167,6 +174,7 @@ class _DiagnosticErrorDialogState extends State<_DiagnosticErrorDialog> {
     final scheme = Theme.of(context).colorScheme;
     final l10n = context.l10n;
     final e = widget.error;
+    final help = ErrorRecovery.resolve(e, l10n, sync: widget.sync);
     final title = (e.title != null && e.title!.trim().isNotEmpty)
         ? e.title!.trim()
         : context.featureText('操作失败');
@@ -187,40 +195,44 @@ class _DiagnosticErrorDialogState extends State<_DiagnosticErrorDialog> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SelectableText(
-            e.userMessage,
+            help.message,
             style: TextStyle(
               fontSize: 14,
               height: 1.5,
               color: scheme.onSurface,
             ),
           ),
-          if (e.suggestion != null && e.suggestion!.trim().isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Icon(
-                    Icons.lightbulb_outline_rounded,
-                    size: 15,
-                    color: scheme.primary,
-                  ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(
+                  Icons.lightbulb_outline_rounded,
+                  size: 15,
+                  color: scheme.primary,
                 ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    e.suggestion!.trim(),
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      height: 1.45,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.helpHeading,
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: scheme.primary, fontWeight: FontWeight.w600,
+                        )),
+                    const SizedBox(height: 4),
+                    SelectableText(help.steps,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          height: 1.5, color: scheme.onSurfaceVariant,
+                        )),
+                  ],
                 ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
           const SizedBox(height: 12),
           // 截屏直接可见的紧凑诊断条
           Container(

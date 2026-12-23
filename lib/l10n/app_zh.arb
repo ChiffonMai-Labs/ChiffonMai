@@ -56,7 +56,7 @@
   "language": "语言",
   "followSystem": "跟随系统",
   "languageDescription": "界面、提示与系统通知均已支持多语言；歌曲资料、服务端原文和用户内容保持原文。切换后立即生效。",
-  "languageSaveFailed": "语言设置保存失败，请重试",
+  "languageSaveFailed": "语言偏好未能保存。请检查剩余空间，再选择一次语言。",
   "homeSearchScope": "首页搜索范围",
   "searchFeatures": "功能",
   "searchSongs": "歌曲",
@@ -78,7 +78,7 @@
   "systemWallpaperHint": "Android 12 及以上可用，点击后将当前系统配色应用为主题色。",
   "wallpaperColorUnsupported": "系统壁纸配色需要 Android 12 或更新版本",
   "wallpaperColorApplied": "已应用系统壁纸配色",
-  "wallpaperColorFailed": "暂时无法读取系统壁纸配色，请稍后重试",
+  "wallpaperColorFailed": "暂时读不到系统壁纸配色。可以先手动选择主题色，稍后再试。",
   "wallpaperApplied": "壁纸已设置",
   "wallpaperAndThemeApplied": "壁纸已设置，主题色已更新",
   "backgroundReset": "已恢复默认背景",
@@ -107,10 +107,10 @@
   "decorationOpacityHint": "默认 40%。纯黑模式下自动隐藏；深浅模式共用同一透明度。",
   "hide": "隐藏",
   "favoriteExportExtension": "收藏夹导出后缀",
-  "syncAndGateway": "同步与网关",
-  "gatewayTimeout": "AWMC 网关检测超时",
+  "syncAndGateway": "同步与服务连接",
+  "gatewayTimeout": "AWMC 连接等待时间",
   "gatewayTimeoutHint": "线路1 同步前会先请求 GET /v1/health 探活；超过这个时间就取消同步。",
-  "gatewayTimeoutDialogHint": "线路1 同步前会先请求 GET /v1/health 探活；超过这个时间视为网关不可用，直接取消同步。",
+  "gatewayTimeoutDialogHint": "线路 1 在同步前会先检查能否连接 AWMC。超过设定时间仍未收到回复，本次同步就不会开始。网络较慢时可适当延长等待时间。",
   "enterIntegerSeconds": "请输入整数秒数",
   "timeout": "超时时间",
   "secondsUnit": "秒",
@@ -165,7 +165,7 @@
   "songDifficultyMemoryEmpty": "还没有保存的难度记忆",
   "songDifficultyMemoryClearSelected": "清除所选",
   "songDifficultyMemoryClearAllConfirm": "确定清除所有歌曲的难度记忆吗？",
-  "settingSaveFailed": "设置保存失败，请重试",
+  "settingSaveFailed": "设置未能保存。请检查剩余空间，重新打开设置核对。",
   "autoInstall": "自动安装更新",
   "experimental": "测试性",
   "autoInstallHint": "默认关闭，不会自动下载。仅对你主动选择的 App 内下载生效。安装包校验通过后：前台会先提示，确认后退到后台尝试安装；后台没有同步、刷新、导入导出或下载等任务持续 8 秒后自动尝试安装。任务开始或回到前台会重新计时。",
@@ -182,7 +182,7 @@
   "enterHex": "输入十六进制",
   "wallpaperCropHint": "双指缩放、拖动，选择壁纸显示的范围",
   "wallpaperReadFailed": "无法读取这张图片，当前系统可能不支持它的格式",
-  "wallpaperCropFailed": "裁剪失败，请重试",
+  "wallpaperCropFailed": "裁剪失败。请换用已下载到手机的 JPG 或 PNG 图片再试。",
   "setWallpaper": "设为壁纸",
   "picturePickFailed": "选择图片失败：{error}",
   "@picturePickFailed": {
@@ -208,7 +208,7 @@
       }
     }
   },
-  "gatewayTimeoutSemantics": "AWMC 网关检测超时，当前 {seconds} 秒",
+  "gatewayTimeoutSemantics": "AWMC 连接等待时间，当前 {seconds} 秒",
   "@gatewayTimeoutSemantics": {
     "placeholders": {
       "seconds": {
@@ -216,7 +216,7 @@
       }
     }
   },
-  "gatewayTimeoutSaved": "AWMC 网关检测超时已设为 {seconds} 秒",
+  "gatewayTimeoutSaved": "AWMC 连接等待时间已设为 {seconds} 秒",
   "@gatewayTimeoutSaved": {
     "placeholders": {
       "seconds": {
@@ -604,7 +604,7 @@
   "featureNoDetailsAvailable": "暂无详情",
   "featureUnknown": "暂时未知",
   "featureOff": "未开启",
-  "featureWaitingForUpstream": "等待上游",
+  "featureWaitingForUpstream": "等待同步服务",
   "featureSyncing": "同步中",
   "featureOn": "已开启",
   "featureLastRunIncomplete": "上次未完成",
@@ -910,8 +910,8 @@
     }
   },
   "flowEnterYourAWMCNETTokenFirst": "请先输入 AWMC NET Token",
-  "flowCouldNotSaveYourPersonalKeyTry": "个人 key 保存失败，请重试",
-  "flowCouldNotDisableAutoSyncYourKey": "无法关闭对应自动同步，个人 key 未清除，请重试",
+  "flowCouldNotSaveYourPersonalKeyTry": "密钥未能保存。请核对账号并检查手机剩余空间，再重新粘贴完整密钥。反馈时请勿发送密钥。",
+  "flowCouldNotDisableAutoSyncYourKey": "未能关闭自动同步，密钥仍保留。请刷新任务状态，确认关闭成功后再移除密钥。",
   "flowAWMCNETScoreImportToken": "AWMC NET 成绩导入 Token",
   "flowSet": "已设置",
   "flowNotSet": "未设置",
@@ -1115,7 +1115,7 @@
   "flowSigningOutClearsSavedLoginDetailsAnd": "登出后将清除当前水鱼账号的 OAuth 授权会话、本地成绩缓存与旧凭据（不影响同源其他已添加账号），确定要登出吗？",
   "flowSignOut": "登出",
   "flowAccountChangedChooseYourAppearanceAgain": "账号已切换，请重新选择装扮",
-  "flowCouldNotSaveYourAppearanceChooseAgain": "装扮未能保存，请重新选择",
+  "flowCouldNotSaveYourAppearanceChooseAgain": "装扮未保存。请先确认当前账号，再重新选择装扮并保存。",
   "flowChooseWhereToSaveLogs": "选择日志保存位置",
   "flowLogsExported": "日志已导出",
   "flowCouldNotExportLogsP0": "导出日志失败：{p0}",
@@ -1208,7 +1208,7 @@
   "officialEvents": "游戏活动",
   "officialCompetitionId": "赛事编号（留空使用默认赛事）",
   "officialType": "排行榜类型编号",
-  "officialParams": "请输入上游提供的数字编号。",
+  "officialParams": "请输入 AWMC 提供的数字编号。",
   "officialHint": "仅查看机台返回的官方数据，不参与 App 排行榜。",
   "officialTotal": "总分",
   "officialKnowledge": "跨分类资源搜索",
@@ -1216,10 +1216,10 @@
   "officialSearchHint": "按名称搜索各类资源。无需扫码，每次搜索或读取新一页消耗 1 Token。",
   "officialSearchAction": "搜索",
   "officialInvalid": "请输入有效的名称或编号。",
-  "officialGateway": "AWMC 网关状态",
+  "officialGateway": "AWMC 服务状态",
   "officialGatewayHint": "连接状态 · DX 2027 功能 · 全站失败率",
-  "officialUp": "网关连接正常",
-  "officialDown": "暂时无法确认网关连接",
+  "officialUp": "AWMC 连接正常",
+  "officialDown": "暂时无法确认 AWMC 连接是否正常",
   "officialHold": "暂缓扫码，等待服务恢复。",
   "officialScanNote": "仅在查询通过可用性检查后扫码。",
   "officialEnabled": "已开放",
@@ -1232,7 +1232,7 @@
   "officialServer": "服务器错误",
   "officialAsOf": "统计截至",
   "officialNoSamples": "暂无请求样本",
-  "officialUnknown": "上游未公布类型编号含义，请按已知编号查询。",
+  "officialUnknown": "AWMC 未公布此编号的含义，请使用已知编号查询。",
   "cabinetFriends": "机台好友",
   "cabinetRivals": "收藏对手",
   "cabinetPoints": "好友点数",
@@ -1302,8 +1302,8 @@
   "flowChinaTimeUTC8OnceDailyQuick": "北京时间（UTC+8） · 每天一次 · 仅快速同步",
   "flowCredentialsAreEncryptedAndHostedWhileEnabled": "开启后按需加密托管自动同步所需凭据，关闭即删除。",
   "flowAboutSync": "同步说明",
-  "flowUsersAreProcessedInDailyBatchesNew": "每天分批排队处理；批次进行中或等待开始时新加入用户会排在当前批次末尾，批次结束后与其他用户一起进入下一轮随机排序；上游限流或队列较长时会顺延到后续窗口。",
-  "flowEachUserBatchHasAProcessingLimit": "单个用户批次有整体处理时限：上游慢响应、配额不足或大量上传超过时限时，会自动结束本轮并在上轮结果中说明原因，次日窗口继续（排队等待不计入）。",
+  "flowUsersAreProcessedInDailyBatchesNew": "每天分批处理。新加入的玩家先排在当前批次末尾，下一轮再一起随机排序。服务繁忙或排队人数较多时，会顺延到后续时段。",
+  "flowEachUserBatchHasAProcessingLimit": "每轮处理都有时间限制，排队时间不算在内。读取成绩过慢、暂时没有可用的同步次数或上传量过大时，本轮可能提前结束。请查看上轮结果，任务会在次日继续。",
   "flowAfterReadingCabinetScoresEachUserHas": "机台成绩读取完成后，单个用户最多处理 {p0} 分钟；读取前的排队和额度等待不计入。超出处理时限或当天服务窗口会结束本轮，次日窗口继续。",
   "@flowAfterReadingCabinetScoresEachUserHas": {
     "placeholders": {
@@ -1312,7 +1312,7 @@
       }
     }
   },
-  "flowLinkYourCabinetIdentityUsingAQR": "输入二维码绑定机台身份后，同步凭据可供三个数据源共用；也可以通过一次普通二维码同步自动完成绑定。水鱼需完成包含读写权限的 OAuth 授权、AWMC NET 需绑定 QQ（两者均免导入 Token），仅落雪自动同步需在本页填写个人 API 密钥。\n\n每天在北京时间 08:00–24:00 分时安排快速同步：同一用户的三个数据源共用一份机台成绩读取结果，再分别读取目标成绩并上传变化。\n\n执行中会显示当前阶段、已读取页数、上传与已提交条数、已用时长；遇到上游等待会显示原因和预计重试时间。上轮结果会给出耗时、机台数据采集时间和下次重试时间。\n\n自动同步使用统一的上游请求预算和限流；遇到维护、配额不足或网络错误会暂停并显示原因，不会连续重试。\n\n正在执行时关闭，会停止后续批次，已经提交的成绩会保留；上传结果不确定时会先核对，不盲目重复提交。",
+  "flowLinkYourCabinetIdentityUsingAQR": "输入二维码绑定机台身份后，同步凭据可供三个数据源共用；也可以通过一次普通二维码同步自动完成绑定。水鱼需完成包含读写权限的 OAuth 授权、AWMC NET 需绑定 QQ（两者均免导入 Token），仅落雪自动同步需在本页填写个人 API 密钥。\n\n每天在北京时间 08:00–24:00 分时安排快速同步：同一用户的三个数据源共用一份机台成绩读取结果，再分别读取目标成绩并上传变化。\n\n执行中会显示当前阶段、已读取页数、上传与已提交条数、已用时长；等待成绩服务恢复时会显示原因和预计重试时间。上轮结果会给出耗时、机台数据采集时间和下次重试时间。\n\n自动同步可用次数有限。遇到维护、次数用完或网络异常会暂停并显示原因，不会连续重试。\n\n正在执行时关闭，会停止后续批次，已经提交的成绩会保留；上传结果不确定时会先核对，不盲目重复提交。",
   "flowSaving": "正在保存…",
   "flowP0AutoSync": "{p0}自动同步",
   "@flowP0AutoSync": {
@@ -1411,7 +1411,7 @@
       }
     }
   },
-  "flowWaitingForUpstreamRecovery": "等待上游恢复",
+  "flowWaitingForUpstreamRecovery": "等待同步服务恢复",
   "flowPreviousRoundQueue": "上一批次处理结果",
   "autoSyncCurrentBatchResults": "当前批次处理结果",
   "autoSyncCompleteSuccess": "全部成功",
@@ -1462,7 +1462,7 @@
       }
     }
   },
-  "flowAWMCGatewayUnavailableP0": "AWMC 网关当前不可用：{p0}",
+  "flowAWMCGatewayUnavailableP0": "暂时连不上 AWMC 成绩服务。请先检查网络，稍后再试。{p0}",
   "@flowAWMCGatewayUnavailableP0": {
     "placeholders": {
       "p0": {
@@ -1470,9 +1470,9 @@
       }
     }
   },
-  "flowThisReadsOnlyTheActiveAccountPlay": "本功能只读取当前活动账号的游玩次数。请使用一张刚生成的二维码；本次操作只会请求一次上游接口。",
+  "flowThisReadsOnlyTheActiveAccountPlay": "只读取当前账号的游玩次数。请用刚生成的二维码，本次只会查询一次。",
   "flowMaimaiDXCHUNITHMLoginQRSGWCMAID2": "舞萌DX | 中二节奏登入二维码（SGWCMAID...）",
-  "flowEnterAValidSGWCMAIDCabinetLoginQR": "请输入有效的 SGWCMAID 机台登入二维码",
+  "flowEnterAValidSGWCMAIDCabinetLoginQR": "请使用舞萌公众号刚生成的机台登录二维码，保留完整图片。",
   "flowReadPlayCount": "开始读取",
   "flowNone": "（无）",
   "flowViewFullData": "查看完整数据",
@@ -1811,7 +1811,7 @@
   "flowValidatingQRCode": "正在验证二维码…",
   "flowLinkCabinetIdentityUsingQR": "输入二维码绑定机台身份",
   "flowUpdatesAchievementAndDXScoresComboAnd": "更新达成率与 DX 分数；连击、同步分别沿用各目标账号现有的标记。暂不更新宴谱和游玩次数。",
-  "flowCouldNotDeleteCredentialsTryAgain": "用户凭据删除失败，请重试",
+  "flowCouldNotDeleteCredentialsTryAgain": "未能删除同步凭据。请先核对当前账号和自动同步状态，确认后再操作。",
   "flowDeleteUserCredentials": "删除用户凭据",
   "flowAllThreeSourcesShareTheseCredentialsDeleting": "三个数据源共用此凭据，删除时会关闭全部自动同步。",
   "flowCabinetIdentityCachedQuickSyncIsReady": "机台身份已缓存，现在可以使用快速同步",
@@ -2288,7 +2288,7 @@
   "flowImageSavedToGallery": "图片已保存到相册",
   "flowPhotoLibraryAddPermissionRequired": "请在系统设置中允许 ChiffonMai 添加照片。",
   "flowCouldNotSaveToPhotoLibrary": "无法将图片保存到相册。",
-  "flowSaveFailedP0": "保存失败：{p0}",
+  "flowSaveFailedP0": "未能保存「{p0}」。请检查剩余空间，重新打开页面核对后再试。",
   "@flowSaveFailedP0": {
     "placeholders": {
       "p0": {
@@ -2519,7 +2519,7 @@
   "flowChooseMultipleColors": "可同时选择多个底色",
   "flowApply": "应用",
   "flowCacheClearedReloading": "缓存已清除，重新加载数据中...",
-  "flowCouldNotClearCache": "清除缓存失败",
+  "flowCouldNotClearCache": "未能清理缓存。等下载完成后再试，无需清除应用数据。",
   "flowSearchCollectibleNamesDescriptionsOrIDs": "搜索收藏品名称、描述或 ID",
   "flowSongRequirements": "有歌曲要求",
   "flowBackgroundColor": "底色",
@@ -2788,13 +2788,13 @@
   "flowWaitingForScheduledRun": "等待定时执行",
   "flowWaitingToBeScheduled": "等待安排",
   "flowEnterACabinetLoginQRCodeFirst": "请先填写机台登入二维码",
-  "flowLinkFailedCheckTheQRHasNot": "绑定失败，请确认二维码未过期后重试",
+  "flowLinkFailedCheckTheQRHasNot": "请先查看机台身份是否已绑定。若未绑定，检查网络后用新生成的二维码再试。",
   "flowEnterYourPersonalKeyFirst": "请先填写个人 key",
   "flowAccountChangedRefreshThisPageAndEnter": "账号已变化，请刷新页面后重新填写",
   "flow1SignInThroughMeSignIn": "① 前往水鱼查分器（diving-fish.com/maimaidx/prober/）登录并打开「编辑个人资料」。\n② 生成或复制「成绩导入 Token」。\n③ 回到这里粘贴并保存（若已完成水鱼 OAuth 写入授权则无需手动填写）。",
   "flowQuickSyncing": "正在快速同步…",
-  "flowCheckingAWMCGateway": "正在检查 AWMC 网关...",
-  "flowAWMCGatewayUnavailableP0SyncCancelledNo": "AWMC 网关当前不可用（{p0}），已取消同步",
+  "flowCheckingAWMCGateway": "正在连接 AWMC 成绩服务…",
+  "flowAWMCGatewayUnavailableP0SyncCancelledNo": "暂时连不上 AWMC 成绩服务，本次同步尚未开始。请检查网络，稍后再试。{p0}",
   "@flowAWMCGatewayUnavailableP0SyncCancelledNo": {
     "placeholders": {
       "p0": {
@@ -2802,7 +2802,7 @@
       }
     }
   },
-  "flowSyncingToP0ThroughAWMCGateway": "正在通过 AWMC 网关同步到{p0}...",
+  "flowSyncingToP0ThroughAWMCGateway": "正在通过 AWMC 同步到{p0}…",
   "@flowSyncingToP0ThroughAWMCGateway": {
     "placeholders": {
       "p0": {
@@ -2837,8 +2837,8 @@
       }
     }
   },
-  "flowSentToDivingFishThroughAWMCGateway": "已通过 AWMC 网关推送到水鱼",
-  "flowExportedToLXNSThroughAWMCGateway": "已通过 AWMC 网关导出到落雪",
+  "flowSentToDivingFishThroughAWMCGateway": "已通过 AWMC 将成绩同步到水鱼",
+  "flowExportedToLXNSThroughAWMCGateway": "已通过 AWMC 将成绩同步到落雪",
   "flowSyncCompleteP0P1": "同步完成！{p0}{p1}",
   "@flowSyncCompleteP0P1": {
     "placeholders": {
@@ -2856,7 +2856,7 @@
   "flowEndpoint": "接口",
   "flowResult": "结果",
   "flowBusinessOperationSucceeded": "业务成功",
-  "flowUpstreamMessageTruncatedFullLengthP0Characters": "上游 msg 过长已截断（完整 {p0} 字符）",
+  "flowUpstreamMessageTruncatedFullLengthP0Characters": "回复较长，只显示部分内容（共 {p0} 字符）",
   "@flowUpstreamMessageTruncatedFullLengthP0Characters": {
     "placeholders": {
       "p0": {
@@ -2871,7 +2871,7 @@
   "flowEnterCabinetQRCode": "输入机台二维码",
   "flowUsedOnlyForThisOperationThenDiscarded": "本次输入只用于这一次操作，用完即弃：不保存、不缓存；下一次操作会重新问你一次。",
   "flowUse": "使用",
-  "flowThisKeyIsSentOnlyWithThis": "该密钥只会随本次请求发送给 AWMC 网关转发，不会保存在本机。",
+  "flowThisKeyIsSentOnlyWithThis": "本次同步会通过 AWMC 转交该密钥，不会保存在本机。",
   "flowContinue": "继续",
   "flowTokenCost": "Token 消耗",
   "flowP0ChargedOnlyOnSuccess": "{p0}（成功才扣）",
@@ -2985,7 +2985,7 @@
   "flowSignInToMaimaiScoreHubFirst2": "需要先登录 maimai Score Hub",
   "flowPasteOrScanALoginQRCode": "请粘贴或扫描登入二维码",
   "flowUseALoginQRFromTheMaimai": "请使用舞萌|中二公众号生成的登入二维码",
-  "flowMaimaiScoreHubSignInFailedThe": "maimai Score Hub 登录失败，二维码可能已过期，请重新生成",
+  "flowMaimaiScoreHubSignInFailedThe": "登录失败。请重新获取舞萌登录二维码，用最新一张登录 maimai Score Hub。",
   "flowSignInFailedP0": "登录失败：{p0}",
   "@flowSignInFailedP0": {
     "placeholders": {
@@ -3539,7 +3539,7 @@
   },
   "flowCoverArt": "曲绘",
   "flowTitle": "标题",
-  "flowSignInFailedTheQRMayHave": "登录失败，二维码可能已过期，请重新生成",
+  "flowSignInFailedTheQRMayHave": "登录失败。请重新获取登录二维码，使用最新一张，勿与他人分享。",
   "flowAllSongs": "全量",
   "flowInChina": "国服已上",
   "flowPendingRelease": "待上线",
@@ -3676,10 +3676,10 @@
     }
   },
   "flowJustNow": "刚刚",
-  "flowWaitingForUpstreamQuota": "等待上游配额恢复",
-  "flowWaitingForUpstreamService": "等待上游服务恢复",
-  "flowWaitingForUpstreamGateway": "等待上游网关恢复",
-  "flowWaitingForUpstreamProcessing": "等待上游处理",
+  "flowWaitingForUpstreamQuota": "等待可用的同步次数",
+  "flowWaitingForUpstreamService": "等待成绩服务恢复",
+  "flowWaitingForUpstreamGateway": "等待重新连接成绩服务",
+  "flowWaitingForUpstreamProcessing": "等待成绩处理完成",
   "flowP0RetryAroundP1": "{p0}，预计 {p1} 重试",
   "@flowP0RetryAroundP1": {
     "placeholders": {
@@ -3700,8 +3700,8 @@
     }
   },
   "flowProcessingTimedOut": "处理超时",
-  "flowQuotaInsufficient": "配额不足",
-  "flowUpstreamUnavailable": "上游不可用",
+  "flowQuotaInsufficient": "暂时没有可用的同步次数",
+  "flowUpstreamUnavailable": "成绩服务暂时不可用",
   "flowUploadIncomplete": "上传未完成",
   "flowUploadCredentialsExpired": "上传凭据失效",
   "flowCouldNotReadTargetScores": "目标成绩读取失败",
@@ -3814,7 +3814,7 @@
   "flowFrameCollectible": "背景",
   "flowTravelBuddyCollectible": "旅行伙伴",
   "flowPartnerCollectible": "搭档",
-  "flowAwmcGateway": "AWMC 网关",
+  "flowAwmcGateway": "AWMC 成绩服务",
   "flowNormalSource": "国服曲库",
   "flowExtraSource": "非国服曲库",
   "flowQrPrivateNotice": "与「同步成绩」用的是同一串二维码内容（SGWCMAID 开头），可直接从微信/相机识别结果里复制。\n\n⚠️ 该二维码等同于机台登录凭据，只能用于你自己的账号。",
@@ -3853,8 +3853,8 @@
     }
   },
   "flowSyncComplete2": "同步完成",
-  "flowWaitingForUpstreamQuota2": "等待上游配额恢复…",
-  "flowWaitingForUpstreamService2": "等待上游服务恢复…",
+  "flowWaitingForUpstreamQuota2": "等待可用的同步次数…",
+  "flowWaitingForUpstreamService2": "等待成绩服务恢复…",
   "flowReadingExistingScoresOnP0": "正在读取 {p0} 已有成绩…",
   "@flowReadingExistingScoresOnP0": {
     "placeholders": {
@@ -4004,7 +4004,7 @@
       }
     }
   },
-  "flowCheckingAWMCGateway2": "正在检查 AWMC 网关…",
+  "flowCheckingAWMCGateway2": "正在连接 AWMC 成绩服务…",
   "flowQuicklyReadingCabinetScores": "正在快速读取机台成绩…",
   "flowClearSignIn": "清除当前登录状态",
   "flowBoundQq": "当前绑定 QQ：{qq}",
@@ -4296,7 +4296,7 @@
       }
     }
   },
-  "flowNoMaidataTxtFoundThisIsNot": "这个压缩包里没找到 maidata.txt，不是有效的谱面包",
+  "flowNoMaidataTxtFoundThisIsNot": "找不到 maidata.txt。请确认选择的是完整谱面包，解压检查文件是否缺失后再导入。",
   "flowUnsupportedMaidataTxtEncodingUseAUTF": "maidata.txt 编码不受支持，请使用 UTF-8 或 Shift-JIS 编码的谱面包",
   "flowImportedAllThreeFilesFromP0Found": "已从 {p0} 导入三件套，解析到 {p1} 个难度",
   "@flowImportedAllThreeFilesFromP0Found": {
@@ -5608,7 +5608,7 @@
   "flowAdd": "加入",
   "flowTotalSongs": "总歌曲数",
   "flowPathCopiedToClipboard": "路径已复制到剪贴板",
-  "flowNoAppAvailableToViewImages": "没有找到能查看图片的应用",
+  "flowNoAppAvailableToViewImages": "请打开系统相册或文件管理器，在刚才的保存位置查看图片。",
   "flowCopied": "已复制",
   "flowCopyPath": "复制路径",
   "flowOpenExportFolder": "打开文件夹",
@@ -6697,7 +6697,7 @@
   "flowShuffle": "随机播放",
   "flowRepeatOne": "单曲循环",
   "flowTranslationIsUnavailableTryAgainLater": "暂时无法翻译，请稍后重试",
-  "flowTranslationFailedTryAgainLater": "翻译失败，请稍后重试",
+  "flowTranslationFailedTryAgainLater": "暂时翻译不了。请检查网络，稍后重新打开歌名翻译。",
   "flowNumberOfEntries": "添加次数",
   "flowSourceP02": "数据源 {p0}",
   "@flowSourceP02": {
@@ -6923,7 +6923,7 @@
     }
   },
   "rankingInvalidResponse": "排行榜响应格式无效",
-  "ratingFetchFailed": "获取评分信息失败",
+  "ratingFetchFailed": "暂时看不到评分。请检查网络，稍后重新打开这张谱面。",
   "commentPostHttpFailed": "评论创建失败 ({code})",
   "@commentPostHttpFailed": {
     "placeholders": {
@@ -7329,7 +7329,7 @@
   "flowFileSavedTo": "文件已保存到：",
   "flowThePublicDirectoryIsNotWritableSaved": "公开目录不可写，文件已保存到应用私有目录，可能无法在系统文件管理器中直接找到。",
   "flowInvalidLink": "链接无效",
-  "flowCouldNotOpenABrowserLinkCopied3": "无法打开浏览器，链接已复制到剪贴板",
+  "flowCouldNotOpenABrowserLinkCopied3": "已复制链接。请打开浏览器，粘贴到地址栏后访问。",
   "flowRelatedCommunityProjectsTapACardTo": "这里收录了同好/同行项目的友情链接，点击卡片即可在浏览器中打开。",
   "flowSkippedP0ForThisSession": "已跳过 {p0}（仅本次）",
   "@flowSkippedP0ForThisSession": {
@@ -7496,7 +7496,7 @@
   "flowMachineFilters": "机种筛选",
   "flowNoArcadeDataYet": "暂无店铺数据",
   "flowMachines": "🎮 机种:",
-  "flowCouldNotOpenTheLinkTryAgain": "无法打开链接，请稍后重试",
+  "flowCouldNotOpenTheLinkTryAgain": "无法打开链接。请检查默认浏览器设置，再回来打开。",
   "flowCouldNotLoadDocumentTapToRetry": "文档读取失败，点击重试",
   "flowSubmitALoadingQuote": "上传语录到云端",
   "flowAddALocalQuote": "本地新增语录",
@@ -7559,7 +7559,7 @@
   "flowUsedForLocationFeaturesOnTheGlobal": "用于全球机厅地图中的位置服务。",
   "flowNotifications": "通知",
   "flowShowPlaybackControlsDuringBackgroundMusicPlayback": "用于随身听后台播放时显示通知栏控制。",
-  "flowCouldNotSaveConfirmationPleaseRetry": "确认记录保存失败，请重试",
+  "flowCouldNotSaveConfirmationPleaseRetry": "确认记录未保存。请检查手机剩余空间，再点一次确认。",
   "flowSeparateGuardianConsent": "监护人单独同意",
   "flowPleaseHandTheDeviceToAGuardian": "请将设备交由监护人操作。监护人应阅读以下文件，了解所处理的信息、用途，以及查询和删除信息的方式。",
   "flowIAmThisUserSGuardianI": "我是该用户的监护人，已阅读并同意《用户协议》和《隐私政策》，同意为提供相应功能处理被监护人的必要个人信息。",
@@ -8943,7 +8943,7 @@
   },
   "flowTheSongCacheIsEmptyNoSong": "曲库缓存为空，暂时抽不出曲目",
   "flowNoSongsMatchBroadenTheFiltersIn": "当前筛选条件抽不到曲目，请在设置中放宽条件",
-  "flowCouldNotLoadSettingsPleaseRetry": "设置加载失败，请重试",
+  "flowCouldNotLoadSettingsPleaseRetry": "设置加载失败。点这里重新读取，加载好后再修改。",
   "flowExcerptPlaybackLength": "片段播放时长",
   "flowS": " 秒",
   "flowBlurredCoverBlur": "模糊曲绘：模糊程度",
@@ -9211,8 +9211,8 @@
   "flowCouldNotReadImageData": "无法读取图片数据",
   "flowDateToBeUpdated": "日期待更新",
   "flowLater": "后续",
-  "flowWaitForRetryAfterSecondsOrQuotaResetAtBefore": "等待 retryAfterSeconds 或 quota.resetAt 后再重试",
-  "flowRetryAfterSecondsP0S": "retryAfterSeconds（{p0} 秒）",
+  "flowWaitForRetryAfterSecondsOrQuotaResetAtBefore": "暂时无法确定恢复时间，请稍后再试。",
+  "flowRetryAfterSecondsP0S": "请等待 {p0} 秒后再试。",
   "@flowRetryAfterSecondsP0S": {
     "placeholders": {
       "p0": {
@@ -9241,7 +9241,7 @@
     }
   },
   "flowPleaseSignIn": "请登录",
-  "flowSettingsWereNotSavedPleaseRetry": "设置未保存，请重试",
+  "flowSettingsWereNotSavedPleaseRetry": "设置没有保存。请检查手机剩余空间，再重新设置一次。",
   "flowP0Count": "{p0} 数量",
   "@flowP0Count": {
     "placeholders": {
@@ -9251,8 +9251,8 @@
     }
   },
   "flowAllowChiffonMaiToInstallUpdates": "请允许 ChiffonMai 安装更新",
-  "flowCouldNotOpenInstaller": "无法打开安装界面",
-  "flowCouldNotOpenInstallationPermissionSettings": "无法打开安装权限设置",
+  "flowCouldNotOpenInstaller": "无法打开安装界面。请先检查剩余空间，再从应用更新页面尝试安装。",
+  "flowCouldNotOpenInstallationPermissionSettings": "请在手机设置中搜索「安装未知应用」，核对应用名称为 ChiffonMai 后再授权，完成后返回应用。",
   "flowActionFailedPleaseRetry": "操作失败，请重试",
   "flowCouldNotReadCacheUsageP0": "读取缓存占用失败：{p0}",
   "@flowCouldNotReadCacheUsageP0": {
@@ -9672,14 +9672,14 @@
   "svcScoreUploadFailedSomeBatchesMayHave": "成绩上传失败，部分批次可能已提交；本次不自动重试",
   "svcTheAWMCNETImportTokenIsInvalid": "AWMC NET 的导入 Token 已失效，请在「自动同步」页面关闭后重新开启 AWMC NET 自动同步，以切换至免 Token 模式",
   "svcCouldNotReadCabinetScoresTryAgain": "机台成绩读取失败，请稍后重试",
-  "svcTheUpstreamReturnedPagedScoresReadingStopped": "上游返回了分页成绩，本轮已停止读取，避免连续请求",
+  "svcTheUpstreamReturnedPagedScoresReadingStopped": "本次只收到部分成绩，已停止读取。请稍后查看下一轮同步结果。",
   "svcNoValidScoresSupportedByTheTarget": "未读取到目标数据源支持的有效成绩",
   "svcAServiceRestartInterruptedTheLastSync": "服务重启中断了上次同步，将在下次定时时间继续",
   "svcTheAutoSyncSettingChangedRefreshThe": "自动同步设置已变化，请刷新状态",
   "svcThisSyncTimedOutAndStoppedIt": "本次同步处理超时，已停止并将在下次定时时间继续",
   "svcAutoSyncCapacityIsFullTurnIt": "当前自动同步容量已满，请稍后再开启",
-  "svcTheUpstreamQuotaCannotBeConfirmedOr": "上游配额暂不可确认或已用尽，任务会在恢复后继续",
-  "svcTheUpstreamServiceIsUnavailableTheTask": "上游服务暂不可用，任务已暂停，恢复后继续",
+  "svcTheUpstreamQuotaCannotBeConfirmedOr": "暂时无法确认还有多少次同步机会，或可用次数已用完。恢复后会自动继续，无需重新扫码。",
+  "svcTheUpstreamServiceIsUnavailableTheTask": "暂时无法读取机台成绩。服务恢复后会自动继续，无需重新开启同步。",
   "svcThisMorningSProcessingWindowHasEnded": "当天处理窗口已结束，将在下一轮继续",
   "svcTheUploadResultIsUncertainTheNext": "上传结果暂不确定，下一轮会先核对后处理",
   "svcTheAutoSyncServiceIsUnavailableTry": "自动同步服务暂不可用，请稍后重试",
@@ -9712,7 +9712,7 @@
   "svcUserCredentialsAreNotCachedEnterA": "用户凭据未缓存，请先输入二维码绑定机台身份",
   "svcUpdateTheSongLibraryBeforeUsingQuick": "请先更新曲库，再使用快速同步",
   "svcNoValidScoresMatchedTheLocalSong": "有效成绩未匹配到本地曲库，未上传任何数据",
-  "svcTheAWMCGatewayIsUnavailableP0": "AWMC 网关暂不可用：{p0}",
+  "svcTheAWMCGatewayIsUnavailableP0": "暂时无法连接 AWMC 成绩服务。{p0}",
   "@svcTheAWMCGatewayIsUnavailableP0": {
     "placeholders": {
       "p0": {
@@ -9722,7 +9722,7 @@
   },
   "svcScorePagingWasAbnormalTheUpdateStopped": "成绩分页异常，已终止更新",
   "svcTheServerDoesNotOfferQuickSync": "服务端尚未开放快速同步接口，请更新服务端代理",
-  "svcTheCurrentGatewayUpstreamCannotReadWithout": "当前网关上游不支持免二维码读取，请使用普通同步",
+  "svcTheCurrentGatewayUpstreamCannotReadWithout": "本次需要扫码才能读取机台成绩，请选择普通二维码同步。",
   "svcQuickReadFailedP0": "快速读取失败：{p0}",
   "@svcQuickReadFailedP0": {
     "placeholders": {
@@ -9731,8 +9731,8 @@
       }
     }
   },
-  "svcTheAWMCGatewayReturnedAnInvalidScore": "AWMC 网关返回了无效的成绩分页游标",
-  "svcTheAWMCGatewayReturnedPagedResultsReading": "AWMC 网关返回了分页结果，本次已停止读取，避免连续请求",
+  "svcTheAWMCGatewayReturnedAnInvalidScore": "暂时无法继续读取剩余的机台成绩，请稍后再试。",
+  "svcTheAWMCGatewayReturnedPagedResultsReading": "只收到部分机台成绩，本次已停止读取，请稍后再试。",
   "svcNoValidScoresWereReadNothingWas": "没有读取到有效成绩，未上传任何数据",
   "svcCouldNotReadTheP0SongLibrary": "{p0}曲库读取失败，未上传成绩",
   "@svcCouldNotReadTheP0SongLibrary": {
@@ -10036,7 +10036,7 @@
     }
   },
   "svcInvalidParameters": "参数不合法",
-  "svcTooManyAWMCNETRequestsTryAgain": "AWMC NET 请求过于频繁，请稍后再试\n{p0}",
+  "svcTooManyAWMCNETRequestsTryAgain": "暂时无法继续查询 AWMC 成绩。\n{p0}",
   "@svcTooManyAWMCNETRequestsTryAgain": {
     "placeholders": {
       "p0": {
@@ -10247,7 +10247,7 @@
   },
   "svcTheLogWasExportedAutomaticallyYouCan": "日志已自动导出，可以发给开发者排查",
   "svcLogExportFailedYouCanExportIt": "日志导出失败，可在「打印日志」手动导出",
-  "svcTheGatewayCouldNotReachItsOrigin": "网关回源失败：CDN 返回了非法响应头的错误页（SpeedOnline），通常是网关/回源超时，稍后重试即可",
+  "svcTheGatewayCouldNotReachItsOrigin": "暂时无法从 AWMC 获取结果，请稍后查看。",
   "svcRequestFailedP0": "请求失败：{p0}",
   "@svcRequestFailedP0": {
     "placeholders": {
@@ -10257,10 +10257,10 @@
     }
   },
   "svcSuccess": "成功",
-  "svcTheServerHasNoAWMCDeveloperKey": "服务端尚未配置 AWMC 开发者密钥，请联系管理员",
-  "svcHTTP401TokenMissingOrInvalid": "HTTP 401：令牌缺失或无效",
-  "svcHTTP403InsufficientBalanceRedeemTokensIn": "HTTP 403：服务暂不可用，请稍后重试",
-  "svcHTTPP0TheGatewayOrUpstreamFailed": "HTTP {p0}：网关或上游转发失败",
+  "svcTheServerHasNoAWMCDeveloperKey": "AWMC 成绩服务尚未配置完成，请反馈给开发者。无需更改手机设置。",
+  "svcHTTP401TokenMissingOrInvalid": "AWMC 暂时无法验证本次请求，请稍后再试。",
+  "svcHTTP403InsufficientBalanceRedeemTokensIn": "AWMC 暂时无法处理这次请求，请稍后再试。",
+  "svcHTTPP0TheGatewayOrUpstreamFailed": "暂时无法从 AWMC 获取结果（{p0}）",
   "@svcHTTPP0TheGatewayOrUpstreamFailed": {
     "placeholders": {
       "p0": {
@@ -10441,7 +10441,7 @@
   "accountAuthorizeLXNSFirst": "请先在「我的 → 账号与授权 → 绑定与授权管理」完成落雪授权",
   "accountLinkAWMCFirst": "请先在「我的 → 账号与授权 → 绑定与授权管理」绑定 AWMC NET 账号",
   "accountConfigurationSaved": "账号配置已保存，可通过刷新数据更新成绩",
-  "accountAuthorizationFailed": "授权或保存失败，请检查网络与输入后重试",
+  "accountAuthorizationFailed": "授权或保存失败。请先在账号管理中确认是否已绑定，再决定是否重新授权。",
   "accountLXNSAuthorized": "落雪账号已授权",
   "accountLXNSAuthorizedSubtitle": "已授权，可刷新成绩；点击可重新授权",
   "accountAWMCLinked": "AWMC NET 账号已绑定",
@@ -10488,7 +10488,7 @@
   "customTagPreview": "预览",
   "customTagNameRequired": "请输入标签名称",
   "customTagNameDuplicate": "已有同名标签",
-  "customTagSaveFailed": "保存自定义标签失败，请重试",
+  "customTagSaveFailed": "标签未能保存。请先记下标签名称，检查手机剩余空间后再保存。",
   "customTagForChart": "为谱面添加自定义标签",
   "customTagEmpty": "还没有自定义标签，先新建一个吧。",
   "customTagAddToChart": "添加自定义标签",
@@ -10717,7 +10717,7 @@
   "cabinetAppearanceConfirm": "确认同步",
   "cabinetAppearanceSaving": "正在保存社区装扮…",
   "cabinetAppearanceAccountChanged": "当前账号已切换，请重新打开同步。",
-  "cabinetAppearanceFailed": "无法同步机台装扮，请稍后再试。",
+  "cabinetAppearanceFailed": "机台装扮未能同步。请先核对账号，检查网络后再同步装扮。",
   "deleteAccountTitle": "删除账号",
   "deleteAccountHero": "这里删除的是 ChiffonMai 保存的账号数据。水鱼、落雪、AWMC NET 的账号本身仍保留在对应平台。",
   "deleteAccountAccountsHeader": "将删除以下账号数据",
@@ -10760,7 +10760,7 @@
   "deleteAccountEmailIntro": "请帮我删除以下账号在 ChiffonMai 服务端的数据：",
   "deleteAccountDone": "完成",
   "deleteAccountNothing": "没有需要删除的账号。",
-  "deleteAccountFailed": "删除没有全部完成，请稍后重试。",
+  "deleteAccountFailed": "删除只完成了部分操作。请先查看还保留了哪些数据，确认仍需删除后再继续。",
   "commentReport": "举报",
   "commentBlock": "屏蔽",
   "commentBlocked": "已屏蔽",
@@ -10790,7 +10790,7 @@
   "awmcSampleCount": "样本数",
   "awmcSnapshot": "快照时间",
   "awmcPlayableNotes": "可打物量",
-  "awmcChartUnavailable": "暂时无法读取 AWMC 数据",
+  "awmcChartUnavailable": "暂时无法读取 AWMC 数据。请检查网络，稍后重新打开谱面。",
   "awmcGrowthPoster": "成长海报",
   "awmcGrowthDay": "按日",
   "awmcGrowthWeek": "按周",
@@ -10811,7 +10811,7 @@
   "awmcRivalProfile": "对手资料",
   "awmcRivalNoCombos": "机台成绩未提供 FC／FS 数据",
   "awmcRivalIdHint": "对手机台 ID",
-  "awmcLocalMusicFallback": "本地曲库 · 旧网关回退",
+  "awmcLocalMusicFallback": "正在使用本地曲库",
   "awmcNetSongHistory": "AWMC NET 云端历史",
   "awmcNetViewSongHistory": "查看云端历史",
   "awmcNetSongHistoryHidden": "该档案未公开或不存在。",
@@ -10870,8 +10870,8 @@
   "awmcOwnedItems": "已拥有道具",
   "awmcPlayRegions": "游玩地区",
   "awmcCheckCatalogPage": "核对本页道具",
-  "awmcCatalogExists": "上游图鉴有记录",
-  "awmcCatalogMissing": "上游图鉴未找到",
+  "awmcCatalogExists": "AWMC 图鉴有记录",
+  "awmcCatalogMissing": "AWMC 图鉴未找到",
   "awmcCatalogCheckUnknown": "暂未核对",
   "awmcWeaknessPrescription": "弱项处方",
   "awmcWeaknessSubtitle": "按同定数区间（±0.3）个人平均达成率对比缓存标签，定位偏弱配置并推荐练习谱面",
@@ -11076,11 +11076,11 @@
   "errTechnicalDetails": "技术详情",
   "errExportFullLogs": "导出完整日志",
   "errDiagnosticHint": "反馈问题时请截图此条或点击下方「复制排查信息」",
-  "errNetworkOffline": "无法连接服务器，请检查网络或代理设置后重试",
-  "errNetworkTimeout": "请求服务器超时，请检查网络后重试",
-  "errNetworkTls": "安全连接握手失败，请检查系统时间或网络环境",
-  "errNetworkInterrupted": "网络传输意外中断，请重试",
-  "errDataParseFailed": "返回数据格式异常，解析失败",
+  "errNetworkOffline": "暂时连接不上服务。",
+  "errNetworkTimeout": "等待结果的时间过长，暂时没有收到回复。",
+  "errNetworkTls": "暂时无法建立安全连接。",
+  "errNetworkInterrupted": "连接中断，暂时无法确认结果。",
+  "errDataParseFailed": "收到的数据格式不符合预期，暂时无法读取。",
   "errFileIoFailed": "本地文件读写失败，请检查存储空间与权限",
   "errRateLimited": "请求过于频繁，请稍后再试",
   "errServerBusy": "服务暂时不可用或正在维护，请稍后重试",
@@ -11095,7 +11095,7 @@
   "errExportEncodeFailed": "图片编码或像素读取失败，可尝试降低导出分辨率后重试",
   "errExportWriteFailed": "写入导出文件失败，请检查存储权限与剩余空间",
   "errSuggestionCheckNetwork": "建议：检查 Wi-Fi / 移动网络或关闭异常代理后重试",
-  "errSuggestionRetryLater": "建议：等待几秒后重试，若多次失败请附带上方排查编号反馈",
+  "errSuggestionRetryLater": "请稍后再试。如果多次失败，反馈时请说明操作步骤和出错时间。",
   "errSuggestionCheckStorage": "建议：确认已授予存储权限，且设备剩余空间充足",
   "errSuggestionReauth": "建议：前往账号或授权管理重新登录/重新授权后再试",
   "errSuggestionContactDev": "建议：截图本弹窗或点击「复制排查信息」发送给开发者排查",
@@ -12388,5 +12388,133 @@
     }
   },
   "integrityWarningContinue": "我已知晓风险，继续使用",
-  "integrityWarningLinkCopied": "无法自动打开浏览器，官方下载链接已复制到剪贴板"
+  "integrityWarningLinkCopied": "无法自动打开浏览器，官方下载链接已复制到剪贴板",
+  "helpHeading": "推荐解决方法",
+  "helpUnknown": "先确认刚才的操作是否已经生效，尤其是提交成绩或发送内容时。\n如果问题还在，点「复制排查信息」，反馈时写明刚才在哪个页面、点了什么。请勿附上密码、密钥或二维码。",
+  "helpNetwork": "1. 用浏览器打开一个常用网页，确认手机能上网。\n2. 如果网页也打不开，换用移动网络或其他 Wi-Fi。如果只有这里打不开，稍后再试。\n刚提交过内容的话，先刷新查看是否已成功。",
+  "helpTls": "在手机的日期与时间设置中开启自动校时，再换一个可信的网络试试。如果仍然连不上，请复制排查信息反馈。",
+  "helpWait": "先暂停操作。有显示可重试时间时，等到那个时间再试。没有的话，过一会儿再查看。连续点击不会让服务更快恢复。",
+  "helpServer": "稍后重新打开这个页面，看看内容能否正常显示。如果刚才提交过数据，先查看结果，避免重复提交。\n其他功能正常、只有这里一直失败时，请复制排查信息反馈。",
+  "helpForbidden": "先确认当前账号有权查看或修改这项内容。如果页面提示需要对方同意，请等对方授权。确认有权限仍打不开时，请复制排查信息反馈。",
+  "helpMissing": "返回上一页，刷新列表后重新选择。如果列表里已经找不到这项内容，旧链接可能已失效，请向分享者索取新链接。",
+  "helpAccount": "打开「我的 → 账号与授权 → 绑定与授权管理」，选择这次使用的平台。核对登录的账号，按提示完成绑定或授权，再回到首页刷新数据。",
+  "helpFish": "1. 在「我的 → 账号与授权 → 绑定与授权管理」选择水鱼，打开授权页。\n2. 核对浏览器里登录的水鱼账号，确认授权。需要上传成绩时，请允许写入成绩。\n3. 返回应用，如果看到「我已授权，重新检测」，点它确认后再刷新数据。",
+  "helpLx": "在「我的 → 账号与授权 → 绑定与授权管理」选择落雪一键授权。确认浏览器里登录的是要查分的账号，同意授权后返回应用，选中该账号刷新数据。",
+  "helpAwmc": "打开「我的 → 账号与授权 → 绑定与授权管理」，选择 AWMC NET，按提示登录 AWMC 论坛并同意授权。返回应用核对绑定的账号，再刷新数据。",
+  "helpMismatch": "先停止提交，核对当前选中的账号和机台上登录的账号。切换到同一位玩家的账号后刷新数据。请勿用其他玩家的二维码继续操作。",
+  "helpRefresh": "回到首页，选中要查分的平台和账号，点「刷新数据」。等成绩显示后再回到这里。如果仍然没有成绩，请核对该平台上是否已有游玩记录。",
+  "helpSynced": "成绩已经提交成功，无需重新扫码。\n回到首页，选中刚才同步的平台和账号，只点「刷新数据」。如果仍未更新，稍后再刷新，或到对应平台查看最新成绩。",
+  "helpSync": "先别重复扫码。回到首页，选中刚才同步的账号，点「刷新数据」核对最新成绩。\n如果同步到多个平台，请分别查看结果。只对确认失败的平台重新同步，结果还不确定时请先等待。",
+  "helpAuto": "打开「自动同步」，查看上轮结果和下次重试时间。如果显示等待中，保留当前设置，任务会按提示继续。若提示授权失效，请先为对应账号重新授权。",
+  "helpBusy": "等当前任务结束，再查看页面上的结果。如果已经完成，就不用重复操作了。处理期间请保持当前账号不变。",
+  "helpQr": "用自己的账号重新生成二维码，选择完整、清晰的原图，保留四周的边框。不要用过期截图，也不要把二维码发给别人。",
+  "helpGateway": "先确认手机能正常打开网页。如果可以，请稍后再试。ChiffonMai 需要通过 AWMC 读取机台成绩，暂时连不上时，反复扫码或重新绑定账号都无助于恢复连接。",
+  "helpBackup": "保留原文件，确认选的是 ChiffonMai 导出的完整数据备份。收藏夹和谱面包要从各自的导入入口打开。\n如果文件经过转发，请重新下载原件。原设备还在的话，也可以重新导出备份。",
+  "helpBackupSize": "先核对文件大小和页面提示的上限。超出上限的备份无法直接处理，请保留原文件并反馈文件大小。不要自行删改备份内容，也不用上传备份文件。",
+  "helpBackupVersion": "确认文件由 ChiffonMai 导出。如果备份来自更新的版本，请先更新应用再导入。仍不兼容时，保留原件并反馈导出和导入时的版本号。",
+  "helpRestore": "先保留备份原件，检查账号、收藏和设置是否完整。暂时不要覆盖备份、清除应用数据或卸载。发现有缺失时，请复制排查信息并说明缺少哪些内容。",
+  "helpStorage": "先在手机设置里查看剩余空间。读文件时，确认文件已下载到本机且没有被移动。保存文件时，若可选择位置，请换到本机可写入的文件夹。",
+  "helpCapture": "重新打开要导出的页面，等图片和成绩都显示后再导出。生成期间先留在页面上。如果可以调整图片大小，请降低分辨率再试。",
+  "helpImage": "在相册里打开原图，确认图片已下载且文字或曲绘清晰。重新选择原图，裁剪时完整保留要识别的区域，避开遮挡和反光。",
+  "helpOcrLogin": "回到成绩识别页面，重新登录 MaimaiHub。确认页面显示已登录后，再选择刚才的成绩图片进行识别。",
+  "helpMedia": "先试试其他歌曲能否正常加载。如果只有这一首失败，请重新获取这首歌的资源，有其他下载来源时可换一个。仍然失败时请反馈曲名、谱面类型和难度。",
+  "helpCatalog": "先更新曲库，再重新打开这首歌或列表。如果只有个别谱面缺失，请反馈曲名、谱面类型和难度，方便核对。",
+  "helpCompare": "确认双方使用的是同一个查分平台，重新核对对方提供的编号。先刷新自己的成绩，如果对方限制了查看权限，请对方确认是否愿意开放。",
+  "helpRoom": "先回到大厅查看房间是否还在。请房主确认当前房间号，再尝试加入。如果房间已结束，请使用新房间号。",
+  "helpLocation": "在手机设置中开启定位，并允许 ChiffonMai 在使用期间获取位置。回到地图再次定位。如果不想授权，可以手动移动地图查找机厅。",
+  "helpUpdate": "先检查应用更新，安装新版后重新打开这个功能。如果已经是最新版，请复制排查信息并附上当前版本号反馈。",
+  "helpQuotaTitle": "这项服务暂时达到使用上限",
+  "helpGatewayTitle": "暂时无法连接提供机台成绩的 AWMC 服务",
+  "helpServiceTitle": "暂时无法从服务获取结果",
+  "helpLaunch": "确认手机上有可用的浏览器，并在系统设置中选择默认浏览器。如果页面提供复制链接的选项，请复制后在浏览器中打开，完成后回到应用。",
+  "helpRanking": "先查看排行榜页面的提示。如果正在维护，请等维护结束。如果账号被限制或成绩未通过检查，请保留原因和排查信息反馈，避免反复上传。",
+  "helpQuick": "先用自己的机台账号生成新二维码，完成一次普通二维码同步。确认成绩更新后，下次再使用快速同步。如果仍然无法使用，请反馈所选平台和排查信息。",
+  "helpCredentials": "先在「绑定与授权管理」确认目标账号已授权。如果同步页面还要求填写密钥，请从对应平台复制自己的有效密钥，完整粘贴后保存。不要在反馈中附上密钥。",
+  "helpSubmit": "先刷新当前列表或查看自己的记录，确认刚才的内容有没有发出去。若已显示，无需重发。若一直没有显示，请保留原文，稍后再试。",
+  "helpSyncResult": "同步结果",
+  "helpRetryAt": "请在 {time} 后再试（手机本地时间）。",
+  "helpInstall": "点「允许安装」，在系统页面核对应用名称为 ChiffonMai，再允许安装并返回。若仍然无法安装，请保留现有应用并反馈系统提示。",
+  "helpDownload": "检查手机剩余空间，换到稳定的网络后点「重新下载」。如果仍提示安装包校验失败，请停止安装，保留当前版本并反馈提示内容。",
+  "helpPack": "确认选择的是完整的谱面包，先下载到本机再导入。如果文件已经解压或改过后缀，请重新获取原文件。仍然失败时请反馈文件格式和曲名。",
+  "helpAwmcAuthTitle": "请先完成 AWMC 论坛授权。",
+  "helpProbe": "暂时连不上 AWMC 成绩服务，本次同步尚未开始。请先确认手机能打开网页，再稍后尝试同步。无需重新绑定账号。",
+  "helpSyncService": "暂时无法从 AWMC 获取机台成绩。",
+  "helpRankingRetry": "本地成绩已经保存，无需重新扫码。稍后选中同一账号，保持原来的排行榜选项，再点「刷新数据」。如果仍然失败，请反馈出现提示的时间和平台。",
+  "helpRankingRemove": "排行榜记录可能仍然可见。请保持不参与排行榜，稍后选中同一账号再点「刷新数据」，应用会继续尝试移除未处理完的记录。",
+  "helpSignOut": "返回账号管理，确认该账号是否还显示为已登录。如果仍然登录，请在网络恢复后再退出。不要为了退出而清除应用数据，以免丢失本地记录。",
+  "helpAccountCheck": "先核对当前选中的账号是否正确。如果刚切换过账号，请重新打开页面，确认显示的是同一位玩家，再继续操作。",
+  "helpNoScores": "先确认机台上使用的是当前账号，并且已经完成过游玩。如果有游玩记录，稍后再查看对应平台的成绩，仍然为空时请反馈平台和游玩时间。",
+  "helpCheckUpdate": "请确认手机能打开网页，稍后再检查更新。如果其他功能正常但一直查不到更新，请反馈当前版本号。无需卸载应用。",
+  "helpSearch": "先清空筛选条件，输入一小段曲名再查一次。曲库也找不到这首歌时，请先更新曲库。如果只有成绩里找不到，请确认当前账号并刷新数据。",
+  "helpIndex": "先更新曲库，确认曲绘能正常显示，再打开曲绘识别重新加载。若仍失败，请检查手机剩余空间，并在反馈时附上排查信息。",
+  "helpRoomCreate": "先回到大厅，确认刚才的房间是否已经创建。如果没有，请检查网络后再试。若其他玩家也无法创建房间，请反馈出错时间和应用版本。",
+  "helpCheckFields": "先保留已填写的内容，检查必填项、字数和格式。修改提示中指出的项目，再提交一次。",
+  "helpAttachment": "先在相册中确认图片能打开。单张请控制在 4 MB 以内，可裁剪或压缩后另存为 JPG 或 PNG 再选取。请遮住二维码、密钥等私人信息。",
+  "helpSurveyDone": "这份答卷已经提交过了，无需再发。返回问卷列表刷新状态。如果之前的提交没有显示，请反馈问卷标题和大致提交时间。",
+  "helpSurveyClosed": "这份问卷已停止收集答卷，重新提交也不会被接收。需要保留文字回答时先复制，再回到列表查看是否有新问卷。",
+  "helpDevice": "先复制要保留的文字，再重新打开应用，从原来的入口进入。请使用首次提交时的设备，不要清除应用数据。",
+  "helpConflict": "先复制刚才修改的内容，返回列表刷新，打开最新记录核对。只补上还没保存的部分，避免覆盖别人的更新。",
+  "helpDeleted": "返回列表并刷新。如果这项内容已经消失，就不用再删了。如果仍能看到，请确认当前账号有删除权限后再试。",
+  "helpOAuth": "关掉之前打开的授权网页，从应用重新发起授权。在新页面核对账号并确认，完成后回到应用。旧页面和以前的链接不能重复使用。",
+  "helpOAuthDenied": "这次没有完成授权。如果你是主动取消的，可以直接返回。需要使用此功能时，再从应用打开授权页，核对账号和权限后确认。",
+  "helpConfig": "暂时无法使用这项服务。请先使用其他功能，不用修改账号或手机设置。如果一直没有恢复，请反馈功能名称、出错时间和应用版本。",
+  "helpAutoRunning": "先打开「自动同步」查看已有任务、绑定的账号和最近一次结果。任务还在执行时请等待结束，不用重复添加或扫码。",
+  "helpAutoRenew": "打开「自动同步」，核对要同步的平台和账号，按页面提示重新启用或续期。确认下次执行时间已经显示，再离开页面。",
+  "helpAutoFull": "当前没有空余的自动同步名额。可以先手动同步，稍后再回到「自动同步」查看。反复扫码不会增加名额。",
+  "helpAutoMissing": "先确认选中的是原来开启自动同步的账号，再刷新任务列表。确实没有任务且仍需要自动同步时，再按页面提示开启。",
+  "helpRoomReady": "先看房间里的成员列表，确认人数足够、其他玩家已准备好。等大家都准备好后，请房主开始游戏。",
+  "helpRoomHost": "请在成员列表确认谁是房主，让房主操作。如果刚更换了房主，等房间信息更新后再试。",
+  "helpRound": "先看当前轮次和倒计时。若本轮已结束、已放弃或次数用完，请等待下一轮。如果本轮仍在进行，等结算完成后再继续。",
+  "helpRoomPool": "请房主先放宽难度范围，多选几个版本或分类，再试着开始游戏。如果仍然没有歌曲，请先更新曲库。",
+  "helpAlreadyIn": "回到大厅查看正在参加的房间。要加入其他房间时，先退出当前房间，确认已经离开再加入。",
+  "helpGuess": "请按本轮题目要求输入答案，检查是否有多余空格或重复输入。猜字母时一次只输入一个允许的字符。",
+  "helpRankingLoad": "请先核对榜单类型和筛选条件，再刷新一次。若榜单正在更新，等一会儿再打开即可，无需重新同步个人成绩。",
+  "helpLoad": "请先确认手机能打开网页，再返回这里重新加载。若其他页面正常，稍后再试即可。",
+  "helpCache": "请等正在进行的下载或导出结束，再打开缓存管理。无需清除应用数据或卸载。",
+  "helpSettings": "请检查手机剩余空间，重新打开设置确认修改是否已保存。没有保存时再操作一次，请勿清除应用数据。",
+  "helpNote": "笔记未能保存。请先复制笔记内容，检查手机剩余空间，再回到这里保存。",
+  "helpPreview": "试听失败。请先检查所选音频能否在本机播放，再重新选择文件。",
+  "helpLoginQr": "请在舞萌公众号重新获取登录二维码，使用最新的完整图片或登录链接。请勿分享给他人。",
+  "helpQrTitle": "这张二维码无法使用。",
+  "helpPermission": "请确认当前账号和操作权限。若这是管理功能，请让有权限的管理员操作。",
+  "helpLarge": "这次提交的内容太大。请保留原件，减少附件数量或压缩图片后再提交。",
+  "helpReadError": "暂时无法读取内容。",
+  "helpSaveError": "暂时无法确认是否保存成功。",
+  "helpTechnical": "这次操作没有得到正常回复。",
+  "helpClock": "请在手机设置里开启自动日期和时间，换一个可信的网络后重新打开页面。",
+  "helpFriendConsent": "请先核对好友的水鱼账号。需要由好友本人在自己的设备上同意授权，完成后再回来对比。无需重新绑定你的账号，也不要索取对方的登录二维码。",
+  "helpFriendTitle": "暂时无法读取这位好友的成绩。",
+  "helpAuthTitle": "这次授权没有完成。",
+  "helpReadRanking": "暂时无法加载排行榜。",
+  "helpSearchTitle": "暂时无法显示搜索结果。",
+  "helpOfflineTitle": "还有玩家处于离线状态。",
+  "helpOfflinePlayer": "请离线的玩家检查网络，重新打开应用回到房间。等成员列表恢复在线、大家准备好后，再请房主开始。",
+  "helpAdminKey": "请核对管理密钥是否完整，去掉首尾空格。没有管理权限时请返回，不要在反馈中发送密钥。",
+  "helpSyncSource": "请先打开要转出成绩的平台，确认选中了正确的账号，能看到完整的成绩。若没有成绩，请先同步到该平台，确认更新后再迁移。",
+  "helpMigration": "先查看目标平台的成绩是否已经更新，再核对两个平台的账号和授权。只在确认没有导入成功后重新迁移。",
+  "helpAudio": "下载失败。请检查网络和剩余空间，再换一首歌试试。如果只有这首失败，请反馈曲名。",
+  "helpRandom": "当前无法抽取谱面。请放宽难度和分类筛选，确认曲库里有符合条件的谱面后再试。",
+  "helpUnknownShort": "请先确认刚才的操作是否已经生效。如果仍有问题，请反馈功能名称和出错时间。",
+  "helpCamera": "暂时无法使用相机。请在手机设置中检查 ChiffonMai 的相机权限，关闭正在使用相机的其他应用，再返回扫码。也可以返回上一页从相册选图。",
+  "helpSaveHistory": "请先记下要修改的成绩和日期，重新打开成绩历史确认记录是否已经更新。若没有变化，检查手机剩余空间后再试。",
+  "helpBind": "机台身份还未确认。请核对当前账号，重新获取本人的舞萌二维码，使用清晰完整的原图。不要把二维码发给其他人。",
+  "helpSaveAccount": "授权信息未能保存。请检查手机剩余空间，回到账号管理确认绑定状态。若未绑定，再重新发起授权。",
+  "helpCacheRead": "暂时无法查看缓存大小。",
+  "helpCacheClear": "清理缓存没有完成。",
+  "helpFullUnavailable": "全面同步目前不可用。只想更新成绩时可以选择普通同步，请使用新生成的二维码，不要重复使用已提交过的二维码。",
+  "helpScoreUncertain": "暂时无法确认成绩是否已经保存。",
+  "helpScoreChanged": "同步期间目标平台的成绩有变化。请先刷新该平台的成绩，核对最新记录后再决定是否需要同步。",
+  "helpPartialScores": "本次未能取得完整成绩。请先保留原来的记录，稍后查看对应平台的成绩。如果一直缺少同一批谱面，请反馈平台、曲名和难度。",
+  "helpMatchScores": "请先更新曲库，核对两个平台是否都收录了这些谱面。如果仍有遗漏，反馈时请提供曲名、谱面类型和难度。",
+  "helpSyncHold": "暂时无法读取机台成绩。请稍后再查看结果，不要重复提交刚才的二维码。",
+  "helpRetryLimit": "暂时达到使用上限。",
+  "helpCheckInAccount": "签到时账号发生变化。请核对当前账号，稍后再查看签到记录。",
+  "helpPickFile": "请先把文件完整下载到手机，确认能正常打开。再按页面支持的格式重新选择原文件，修改扩展名无法转换格式。",
+  "helpSaveFolder": "请在文件选择器里选择本机可写入的文件夹，确认授权后再导出。若仍失败，请检查剩余空间或换一个目录。",
+  "helpAfterSync": "成绩已同步，本地刷新未完成。",
+  "helpLink": "无法打开链接。请确认已安装浏览器并设置为默认浏览器，再返回应用打开。",
+  "helpStyle": "请先查看机台装扮是否已经更新。没有变化时，核对当前账号并检查网络，稍后再同步装扮。",
+  "helpImageSave": "请检查手机剩余空间和相册的保存权限。先查看相册里是否已经有这张图片，避免重复保存。",
+  "helpWallpaper": "请先在相册中打开原图，确认已下载到本机。若图片过大，先另存为小一些的 JPG 或 PNG，再回来选择。",
+  "helpPickTitle": "没有成功读取所选文件。"
 }

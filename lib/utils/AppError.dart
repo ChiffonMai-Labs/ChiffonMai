@@ -288,7 +288,7 @@ class AppErrorMapper {
 
     if (error is RankingUploadException) {
       return AppError(
-        code: switch (error.issue) {
+        code: error.isRemoval ? 'SRV-RANKING-REMOVAL' : switch (error.issue) {
           RankingUploadIssue.rejected => 'SRV-RANKING-REJECTED',
           RankingUploadIssue.frozen => 'SRV-RANKING-FROZEN',
           RankingUploadIssue.blacklisted => 'SRV-RANKING-BLACKLISTED',

@@ -8,6 +8,7 @@ import 'package:flutter/scheduler.dart';
 import '../service/System/BackgroundExportService.dart';
 import '../utils/AppDesignTokens.dart';
 import '../utils/AppError.dart';
+import '../utils/ErrorRecovery.dart';
 import '../utils/AppTheme.dart';
 import 'AppUi.dart';
 import 'ErrorMessageDialog.dart';
@@ -55,6 +56,16 @@ class AppToast {
   }) {
     final previous = _current.value;
     final resolvedTone = tone ?? _inferTone(message);
+    // 保留原有操作，只给没有按钮的错误提示补充排查入口。
+    if (resolvedTone == AppToastTone.error && actionLabel == null && onAction == null) {
+      final original = message;
+      message = ErrorRecovery.summary(message, appL10n.helpUnknownShort);
+      actionLabel = appL10n.errDetails;
+      onAction = () {
+        final ctx = BackgroundExport.navigatorKey.currentState?.overlay?.context;
+        if (ctx != null && ctx.mounted) showErrorMessageDialog(ctx, message: original);
+      };
+    }
     // 同一句话连续出现时只累计次数，不重新落下一遍。
     final repeated = previous != null &&
         previous.message == message &&
@@ -75,6 +86,8 @@ class AppToast {
   /// 结构化错误轻提示：自动脱敏、去掉裸异常前缀，并附带「详情」按钮打开诊断弹窗。
   static void showError(
     Object error, {
+    String Function(String)? summary,
+    AppToastTone tone = AppToastTone.error,
     String? title,
     String? stage,
     String? source,
@@ -91,12 +104,12 @@ class AppToast {
         source: source,
       ),
     );
-    final brief = mapped.userMessage.length > 80
-        ? '${mapped.userMessage.substring(0, 80)}…'
-        : mapped.userMessage;
+    final message = ErrorRecovery.resolve(mapped, appL10n).message;
+    final text = summary?.call(message) ?? message;
+    final brief = text.length > 80 ? '${text.substring(0, 80)}…' : text;
     show(
       brief,
-      tone: AppToastTone.error,
+      tone: tone,
       duration: duration ?? const Duration(milliseconds: 5200),
       actionLabel: appL10n.errDetails,
       onAction: () {

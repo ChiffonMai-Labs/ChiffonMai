@@ -1,3 +1,4 @@
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -58,8 +59,12 @@ class _EmptyStateState extends State<EmptyState> {
 
   String? _descriptionOf(BuildContext context) {
     final pool = widget.randomMessages;
+    if (widget.error != null) {
+      final l = context.l10n;
+      final help = ErrorRecovery.resolve(widget.error!, l);
+      return ErrorRecovery.summary(widget.message, help.message);
+    }
     if (widget.message != null) return widget.message;
-    if (widget.error != null) return widget.error!.userMessage;
     if (pool.isNotEmpty) return pool[_pick % pool.length];
     return widget.title == null && widget.error?.title == null
         ? context.l10n.flowNothingHereYet

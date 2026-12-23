@@ -11,16 +11,23 @@ String quotaRetryHint(String body) {
     return fallback;
   }
   if (decoded is! Map) return fallback;
+  return retryTimeHint(decoded) ?? fallback;
+}
 
-  final retry = decoded['retryAfterSeconds'];
+/// 只有实际返回等待时间时才追加提示，避免覆盖服务给出的具体原因。
+String? retryTimeHint(Map decoded, {String? retryAfter}) {
+  final retry = decoded['retryAfterSeconds'] ?? int.tryParse(retryAfter ?? '');
   final quota = decoded['quota'];
-  final reset = quota is Map ? quota['resetAt'] : null;
-  final retryText = retry is num && retry.isFinite && retry >= 0
-      ? appL10n.flowRetryAfterSecondsP0S((retry.round()).toString())
-      : 'retryAfterSeconds';
-  final resetText = reset is String && reset.trim().isNotEmpty
-      ? 'quota.resetAt（${reset.trim()}）'
-      : 'quota.resetAt';
-  if (retry == null && reset == null) return fallback;
-  return appL10n.flowRetryAfterP0OrP1((retryText).toString(), (resetText).toString());
+  final reset = decoded['retryAt'] ?? (quota is Map ? quota['resetAt'] : null);
+  if (retry is num && retry.isFinite && retry > 0) {
+    return appL10n.flowRetryAfterSecondsP0S(retry.ceil().toString());
+  }
+  final time = switch (reset) {
+    String value => DateTime.tryParse(value.trim()),
+    int value when value >= 1000000000000 && value < 10000000000000 =>
+      DateTime.fromMillisecondsSinceEpoch(value),
+    _ => null,
+  };
+  if (time == null || !time.isAfter(DateTime.now())) return null;
+  return appL10n.helpRetryAt(time.toLocal().toString().split('.').first);
 }

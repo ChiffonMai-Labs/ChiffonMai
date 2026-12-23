@@ -141,7 +141,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get languageSaveFailed =>
-      'Could not save the language. Please try again.';
+      'Could not save the language preference. Check free space and select the language again.';
 
   @override
   String get homeSearchScope => 'Home search scope';
@@ -214,7 +214,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wallpaperColorFailed =>
-      'Could not read wallpaper colors. Please try again later.';
+      'Wallpaper colors are unavailable. Choose a theme color manually for now.';
 
   @override
   String get wallpaperApplied => 'Wallpaper set.';
@@ -304,10 +304,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get favoriteExportExtension => 'Favorites file extension';
 
   @override
-  String get syncAndGateway => 'Sync and gateway';
+  String get syncAndGateway => 'Sync and connection';
 
   @override
-  String get gatewayTimeout => 'AWMC gateway timeout';
+  String get gatewayTimeout => 'AWMC connection timeout';
 
   @override
   String get gatewayTimeoutHint =>
@@ -315,7 +315,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gatewayTimeoutDialogHint =>
-      'Route 1 checks GET /v1/health before syncing. If the gateway does not respond in time, sync is cancelled.';
+      'Route 1 checks AWMC before syncing. Sync will not start if no reply arrives in time. Allow more time on a slow network.';
 
   @override
   String get enterIntegerSeconds => 'Enter a whole number of seconds.';
@@ -498,7 +498,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingSaveFailed =>
-      'Could not save the setting. Please try again.';
+      'Could not save settings. Check free space and reopen settings to verify.';
 
   @override
   String get autoInstall => 'Install updates automatically';
@@ -557,7 +557,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wallpaperCropFailed =>
-      'Could not crop the image. Please try again.';
+      'Cropping failed. Try a JPG or PNG saved on this device.';
 
   @override
   String get setWallpaper => 'Set wallpaper';
@@ -579,12 +579,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String gatewayTimeoutSemantics(int seconds) {
-    return 'AWMC gateway timeout, currently $seconds seconds';
+    return 'AWMC connection timeout, currently $seconds seconds';
   }
 
   @override
   String gatewayTimeoutSaved(int seconds) {
-    return 'AWMC gateway timeout set to $seconds seconds.';
+    return 'AWMC connection timeout set to $seconds seconds';
   }
 
   @override
@@ -1809,7 +1809,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get featureOff => 'Off';
 
   @override
-  String get featureWaitingForUpstream => 'Waiting for upstream';
+  String get featureWaitingForUpstream => 'Waiting for sync service';
 
   @override
   String get featureSyncing => 'Syncing';
@@ -2129,11 +2129,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowCouldNotSaveYourPersonalKeyTry =>
-      'Could not save your personal key. Try again.';
+      'Could not save the key. Verify your account and storage, then paste the full key again. Do not include it in reports.';
 
   @override
   String get flowCouldNotDisableAutoSyncYourKey =>
-      'Could not disable auto sync. Your key was kept. Try again.';
+      'Auto Sync could not be disabled. Your key is still saved. Refresh task status and confirm it is off before removing the key.';
 
   @override
   String get flowAWMCNETScoreImportToken => 'AWMC NET score import Token';
@@ -2462,7 +2462,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowCouldNotSaveYourAppearanceChooseAgain =>
-      'Could not save your appearance. Choose again.';
+      'Appearance not saved. Verify the current account, then select and save again.';
 
   @override
   String get flowChooseWhereToSaveLogs => 'Choose where to save logs';
@@ -2597,7 +2597,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get officialType => 'Ranking type ID';
 
   @override
-  String get officialParams => 'Use the numeric ID supplied by the gateway.';
+  String get officialParams => 'Enter the numeric ID provided by AWMC.';
 
   @override
   String get officialHint =>
@@ -2623,17 +2623,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get officialInvalid => 'Enter a valid name or ID.';
 
   @override
-  String get officialGateway => 'AWMC gateway status';
+  String get officialGateway => 'AWMC service status';
 
   @override
   String get officialGatewayHint =>
       'Connectivity · DX 2027 features · Global failure rate';
 
   @override
-  String get officialUp => 'Gateway connected';
+  String get officialUp => 'Connected to AWMC';
 
   @override
-  String get officialDown => 'Gateway connection unconfirmed';
+  String get officialDown => 'Could not verify the AWMC connection';
 
   @override
   String get officialHold => 'Wait for service to resume before scanning.';
@@ -2674,7 +2674,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get officialUnknown =>
-      'Ranking type IDs are undocumented. Use a known ID.';
+      'AWMC has not explained this ID. Use a known ID.';
 
   @override
   String get cabinetFriends => 'Cabinet friends';
@@ -2899,11 +2899,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowUsersAreProcessedInDailyBatchesNew =>
-      'Users are processed in daily batches. New users join the end of an active or pending batch, then enter the next round of random ordering. Rate limits or long queues may defer processing to a later window.';
+      'Players join the end of the current daily batch. The next round is shuffled. Busy periods and long queues may delay processing until a later time slot.';
 
   @override
   String get flowEachUserBatchHasAProcessingLimit =>
-      'Each user batch has a processing limit. Slow upstream responses, quota limits or large uploads can end the round; the reason appears in the last result. Processing resumes in the next daily window. Queue time is excluded.';
+      'Each round has a time limit excluding queue time. Slow reads, usage limits or large uploads can end it early. Check the last result. Processing continues the next day.';
 
   @override
   String flowAfterReadingCabinetScoresEachUserHas(String p0) {
@@ -2912,7 +2912,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowLinkYourCabinetIdentityUsingAQR =>
-      'Link your cabinet identity using a QR code to share credentials across all three sources. A normal QR sync also links it automatically. Diving-Fish requires OAuth with read/write permission and AWMC NET only requires a linked QQ (no import token needed); only LXNS auto-sync requires a personal API key on this page.\n\nQuick sync is scheduled between 08:00 and 24:00 China time. The three sources share one cabinet score fetch, then compare and upload changes separately.\n\nProgress shows the current stage, pages read, uploaded and submitted scores, and elapsed time. Upstream waits show a reason and estimated retry time. Last results include duration, cabinet data collection time and the next retry.\n\nAuto sync shares an upstream request budget and rate limit. It pauses with a reason during maintenance, quota shortages or network errors instead of continuously retrying.\n\nDisabling during a run stops later batches; submitted scores remain. Uncertain uploads are checked before retrying to avoid duplicates.';
+      'Link your cabinet identity using a QR code to share credentials across all three sources. A normal QR sync also links it automatically. Diving-Fish requires OAuth with read/write permission and AWMC NET only requires a linked QQ (no import token needed); only LXNS auto-sync requires a personal API key on this page.\n\nQuick sync is scheduled between 08:00 and 24:00 China time. The three sources share one cabinet score fetch, then compare and upload changes separately.\n\nProgress shows the current stage, pages read, uploaded and submitted scores, and elapsed time. Service delays show a reason and estimated retry time. Last results include duration, cabinet data collection time and the next retry.\n\nAuto sync has usage limits. It pauses with a reason during maintenance, when the limit is reached or if the network fails instead of continuously retrying.\n\nDisabling during a run stops later batches; submitted scores remain. Uncertain uploads are checked before retrying to avoid duplicates.';
 
   @override
   String get flowSaving => 'Saving…';
@@ -3002,7 +3002,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get flowWaitingForUpstreamRecovery => 'Waiting for upstream recovery';
+  String get flowWaitingForUpstreamRecovery => 'Waiting for sync to resume';
 
   @override
   String get flowPreviousRoundQueue => 'Previous batch results';
@@ -3084,12 +3084,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String flowAWMCGatewayUnavailableP0(String p0) {
-    return 'AWMC gateway unavailable: $p0';
+    return 'Cannot reach the AWMC score service. Check your connection and try later. $p0';
   }
 
   @override
   String get flowThisReadsOnlyTheActiveAccountPlay =>
-      'This reads only the active account play count. Use a newly generated QR code. Only one upstream request will be made.';
+      'Only the current account’s play count will be read. Use a fresh QR code for this single check.';
 
   @override
   String get flowMaimaiDXCHUNITHMLoginQRSGWCMAID2 =>
@@ -3097,7 +3097,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowEnterAValidSGWCMAIDCabinetLoginQR =>
-      'Enter a valid SGWCMAID cabinet login QR code';
+      'Use a fresh, uncropped cabinet login QR code from the official maimai account.';
 
   @override
   String get flowReadPlayCount => 'Read play count';
@@ -3597,7 +3597,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowCouldNotDeleteCredentialsTryAgain =>
-      'Could not delete credentials. Try again.';
+      'Could not delete sync credentials. Check the selected account and Auto Sync status before trying again.';
 
   @override
   String get flowDeleteUserCredentials => 'Delete user credentials';
@@ -4427,7 +4427,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String flowSaveFailedP0(String p0) {
-    return 'Save failed: $p0';
+    return 'Could not save “$p0”. Check free space and reopen the page to verify before retrying.';
   }
 
   @override
@@ -4655,7 +4655,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get flowCacheClearedReloading => 'Cache cleared. Reloading…';
 
   @override
-  String get flowCouldNotClearCache => 'Could not clear cache';
+  String get flowCouldNotClearCache =>
+      'Cache cleanup failed. Wait for downloads to finish. Do not clear app data.';
 
   @override
   String get flowSearchCollectibleNamesDescriptionsOrIDs =>
@@ -5054,7 +5055,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowLinkFailedCheckTheQRHasNot =>
-      'Link failed. Check the QR has not expired and try again.';
+      'Check whether linking succeeded. If not, check your connection and try a fresh QR code.';
 
   @override
   String get flowEnterYourPersonalKeyFirst => 'Enter your personal key first';
@@ -5071,16 +5072,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get flowQuickSyncing => 'Quick syncing…';
 
   @override
-  String get flowCheckingAWMCGateway => 'Checking AWMC gateway…';
+  String get flowCheckingAWMCGateway => 'Connecting to the AWMC score service…';
 
   @override
   String flowAWMCGatewayUnavailableP0SyncCancelledNo(String p0) {
-    return 'AWMC gateway unavailable ($p0). Sync cancelled.';
+    return 'Sync did not start because the AWMC score service could not be reached. Check your connection and try later. $p0';
   }
 
   @override
   String flowSyncingToP0ThroughAWMCGateway(String p0) {
-    return 'Syncing to $p0 through AWMC gateway…';
+    return 'Syncing to $p0 via AWMC…';
   }
 
   @override
@@ -5100,11 +5101,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowSentToDivingFishThroughAWMCGateway =>
-      'Sent to Diving-Fish through AWMC gateway';
+      'Scores synced to Diving Fish via AWMC';
 
   @override
   String get flowExportedToLXNSThroughAWMCGateway =>
-      'Exported to LXNS through AWMC gateway';
+      'Scores synced to LXNS via AWMC';
 
   @override
   String flowSyncCompleteP0P1(String p0, String p1) {
@@ -5133,7 +5134,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String flowUpstreamMessageTruncatedFullLengthP0Characters(String p0) {
-    return 'Upstream message truncated (full length: $p0 characters)';
+    return 'Only part of the reply is shown ($p0 characters total)';
   }
 
   @override
@@ -5162,7 +5163,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowThisKeyIsSentOnlyWithThis =>
-      'This key is sent only with this request to the AWMC gateway and is not stored locally.';
+      'This key is forwarded via AWMC for this sync only and is not saved on your device.';
 
   @override
   String get flowContinue => 'Continue';
@@ -5375,7 +5376,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowMaimaiScoreHubSignInFailedThe =>
-      'maimai Score Hub sign-in failed. The QR may have expired; generate a new one.';
+      'Sign-in failed. Get a fresh maimai login QR code for maimai Score Hub.';
 
   @override
   String flowSignInFailedP0(String p0) {
@@ -5977,7 +5978,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowSignInFailedTheQRMayHave =>
-      'Sign-in failed. The QR may have expired; generate a new one.';
+      'Sign-in failed. Get a fresh login QR code. Do not share it.';
 
   @override
   String get flowAllSongs => 'All songs';
@@ -6140,17 +6141,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get flowJustNow => 'Just now';
 
   @override
-  String get flowWaitingForUpstreamQuota => 'Waiting for upstream quota';
+  String get flowWaitingForUpstreamQuota => 'Waiting for sync capacity';
 
   @override
-  String get flowWaitingForUpstreamService => 'Waiting for upstream service';
+  String get flowWaitingForUpstreamService =>
+      'Waiting for the score service to recover';
 
   @override
-  String get flowWaitingForUpstreamGateway => 'Waiting for upstream gateway';
+  String get flowWaitingForUpstreamGateway =>
+      'Waiting to reconnect to the score service';
 
   @override
-  String get flowWaitingForUpstreamProcessing =>
-      'Waiting for upstream processing';
+  String get flowWaitingForUpstreamProcessing => 'Waiting for score processing';
 
   @override
   String flowP0RetryAroundP1(String p0, String p1) {
@@ -6166,10 +6168,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get flowProcessingTimedOut => 'Processing timed out';
 
   @override
-  String get flowQuotaInsufficient => 'Quota insufficient';
+  String get flowQuotaInsufficient => 'No sync capacity available right now';
 
   @override
-  String get flowUpstreamUnavailable => 'Upstream unavailable';
+  String get flowUpstreamUnavailable => 'Score service temporarily unavailable';
 
   @override
   String get flowUploadIncomplete => 'Upload incomplete';
@@ -6306,7 +6308,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get flowPartnerCollectible => 'Partners';
 
   @override
-  String get flowAwmcGateway => 'AWMC gateway';
+  String get flowAwmcGateway => 'AWMC score service';
 
   @override
   String get flowNormalSource => 'China library';
@@ -6352,10 +6354,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get flowSyncComplete2 => 'Sync complete';
 
   @override
-  String get flowWaitingForUpstreamQuota2 => 'Waiting for upstream quota…';
+  String get flowWaitingForUpstreamQuota2 => 'Waiting for sync capacity…';
 
   @override
-  String get flowWaitingForUpstreamService2 => 'Waiting for upstream service…';
+  String get flowWaitingForUpstreamService2 =>
+      'Waiting for score service recovery…';
 
   @override
   String flowReadingExistingScoresOnP0(String p0) {
@@ -6491,7 +6494,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get flowCheckingAWMCGateway2 => 'Checking AWMC gateway…';
+  String get flowCheckingAWMCGateway2 =>
+      'Connecting to the AWMC score service…';
 
   @override
   String get flowQuicklyReadingCabinetScores =>
@@ -6867,7 +6871,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowNoMaidataTxtFoundThisIsNot =>
-      'No maidata.txt found. This is not a valid chart package.';
+      'No maidata.txt found. Check the original chart pack contains this file before importing again.';
 
   @override
   String get flowUnsupportedMaidataTxtEncodingUseAUTF =>
@@ -8705,7 +8709,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowNoAppAvailableToViewImages =>
-      'No app available to view images';
+      'Use Photos or Files to view the image in the selected folder.';
 
   @override
   String get flowCopied => 'Copied';
@@ -10007,7 +10011,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowTranslationFailedTryAgainLater =>
-      'Translation failed. Try again later.';
+      'Could not translate. Check your connection and reopen title translation later.';
 
   @override
   String get flowNumberOfEntries => 'Number of entries';
@@ -10284,7 +10288,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rankingInvalidResponse => 'Invalid leaderboard response';
 
   @override
-  String get ratingFetchFailed => 'Could not fetch ratings';
+  String get ratingFetchFailed =>
+      'Ratings are unavailable. Check your connection and reopen this chart later.';
 
   @override
   String commentPostHttpFailed(String code) {
@@ -10777,7 +10782,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowCouldNotOpenABrowserLinkCopied3 =>
-      'Could not open a browser. Link copied to clipboard.';
+      'Link copied. Paste it into your browser’s address bar to open it.';
 
   @override
   String get flowRelatedCommunityProjectsTapACardTo =>
@@ -10951,7 +10956,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowCouldNotOpenTheLinkTryAgain =>
-      'Could not open the link. Try again later.';
+      'Could not open the link. Check the default browser and try again.';
 
   @override
   String get flowCouldNotLoadDocumentTapToRetry =>
@@ -11075,7 +11080,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowCouldNotSaveConfirmationPleaseRetry =>
-      'Could not save confirmation. Please retry.';
+      'Could not save your choice. Check free space and confirm again.';
 
   @override
   String get flowSeparateGuardianConsent => 'Separate guardian consent';
@@ -13139,7 +13144,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowCouldNotLoadSettingsPleaseRetry =>
-      'Could not load settings. Please retry.';
+      'Could not load settings. Tap here to reload before editing.';
 
   @override
   String get flowExcerptPlaybackLength => 'Excerpt playback length';
@@ -13769,11 +13774,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowWaitForRetryAfterSecondsOrQuotaResetAtBefore =>
-      'Wait for retryAfterSeconds or quota.resetAt before retrying';
+      'The recovery time is unknown. Try later.';
 
   @override
   String flowRetryAfterSecondsP0S(String p0) {
-    return 'retryAfterSeconds (${p0}s)';
+    return 'Try again in $p0 seconds.';
   }
 
   @override
@@ -13795,7 +13800,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowSettingsWereNotSavedPleaseRetry =>
-      'Settings were not saved. Please retry.';
+      'Settings were not saved. Check free space and set the option again.';
 
   @override
   String flowP0Count(String p0) {
@@ -13807,11 +13812,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Allow ChiffonMai to install updates';
 
   @override
-  String get flowCouldNotOpenInstaller => 'Could not open installer';
+  String get flowCouldNotOpenInstaller =>
+      'Could not open the installer. Check free space and try installing from the update page.';
 
   @override
   String get flowCouldNotOpenInstallationPermissionSettings =>
-      'Could not open installation permission settings';
+      'Search device settings for Install unknown apps, verify ChiffonMai before allowing it, then return.';
 
   @override
   String get flowActionFailedPleaseRetry => 'Action failed. Please retry.';
@@ -14728,7 +14734,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get svcTheUpstreamReturnedPagedScoresReadingStopped =>
-      'The upstream returned paged scores; reading stopped this round to avoid repeated requests.';
+      'Only some scores arrived. Reading stopped. Check the next sync result later.';
 
   @override
   String get svcNoValidScoresSupportedByTheTarget =>
@@ -14752,11 +14758,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get svcTheUpstreamQuotaCannotBeConfirmedOr =>
-      'The upstream quota cannot be confirmed or is used up. The task will continue once it recovers.';
+      'Sync capacity is unknown or exhausted. Sync will resume automatically when available. No new scan is needed.';
 
   @override
   String get svcTheUpstreamServiceIsUnavailableTheTask =>
-      'The upstream service is unavailable. The task is paused and will continue after it recovers.';
+      'Cabinet scores are unavailable. Sync will resume automatically when the service recovers.';
 
   @override
   String get svcThisMorningSProcessingWindowHasEnded =>
@@ -14807,7 +14813,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String svcTheAWMCGatewayIsUnavailableP0(String p0) {
-    return 'The AWMC gateway is unavailable: $p0';
+    return 'Could not connect to the AWMC score service. $p0';
   }
 
   @override
@@ -14820,7 +14826,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get svcTheCurrentGatewayUpstreamCannotReadWithout =>
-      'The current gateway upstream cannot read without a QR code. Use regular sync.';
+      'Reading cabinet scores requires a scan this time. Choose standard QR sync.';
 
   @override
   String svcQuickReadFailedP0(String p0) {
@@ -14829,11 +14835,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get svcTheAWMCGatewayReturnedAnInvalidScore =>
-      'The AWMC gateway returned an invalid score page cursor';
+      'Could not read the remaining cabinet scores. Try later.';
 
   @override
   String get svcTheAWMCGatewayReturnedPagedResultsReading =>
-      'The AWMC gateway returned paged results; reading stopped to avoid repeated requests';
+      'Reading stopped because only some cabinet scores arrived. Try later.';
 
   @override
   String get svcNoValidScoresWereReadNothingWas =>
@@ -15228,7 +15234,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String svcTooManyAWMCNETRequestsTryAgain(String p0) {
-    return 'Too many AWMC NET requests. Try again later.\n$p0';
+    return 'AWMC score requests are temporarily limited.\n$p0';
   }
 
   @override
@@ -15463,7 +15469,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get svcTheGatewayCouldNotReachItsOrigin =>
-      'The gateway could not reach its origin: the CDN returned an error page with invalid headers (SpeedOnline). This is usually a gateway/origin timeout; try again later.';
+      'No result from AWMC yet. Check back later.';
 
   @override
   String svcRequestFailedP0(String p0) {
@@ -15475,19 +15481,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get svcTheServerHasNoAWMCDeveloperKey =>
-      'The server has no AWMC developer key configured. Contact the administrator.';
+      'The AWMC score service setup is incomplete. Please notify the developer. No phone settings need changing.';
 
   @override
   String get svcHTTP401TokenMissingOrInvalid =>
-      'HTTP 401: token missing or invalid';
+      'AWMC could not verify this request. Try later.';
 
   @override
   String get svcHTTP403InsufficientBalanceRedeemTokensIn =>
-      'HTTP 403: service temporarily unavailable. Please try again later.';
+      'AWMC could not process this request. Try later.';
 
   @override
   String svcHTTPP0TheGatewayOrUpstreamFailed(String p0) {
-    return 'HTTP $p0: the gateway or upstream failed to forward';
+    return 'No result from AWMC yet ($p0)';
   }
 
   @override
@@ -15657,7 +15663,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountAuthorizationFailed =>
-      'Authorization or saving failed. Check your connection and input, then try again.';
+      'Authorization or saving failed. Check the linked accounts before authorizing again.';
 
   @override
   String get accountLXNSAuthorized => 'LXNS account authorized';
@@ -15785,7 +15791,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customTagNameDuplicate => 'A tag with this name already exists';
 
   @override
-  String get customTagSaveFailed => 'Could not save custom tags. Try again.';
+  String get customTagSaveFailed =>
+      'Tag not saved. Keep a copy of the name and check storage before saving again.';
 
   @override
   String get customTagForChart => 'Custom tags for this chart';
@@ -16189,7 +16196,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cabinetAppearanceFailed =>
-      'Could not sync cabinet appearance. Try again later.';
+      'Could not sync cabinet appearance. Check the account and connection before syncing again.';
 
   @override
   String get deleteAccountTitle => 'Delete account';
@@ -16294,7 +16301,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountFailed =>
-      'Deletion did not fully finish. Try again later.';
+      'Deletion was incomplete. Review what remains before deciding whether to continue.';
 
   @override
   String get commentReport => 'Report';
@@ -16388,7 +16395,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get awmcPlayableNotes => 'Playable notes';
 
   @override
-  String get awmcChartUnavailable => 'AWMC data is temporarily unavailable';
+  String get awmcChartUnavailable =>
+      'AWMC data is unavailable. Check your connection and reopen the chart later.';
 
   @override
   String get awmcGrowthPoster => 'Progress poster';
@@ -16453,8 +16461,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get awmcRivalIdHint => 'Rival cabinet ID';
 
   @override
-  String get awmcLocalMusicFallback =>
-      'Local library · fallback for older gateway';
+  String get awmcLocalMusicFallback => 'Using local song library';
 
   @override
   String get awmcNetSongHistory => 'AWMC NET cloud history';
@@ -16548,10 +16555,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get awmcCheckCatalogPage => 'Check items on this page';
 
   @override
-  String get awmcCatalogExists => 'Found in upstream catalog';
+  String get awmcCatalogExists => 'Listed in the AWMC catalog';
 
   @override
-  String get awmcCatalogMissing => 'Missing from upstream catalog';
+  String get awmcCatalogMissing => 'Not found in the AWMC catalog';
 
   @override
   String get awmcCatalogCheckUnknown => 'Check pending';
@@ -16980,24 +16987,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'Screenshot this bar or tap Copy diagnostics below when reporting';
 
   @override
-  String get errNetworkOffline =>
-      'Cannot reach server. Check your network or proxy and try again.';
+  String get errNetworkOffline => 'Could not connect to the service.';
 
   @override
-  String get errNetworkTimeout =>
-      'Server request timed out. Check your network and try again.';
+  String get errNetworkTimeout => 'No response arrived in time.';
 
   @override
-  String get errNetworkTls =>
-      'Secure connection handshake failed. Check device time or network.';
+  String get errNetworkTls => 'Could not establish a secure connection.';
 
   @override
   String get errNetworkInterrupted =>
-      'Network transfer was interrupted. Please try again.';
+      'Connection lost. The result is still unknown.';
 
   @override
   String get errDataParseFailed =>
-      'Unexpected response format. Failed to parse data.';
+      'The data is in an unexpected format and could not be read.';
 
   @override
   String get errFileIoFailed =>
@@ -17057,7 +17061,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errSuggestionRetryLater =>
-      'Tip: Wait a moment and retry. Include the code above if it keeps failing.';
+      'Try later. If it keeps failing, report the steps and time of the error.';
 
   @override
   String get errSuggestionCheckStorage =>
@@ -18910,4 +18914,497 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get integrityWarningLinkCopied =>
       'Could not open browser. Official download link copied to clipboard.';
+
+  @override
+  String get helpHeading => 'What to try first';
+
+  @override
+  String get helpUnknown =>
+      'Check whether your changes, scores or message already went through.\nIf the issue persists, copy the diagnostics and describe the page and action in your report. Leave out passwords, keys and QR codes.';
+
+  @override
+  String get helpNetwork =>
+      '1. Open a familiar site in your browser.\n2. If it fails too, switch to mobile data or another Wi-Fi network. If only this app is affected, wait a while.\nRefresh before resubmitting anything.';
+
+  @override
+  String get helpTls =>
+      'Enable automatic date and time on your phone, then try another trusted network. If it still fails, copy the diagnostics for your report.';
+
+  @override
+  String get helpWait =>
+      'Pause for now. Wait until the retry time shown, or check back later if no time is listed. Repeated taps will not speed things up.';
+
+  @override
+  String get helpServer =>
+      'Reopen this page later. Check whether any submission went through before sending it again.\nIf only this feature keeps failing, report it with the diagnostics.';
+
+  @override
+  String get helpForbidden =>
+      'Check that this account can view or edit the item. If the other person needs to approve access, wait for them. If access is already granted, report the issue with diagnostics.';
+
+  @override
+  String get helpMissing =>
+      'Go back, refresh the list and select the item again. If it is missing, an old link may have expired. Ask the sender for a new one.';
+
+  @override
+  String get helpAccount =>
+      'Open account linking under Me → Accounts and authorization. Choose the platform, verify the signed-in account and complete linking or authorization. Refresh data on the home page.';
+
+  @override
+  String get helpFish =>
+      '1. Open account linking under Me and select Diving Fish.\n2. Check the account in your browser and approve access. Allow score writing for uploads.\n3. Return to the app, check authorization again if prompted, then refresh data.';
+
+  @override
+  String get helpLx =>
+      'Open account linking under Me and choose LXNS authorization. Confirm the account in your browser and approve access. Return, select that account and refresh data.';
+
+  @override
+  String get helpAwmc =>
+      'Select AWMC NET in account linking under Me. Sign in to the AWMC forum and approve access. Return, verify the linked account and refresh data.';
+
+  @override
+  String get helpMismatch =>
+      'Stop before submitting. Check the selected account and the one signed in on the cabinet. Select the same player and refresh data. Do not use another player’s QR code.';
+
+  @override
+  String get helpRefresh =>
+      'On the home page, select the platform and account and refresh data. Return once scores appear. If they are still missing, check for play records on that platform.';
+
+  @override
+  String get helpSynced =>
+      'Your scores were submitted. No new scan is needed.\nOn the home page, select the same platform and account and refresh data only. If scores are still missing, refresh later or check the platform directly.';
+
+  @override
+  String get helpSync =>
+      'Do not scan again yet. Select the same account on the home page and refresh data to check the latest scores.\nCheck each platform separately. Retry only confirmed failures and wait for any pending results.';
+
+  @override
+  String get helpAuto =>
+      'Open Auto Sync and check the last result and next retry time. If waiting, keep your settings and let it resume. If access expired, authorize that account again.';
+
+  @override
+  String get helpBusy =>
+      'Wait for the current task to finish, then check the result. If it succeeded, no further action is needed. Keep the same account selected while it runs.';
+
+  @override
+  String get helpQr =>
+      'Generate a new QR code for your account. Use the clear original image with all edges visible. Avoid old screenshots and never share the code.';
+
+  @override
+  String get helpGateway =>
+      'Check that web pages load on your phone. If they do, try later. ChiffonMai uses AWMC to read cabinet scores. Scanning or linking again will not restore the connection.';
+
+  @override
+  String get helpBackup =>
+      'Keep the original. Select a full ChiffonMai backup. Import favorites and chart packs through their own menus.\nDownload a fresh copy if the file was forwarded, or export it again from the original device.';
+
+  @override
+  String get helpBackupSize =>
+      'Compare the file size with the limit shown. Keep oversized backups intact and report the size. Do not edit or send the backup itself.';
+
+  @override
+  String get helpBackupVersion =>
+      'Check that ChiffonMai created the file. If it came from a newer version, update the app before importing. If it still fails, keep the original and report both versions.';
+
+  @override
+  String get helpRestore =>
+      'Keep the original backup. Check accounts, favorites and settings. Avoid overwriting the backup, clearing app data or uninstalling. Report missing items with the diagnostics.';
+
+  @override
+  String get helpStorage =>
+      'Check free space in device settings. For reading, make sure the file is downloaded and has not moved. For saving, choose a writable local folder if available.';
+
+  @override
+  String get helpCapture =>
+      'Reopen the page and wait for images and scores to load. Start the export and stay on the page. Try a lower resolution if available.';
+
+  @override
+  String get helpImage =>
+      'Open the original photo and check that it is downloaded and clear. Select it again and crop around the entire text or cover, avoiding glare and obstructions.';
+
+  @override
+  String get helpOcrLogin =>
+      'Sign in to MaimaiHub again on the score recognition page. Once signed in, select the score image again.';
+
+  @override
+  String get helpMedia =>
+      'Try another song. If only this one fails, fetch its files again or try another available source. If it still fails, report the song, chart type and difficulty.';
+
+  @override
+  String get helpCatalog =>
+      'Update the song library and reopen the song or list. For individual missing charts, report the song, chart type and difficulty.';
+
+  @override
+  String get helpCompare =>
+      'Check that you both use the same platform and verify the shared ID. Refresh your own scores. If access is restricted, ask whether the other player wants to share.';
+
+  @override
+  String get helpRoom =>
+      'Check the lobby to see if the room still exists. Confirm the number with the host before joining. If the session ended, use a new room number.';
+
+  @override
+  String get helpLocation =>
+      'Turn on location and allow ChiffonMai to use it while open. Return to the map and locate again, or browse the map manually without granting access.';
+
+  @override
+  String get helpUpdate =>
+      'Check for app updates, install the latest version and reopen this feature. If already updated, report the app version and diagnostics.';
+
+  @override
+  String get helpQuotaTitle =>
+      'This service has reached its usage limit for now.';
+
+  @override
+  String get helpGatewayTitle => 'Could not reach AWMC to read cabinet scores.';
+
+  @override
+  String get helpServiceTitle => 'The service could not return a result.';
+
+  @override
+  String get helpLaunch =>
+      'Set a working default browser in device settings. If a copy link option is available, open the link in your browser and return to the app when finished.';
+
+  @override
+  String get helpRanking =>
+      'Check the leaderboard notice. Wait for maintenance to finish. For account restrictions or rejected scores, report the reason and diagnostics instead of uploading repeatedly.';
+
+  @override
+  String get helpQuick =>
+      'Run a standard sync with a fresh QR code from your own cabinet account. Confirm scores have updated before using quick sync next time. If it still fails, report the platform and diagnostics.';
+
+  @override
+  String get helpCredentials =>
+      'Check account authorization in account linking. If sync also requires a key, copy your current key from that platform, paste it in full and save. Never include it in reports.';
+
+  @override
+  String get helpSubmit =>
+      'Refresh the list or check your history for the submission. If it appears, do not resend. Otherwise keep a copy and try later.';
+
+  @override
+  String get helpSyncResult => 'Sync results';
+
+  @override
+  String helpRetryAt(Object time) {
+    return 'Try again after $time (device time).';
+  }
+
+  @override
+  String get helpInstall =>
+      'Tap Allow installation. Verify that the system page names ChiffonMai, allow installation and return. If it still fails, keep the current app and report the system message.';
+
+  @override
+  String get helpDownload =>
+      'Check free space, switch to a stable network and download again. If verification still fails, stop the installation, keep the current version and report the message.';
+
+  @override
+  String get helpPack =>
+      'Download the full chart pack to your device before importing. Get the original again if unpacked or renamed. If it still fails, report the file type and song.';
+
+  @override
+  String get helpAwmcAuthTitle => 'Authorize through the AWMC forum first.';
+
+  @override
+  String get helpProbe =>
+      'Could not contact AWMC. Sync has not started. Check that web pages load and try again later. No need to link your account again.';
+
+  @override
+  String get helpSyncService =>
+      'Cabinet scores are temporarily unavailable via AWMC.';
+
+  @override
+  String get helpRankingRetry =>
+      'Scores are saved locally. No new scan is needed. Later, select the same account, keep your leaderboard preferences and refresh data. If it still fails, report the time and platform.';
+
+  @override
+  String get helpRankingRemove =>
+      'Entries may still be visible. Stay opted out and refresh data later with the same account to retry removing the remaining entries.';
+
+  @override
+  String get helpSignOut =>
+      'Check whether the account still appears signed in. If so, sign out again once online. Do not clear app data to sign out as local records could be lost.';
+
+  @override
+  String get helpAccountCheck =>
+      'Check the selected account. If you just switched, reopen the page and confirm that the same player is shown before continuing.';
+
+  @override
+  String get helpNoScores =>
+      'Confirm you played on the cabinet with this account. If you have played, check scores on the platform later. If still empty, report the platform and play time.';
+
+  @override
+  String get helpCheckUpdate =>
+      'Check that websites open on your phone and check for updates later. If only updates keep failing, report your current version. No need to uninstall.';
+
+  @override
+  String get helpSearch =>
+      'Clear filters and search with part of the title. If the song is missing from the library, update it. If missing only from scores, check the account and refresh data.';
+
+  @override
+  String get helpIndex =>
+      'Update the library, check that covers load and reopen cover recognition. If it still fails, check free space and report the diagnostics.';
+
+  @override
+  String get helpRoomCreate =>
+      'Return to the lobby to check if the room already exists. If missing, check your connection before retrying. If others cannot create rooms either, report the time and app version.';
+
+  @override
+  String get helpCheckFields =>
+      'Keep a copy of your input. Check required fields, length and format. Correct the highlighted items before submitting again.';
+
+  @override
+  String get helpAttachment =>
+      'Check that the image opens in Photos. Crop or compress it, save as JPG or PNG under 4 MB and select it again. Hide QR codes, keys and other private information.';
+
+  @override
+  String get helpSurveyDone =>
+      'Your response was already submitted. Refresh the survey list instead of resending. If missing, report the survey title and approximate submission time.';
+
+  @override
+  String get helpSurveyClosed =>
+      'This survey no longer accepts responses. Copy any text you want to keep before checking the list for a new survey.';
+
+  @override
+  String get helpDevice =>
+      'Copy any text you want to keep, reopen the app and return to this page. Use the original device and do not clear app data.';
+
+  @override
+  String get helpConflict =>
+      'Copy your edits, refresh the list and reopen the latest record. Apply only missing changes to avoid overwriting other updates.';
+
+  @override
+  String get helpDeleted =>
+      'Refresh the list. If the item is gone, no further action is needed. Otherwise check this account has permission to delete it before retrying.';
+
+  @override
+  String get helpOAuth =>
+      'Close the old authorization page and start again from the app. Check the account on the new page, approve and return. Do not reuse old links.';
+
+  @override
+  String get helpOAuthDenied =>
+      'Authorization was not completed. If you cancelled on purpose, just go back. To use this feature, start again in the app and check the account and permissions before approving.';
+
+  @override
+  String get helpConfig =>
+      'This service is unavailable. Use other features for now. No account or phone settings need changing. If it persists, report the feature, time and app version.';
+
+  @override
+  String get helpAutoRunning =>
+      'Check the task, linked account and last result in Auto Sync. If running, let it finish without adding it again or rescanning.';
+
+  @override
+  String get helpAutoRenew =>
+      'Open Auto Sync, check the account and platform, then renew or enable the task as prompted. Check the next run time before leaving.';
+
+  @override
+  String get helpAutoFull =>
+      'Auto Sync is at capacity. Sync manually for now and check Auto Sync later. Repeated scans cannot free up a slot.';
+
+  @override
+  String get helpAutoMissing =>
+      'Select the account you used for Auto Sync and refresh the task list. Enable it again only if the task is absent and you still want automatic updates.';
+
+  @override
+  String get helpRoomReady =>
+      'Check the player count and ready indicators in the room. Once enough players are ready, ask the host to start.';
+
+  @override
+  String get helpRoomHost =>
+      'Check the member list and ask the host to do this. If the host just changed, wait for the room to update.';
+
+  @override
+  String get helpRound =>
+      'Check the round and timer. If the round ended, you gave up or used all guesses, wait for the next round. Otherwise wait for results before advancing.';
+
+  @override
+  String get helpRoomPool =>
+      'Ask the host to widen the difficulty range or include more versions and genres before starting again. Update the song library if no songs appear.';
+
+  @override
+  String get helpAlreadyIn =>
+      'Check your current room in the lobby. To switch rooms, leave the current one and wait for confirmation before joining another.';
+
+  @override
+  String get helpGuess =>
+      'Check the current prompt and remove extra spaces or duplicate guesses. For letter guesses, enter one allowed character at a time.';
+
+  @override
+  String get helpRankingLoad =>
+      'Check the leaderboard and filters, then refresh. If it is updating, reopen it later. There is no need to sync personal scores again.';
+
+  @override
+  String get helpLoad =>
+      'Check that a website opens, then reload this page. If other pages work, try this one again later.';
+
+  @override
+  String get helpCache =>
+      'Wait for downloads or exports to finish before reopening cache management. Do not clear app data or uninstall.';
+
+  @override
+  String get helpSettings =>
+      'Check free space and reopen settings to see whether changes were saved. Retry only missing changes. Do not clear app data.';
+
+  @override
+  String get helpNote =>
+      'Could not save the note. Copy the text, check free space and return to save it.';
+
+  @override
+  String get helpPreview =>
+      'Preview failed. Check that the audio plays on this device, then select the file again.';
+
+  @override
+  String get helpLoginQr =>
+      'Get a fresh login QR code from the official maimai account and use the full image or login link. Do not share it.';
+
+  @override
+  String get helpQrTitle => 'This QR code cannot be used.';
+
+  @override
+  String get helpPermission =>
+      'Check the account and permissions. For management actions, ask an authorized administrator.';
+
+  @override
+  String get helpLarge =>
+      'The submission is too large. Keep the originals and reduce attachments or compress images before resending.';
+
+  @override
+  String get helpReadError => 'Could not load this content.';
+
+  @override
+  String get helpSaveError => 'Could not confirm whether changes were saved.';
+
+  @override
+  String get helpTechnical => 'The app did not receive a valid response.';
+
+  @override
+  String get helpClock =>
+      'Use automatic date and time, switch to a trusted network and reopen this page.';
+
+  @override
+  String get helpFriendConsent =>
+      'Check the friend’s Diving Fish account. Ask them to authorize access on their own device, then compare again. Do not relink your account or request their login QR code.';
+
+  @override
+  String get helpFriendTitle => 'This friend’s scores are unavailable.';
+
+  @override
+  String get helpAuthTitle => 'Authorization was not completed.';
+
+  @override
+  String get helpReadRanking => 'Could not load the leaderboard.';
+
+  @override
+  String get helpSearchTitle => 'Could not display search results.';
+
+  @override
+  String get helpOfflineTitle => 'A player is offline.';
+
+  @override
+  String get helpOfflinePlayer =>
+      'Ask offline players to check their network and return to the room. Once everyone is online and ready, the host can start.';
+
+  @override
+  String get helpAdminKey =>
+      'Check that the admin key is complete without extra spaces. Go back if you are not an administrator. Never send the key in a report.';
+
+  @override
+  String get helpSyncSource =>
+      'Check that the source platform shows the right account and complete scores. If empty, sync there first and verify the scores before migrating.';
+
+  @override
+  String get helpMigration =>
+      'Check the destination scores and both accounts’ permissions. Migrate again only after confirming that the import failed.';
+
+  @override
+  String get helpAudio =>
+      'Download failed. Check your connection and free space, then try another song. Report the title if only this one fails.';
+
+  @override
+  String get helpRandom =>
+      'Could not draw a chart. Widen the difficulty and genre filters and check for matching charts before retrying.';
+
+  @override
+  String get helpUnknownShort =>
+      'Check if the action took effect first. If the problem persists, report the feature and time.';
+
+  @override
+  String get helpCamera =>
+      'Camera unavailable. Check ChiffonMai’s camera permission in device settings, close other camera apps and scan again. You can also go back and select an image.';
+
+  @override
+  String get helpSaveHistory =>
+      'Note the score and date, reopen score history and check whether it changed. If unchanged, check free space before retrying.';
+
+  @override
+  String get helpBind =>
+      'Cabinet identity is unconfirmed. Check the account and get a fresh maimai QR code for yourself. Use the full image and do not share it.';
+
+  @override
+  String get helpSaveAccount =>
+      'Could not save authorization. Check storage and the linked account list. Authorize again only if the account is missing.';
+
+  @override
+  String get helpCacheRead => 'Could not read cache size.';
+
+  @override
+  String get helpCacheClear => 'Cache cleanup did not finish.';
+
+  @override
+  String get helpFullUnavailable =>
+      'Full sync is unavailable. For scores only, choose standard sync with a new QR code. Do not reuse a submitted code.';
+
+  @override
+  String get helpScoreUncertain => 'Could not confirm that scores were saved.';
+
+  @override
+  String get helpScoreChanged =>
+      'Scores changed on the destination during sync. Refresh that account and check the latest scores before deciding whether to sync again.';
+
+  @override
+  String get helpPartialScores =>
+      'Not all scores could be retrieved. Keep existing records and check the platform later. For recurring gaps report the platform, song and difficulty.';
+
+  @override
+  String get helpMatchScores =>
+      'Update the library and check that both platforms list these charts. If still missing, report song names, chart types and difficulties.';
+
+  @override
+  String get helpSyncHold =>
+      'Cabinet scores could not be read. Check the result later without resubmitting the same QR code.';
+
+  @override
+  String get helpRetryLimit => 'The usage limit has been reached for now.';
+
+  @override
+  String get helpCheckInAccount =>
+      'Account changed during check-in. Verify the account and check the record later.';
+
+  @override
+  String get helpPickFile =>
+      'Download the full file to your phone and check it opens. Select an original in a supported format. Renaming the extension will not convert it.';
+
+  @override
+  String get helpSaveFolder =>
+      'Choose a writable local folder in the file picker, grant access and export again. Check free space or try another folder if needed.';
+
+  @override
+  String get helpAfterSync => 'Scores synced, but local data did not refresh.';
+
+  @override
+  String get helpLink =>
+      'Could not open the link. Install or select a default browser, then open the link again.';
+
+  @override
+  String get helpStyle =>
+      'Check whether the cabinet appearance changed. If not, verify your account and connection before syncing it later.';
+
+  @override
+  String get helpImageSave =>
+      'Check free space and permission to save photos. Look in Photos before saving again to avoid duplicates.';
+
+  @override
+  String get helpWallpaper =>
+      'Open the original in Photos to confirm it is on the device. For large images, save a smaller JPG or PNG and select it again.';
+
+  @override
+  String get helpPickTitle => 'Could not read the selected file.';
 }

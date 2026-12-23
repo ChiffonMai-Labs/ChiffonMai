@@ -8,6 +8,8 @@ import 'package:http/io_client.dart' show IOClient;
 import 'package:http_parser/http_parser.dart' show MediaType;
 import 'package:my_first_flutter_app/api/ApiUrls.dart';
 import 'AppError.dart';
+import 'QuotaRetryHint.dart';
+import '../l10n/AppMessages.dart';
 import 'SensitiveRedactor.dart';
 
 /// 带超时和连接池复用的 HTTP 客户端，所有 API 调用统一使用此类。
@@ -116,22 +118,33 @@ class ApiClient {
                 ? legacyError
                 : 'HTTP ${response.statusCode}';
 
+    // 旧接口有时只给 error。仅识别已知代号，不能将任意响应写进错误码。
+    final legacyOnly = switch (legacyError) {
+      'image_too_large' || 'empty_image' || 'unsupported_image_format' ||
+      'survey_expired' || 'survey_closed' || 'survey_not_found' || 'missing_client_token' ||
+      'already_submitted' || 'qr_invalid' || 'fish_consent_required' ||
+      'awmc_oauth_required' || 'rate_limited' || 'quota_exceeded' ||
+      'upstream_unavailable' => 'SRV-${legacyError!.toUpperCase().replaceAll('_', '-')}',
+      _ => null,
+    };
     final code = (serverErrorCode != null && serverErrorCode.isNotEmpty)
         ? serverErrorCode
         : (legacyCode != null && legacyCode.isNotEmpty)
             ? 'SRV-${legacyCode.toUpperCase().replaceAll('_', '-')}'
-            : (fallbackCode ?? 'NET-HTTP-${response.statusCode}');
+            : (legacyOnly ?? fallbackCode ?? 'NET-HTTP-${response.statusCode}');
 
     final detailParts = <String>[
       if (urlSummary.isNotEmpty) '接口: $urlSummary',
       '状态: HTTP ${response.statusCode}',
+      if (serverUserMessage != null || serverMessage != null)
+        'message=${serverUserMessage ?? serverMessage}',
       if (legacyCode != null && legacyCode.isNotEmpty) 'legacyCode=$legacyCode',
       if (legacyError != null && legacyError.isNotEmpty) 'legacyError=$legacyError',
       if (jsonBody == null && rawBodyText.isNotEmpty)
         'body=${rawBodyText.length > 240 ? '${rawBodyText.substring(0, 240)}…' : rawBodyText}',
     ];
 
-    return AppErrorMapper.fromMessage(
+    final mapped = AppErrorMapper.fromMessage(
       rawMsg,
       title: title,
       stage: (serverStage != null && serverStage.isNotEmpty) ? serverStage : stage,
@@ -141,6 +154,15 @@ class ApiClient {
       httpStatus: response.statusCode,
       technicalDetail: SensitiveRedactor.redact(detailParts.join('\n')),
     );
+    if (response.statusCode == 429 || response.statusCode == 503) {
+      final hint = retryTimeHint(jsonBody ?? const {}, retryAfter: response.headers['retry-after']);
+      if (hint != null) {
+        final reason = response.statusCode == 429
+            ? appL10n.helpRetryLimit : appL10n.helpServiceTitle;
+        return mapped.copyWith(userMessage: '$reason\n$hint');
+      }
+    }
+    return mapped;
   }
 
   /// 合并默认请求头。

@@ -338,7 +338,7 @@ abstract class AppLocalizations {
   /// No description provided for @languageSaveFailed.
   ///
   /// In zh, this message translates to:
-  /// **'语言设置保存失败，请重试'**
+  /// **'语言偏好未能保存。请检查剩余空间，再选择一次语言。'**
   String get languageSaveFailed;
 
   /// No description provided for @homeSearchScope.
@@ -470,7 +470,7 @@ abstract class AppLocalizations {
   /// No description provided for @wallpaperColorFailed.
   ///
   /// In zh, this message translates to:
-  /// **'暂时无法读取系统壁纸配色，请稍后重试'**
+  /// **'暂时读不到系统壁纸配色。可以先手动选择主题色，稍后再试。'**
   String get wallpaperColorFailed;
 
   /// No description provided for @wallpaperApplied.
@@ -644,13 +644,13 @@ abstract class AppLocalizations {
   /// No description provided for @syncAndGateway.
   ///
   /// In zh, this message translates to:
-  /// **'同步与网关'**
+  /// **'同步与服务连接'**
   String get syncAndGateway;
 
   /// No description provided for @gatewayTimeout.
   ///
   /// In zh, this message translates to:
-  /// **'AWMC 网关检测超时'**
+  /// **'AWMC 连接等待时间'**
   String get gatewayTimeout;
 
   /// No description provided for @gatewayTimeoutHint.
@@ -662,7 +662,7 @@ abstract class AppLocalizations {
   /// No description provided for @gatewayTimeoutDialogHint.
   ///
   /// In zh, this message translates to:
-  /// **'线路1 同步前会先请求 GET /v1/health 探活；超过这个时间视为网关不可用，直接取消同步。'**
+  /// **'线路 1 在同步前会先检查能否连接 AWMC。超过设定时间仍未收到回复，本次同步就不会开始。网络较慢时可适当延长等待时间。'**
   String get gatewayTimeoutDialogHint;
 
   /// No description provided for @enterIntegerSeconds.
@@ -992,7 +992,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingSaveFailed.
   ///
   /// In zh, this message translates to:
-  /// **'设置保存失败，请重试'**
+  /// **'设置未能保存。请检查剩余空间，重新打开设置核对。'**
   String get settingSaveFailed;
 
   /// No description provided for @autoInstall.
@@ -1094,7 +1094,7 @@ abstract class AppLocalizations {
   /// No description provided for @wallpaperCropFailed.
   ///
   /// In zh, this message translates to:
-  /// **'裁剪失败，请重试'**
+  /// **'裁剪失败。请换用已下载到手机的 JPG 或 PNG 图片再试。'**
   String get wallpaperCropFailed;
 
   /// No description provided for @setWallpaper.
@@ -1124,13 +1124,13 @@ abstract class AppLocalizations {
   /// No description provided for @gatewayTimeoutSemantics.
   ///
   /// In zh, this message translates to:
-  /// **'AWMC 网关检测超时，当前 {seconds} 秒'**
+  /// **'AWMC 连接等待时间，当前 {seconds} 秒'**
   String gatewayTimeoutSemantics(int seconds);
 
   /// No description provided for @gatewayTimeoutSaved.
   ///
   /// In zh, this message translates to:
-  /// **'AWMC 网关检测超时已设为 {seconds} 秒'**
+  /// **'AWMC 连接等待时间已设为 {seconds} 秒'**
   String gatewayTimeoutSaved(int seconds);
 
   /// No description provided for @allowedSeconds.
@@ -3278,7 +3278,7 @@ abstract class AppLocalizations {
   /// No description provided for @featureWaitingForUpstream.
   ///
   /// In zh, this message translates to:
-  /// **'等待上游'**
+  /// **'等待同步服务'**
   String get featureWaitingForUpstream;
 
   /// No description provided for @featureSyncing.
@@ -3782,13 +3782,13 @@ abstract class AppLocalizations {
   /// No description provided for @flowCouldNotSaveYourPersonalKeyTry.
   ///
   /// In zh, this message translates to:
-  /// **'个人 key 保存失败，请重试'**
+  /// **'密钥未能保存。请核对账号并检查手机剩余空间，再重新粘贴完整密钥。反馈时请勿发送密钥。'**
   String get flowCouldNotSaveYourPersonalKeyTry;
 
   /// No description provided for @flowCouldNotDisableAutoSyncYourKey.
   ///
   /// In zh, this message translates to:
-  /// **'无法关闭对应自动同步，个人 key 未清除，请重试'**
+  /// **'未能关闭自动同步，密钥仍保留。请刷新任务状态，确认关闭成功后再移除密钥。'**
   String get flowCouldNotDisableAutoSyncYourKey;
 
   /// No description provided for @flowAWMCNETScoreImportToken.
@@ -4322,7 +4322,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowCouldNotSaveYourAppearanceChooseAgain.
   ///
   /// In zh, this message translates to:
-  /// **'装扮未能保存，请重新选择'**
+  /// **'装扮未保存。请先确认当前账号，再重新选择装扮并保存。'**
   String get flowCouldNotSaveYourAppearanceChooseAgain;
 
   /// No description provided for @flowChooseWhereToSaveLogs.
@@ -4544,7 +4544,7 @@ abstract class AppLocalizations {
   /// No description provided for @officialParams.
   ///
   /// In zh, this message translates to:
-  /// **'请输入上游提供的数字编号。'**
+  /// **'请输入 AWMC 提供的数字编号。'**
   String get officialParams;
 
   /// No description provided for @officialHint.
@@ -4592,7 +4592,7 @@ abstract class AppLocalizations {
   /// No description provided for @officialGateway.
   ///
   /// In zh, this message translates to:
-  /// **'AWMC 网关状态'**
+  /// **'AWMC 服务状态'**
   String get officialGateway;
 
   /// No description provided for @officialGatewayHint.
@@ -4604,13 +4604,13 @@ abstract class AppLocalizations {
   /// No description provided for @officialUp.
   ///
   /// In zh, this message translates to:
-  /// **'网关连接正常'**
+  /// **'AWMC 连接正常'**
   String get officialUp;
 
   /// No description provided for @officialDown.
   ///
   /// In zh, this message translates to:
-  /// **'暂时无法确认网关连接'**
+  /// **'暂时无法确认 AWMC 连接是否正常'**
   String get officialDown;
 
   /// No description provided for @officialHold.
@@ -4688,7 +4688,7 @@ abstract class AppLocalizations {
   /// No description provided for @officialUnknown.
   ///
   /// In zh, this message translates to:
-  /// **'上游未公布类型编号含义，请按已知编号查询。'**
+  /// **'AWMC 未公布此编号的含义，请使用已知编号查询。'**
   String get officialUnknown;
 
   /// No description provided for @cabinetFriends.
@@ -5108,13 +5108,13 @@ abstract class AppLocalizations {
   /// No description provided for @flowUsersAreProcessedInDailyBatchesNew.
   ///
   /// In zh, this message translates to:
-  /// **'每天分批排队处理；批次进行中或等待开始时新加入用户会排在当前批次末尾，批次结束后与其他用户一起进入下一轮随机排序；上游限流或队列较长时会顺延到后续窗口。'**
+  /// **'每天分批处理。新加入的玩家先排在当前批次末尾，下一轮再一起随机排序。服务繁忙或排队人数较多时，会顺延到后续时段。'**
   String get flowUsersAreProcessedInDailyBatchesNew;
 
   /// No description provided for @flowEachUserBatchHasAProcessingLimit.
   ///
   /// In zh, this message translates to:
-  /// **'单个用户批次有整体处理时限：上游慢响应、配额不足或大量上传超过时限时，会自动结束本轮并在上轮结果中说明原因，次日窗口继续（排队等待不计入）。'**
+  /// **'每轮处理都有时间限制，排队时间不算在内。读取成绩过慢、暂时没有可用的同步次数或上传量过大时，本轮可能提前结束。请查看上轮结果，任务会在次日继续。'**
   String get flowEachUserBatchHasAProcessingLimit;
 
   /// No description provided for @flowAfterReadingCabinetScoresEachUserHas.
@@ -5126,7 +5126,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowLinkYourCabinetIdentityUsingAQR.
   ///
   /// In zh, this message translates to:
-  /// **'输入二维码绑定机台身份后，同步凭据可供三个数据源共用；也可以通过一次普通二维码同步自动完成绑定。水鱼需完成包含读写权限的 OAuth 授权、AWMC NET 需绑定 QQ（两者均免导入 Token），仅落雪自动同步需在本页填写个人 API 密钥。\n\n每天在北京时间 08:00–24:00 分时安排快速同步：同一用户的三个数据源共用一份机台成绩读取结果，再分别读取目标成绩并上传变化。\n\n执行中会显示当前阶段、已读取页数、上传与已提交条数、已用时长；遇到上游等待会显示原因和预计重试时间。上轮结果会给出耗时、机台数据采集时间和下次重试时间。\n\n自动同步使用统一的上游请求预算和限流；遇到维护、配额不足或网络错误会暂停并显示原因，不会连续重试。\n\n正在执行时关闭，会停止后续批次，已经提交的成绩会保留；上传结果不确定时会先核对，不盲目重复提交。'**
+  /// **'输入二维码绑定机台身份后，同步凭据可供三个数据源共用；也可以通过一次普通二维码同步自动完成绑定。水鱼需完成包含读写权限的 OAuth 授权、AWMC NET 需绑定 QQ（两者均免导入 Token），仅落雪自动同步需在本页填写个人 API 密钥。\n\n每天在北京时间 08:00–24:00 分时安排快速同步：同一用户的三个数据源共用一份机台成绩读取结果，再分别读取目标成绩并上传变化。\n\n执行中会显示当前阶段、已读取页数、上传与已提交条数、已用时长；等待成绩服务恢复时会显示原因和预计重试时间。上轮结果会给出耗时、机台数据采集时间和下次重试时间。\n\n自动同步可用次数有限。遇到维护、次数用完或网络异常会暂停并显示原因，不会连续重试。\n\n正在执行时关闭，会停止后续批次，已经提交的成绩会保留；上传结果不确定时会先核对，不盲目重复提交。'**
   String get flowLinkYourCabinetIdentityUsingAQR;
 
   /// No description provided for @flowSaving.
@@ -5258,7 +5258,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowWaitingForUpstreamRecovery.
   ///
   /// In zh, this message translates to:
-  /// **'等待上游恢复'**
+  /// **'等待同步服务恢复'**
   String get flowWaitingForUpstreamRecovery;
 
   /// No description provided for @flowPreviousRoundQueue.
@@ -5402,13 +5402,13 @@ abstract class AppLocalizations {
   /// No description provided for @flowAWMCGatewayUnavailableP0.
   ///
   /// In zh, this message translates to:
-  /// **'AWMC 网关当前不可用：{p0}'**
+  /// **'暂时连不上 AWMC 成绩服务。请先检查网络，稍后再试。{p0}'**
   String flowAWMCGatewayUnavailableP0(String p0);
 
   /// No description provided for @flowThisReadsOnlyTheActiveAccountPlay.
   ///
   /// In zh, this message translates to:
-  /// **'本功能只读取当前活动账号的游玩次数。请使用一张刚生成的二维码；本次操作只会请求一次上游接口。'**
+  /// **'只读取当前账号的游玩次数。请用刚生成的二维码，本次只会查询一次。'**
   String get flowThisReadsOnlyTheActiveAccountPlay;
 
   /// No description provided for @flowMaimaiDXCHUNITHMLoginQRSGWCMAID2.
@@ -5420,7 +5420,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowEnterAValidSGWCMAIDCabinetLoginQR.
   ///
   /// In zh, this message translates to:
-  /// **'请输入有效的 SGWCMAID 机台登入二维码'**
+  /// **'请使用舞萌公众号刚生成的机台登录二维码，保留完整图片。'**
   String get flowEnterAValidSGWCMAIDCabinetLoginQR;
 
   /// No description provided for @flowReadPlayCount.
@@ -6212,7 +6212,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowCouldNotDeleteCredentialsTryAgain.
   ///
   /// In zh, this message translates to:
-  /// **'用户凭据删除失败，请重试'**
+  /// **'未能删除同步凭据。请先核对当前账号和自动同步状态，确认后再操作。'**
   String get flowCouldNotDeleteCredentialsTryAgain;
 
   /// No description provided for @flowDeleteUserCredentials.
@@ -7611,7 +7611,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowSaveFailedP0.
   ///
   /// In zh, this message translates to:
-  /// **'保存失败：{p0}'**
+  /// **'未能保存「{p0}」。请检查剩余空间，重新打开页面核对后再试。'**
   String flowSaveFailedP0(String p0);
 
   /// No description provided for @flowSaveImage.
@@ -7971,7 +7971,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowCouldNotClearCache.
   ///
   /// In zh, this message translates to:
-  /// **'清除缓存失败'**
+  /// **'未能清理缓存。等下载完成后再试，无需清除应用数据。'**
   String get flowCouldNotClearCache;
 
   /// No description provided for @flowSearchCollectibleNamesDescriptionsOrIDs.
@@ -8649,7 +8649,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowLinkFailedCheckTheQRHasNot.
   ///
   /// In zh, this message translates to:
-  /// **'绑定失败，请确认二维码未过期后重试'**
+  /// **'请先查看机台身份是否已绑定。若未绑定，检查网络后用新生成的二维码再试。'**
   String get flowLinkFailedCheckTheQRHasNot;
 
   /// No description provided for @flowEnterYourPersonalKeyFirst.
@@ -8679,19 +8679,19 @@ abstract class AppLocalizations {
   /// No description provided for @flowCheckingAWMCGateway.
   ///
   /// In zh, this message translates to:
-  /// **'正在检查 AWMC 网关...'**
+  /// **'正在连接 AWMC 成绩服务…'**
   String get flowCheckingAWMCGateway;
 
   /// No description provided for @flowAWMCGatewayUnavailableP0SyncCancelledNo.
   ///
   /// In zh, this message translates to:
-  /// **'AWMC 网关当前不可用（{p0}），已取消同步'**
+  /// **'暂时连不上 AWMC 成绩服务，本次同步尚未开始。请检查网络，稍后再试。{p0}'**
   String flowAWMCGatewayUnavailableP0SyncCancelledNo(String p0);
 
   /// No description provided for @flowSyncingToP0ThroughAWMCGateway.
   ///
   /// In zh, this message translates to:
-  /// **'正在通过 AWMC 网关同步到{p0}...'**
+  /// **'正在通过 AWMC 同步到{p0}…'**
   String flowSyncingToP0ThroughAWMCGateway(String p0);
 
   /// No description provided for @flowP0ScoresAreUpToDateNo.
@@ -8715,13 +8715,13 @@ abstract class AppLocalizations {
   /// No description provided for @flowSentToDivingFishThroughAWMCGateway.
   ///
   /// In zh, this message translates to:
-  /// **'已通过 AWMC 网关推送到水鱼'**
+  /// **'已通过 AWMC 将成绩同步到水鱼'**
   String get flowSentToDivingFishThroughAWMCGateway;
 
   /// No description provided for @flowExportedToLXNSThroughAWMCGateway.
   ///
   /// In zh, this message translates to:
-  /// **'已通过 AWMC 网关导出到落雪'**
+  /// **'已通过 AWMC 将成绩同步到落雪'**
   String get flowExportedToLXNSThroughAWMCGateway;
 
   /// No description provided for @flowSyncCompleteP0P1.
@@ -8769,7 +8769,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowUpstreamMessageTruncatedFullLengthP0Characters.
   ///
   /// In zh, this message translates to:
-  /// **'上游 msg 过长已截断（完整 {p0} 字符）'**
+  /// **'回复较长，只显示部分内容（共 {p0} 字符）'**
   String flowUpstreamMessageTruncatedFullLengthP0Characters(String p0);
 
   /// No description provided for @flowDuration.
@@ -8817,7 +8817,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowThisKeyIsSentOnlyWithThis.
   ///
   /// In zh, this message translates to:
-  /// **'该密钥只会随本次请求发送给 AWMC 网关转发，不会保存在本机。'**
+  /// **'本次同步会通过 AWMC 转交该密钥，不会保存在本机。'**
   String get flowThisKeyIsSentOnlyWithThis;
 
   /// No description provided for @flowContinue.
@@ -9147,7 +9147,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowMaimaiScoreHubSignInFailedThe.
   ///
   /// In zh, this message translates to:
-  /// **'maimai Score Hub 登录失败，二维码可能已过期，请重新生成'**
+  /// **'登录失败。请重新获取舞萌登录二维码，用最新一张登录 maimai Score Hub。'**
   String get flowMaimaiScoreHubSignInFailedThe;
 
   /// No description provided for @flowSignInFailedP0.
@@ -10102,7 +10102,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowSignInFailedTheQRMayHave.
   ///
   /// In zh, this message translates to:
-  /// **'登录失败，二维码可能已过期，请重新生成'**
+  /// **'登录失败。请重新获取登录二维码，使用最新一张，勿与他人分享。'**
   String get flowSignInFailedTheQRMayHave;
 
   /// No description provided for @flowAllSongs.
@@ -10372,25 +10372,25 @@ abstract class AppLocalizations {
   /// No description provided for @flowWaitingForUpstreamQuota.
   ///
   /// In zh, this message translates to:
-  /// **'等待上游配额恢复'**
+  /// **'等待可用的同步次数'**
   String get flowWaitingForUpstreamQuota;
 
   /// No description provided for @flowWaitingForUpstreamService.
   ///
   /// In zh, this message translates to:
-  /// **'等待上游服务恢复'**
+  /// **'等待成绩服务恢复'**
   String get flowWaitingForUpstreamService;
 
   /// No description provided for @flowWaitingForUpstreamGateway.
   ///
   /// In zh, this message translates to:
-  /// **'等待上游网关恢复'**
+  /// **'等待重新连接成绩服务'**
   String get flowWaitingForUpstreamGateway;
 
   /// No description provided for @flowWaitingForUpstreamProcessing.
   ///
   /// In zh, this message translates to:
-  /// **'等待上游处理'**
+  /// **'等待成绩处理完成'**
   String get flowWaitingForUpstreamProcessing;
 
   /// No description provided for @flowP0RetryAroundP1.
@@ -10414,13 +10414,13 @@ abstract class AppLocalizations {
   /// No description provided for @flowQuotaInsufficient.
   ///
   /// In zh, this message translates to:
-  /// **'配额不足'**
+  /// **'暂时没有可用的同步次数'**
   String get flowQuotaInsufficient;
 
   /// No description provided for @flowUpstreamUnavailable.
   ///
   /// In zh, this message translates to:
-  /// **'上游不可用'**
+  /// **'成绩服务暂时不可用'**
   String get flowUpstreamUnavailable;
 
   /// No description provided for @flowUploadIncomplete.
@@ -10648,7 +10648,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowAwmcGateway.
   ///
   /// In zh, this message translates to:
-  /// **'AWMC 网关'**
+  /// **'AWMC 成绩服务'**
   String get flowAwmcGateway;
 
   /// No description provided for @flowNormalSource.
@@ -10720,13 +10720,13 @@ abstract class AppLocalizations {
   /// No description provided for @flowWaitingForUpstreamQuota2.
   ///
   /// In zh, this message translates to:
-  /// **'等待上游配额恢复…'**
+  /// **'等待可用的同步次数…'**
   String get flowWaitingForUpstreamQuota2;
 
   /// No description provided for @flowWaitingForUpstreamService2.
   ///
   /// In zh, this message translates to:
-  /// **'等待上游服务恢复…'**
+  /// **'等待成绩服务恢复…'**
   String get flowWaitingForUpstreamService2;
 
   /// No description provided for @flowReadingExistingScoresOnP0.
@@ -10930,7 +10930,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowCheckingAWMCGateway2.
   ///
   /// In zh, this message translates to:
-  /// **'正在检查 AWMC 网关…'**
+  /// **'正在连接 AWMC 成绩服务…'**
   String get flowCheckingAWMCGateway2;
 
   /// No description provided for @flowQuicklyReadingCabinetScores.
@@ -11542,7 +11542,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowNoMaidataTxtFoundThisIsNot.
   ///
   /// In zh, this message translates to:
-  /// **'这个压缩包里没找到 maidata.txt，不是有效的谱面包'**
+  /// **'找不到 maidata.txt。请确认选择的是完整谱面包，解压检查文件是否缺失后再导入。'**
   String get flowNoMaidataTxtFoundThisIsNot;
 
   /// No description provided for @flowUnsupportedMaidataTxtEncodingUseAUTF.
@@ -14650,7 +14650,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowNoAppAvailableToViewImages.
   ///
   /// In zh, this message translates to:
-  /// **'没有找到能查看图片的应用'**
+  /// **'请打开系统相册或文件管理器，在刚才的保存位置查看图片。'**
   String get flowNoAppAvailableToViewImages;
 
   /// No description provided for @flowCopied.
@@ -16769,7 +16769,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowTranslationFailedTryAgainLater.
   ///
   /// In zh, this message translates to:
-  /// **'翻译失败，请稍后重试'**
+  /// **'暂时翻译不了。请检查网络，稍后重新打开歌名翻译。'**
   String get flowTranslationFailedTryAgainLater;
 
   /// No description provided for @flowNumberOfEntries.
@@ -17252,7 +17252,7 @@ abstract class AppLocalizations {
   /// No description provided for @ratingFetchFailed.
   ///
   /// In zh, this message translates to:
-  /// **'获取评分信息失败'**
+  /// **'暂时看不到评分。请检查网络，稍后重新打开这张谱面。'**
   String get ratingFetchFailed;
 
   /// No description provided for @commentPostHttpFailed.
@@ -18050,7 +18050,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowCouldNotOpenABrowserLinkCopied3.
   ///
   /// In zh, this message translates to:
-  /// **'无法打开浏览器，链接已复制到剪贴板'**
+  /// **'已复制链接。请打开浏览器，粘贴到地址栏后访问。'**
   String get flowCouldNotOpenABrowserLinkCopied3;
 
   /// No description provided for @flowRelatedCommunityProjectsTapACardTo.
@@ -18314,7 +18314,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowCouldNotOpenTheLinkTryAgain.
   ///
   /// In zh, this message translates to:
-  /// **'无法打开链接，请稍后重试'**
+  /// **'无法打开链接。请检查默认浏览器设置，再回来打开。'**
   String get flowCouldNotOpenTheLinkTryAgain;
 
   /// No description provided for @flowCouldNotLoadDocumentTapToRetry.
@@ -18524,7 +18524,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowCouldNotSaveConfirmationPleaseRetry.
   ///
   /// In zh, this message translates to:
-  /// **'确认记录保存失败，请重试'**
+  /// **'确认记录未保存。请检查手机剩余空间，再点一次确认。'**
   String get flowCouldNotSaveConfirmationPleaseRetry;
 
   /// No description provided for @flowSeparateGuardianConsent.
@@ -21903,7 +21903,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowCouldNotLoadSettingsPleaseRetry.
   ///
   /// In zh, this message translates to:
-  /// **'设置加载失败，请重试'**
+  /// **'设置加载失败。点这里重新读取，加载好后再修改。'**
   String get flowCouldNotLoadSettingsPleaseRetry;
 
   /// No description provided for @flowExcerptPlaybackLength.
@@ -22965,13 +22965,13 @@ abstract class AppLocalizations {
   /// No description provided for @flowWaitForRetryAfterSecondsOrQuotaResetAtBefore.
   ///
   /// In zh, this message translates to:
-  /// **'等待 retryAfterSeconds 或 quota.resetAt 后再重试'**
+  /// **'暂时无法确定恢复时间，请稍后再试。'**
   String get flowWaitForRetryAfterSecondsOrQuotaResetAtBefore;
 
   /// No description provided for @flowRetryAfterSecondsP0S.
   ///
   /// In zh, this message translates to:
-  /// **'retryAfterSeconds（{p0} 秒）'**
+  /// **'请等待 {p0} 秒后再试。'**
   String flowRetryAfterSecondsP0S(String p0);
 
   /// No description provided for @flowRetryAfterP0OrP1.
@@ -23001,7 +23001,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowSettingsWereNotSavedPleaseRetry.
   ///
   /// In zh, this message translates to:
-  /// **'设置未保存，请重试'**
+  /// **'设置没有保存。请检查手机剩余空间，再重新设置一次。'**
   String get flowSettingsWereNotSavedPleaseRetry;
 
   /// No description provided for @flowP0Count.
@@ -23019,13 +23019,13 @@ abstract class AppLocalizations {
   /// No description provided for @flowCouldNotOpenInstaller.
   ///
   /// In zh, this message translates to:
-  /// **'无法打开安装界面'**
+  /// **'无法打开安装界面。请先检查剩余空间，再从应用更新页面尝试安装。'**
   String get flowCouldNotOpenInstaller;
 
   /// No description provided for @flowCouldNotOpenInstallationPermissionSettings.
   ///
   /// In zh, this message translates to:
-  /// **'无法打开安装权限设置'**
+  /// **'请在手机设置中搜索「安装未知应用」，核对应用名称为 ChiffonMai 后再授权，完成后返回应用。'**
   String get flowCouldNotOpenInstallationPermissionSettings;
 
   /// No description provided for @flowActionFailedPleaseRetry.
@@ -24507,7 +24507,7 @@ abstract class AppLocalizations {
   /// No description provided for @svcTheUpstreamReturnedPagedScoresReadingStopped.
   ///
   /// In zh, this message translates to:
-  /// **'上游返回了分页成绩，本轮已停止读取，避免连续请求'**
+  /// **'本次只收到部分成绩，已停止读取。请稍后查看下一轮同步结果。'**
   String get svcTheUpstreamReturnedPagedScoresReadingStopped;
 
   /// No description provided for @svcNoValidScoresSupportedByTheTarget.
@@ -24543,13 +24543,13 @@ abstract class AppLocalizations {
   /// No description provided for @svcTheUpstreamQuotaCannotBeConfirmedOr.
   ///
   /// In zh, this message translates to:
-  /// **'上游配额暂不可确认或已用尽，任务会在恢复后继续'**
+  /// **'暂时无法确认还有多少次同步机会，或可用次数已用完。恢复后会自动继续，无需重新扫码。'**
   String get svcTheUpstreamQuotaCannotBeConfirmedOr;
 
   /// No description provided for @svcTheUpstreamServiceIsUnavailableTheTask.
   ///
   /// In zh, this message translates to:
-  /// **'上游服务暂不可用，任务已暂停，恢复后继续'**
+  /// **'暂时无法读取机台成绩。服务恢复后会自动继续，无需重新开启同步。'**
   String get svcTheUpstreamServiceIsUnavailableTheTask;
 
   /// No description provided for @svcThisMorningSProcessingWindowHasEnded.
@@ -24621,7 +24621,7 @@ abstract class AppLocalizations {
   /// No description provided for @svcTheAWMCGatewayIsUnavailableP0.
   ///
   /// In zh, this message translates to:
-  /// **'AWMC 网关暂不可用：{p0}'**
+  /// **'暂时无法连接 AWMC 成绩服务。{p0}'**
   String svcTheAWMCGatewayIsUnavailableP0(String p0);
 
   /// No description provided for @svcScorePagingWasAbnormalTheUpdateStopped.
@@ -24639,7 +24639,7 @@ abstract class AppLocalizations {
   /// No description provided for @svcTheCurrentGatewayUpstreamCannotReadWithout.
   ///
   /// In zh, this message translates to:
-  /// **'当前网关上游不支持免二维码读取，请使用普通同步'**
+  /// **'本次需要扫码才能读取机台成绩，请选择普通二维码同步。'**
   String get svcTheCurrentGatewayUpstreamCannotReadWithout;
 
   /// No description provided for @svcQuickReadFailedP0.
@@ -24651,13 +24651,13 @@ abstract class AppLocalizations {
   /// No description provided for @svcTheAWMCGatewayReturnedAnInvalidScore.
   ///
   /// In zh, this message translates to:
-  /// **'AWMC 网关返回了无效的成绩分页游标'**
+  /// **'暂时无法继续读取剩余的机台成绩，请稍后再试。'**
   String get svcTheAWMCGatewayReturnedAnInvalidScore;
 
   /// No description provided for @svcTheAWMCGatewayReturnedPagedResultsReading.
   ///
   /// In zh, this message translates to:
-  /// **'AWMC 网关返回了分页结果，本次已停止读取，避免连续请求'**
+  /// **'只收到部分机台成绩，本次已停止读取，请稍后再试。'**
   String get svcTheAWMCGatewayReturnedPagedResultsReading;
 
   /// No description provided for @svcNoValidScoresWereReadNothingWas.
@@ -25222,7 +25222,7 @@ abstract class AppLocalizations {
   /// No description provided for @svcTooManyAWMCNETRequestsTryAgain.
   ///
   /// In zh, this message translates to:
-  /// **'AWMC NET 请求过于频繁，请稍后再试\n{p0}'**
+  /// **'暂时无法继续查询 AWMC 成绩。\n{p0}'**
   String svcTooManyAWMCNETRequestsTryAgain(String p0);
 
   /// No description provided for @svcAWMCNETChimeUserReadFailed.
@@ -25552,7 +25552,7 @@ abstract class AppLocalizations {
   /// No description provided for @svcTheGatewayCouldNotReachItsOrigin.
   ///
   /// In zh, this message translates to:
-  /// **'网关回源失败：CDN 返回了非法响应头的错误页（SpeedOnline），通常是网关/回源超时，稍后重试即可'**
+  /// **'暂时无法从 AWMC 获取结果，请稍后查看。'**
   String get svcTheGatewayCouldNotReachItsOrigin;
 
   /// No description provided for @svcRequestFailedP0.
@@ -25570,25 +25570,25 @@ abstract class AppLocalizations {
   /// No description provided for @svcTheServerHasNoAWMCDeveloperKey.
   ///
   /// In zh, this message translates to:
-  /// **'服务端尚未配置 AWMC 开发者密钥，请联系管理员'**
+  /// **'AWMC 成绩服务尚未配置完成，请反馈给开发者。无需更改手机设置。'**
   String get svcTheServerHasNoAWMCDeveloperKey;
 
   /// No description provided for @svcHTTP401TokenMissingOrInvalid.
   ///
   /// In zh, this message translates to:
-  /// **'HTTP 401：令牌缺失或无效'**
+  /// **'AWMC 暂时无法验证本次请求，请稍后再试。'**
   String get svcHTTP401TokenMissingOrInvalid;
 
   /// No description provided for @svcHTTP403InsufficientBalanceRedeemTokensIn.
   ///
   /// In zh, this message translates to:
-  /// **'HTTP 403：服务暂不可用，请稍后重试'**
+  /// **'AWMC 暂时无法处理这次请求，请稍后再试。'**
   String get svcHTTP403InsufficientBalanceRedeemTokensIn;
 
   /// No description provided for @svcHTTPP0TheGatewayOrUpstreamFailed.
   ///
   /// In zh, this message translates to:
-  /// **'HTTP {p0}：网关或上游转发失败'**
+  /// **'暂时无法从 AWMC 获取结果（{p0}）'**
   String svcHTTPP0TheGatewayOrUpstreamFailed(String p0);
 
   /// No description provided for @svcUsedP0Tokens.
@@ -25829,7 +25829,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountAuthorizationFailed.
   ///
   /// In zh, this message translates to:
-  /// **'授权或保存失败，请检查网络与输入后重试'**
+  /// **'授权或保存失败。请先在账号管理中确认是否已绑定，再决定是否重新授权。'**
   String get accountAuthorizationFailed;
 
   /// No description provided for @accountLXNSAuthorized.
@@ -26069,7 +26069,7 @@ abstract class AppLocalizations {
   /// No description provided for @customTagSaveFailed.
   ///
   /// In zh, this message translates to:
-  /// **'保存自定义标签失败，请重试'**
+  /// **'标签未能保存。请先记下标签名称，检查手机剩余空间后再保存。'**
   String get customTagSaveFailed;
 
   /// No description provided for @customTagForChart.
@@ -26759,7 +26759,7 @@ abstract class AppLocalizations {
   /// No description provided for @cabinetAppearanceFailed.
   ///
   /// In zh, this message translates to:
-  /// **'无法同步机台装扮，请稍后再试。'**
+  /// **'机台装扮未能同步。请先核对账号，检查网络后再同步装扮。'**
   String get cabinetAppearanceFailed;
 
   /// No description provided for @deleteAccountTitle.
@@ -26939,7 +26939,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAccountFailed.
   ///
   /// In zh, this message translates to:
-  /// **'删除没有全部完成，请稍后重试。'**
+  /// **'删除只完成了部分操作。请先查看还保留了哪些数据，确认仍需删除后再继续。'**
   String get deleteAccountFailed;
 
   /// No description provided for @commentReport.
@@ -27119,7 +27119,7 @@ abstract class AppLocalizations {
   /// No description provided for @awmcChartUnavailable.
   ///
   /// In zh, this message translates to:
-  /// **'暂时无法读取 AWMC 数据'**
+  /// **'暂时无法读取 AWMC 数据。请检查网络，稍后重新打开谱面。'**
   String get awmcChartUnavailable;
 
   /// No description provided for @awmcGrowthPoster.
@@ -27245,7 +27245,7 @@ abstract class AppLocalizations {
   /// No description provided for @awmcLocalMusicFallback.
   ///
   /// In zh, this message translates to:
-  /// **'本地曲库 · 旧网关回退'**
+  /// **'正在使用本地曲库'**
   String get awmcLocalMusicFallback;
 
   /// No description provided for @awmcNetSongHistory.
@@ -27413,13 +27413,13 @@ abstract class AppLocalizations {
   /// No description provided for @awmcCatalogExists.
   ///
   /// In zh, this message translates to:
-  /// **'上游图鉴有记录'**
+  /// **'AWMC 图鉴有记录'**
   String get awmcCatalogExists;
 
   /// No description provided for @awmcCatalogMissing.
   ///
   /// In zh, this message translates to:
-  /// **'上游图鉴未找到'**
+  /// **'AWMC 图鉴未找到'**
   String get awmcCatalogMissing;
 
   /// No description provided for @awmcCatalogCheckUnknown.
@@ -28152,31 +28152,31 @@ abstract class AppLocalizations {
   /// No description provided for @errNetworkOffline.
   ///
   /// In zh, this message translates to:
-  /// **'无法连接服务器，请检查网络或代理设置后重试'**
+  /// **'暂时连接不上服务。'**
   String get errNetworkOffline;
 
   /// No description provided for @errNetworkTimeout.
   ///
   /// In zh, this message translates to:
-  /// **'请求服务器超时，请检查网络后重试'**
+  /// **'等待结果的时间过长，暂时没有收到回复。'**
   String get errNetworkTimeout;
 
   /// No description provided for @errNetworkTls.
   ///
   /// In zh, this message translates to:
-  /// **'安全连接握手失败，请检查系统时间或网络环境'**
+  /// **'暂时无法建立安全连接。'**
   String get errNetworkTls;
 
   /// No description provided for @errNetworkInterrupted.
   ///
   /// In zh, this message translates to:
-  /// **'网络传输意外中断，请重试'**
+  /// **'连接中断，暂时无法确认结果。'**
   String get errNetworkInterrupted;
 
   /// No description provided for @errDataParseFailed.
   ///
   /// In zh, this message translates to:
-  /// **'返回数据格式异常，解析失败'**
+  /// **'收到的数据格式不符合预期，暂时无法读取。'**
   String get errDataParseFailed;
 
   /// No description provided for @errFileIoFailed.
@@ -28266,7 +28266,7 @@ abstract class AppLocalizations {
   /// No description provided for @errSuggestionRetryLater.
   ///
   /// In zh, this message translates to:
-  /// **'建议：等待几秒后重试，若多次失败请附带上方排查编号反馈'**
+  /// **'请稍后再试。如果多次失败，反馈时请说明操作步骤和出错时间。'**
   String get errSuggestionRetryLater;
 
   /// No description provided for @errSuggestionCheckStorage.
@@ -31404,6 +31404,774 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'无法自动打开浏览器，官方下载链接已复制到剪贴板'**
   String get integrityWarningLinkCopied;
+
+  /// No description provided for @helpHeading.
+  ///
+  /// In zh, this message translates to:
+  /// **'推荐解决方法'**
+  String get helpHeading;
+
+  /// No description provided for @helpUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'先确认刚才的操作是否已经生效，尤其是提交成绩或发送内容时。\n如果问题还在，点「复制排查信息」，反馈时写明刚才在哪个页面、点了什么。请勿附上密码、密钥或二维码。'**
+  String get helpUnknown;
+
+  /// No description provided for @helpNetwork.
+  ///
+  /// In zh, this message translates to:
+  /// **'1. 用浏览器打开一个常用网页，确认手机能上网。\n2. 如果网页也打不开，换用移动网络或其他 Wi-Fi。如果只有这里打不开，稍后再试。\n刚提交过内容的话，先刷新查看是否已成功。'**
+  String get helpNetwork;
+
+  /// No description provided for @helpTls.
+  ///
+  /// In zh, this message translates to:
+  /// **'在手机的日期与时间设置中开启自动校时，再换一个可信的网络试试。如果仍然连不上，请复制排查信息反馈。'**
+  String get helpTls;
+
+  /// No description provided for @helpWait.
+  ///
+  /// In zh, this message translates to:
+  /// **'先暂停操作。有显示可重试时间时，等到那个时间再试。没有的话，过一会儿再查看。连续点击不会让服务更快恢复。'**
+  String get helpWait;
+
+  /// No description provided for @helpServer.
+  ///
+  /// In zh, this message translates to:
+  /// **'稍后重新打开这个页面，看看内容能否正常显示。如果刚才提交过数据，先查看结果，避免重复提交。\n其他功能正常、只有这里一直失败时，请复制排查信息反馈。'**
+  String get helpServer;
+
+  /// No description provided for @helpForbidden.
+  ///
+  /// In zh, this message translates to:
+  /// **'先确认当前账号有权查看或修改这项内容。如果页面提示需要对方同意，请等对方授权。确认有权限仍打不开时，请复制排查信息反馈。'**
+  String get helpForbidden;
+
+  /// No description provided for @helpMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回上一页，刷新列表后重新选择。如果列表里已经找不到这项内容，旧链接可能已失效，请向分享者索取新链接。'**
+  String get helpMissing;
+
+  /// No description provided for @helpAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开「我的 → 账号与授权 → 绑定与授权管理」，选择这次使用的平台。核对登录的账号，按提示完成绑定或授权，再回到首页刷新数据。'**
+  String get helpAccount;
+
+  /// No description provided for @helpFish.
+  ///
+  /// In zh, this message translates to:
+  /// **'1. 在「我的 → 账号与授权 → 绑定与授权管理」选择水鱼，打开授权页。\n2. 核对浏览器里登录的水鱼账号，确认授权。需要上传成绩时，请允许写入成绩。\n3. 返回应用，如果看到「我已授权，重新检测」，点它确认后再刷新数据。'**
+  String get helpFish;
+
+  /// No description provided for @helpLx.
+  ///
+  /// In zh, this message translates to:
+  /// **'在「我的 → 账号与授权 → 绑定与授权管理」选择落雪一键授权。确认浏览器里登录的是要查分的账号，同意授权后返回应用，选中该账号刷新数据。'**
+  String get helpLx;
+
+  /// No description provided for @helpAwmc.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开「我的 → 账号与授权 → 绑定与授权管理」，选择 AWMC NET，按提示登录 AWMC 论坛并同意授权。返回应用核对绑定的账号，再刷新数据。'**
+  String get helpAwmc;
+
+  /// No description provided for @helpMismatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'先停止提交，核对当前选中的账号和机台上登录的账号。切换到同一位玩家的账号后刷新数据。请勿用其他玩家的二维码继续操作。'**
+  String get helpMismatch;
+
+  /// No description provided for @helpRefresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'回到首页，选中要查分的平台和账号，点「刷新数据」。等成绩显示后再回到这里。如果仍然没有成绩，请核对该平台上是否已有游玩记录。'**
+  String get helpRefresh;
+
+  /// No description provided for @helpSynced.
+  ///
+  /// In zh, this message translates to:
+  /// **'成绩已经提交成功，无需重新扫码。\n回到首页，选中刚才同步的平台和账号，只点「刷新数据」。如果仍未更新，稍后再刷新，或到对应平台查看最新成绩。'**
+  String get helpSynced;
+
+  /// No description provided for @helpSync.
+  ///
+  /// In zh, this message translates to:
+  /// **'先别重复扫码。回到首页，选中刚才同步的账号，点「刷新数据」核对最新成绩。\n如果同步到多个平台，请分别查看结果。只对确认失败的平台重新同步，结果还不确定时请先等待。'**
+  String get helpSync;
+
+  /// No description provided for @helpAuto.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开「自动同步」，查看上轮结果和下次重试时间。如果显示等待中，保留当前设置，任务会按提示继续。若提示授权失效，请先为对应账号重新授权。'**
+  String get helpAuto;
+
+  /// No description provided for @helpBusy.
+  ///
+  /// In zh, this message translates to:
+  /// **'等当前任务结束，再查看页面上的结果。如果已经完成，就不用重复操作了。处理期间请保持当前账号不变。'**
+  String get helpBusy;
+
+  /// No description provided for @helpQr.
+  ///
+  /// In zh, this message translates to:
+  /// **'用自己的账号重新生成二维码，选择完整、清晰的原图，保留四周的边框。不要用过期截图，也不要把二维码发给别人。'**
+  String get helpQr;
+
+  /// No description provided for @helpGateway.
+  ///
+  /// In zh, this message translates to:
+  /// **'先确认手机能正常打开网页。如果可以，请稍后再试。ChiffonMai 需要通过 AWMC 读取机台成绩，暂时连不上时，反复扫码或重新绑定账号都无助于恢复连接。'**
+  String get helpGateway;
+
+  /// No description provided for @helpBackup.
+  ///
+  /// In zh, this message translates to:
+  /// **'保留原文件，确认选的是 ChiffonMai 导出的完整数据备份。收藏夹和谱面包要从各自的导入入口打开。\n如果文件经过转发，请重新下载原件。原设备还在的话，也可以重新导出备份。'**
+  String get helpBackup;
+
+  /// No description provided for @helpBackupSize.
+  ///
+  /// In zh, this message translates to:
+  /// **'先核对文件大小和页面提示的上限。超出上限的备份无法直接处理，请保留原文件并反馈文件大小。不要自行删改备份内容，也不用上传备份文件。'**
+  String get helpBackupSize;
+
+  /// No description provided for @helpBackupVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认文件由 ChiffonMai 导出。如果备份来自更新的版本，请先更新应用再导入。仍不兼容时，保留原件并反馈导出和导入时的版本号。'**
+  String get helpBackupVersion;
+
+  /// No description provided for @helpRestore.
+  ///
+  /// In zh, this message translates to:
+  /// **'先保留备份原件，检查账号、收藏和设置是否完整。暂时不要覆盖备份、清除应用数据或卸载。发现有缺失时，请复制排查信息并说明缺少哪些内容。'**
+  String get helpRestore;
+
+  /// No description provided for @helpStorage.
+  ///
+  /// In zh, this message translates to:
+  /// **'先在手机设置里查看剩余空间。读文件时，确认文件已下载到本机且没有被移动。保存文件时，若可选择位置，请换到本机可写入的文件夹。'**
+  String get helpStorage;
+
+  /// No description provided for @helpCapture.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新打开要导出的页面，等图片和成绩都显示后再导出。生成期间先留在页面上。如果可以调整图片大小，请降低分辨率再试。'**
+  String get helpCapture;
+
+  /// No description provided for @helpImage.
+  ///
+  /// In zh, this message translates to:
+  /// **'在相册里打开原图，确认图片已下载且文字或曲绘清晰。重新选择原图，裁剪时完整保留要识别的区域，避开遮挡和反光。'**
+  String get helpImage;
+
+  /// No description provided for @helpOcrLogin.
+  ///
+  /// In zh, this message translates to:
+  /// **'回到成绩识别页面，重新登录 MaimaiHub。确认页面显示已登录后，再选择刚才的成绩图片进行识别。'**
+  String get helpOcrLogin;
+
+  /// No description provided for @helpMedia.
+  ///
+  /// In zh, this message translates to:
+  /// **'先试试其他歌曲能否正常加载。如果只有这一首失败，请重新获取这首歌的资源，有其他下载来源时可换一个。仍然失败时请反馈曲名、谱面类型和难度。'**
+  String get helpMedia;
+
+  /// No description provided for @helpCatalog.
+  ///
+  /// In zh, this message translates to:
+  /// **'先更新曲库，再重新打开这首歌或列表。如果只有个别谱面缺失，请反馈曲名、谱面类型和难度，方便核对。'**
+  String get helpCatalog;
+
+  /// No description provided for @helpCompare.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认双方使用的是同一个查分平台，重新核对对方提供的编号。先刷新自己的成绩，如果对方限制了查看权限，请对方确认是否愿意开放。'**
+  String get helpCompare;
+
+  /// No description provided for @helpRoom.
+  ///
+  /// In zh, this message translates to:
+  /// **'先回到大厅查看房间是否还在。请房主确认当前房间号，再尝试加入。如果房间已结束，请使用新房间号。'**
+  String get helpRoom;
+
+  /// No description provided for @helpLocation.
+  ///
+  /// In zh, this message translates to:
+  /// **'在手机设置中开启定位，并允许 ChiffonMai 在使用期间获取位置。回到地图再次定位。如果不想授权，可以手动移动地图查找机厅。'**
+  String get helpLocation;
+
+  /// No description provided for @helpUpdate.
+  ///
+  /// In zh, this message translates to:
+  /// **'先检查应用更新，安装新版后重新打开这个功能。如果已经是最新版，请复制排查信息并附上当前版本号反馈。'**
+  String get helpUpdate;
+
+  /// No description provided for @helpQuotaTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'这项服务暂时达到使用上限'**
+  String get helpQuotaTitle;
+
+  /// No description provided for @helpGatewayTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法连接提供机台成绩的 AWMC 服务'**
+  String get helpGatewayTitle;
+
+  /// No description provided for @helpServiceTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法从服务获取结果'**
+  String get helpServiceTitle;
+
+  /// No description provided for @helpLaunch.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认手机上有可用的浏览器，并在系统设置中选择默认浏览器。如果页面提供复制链接的选项，请复制后在浏览器中打开，完成后回到应用。'**
+  String get helpLaunch;
+
+  /// No description provided for @helpRanking.
+  ///
+  /// In zh, this message translates to:
+  /// **'先查看排行榜页面的提示。如果正在维护，请等维护结束。如果账号被限制或成绩未通过检查，请保留原因和排查信息反馈，避免反复上传。'**
+  String get helpRanking;
+
+  /// No description provided for @helpQuick.
+  ///
+  /// In zh, this message translates to:
+  /// **'先用自己的机台账号生成新二维码，完成一次普通二维码同步。确认成绩更新后，下次再使用快速同步。如果仍然无法使用，请反馈所选平台和排查信息。'**
+  String get helpQuick;
+
+  /// No description provided for @helpCredentials.
+  ///
+  /// In zh, this message translates to:
+  /// **'先在「绑定与授权管理」确认目标账号已授权。如果同步页面还要求填写密钥，请从对应平台复制自己的有效密钥，完整粘贴后保存。不要在反馈中附上密钥。'**
+  String get helpCredentials;
+
+  /// No description provided for @helpSubmit.
+  ///
+  /// In zh, this message translates to:
+  /// **'先刷新当前列表或查看自己的记录，确认刚才的内容有没有发出去。若已显示，无需重发。若一直没有显示，请保留原文，稍后再试。'**
+  String get helpSubmit;
+
+  /// No description provided for @helpSyncResult.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步结果'**
+  String get helpSyncResult;
+
+  /// No description provided for @helpRetryAt.
+  ///
+  /// In zh, this message translates to:
+  /// **'请在 {time} 后再试（手机本地时间）。'**
+  String helpRetryAt(Object time);
+
+  /// No description provided for @helpInstall.
+  ///
+  /// In zh, this message translates to:
+  /// **'点「允许安装」，在系统页面核对应用名称为 ChiffonMai，再允许安装并返回。若仍然无法安装，请保留现有应用并反馈系统提示。'**
+  String get helpInstall;
+
+  /// No description provided for @helpDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查手机剩余空间，换到稳定的网络后点「重新下载」。如果仍提示安装包校验失败，请停止安装，保留当前版本并反馈提示内容。'**
+  String get helpDownload;
+
+  /// No description provided for @helpPack.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认选择的是完整的谱面包，先下载到本机再导入。如果文件已经解压或改过后缀，请重新获取原文件。仍然失败时请反馈文件格式和曲名。'**
+  String get helpPack;
+
+  /// No description provided for @helpAwmcAuthTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先完成 AWMC 论坛授权。'**
+  String get helpAwmcAuthTitle;
+
+  /// No description provided for @helpProbe.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时连不上 AWMC 成绩服务，本次同步尚未开始。请先确认手机能打开网页，再稍后尝试同步。无需重新绑定账号。'**
+  String get helpProbe;
+
+  /// No description provided for @helpSyncService.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法从 AWMC 获取机台成绩。'**
+  String get helpSyncService;
+
+  /// No description provided for @helpRankingRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地成绩已经保存，无需重新扫码。稍后选中同一账号，保持原来的排行榜选项，再点「刷新数据」。如果仍然失败，请反馈出现提示的时间和平台。'**
+  String get helpRankingRetry;
+
+  /// No description provided for @helpRankingRemove.
+  ///
+  /// In zh, this message translates to:
+  /// **'排行榜记录可能仍然可见。请保持不参与排行榜，稍后选中同一账号再点「刷新数据」，应用会继续尝试移除未处理完的记录。'**
+  String get helpRankingRemove;
+
+  /// No description provided for @helpSignOut.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回账号管理，确认该账号是否还显示为已登录。如果仍然登录，请在网络恢复后再退出。不要为了退出而清除应用数据，以免丢失本地记录。'**
+  String get helpSignOut;
+
+  /// No description provided for @helpAccountCheck.
+  ///
+  /// In zh, this message translates to:
+  /// **'先核对当前选中的账号是否正确。如果刚切换过账号，请重新打开页面，确认显示的是同一位玩家，再继续操作。'**
+  String get helpAccountCheck;
+
+  /// No description provided for @helpNoScores.
+  ///
+  /// In zh, this message translates to:
+  /// **'先确认机台上使用的是当前账号，并且已经完成过游玩。如果有游玩记录，稍后再查看对应平台的成绩，仍然为空时请反馈平台和游玩时间。'**
+  String get helpNoScores;
+
+  /// No description provided for @helpCheckUpdate.
+  ///
+  /// In zh, this message translates to:
+  /// **'请确认手机能打开网页，稍后再检查更新。如果其他功能正常但一直查不到更新，请反馈当前版本号。无需卸载应用。'**
+  String get helpCheckUpdate;
+
+  /// No description provided for @helpSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'先清空筛选条件，输入一小段曲名再查一次。曲库也找不到这首歌时，请先更新曲库。如果只有成绩里找不到，请确认当前账号并刷新数据。'**
+  String get helpSearch;
+
+  /// No description provided for @helpIndex.
+  ///
+  /// In zh, this message translates to:
+  /// **'先更新曲库，确认曲绘能正常显示，再打开曲绘识别重新加载。若仍失败，请检查手机剩余空间，并在反馈时附上排查信息。'**
+  String get helpIndex;
+
+  /// No description provided for @helpRoomCreate.
+  ///
+  /// In zh, this message translates to:
+  /// **'先回到大厅，确认刚才的房间是否已经创建。如果没有，请检查网络后再试。若其他玩家也无法创建房间，请反馈出错时间和应用版本。'**
+  String get helpRoomCreate;
+
+  /// No description provided for @helpCheckFields.
+  ///
+  /// In zh, this message translates to:
+  /// **'先保留已填写的内容，检查必填项、字数和格式。修改提示中指出的项目，再提交一次。'**
+  String get helpCheckFields;
+
+  /// No description provided for @helpAttachment.
+  ///
+  /// In zh, this message translates to:
+  /// **'先在相册中确认图片能打开。单张请控制在 4 MB 以内，可裁剪或压缩后另存为 JPG 或 PNG 再选取。请遮住二维码、密钥等私人信息。'**
+  String get helpAttachment;
+
+  /// No description provided for @helpSurveyDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'这份答卷已经提交过了，无需再发。返回问卷列表刷新状态。如果之前的提交没有显示，请反馈问卷标题和大致提交时间。'**
+  String get helpSurveyDone;
+
+  /// No description provided for @helpSurveyClosed.
+  ///
+  /// In zh, this message translates to:
+  /// **'这份问卷已停止收集答卷，重新提交也不会被接收。需要保留文字回答时先复制，再回到列表查看是否有新问卷。'**
+  String get helpSurveyClosed;
+
+  /// No description provided for @helpDevice.
+  ///
+  /// In zh, this message translates to:
+  /// **'先复制要保留的文字，再重新打开应用，从原来的入口进入。请使用首次提交时的设备，不要清除应用数据。'**
+  String get helpDevice;
+
+  /// No description provided for @helpConflict.
+  ///
+  /// In zh, this message translates to:
+  /// **'先复制刚才修改的内容，返回列表刷新，打开最新记录核对。只补上还没保存的部分，避免覆盖别人的更新。'**
+  String get helpConflict;
+
+  /// No description provided for @helpDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回列表并刷新。如果这项内容已经消失，就不用再删了。如果仍能看到，请确认当前账号有删除权限后再试。'**
+  String get helpDeleted;
+
+  /// No description provided for @helpOAuth.
+  ///
+  /// In zh, this message translates to:
+  /// **'关掉之前打开的授权网页，从应用重新发起授权。在新页面核对账号并确认，完成后回到应用。旧页面和以前的链接不能重复使用。'**
+  String get helpOAuth;
+
+  /// No description provided for @helpOAuthDenied.
+  ///
+  /// In zh, this message translates to:
+  /// **'这次没有完成授权。如果你是主动取消的，可以直接返回。需要使用此功能时，再从应用打开授权页，核对账号和权限后确认。'**
+  String get helpOAuthDenied;
+
+  /// No description provided for @helpConfig.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法使用这项服务。请先使用其他功能，不用修改账号或手机设置。如果一直没有恢复，请反馈功能名称、出错时间和应用版本。'**
+  String get helpConfig;
+
+  /// No description provided for @helpAutoRunning.
+  ///
+  /// In zh, this message translates to:
+  /// **'先打开「自动同步」查看已有任务、绑定的账号和最近一次结果。任务还在执行时请等待结束，不用重复添加或扫码。'**
+  String get helpAutoRunning;
+
+  /// No description provided for @helpAutoRenew.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开「自动同步」，核对要同步的平台和账号，按页面提示重新启用或续期。确认下次执行时间已经显示，再离开页面。'**
+  String get helpAutoRenew;
+
+  /// No description provided for @helpAutoFull.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前没有空余的自动同步名额。可以先手动同步，稍后再回到「自动同步」查看。反复扫码不会增加名额。'**
+  String get helpAutoFull;
+
+  /// No description provided for @helpAutoMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'先确认选中的是原来开启自动同步的账号，再刷新任务列表。确实没有任务且仍需要自动同步时，再按页面提示开启。'**
+  String get helpAutoMissing;
+
+  /// No description provided for @helpRoomReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'先看房间里的成员列表，确认人数足够、其他玩家已准备好。等大家都准备好后，请房主开始游戏。'**
+  String get helpRoomReady;
+
+  /// No description provided for @helpRoomHost.
+  ///
+  /// In zh, this message translates to:
+  /// **'请在成员列表确认谁是房主，让房主操作。如果刚更换了房主，等房间信息更新后再试。'**
+  String get helpRoomHost;
+
+  /// No description provided for @helpRound.
+  ///
+  /// In zh, this message translates to:
+  /// **'先看当前轮次和倒计时。若本轮已结束、已放弃或次数用完，请等待下一轮。如果本轮仍在进行，等结算完成后再继续。'**
+  String get helpRound;
+
+  /// No description provided for @helpRoomPool.
+  ///
+  /// In zh, this message translates to:
+  /// **'请房主先放宽难度范围，多选几个版本或分类，再试着开始游戏。如果仍然没有歌曲，请先更新曲库。'**
+  String get helpRoomPool;
+
+  /// No description provided for @helpAlreadyIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'回到大厅查看正在参加的房间。要加入其他房间时，先退出当前房间，确认已经离开再加入。'**
+  String get helpAlreadyIn;
+
+  /// No description provided for @helpGuess.
+  ///
+  /// In zh, this message translates to:
+  /// **'请按本轮题目要求输入答案，检查是否有多余空格或重复输入。猜字母时一次只输入一个允许的字符。'**
+  String get helpGuess;
+
+  /// No description provided for @helpRankingLoad.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先核对榜单类型和筛选条件，再刷新一次。若榜单正在更新，等一会儿再打开即可，无需重新同步个人成绩。'**
+  String get helpRankingLoad;
+
+  /// No description provided for @helpLoad.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先确认手机能打开网页，再返回这里重新加载。若其他页面正常，稍后再试即可。'**
+  String get helpLoad;
+
+  /// No description provided for @helpCache.
+  ///
+  /// In zh, this message translates to:
+  /// **'请等正在进行的下载或导出结束，再打开缓存管理。无需清除应用数据或卸载。'**
+  String get helpCache;
+
+  /// No description provided for @helpSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'请检查手机剩余空间，重新打开设置确认修改是否已保存。没有保存时再操作一次，请勿清除应用数据。'**
+  String get helpSettings;
+
+  /// No description provided for @helpNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'笔记未能保存。请先复制笔记内容，检查手机剩余空间，再回到这里保存。'**
+  String get helpNote;
+
+  /// No description provided for @helpPreview.
+  ///
+  /// In zh, this message translates to:
+  /// **'试听失败。请先检查所选音频能否在本机播放，再重新选择文件。'**
+  String get helpPreview;
+
+  /// No description provided for @helpLoginQr.
+  ///
+  /// In zh, this message translates to:
+  /// **'请在舞萌公众号重新获取登录二维码，使用最新的完整图片或登录链接。请勿分享给他人。'**
+  String get helpLoginQr;
+
+  /// No description provided for @helpQrTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'这张二维码无法使用。'**
+  String get helpQrTitle;
+
+  /// No description provided for @helpPermission.
+  ///
+  /// In zh, this message translates to:
+  /// **'请确认当前账号和操作权限。若这是管理功能，请让有权限的管理员操作。'**
+  String get helpPermission;
+
+  /// No description provided for @helpLarge.
+  ///
+  /// In zh, this message translates to:
+  /// **'这次提交的内容太大。请保留原件，减少附件数量或压缩图片后再提交。'**
+  String get helpLarge;
+
+  /// No description provided for @helpReadError.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法读取内容。'**
+  String get helpReadError;
+
+  /// No description provided for @helpSaveError.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法确认是否保存成功。'**
+  String get helpSaveError;
+
+  /// No description provided for @helpTechnical.
+  ///
+  /// In zh, this message translates to:
+  /// **'这次操作没有得到正常回复。'**
+  String get helpTechnical;
+
+  /// No description provided for @helpClock.
+  ///
+  /// In zh, this message translates to:
+  /// **'请在手机设置里开启自动日期和时间，换一个可信的网络后重新打开页面。'**
+  String get helpClock;
+
+  /// No description provided for @helpFriendConsent.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先核对好友的水鱼账号。需要由好友本人在自己的设备上同意授权，完成后再回来对比。无需重新绑定你的账号，也不要索取对方的登录二维码。'**
+  String get helpFriendConsent;
+
+  /// No description provided for @helpFriendTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法读取这位好友的成绩。'**
+  String get helpFriendTitle;
+
+  /// No description provided for @helpAuthTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'这次授权没有完成。'**
+  String get helpAuthTitle;
+
+  /// No description provided for @helpReadRanking.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法加载排行榜。'**
+  String get helpReadRanking;
+
+  /// No description provided for @helpSearchTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法显示搜索结果。'**
+  String get helpSearchTitle;
+
+  /// No description provided for @helpOfflineTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'还有玩家处于离线状态。'**
+  String get helpOfflineTitle;
+
+  /// No description provided for @helpOfflinePlayer.
+  ///
+  /// In zh, this message translates to:
+  /// **'请离线的玩家检查网络，重新打开应用回到房间。等成员列表恢复在线、大家准备好后，再请房主开始。'**
+  String get helpOfflinePlayer;
+
+  /// No description provided for @helpAdminKey.
+  ///
+  /// In zh, this message translates to:
+  /// **'请核对管理密钥是否完整，去掉首尾空格。没有管理权限时请返回，不要在反馈中发送密钥。'**
+  String get helpAdminKey;
+
+  /// No description provided for @helpSyncSource.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先打开要转出成绩的平台，确认选中了正确的账号，能看到完整的成绩。若没有成绩，请先同步到该平台，确认更新后再迁移。'**
+  String get helpSyncSource;
+
+  /// No description provided for @helpMigration.
+  ///
+  /// In zh, this message translates to:
+  /// **'先查看目标平台的成绩是否已经更新，再核对两个平台的账号和授权。只在确认没有导入成功后重新迁移。'**
+  String get helpMigration;
+
+  /// No description provided for @helpAudio.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载失败。请检查网络和剩余空间，再换一首歌试试。如果只有这首失败，请反馈曲名。'**
+  String get helpAudio;
+
+  /// No description provided for @helpRandom.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前无法抽取谱面。请放宽难度和分类筛选，确认曲库里有符合条件的谱面后再试。'**
+  String get helpRandom;
+
+  /// No description provided for @helpUnknownShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先确认刚才的操作是否已经生效。如果仍有问题，请反馈功能名称和出错时间。'**
+  String get helpUnknownShort;
+
+  /// No description provided for @helpCamera.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法使用相机。请在手机设置中检查 ChiffonMai 的相机权限，关闭正在使用相机的其他应用，再返回扫码。也可以返回上一页从相册选图。'**
+  String get helpCamera;
+
+  /// No description provided for @helpSaveHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先记下要修改的成绩和日期，重新打开成绩历史确认记录是否已经更新。若没有变化，检查手机剩余空间后再试。'**
+  String get helpSaveHistory;
+
+  /// No description provided for @helpBind.
+  ///
+  /// In zh, this message translates to:
+  /// **'机台身份还未确认。请核对当前账号，重新获取本人的舞萌二维码，使用清晰完整的原图。不要把二维码发给其他人。'**
+  String get helpBind;
+
+  /// No description provided for @helpSaveAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'授权信息未能保存。请检查手机剩余空间，回到账号管理确认绑定状态。若未绑定，再重新发起授权。'**
+  String get helpSaveAccount;
+
+  /// No description provided for @helpCacheRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法查看缓存大小。'**
+  String get helpCacheRead;
+
+  /// No description provided for @helpCacheClear.
+  ///
+  /// In zh, this message translates to:
+  /// **'清理缓存没有完成。'**
+  String get helpCacheClear;
+
+  /// No description provided for @helpFullUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'全面同步目前不可用。只想更新成绩时可以选择普通同步，请使用新生成的二维码，不要重复使用已提交过的二维码。'**
+  String get helpFullUnavailable;
+
+  /// No description provided for @helpScoreUncertain.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法确认成绩是否已经保存。'**
+  String get helpScoreUncertain;
+
+  /// No description provided for @helpScoreChanged.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步期间目标平台的成绩有变化。请先刷新该平台的成绩，核对最新记录后再决定是否需要同步。'**
+  String get helpScoreChanged;
+
+  /// No description provided for @helpPartialScores.
+  ///
+  /// In zh, this message translates to:
+  /// **'本次未能取得完整成绩。请先保留原来的记录，稍后查看对应平台的成绩。如果一直缺少同一批谱面，请反馈平台、曲名和难度。'**
+  String get helpPartialScores;
+
+  /// No description provided for @helpMatchScores.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先更新曲库，核对两个平台是否都收录了这些谱面。如果仍有遗漏，反馈时请提供曲名、谱面类型和难度。'**
+  String get helpMatchScores;
+
+  /// No description provided for @helpSyncHold.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法读取机台成绩。请稍后再查看结果，不要重复提交刚才的二维码。'**
+  String get helpSyncHold;
+
+  /// No description provided for @helpRetryLimit.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时达到使用上限。'**
+  String get helpRetryLimit;
+
+  /// No description provided for @helpCheckInAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'签到时账号发生变化。请核对当前账号，稍后再查看签到记录。'**
+  String get helpCheckInAccount;
+
+  /// No description provided for @helpPickFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先把文件完整下载到手机，确认能正常打开。再按页面支持的格式重新选择原文件，修改扩展名无法转换格式。'**
+  String get helpPickFile;
+
+  /// No description provided for @helpSaveFolder.
+  ///
+  /// In zh, this message translates to:
+  /// **'请在文件选择器里选择本机可写入的文件夹，确认授权后再导出。若仍失败，请检查剩余空间或换一个目录。'**
+  String get helpSaveFolder;
+
+  /// No description provided for @helpAfterSync.
+  ///
+  /// In zh, this message translates to:
+  /// **'成绩已同步，本地刷新未完成。'**
+  String get helpAfterSync;
+
+  /// No description provided for @helpLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开链接。请确认已安装浏览器并设置为默认浏览器，再返回应用打开。'**
+  String get helpLink;
+
+  /// No description provided for @helpStyle.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先查看机台装扮是否已经更新。没有变化时，核对当前账号并检查网络，稍后再同步装扮。'**
+  String get helpStyle;
+
+  /// No description provided for @helpImageSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'请检查手机剩余空间和相册的保存权限。先查看相册里是否已经有这张图片，避免重复保存。'**
+  String get helpImageSave;
+
+  /// No description provided for @helpWallpaper.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先在相册中打开原图，确认已下载到本机。若图片过大，先另存为小一些的 JPG 或 PNG，再回来选择。'**
+  String get helpWallpaper;
+
+  /// No description provided for @helpPickTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有成功读取所选文件。'**
+  String get helpPickTitle;
 }
 
 class _AppLocalizationsDelegate

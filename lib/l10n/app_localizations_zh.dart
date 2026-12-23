@@ -132,7 +132,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '界面、提示与系统通知均已支持多语言；歌曲资料、服务端原文和用户内容保持原文。切换后立即生效。';
 
   @override
-  String get languageSaveFailed => '语言设置保存失败，请重试';
+  String get languageSaveFailed => '语言偏好未能保存。请检查剩余空间，再选择一次语言。';
 
   @override
   String get homeSearchScope => '首页搜索范围';
@@ -198,7 +198,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wallpaperColorApplied => '已应用系统壁纸配色';
 
   @override
-  String get wallpaperColorFailed => '暂时无法读取系统壁纸配色，请稍后重试';
+  String get wallpaperColorFailed => '暂时读不到系统壁纸配色。可以先手动选择主题色，稍后再试。';
 
   @override
   String get wallpaperApplied => '壁纸已设置';
@@ -285,17 +285,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get favoriteExportExtension => '收藏夹导出后缀';
 
   @override
-  String get syncAndGateway => '同步与网关';
+  String get syncAndGateway => '同步与服务连接';
 
   @override
-  String get gatewayTimeout => 'AWMC 网关检测超时';
+  String get gatewayTimeout => 'AWMC 连接等待时间';
 
   @override
   String get gatewayTimeoutHint => '线路1 同步前会先请求 GET /v1/health 探活；超过这个时间就取消同步。';
 
   @override
   String get gatewayTimeoutDialogHint =>
-      '线路1 同步前会先请求 GET /v1/health 探活；超过这个时间视为网关不可用，直接取消同步。';
+      '线路 1 在同步前会先检查能否连接 AWMC。超过设定时间仍未收到回复，本次同步就不会开始。网络较慢时可适当延长等待时间。';
 
   @override
   String get enterIntegerSeconds => '请输入整数秒数';
@@ -460,7 +460,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get songDifficultyMemoryClearAllConfirm => '确定清除所有歌曲的难度记忆吗？';
 
   @override
-  String get settingSaveFailed => '设置保存失败，请重试';
+  String get settingSaveFailed => '设置未能保存。请检查剩余空间，重新打开设置核对。';
 
   @override
   String get autoInstall => '自动安装更新';
@@ -513,7 +513,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wallpaperReadFailed => '无法读取这张图片，当前系统可能不支持它的格式';
 
   @override
-  String get wallpaperCropFailed => '裁剪失败，请重试';
+  String get wallpaperCropFailed => '裁剪失败。请换用已下载到手机的 JPG 或 PNG 图片再试。';
 
   @override
   String get setWallpaper => '设为壁纸';
@@ -535,12 +535,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String gatewayTimeoutSemantics(int seconds) {
-    return 'AWMC 网关检测超时，当前 $seconds 秒';
+    return 'AWMC 连接等待时间，当前 $seconds 秒';
   }
 
   @override
   String gatewayTimeoutSaved(int seconds) {
-    return 'AWMC 网关检测超时已设为 $seconds 秒';
+    return 'AWMC 连接等待时间已设为 $seconds 秒';
   }
 
   @override
@@ -1644,7 +1644,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featureOff => '未开启';
 
   @override
-  String get featureWaitingForUpstream => '等待上游';
+  String get featureWaitingForUpstream => '等待同步服务';
 
   @override
   String get featureSyncing => '同步中';
@@ -1959,10 +1959,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowEnterYourAWMCNETTokenFirst => '请先输入 AWMC NET Token';
 
   @override
-  String get flowCouldNotSaveYourPersonalKeyTry => '个人 key 保存失败，请重试';
+  String get flowCouldNotSaveYourPersonalKeyTry =>
+      '密钥未能保存。请核对账号并检查手机剩余空间，再重新粘贴完整密钥。反馈时请勿发送密钥。';
 
   @override
-  String get flowCouldNotDisableAutoSyncYourKey => '无法关闭对应自动同步，个人 key 未清除，请重试';
+  String get flowCouldNotDisableAutoSyncYourKey =>
+      '未能关闭自动同步，密钥仍保留。请刷新任务状态，确认关闭成功后再移除密钥。';
 
   @override
   String get flowAWMCNETScoreImportToken => 'AWMC NET 成绩导入 Token';
@@ -2272,7 +2274,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowAccountChangedChooseYourAppearanceAgain => '账号已切换，请重新选择装扮';
 
   @override
-  String get flowCouldNotSaveYourAppearanceChooseAgain => '装扮未能保存，请重新选择';
+  String get flowCouldNotSaveYourAppearanceChooseAgain =>
+      '装扮未保存。请先确认当前账号，再重新选择装扮并保存。';
 
   @override
   String get flowChooseWhereToSaveLogs => '选择日志保存位置';
@@ -2400,7 +2403,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get officialType => '排行榜类型编号';
 
   @override
-  String get officialParams => '请输入上游提供的数字编号。';
+  String get officialParams => '请输入 AWMC 提供的数字编号。';
 
   @override
   String get officialHint => '仅查看机台返回的官方数据，不参与 App 排行榜。';
@@ -2424,16 +2427,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get officialInvalid => '请输入有效的名称或编号。';
 
   @override
-  String get officialGateway => 'AWMC 网关状态';
+  String get officialGateway => 'AWMC 服务状态';
 
   @override
   String get officialGatewayHint => '连接状态 · DX 2027 功能 · 全站失败率';
 
   @override
-  String get officialUp => '网关连接正常';
+  String get officialUp => 'AWMC 连接正常';
 
   @override
-  String get officialDown => '暂时无法确认网关连接';
+  String get officialDown => '暂时无法确认 AWMC 连接是否正常';
 
   @override
   String get officialHold => '暂缓扫码，等待服务恢复。';
@@ -2472,7 +2475,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get officialNoSamples => '暂无请求样本';
 
   @override
-  String get officialUnknown => '上游未公布类型编号含义，请按已知编号查询。';
+  String get officialUnknown => 'AWMC 未公布此编号的含义，请使用已知编号查询。';
 
   @override
   String get cabinetFriends => '机台好友';
@@ -2687,11 +2690,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get flowUsersAreProcessedInDailyBatchesNew =>
-      '每天分批排队处理；批次进行中或等待开始时新加入用户会排在当前批次末尾，批次结束后与其他用户一起进入下一轮随机排序；上游限流或队列较长时会顺延到后续窗口。';
+      '每天分批处理。新加入的玩家先排在当前批次末尾，下一轮再一起随机排序。服务繁忙或排队人数较多时，会顺延到后续时段。';
 
   @override
   String get flowEachUserBatchHasAProcessingLimit =>
-      '单个用户批次有整体处理时限：上游慢响应、配额不足或大量上传超过时限时，会自动结束本轮并在上轮结果中说明原因，次日窗口继续（排队等待不计入）。';
+      '每轮处理都有时间限制，排队时间不算在内。读取成绩过慢、暂时没有可用的同步次数或上传量过大时，本轮可能提前结束。请查看上轮结果，任务会在次日继续。';
 
   @override
   String flowAfterReadingCabinetScoresEachUserHas(String p0) {
@@ -2700,7 +2703,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get flowLinkYourCabinetIdentityUsingAQR =>
-      '输入二维码绑定机台身份后，同步凭据可供三个数据源共用；也可以通过一次普通二维码同步自动完成绑定。水鱼需完成包含读写权限的 OAuth 授权、AWMC NET 需绑定 QQ（两者均免导入 Token），仅落雪自动同步需在本页填写个人 API 密钥。\n\n每天在北京时间 08:00–24:00 分时安排快速同步：同一用户的三个数据源共用一份机台成绩读取结果，再分别读取目标成绩并上传变化。\n\n执行中会显示当前阶段、已读取页数、上传与已提交条数、已用时长；遇到上游等待会显示原因和预计重试时间。上轮结果会给出耗时、机台数据采集时间和下次重试时间。\n\n自动同步使用统一的上游请求预算和限流；遇到维护、配额不足或网络错误会暂停并显示原因，不会连续重试。\n\n正在执行时关闭，会停止后续批次，已经提交的成绩会保留；上传结果不确定时会先核对，不盲目重复提交。';
+      '输入二维码绑定机台身份后，同步凭据可供三个数据源共用；也可以通过一次普通二维码同步自动完成绑定。水鱼需完成包含读写权限的 OAuth 授权、AWMC NET 需绑定 QQ（两者均免导入 Token），仅落雪自动同步需在本页填写个人 API 密钥。\n\n每天在北京时间 08:00–24:00 分时安排快速同步：同一用户的三个数据源共用一份机台成绩读取结果，再分别读取目标成绩并上传变化。\n\n执行中会显示当前阶段、已读取页数、上传与已提交条数、已用时长；等待成绩服务恢复时会显示原因和预计重试时间。上轮结果会给出耗时、机台数据采集时间和下次重试时间。\n\n自动同步可用次数有限。遇到维护、次数用完或网络异常会暂停并显示原因，不会连续重试。\n\n正在执行时关闭，会停止后续批次，已经提交的成绩会保留；上传结果不确定时会先核对，不盲目重复提交。';
 
   @override
   String get flowSaving => '正在保存…';
@@ -2789,7 +2792,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get flowWaitingForUpstreamRecovery => '等待上游恢复';
+  String get flowWaitingForUpstreamRecovery => '等待同步服务恢复';
 
   @override
   String get flowPreviousRoundQueue => '上一批次处理结果';
@@ -2869,19 +2872,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String flowAWMCGatewayUnavailableP0(String p0) {
-    return 'AWMC 网关当前不可用：$p0';
+    return '暂时连不上 AWMC 成绩服务。请先检查网络，稍后再试。$p0';
   }
 
   @override
   String get flowThisReadsOnlyTheActiveAccountPlay =>
-      '本功能只读取当前活动账号的游玩次数。请使用一张刚生成的二维码；本次操作只会请求一次上游接口。';
+      '只读取当前账号的游玩次数。请用刚生成的二维码，本次只会查询一次。';
 
   @override
   String get flowMaimaiDXCHUNITHMLoginQRSGWCMAID2 =>
       '舞萌DX | 中二节奏登入二维码（SGWCMAID...）';
 
   @override
-  String get flowEnterAValidSGWCMAIDCabinetLoginQR => '请输入有效的 SGWCMAID 机台登入二维码';
+  String get flowEnterAValidSGWCMAIDCabinetLoginQR =>
+      '请使用舞萌公众号刚生成的机台登录二维码，保留完整图片。';
 
   @override
   String get flowReadPlayCount => '开始读取';
@@ -3355,7 +3359,8 @@ class AppLocalizationsZh extends AppLocalizations {
       '更新达成率与 DX 分数；连击、同步分别沿用各目标账号现有的标记。暂不更新宴谱和游玩次数。';
 
   @override
-  String get flowCouldNotDeleteCredentialsTryAgain => '用户凭据删除失败，请重试';
+  String get flowCouldNotDeleteCredentialsTryAgain =>
+      '未能删除同步凭据。请先核对当前账号和自动同步状态，确认后再操作。';
 
   @override
   String get flowDeleteUserCredentials => '删除用户凭据';
@@ -4146,7 +4151,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String flowSaveFailedP0(String p0) {
-    return '保存失败：$p0';
+    return '未能保存「$p0」。请检查剩余空间，重新打开页面核对后再试。';
   }
 
   @override
@@ -4367,7 +4372,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowCacheClearedReloading => '缓存已清除，重新加载数据中...';
 
   @override
-  String get flowCouldNotClearCache => '清除缓存失败';
+  String get flowCouldNotClearCache => '未能清理缓存。等下载完成后再试，无需清除应用数据。';
 
   @override
   String get flowSearchCollectibleNamesDescriptionsOrIDs => '搜索收藏品名称、描述或 ID';
@@ -4751,7 +4756,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowEnterACabinetLoginQRCodeFirst => '请先填写机台登入二维码';
 
   @override
-  String get flowLinkFailedCheckTheQRHasNot => '绑定失败，请确认二维码未过期后重试';
+  String get flowLinkFailedCheckTheQRHasNot =>
+      '请先查看机台身份是否已绑定。若未绑定，检查网络后用新生成的二维码再试。';
 
   @override
   String get flowEnterYourPersonalKeyFirst => '请先填写个人 key';
@@ -4767,16 +4773,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowQuickSyncing => '正在快速同步…';
 
   @override
-  String get flowCheckingAWMCGateway => '正在检查 AWMC 网关...';
+  String get flowCheckingAWMCGateway => '正在连接 AWMC 成绩服务…';
 
   @override
   String flowAWMCGatewayUnavailableP0SyncCancelledNo(String p0) {
-    return 'AWMC 网关当前不可用（$p0），已取消同步';
+    return '暂时连不上 AWMC 成绩服务，本次同步尚未开始。请检查网络，稍后再试。$p0';
   }
 
   @override
   String flowSyncingToP0ThroughAWMCGateway(String p0) {
-    return '正在通过 AWMC 网关同步到$p0...';
+    return '正在通过 AWMC 同步到$p0…';
   }
 
   @override
@@ -4795,10 +4801,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get flowSentToDivingFishThroughAWMCGateway => '已通过 AWMC 网关推送到水鱼';
+  String get flowSentToDivingFishThroughAWMCGateway => '已通过 AWMC 将成绩同步到水鱼';
 
   @override
-  String get flowExportedToLXNSThroughAWMCGateway => '已通过 AWMC 网关导出到落雪';
+  String get flowExportedToLXNSThroughAWMCGateway => '已通过 AWMC 将成绩同步到落雪';
 
   @override
   String flowSyncCompleteP0P1(String p0, String p1) {
@@ -4827,7 +4833,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String flowUpstreamMessageTruncatedFullLengthP0Characters(String p0) {
-    return '上游 msg 过长已截断（完整 $p0 字符）';
+    return '回复较长，只显示部分内容（共 $p0 字符）';
   }
 
   @override
@@ -4854,8 +4860,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowUse => '使用';
 
   @override
-  String get flowThisKeyIsSentOnlyWithThis =>
-      '该密钥只会随本次请求发送给 AWMC 网关转发，不会保存在本机。';
+  String get flowThisKeyIsSentOnlyWithThis => '本次同步会通过 AWMC 转交该密钥，不会保存在本机。';
 
   @override
   String get flowContinue => '继续';
@@ -5058,7 +5063,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get flowMaimaiScoreHubSignInFailedThe =>
-      'maimai Score Hub 登录失败，二维码可能已过期，请重新生成';
+      '登录失败。请重新获取舞萌登录二维码，用最新一张登录 maimai Score Hub。';
 
   @override
   String flowSignInFailedP0(String p0) {
@@ -5641,7 +5646,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowTitle => '标题';
 
   @override
-  String get flowSignInFailedTheQRMayHave => '登录失败，二维码可能已过期，请重新生成';
+  String get flowSignInFailedTheQRMayHave => '登录失败。请重新获取登录二维码，使用最新一张，勿与他人分享。';
 
   @override
   String get flowAllSongs => '全量';
@@ -5802,16 +5807,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowJustNow => '刚刚';
 
   @override
-  String get flowWaitingForUpstreamQuota => '等待上游配额恢复';
+  String get flowWaitingForUpstreamQuota => '等待可用的同步次数';
 
   @override
-  String get flowWaitingForUpstreamService => '等待上游服务恢复';
+  String get flowWaitingForUpstreamService => '等待成绩服务恢复';
 
   @override
-  String get flowWaitingForUpstreamGateway => '等待上游网关恢复';
+  String get flowWaitingForUpstreamGateway => '等待重新连接成绩服务';
 
   @override
-  String get flowWaitingForUpstreamProcessing => '等待上游处理';
+  String get flowWaitingForUpstreamProcessing => '等待成绩处理完成';
 
   @override
   String flowP0RetryAroundP1(String p0, String p1) {
@@ -5827,10 +5832,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowProcessingTimedOut => '处理超时';
 
   @override
-  String get flowQuotaInsufficient => '配额不足';
+  String get flowQuotaInsufficient => '暂时没有可用的同步次数';
 
   @override
-  String get flowUpstreamUnavailable => '上游不可用';
+  String get flowUpstreamUnavailable => '成绩服务暂时不可用';
 
   @override
   String get flowUploadIncomplete => '上传未完成';
@@ -5962,7 +5967,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowPartnerCollectible => '搭档';
 
   @override
-  String get flowAwmcGateway => 'AWMC 网关';
+  String get flowAwmcGateway => 'AWMC 成绩服务';
 
   @override
   String get flowNormalSource => '国服曲库';
@@ -6005,10 +6010,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowSyncComplete2 => '同步完成';
 
   @override
-  String get flowWaitingForUpstreamQuota2 => '等待上游配额恢复…';
+  String get flowWaitingForUpstreamQuota2 => '等待可用的同步次数…';
 
   @override
-  String get flowWaitingForUpstreamService2 => '等待上游服务恢复…';
+  String get flowWaitingForUpstreamService2 => '等待成绩服务恢复…';
 
   @override
   String flowReadingExistingScoresOnP0(String p0) {
@@ -6138,7 +6143,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get flowCheckingAWMCGateway2 => '正在检查 AWMC 网关…';
+  String get flowCheckingAWMCGateway2 => '正在连接 AWMC 成绩服务…';
 
   @override
   String get flowQuicklyReadingCabinetScores => '正在快速读取机台成绩…';
@@ -6497,7 +6502,8 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get flowNoMaidataTxtFoundThisIsNot => '这个压缩包里没找到 maidata.txt，不是有效的谱面包';
+  String get flowNoMaidataTxtFoundThisIsNot =>
+      '找不到 maidata.txt。请确认选择的是完整谱面包，解压检查文件是否缺失后再导入。';
 
   @override
   String get flowUnsupportedMaidataTxtEncodingUseAUTF =>
@@ -8279,7 +8285,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowPathCopiedToClipboard => '路径已复制到剪贴板';
 
   @override
-  String get flowNoAppAvailableToViewImages => '没有找到能查看图片的应用';
+  String get flowNoAppAvailableToViewImages => '请打开系统相册或文件管理器，在刚才的保存位置查看图片。';
 
   @override
   String get flowCopied => '已复制';
@@ -9540,7 +9546,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowTranslationIsUnavailableTryAgainLater => '暂时无法翻译，请稍后重试';
 
   @override
-  String get flowTranslationFailedTryAgainLater => '翻译失败，请稍后重试';
+  String get flowTranslationFailedTryAgainLater => '暂时翻译不了。请检查网络，稍后重新打开歌名翻译。';
 
   @override
   String get flowNumberOfEntries => '添加次数';
@@ -9813,7 +9819,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rankingInvalidResponse => '排行榜响应格式无效';
 
   @override
-  String get ratingFetchFailed => '获取评分信息失败';
+  String get ratingFetchFailed => '暂时看不到评分。请检查网络，稍后重新打开这张谱面。';
 
   @override
   String commentPostHttpFailed(String code) {
@@ -10288,7 +10294,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowInvalidLink => '链接无效';
 
   @override
-  String get flowCouldNotOpenABrowserLinkCopied3 => '无法打开浏览器，链接已复制到剪贴板';
+  String get flowCouldNotOpenABrowserLinkCopied3 => '已复制链接。请打开浏览器，粘贴到地址栏后访问。';
 
   @override
   String get flowRelatedCommunityProjectsTapACardTo =>
@@ -10456,7 +10462,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowMachines => '🎮 机种:';
 
   @override
-  String get flowCouldNotOpenTheLinkTryAgain => '无法打开链接，请稍后重试';
+  String get flowCouldNotOpenTheLinkTryAgain => '无法打开链接。请检查默认浏览器设置，再回来打开。';
 
   @override
   String get flowCouldNotLoadDocumentTapToRetry => '文档读取失败，点击重试';
@@ -10571,7 +10577,8 @@ class AppLocalizationsZh extends AppLocalizations {
       '用于随身听后台播放时显示通知栏控制。';
 
   @override
-  String get flowCouldNotSaveConfirmationPleaseRetry => '确认记录保存失败，请重试';
+  String get flowCouldNotSaveConfirmationPleaseRetry =>
+      '确认记录未保存。请检查手机剩余空间，再点一次确认。';
 
   @override
   String get flowSeparateGuardianConsent => '监护人单独同意';
@@ -12530,7 +12537,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowNoSongsMatchBroadenTheFiltersIn => '当前筛选条件抽不到曲目，请在设置中放宽条件';
 
   @override
-  String get flowCouldNotLoadSettingsPleaseRetry => '设置加载失败，请重试';
+  String get flowCouldNotLoadSettingsPleaseRetry => '设置加载失败。点这里重新读取，加载好后再修改。';
 
   @override
   String get flowExcerptPlaybackLength => '片段播放时长';
@@ -13114,11 +13121,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get flowWaitForRetryAfterSecondsOrQuotaResetAtBefore =>
-      '等待 retryAfterSeconds 或 quota.resetAt 后再重试';
+      '暂时无法确定恢复时间，请稍后再试。';
 
   @override
   String flowRetryAfterSecondsP0S(String p0) {
-    return 'retryAfterSeconds（$p0 秒）';
+    return '请等待 $p0 秒后再试。';
   }
 
   @override
@@ -13139,7 +13146,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowPleaseSignIn => '请登录';
 
   @override
-  String get flowSettingsWereNotSavedPleaseRetry => '设置未保存，请重试';
+  String get flowSettingsWereNotSavedPleaseRetry => '设置没有保存。请检查手机剩余空间，再重新设置一次。';
 
   @override
   String flowP0Count(String p0) {
@@ -13150,10 +13157,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowAllowChiffonMaiToInstallUpdates => '请允许 ChiffonMai 安装更新';
 
   @override
-  String get flowCouldNotOpenInstaller => '无法打开安装界面';
+  String get flowCouldNotOpenInstaller => '无法打开安装界面。请先检查剩余空间，再从应用更新页面尝试安装。';
 
   @override
-  String get flowCouldNotOpenInstallationPermissionSettings => '无法打开安装权限设置';
+  String get flowCouldNotOpenInstallationPermissionSettings =>
+      '请在手机设置中搜索「安装未知应用」，核对应用名称为 ChiffonMai 后再授权，完成后返回应用。';
 
   @override
   String get flowActionFailedPleaseRetry => '操作失败，请重试';
@@ -13962,7 +13970,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get svcTheUpstreamReturnedPagedScoresReadingStopped =>
-      '上游返回了分页成绩，本轮已停止读取，避免连续请求';
+      '本次只收到部分成绩，已停止读取。请稍后查看下一轮同步结果。';
 
   @override
   String get svcNoValidScoresSupportedByTheTarget => '未读取到目标数据源支持的有效成绩';
@@ -13982,11 +13990,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get svcTheUpstreamQuotaCannotBeConfirmedOr =>
-      '上游配额暂不可确认或已用尽，任务会在恢复后继续';
+      '暂时无法确认还有多少次同步机会，或可用次数已用完。恢复后会自动继续，无需重新扫码。';
 
   @override
   String get svcTheUpstreamServiceIsUnavailableTheTask =>
-      '上游服务暂不可用，任务已暂停，恢复后继续';
+      '暂时无法读取机台成绩。服务恢复后会自动继续，无需重新开启同步。';
 
   @override
   String get svcThisMorningSProcessingWindowHasEnded => '当天处理窗口已结束，将在下一轮继续';
@@ -14030,7 +14038,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String svcTheAWMCGatewayIsUnavailableP0(String p0) {
-    return 'AWMC 网关暂不可用：$p0';
+    return '暂时无法连接 AWMC 成绩服务。$p0';
   }
 
   @override
@@ -14041,7 +14049,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get svcTheCurrentGatewayUpstreamCannotReadWithout =>
-      '当前网关上游不支持免二维码读取，请使用普通同步';
+      '本次需要扫码才能读取机台成绩，请选择普通二维码同步。';
 
   @override
   String svcQuickReadFailedP0(String p0) {
@@ -14049,11 +14057,12 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get svcTheAWMCGatewayReturnedAnInvalidScore => 'AWMC 网关返回了无效的成绩分页游标';
+  String get svcTheAWMCGatewayReturnedAnInvalidScore =>
+      '暂时无法继续读取剩余的机台成绩，请稍后再试。';
 
   @override
   String get svcTheAWMCGatewayReturnedPagedResultsReading =>
-      'AWMC 网关返回了分页结果，本次已停止读取，避免连续请求';
+      '只收到部分机台成绩，本次已停止读取，请稍后再试。';
 
   @override
   String get svcNoValidScoresWereReadNothingWas => '没有读取到有效成绩，未上传任何数据';
@@ -14400,7 +14409,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String svcTooManyAWMCNETRequestsTryAgain(String p0) {
-    return 'AWMC NET 请求过于频繁，请稍后再试\n$p0';
+    return '暂时无法继续查询 AWMC 成绩。\n$p0';
   }
 
   @override
@@ -14617,8 +14626,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get svcLogExportFailedYouCanExportIt => '日志导出失败，可在「打印日志」手动导出';
 
   @override
-  String get svcTheGatewayCouldNotReachItsOrigin =>
-      '网关回源失败：CDN 返回了非法响应头的错误页（SpeedOnline），通常是网关/回源超时，稍后重试即可';
+  String get svcTheGatewayCouldNotReachItsOrigin => '暂时无法从 AWMC 获取结果，请稍后查看。';
 
   @override
   String svcRequestFailedP0(String p0) {
@@ -14629,18 +14637,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get svcSuccess => '成功';
 
   @override
-  String get svcTheServerHasNoAWMCDeveloperKey => '服务端尚未配置 AWMC 开发者密钥，请联系管理员';
+  String get svcTheServerHasNoAWMCDeveloperKey =>
+      'AWMC 成绩服务尚未配置完成，请反馈给开发者。无需更改手机设置。';
 
   @override
-  String get svcHTTP401TokenMissingOrInvalid => 'HTTP 401：令牌缺失或无效';
+  String get svcHTTP401TokenMissingOrInvalid => 'AWMC 暂时无法验证本次请求，请稍后再试。';
 
   @override
   String get svcHTTP403InsufficientBalanceRedeemTokensIn =>
-      'HTTP 403：服务暂不可用，请稍后重试';
+      'AWMC 暂时无法处理这次请求，请稍后再试。';
 
   @override
   String svcHTTPP0TheGatewayOrUpstreamFailed(String p0) {
-    return 'HTTP $p0：网关或上游转发失败';
+    return '暂时无法从 AWMC 获取结果（$p0）';
   }
 
   @override
@@ -14791,7 +14800,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get accountConfigurationSaved => '账号配置已保存，可通过刷新数据更新成绩';
 
   @override
-  String get accountAuthorizationFailed => '授权或保存失败，请检查网络与输入后重试';
+  String get accountAuthorizationFailed => '授权或保存失败。请先在账号管理中确认是否已绑定，再决定是否重新授权。';
 
   @override
   String get accountLXNSAuthorized => '落雪账号已授权';
@@ -14915,7 +14924,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get customTagNameDuplicate => '已有同名标签';
 
   @override
-  String get customTagSaveFailed => '保存自定义标签失败，请重试';
+  String get customTagSaveFailed => '标签未能保存。请先记下标签名称，检查手机剩余空间后再保存。';
 
   @override
   String get customTagForChart => '为谱面添加自定义标签';
@@ -15295,7 +15304,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cabinetAppearanceAccountChanged => '当前账号已切换，请重新打开同步。';
 
   @override
-  String get cabinetAppearanceFailed => '无法同步机台装扮，请稍后再试。';
+  String get cabinetAppearanceFailed => '机台装扮未能同步。请先核对账号，检查网络后再同步装扮。';
 
   @override
   String get deleteAccountTitle => '删除账号';
@@ -15389,7 +15398,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deleteAccountNothing => '没有需要删除的账号。';
 
   @override
-  String get deleteAccountFailed => '删除没有全部完成，请稍后重试。';
+  String get deleteAccountFailed => '删除只完成了部分操作。请先查看还保留了哪些数据，确认仍需删除后再继续。';
 
   @override
   String get commentReport => '举报';
@@ -15480,7 +15489,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get awmcPlayableNotes => '可打物量';
 
   @override
-  String get awmcChartUnavailable => '暂时无法读取 AWMC 数据';
+  String get awmcChartUnavailable => '暂时无法读取 AWMC 数据。请检查网络，稍后重新打开谱面。';
 
   @override
   String get awmcGrowthPoster => '成长海报';
@@ -15543,7 +15552,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get awmcRivalIdHint => '对手机台 ID';
 
   @override
-  String get awmcLocalMusicFallback => '本地曲库 · 旧网关回退';
+  String get awmcLocalMusicFallback => '正在使用本地曲库';
 
   @override
   String get awmcNetSongHistory => 'AWMC NET 云端历史';
@@ -15635,10 +15644,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get awmcCheckCatalogPage => '核对本页道具';
 
   @override
-  String get awmcCatalogExists => '上游图鉴有记录';
+  String get awmcCatalogExists => 'AWMC 图鉴有记录';
 
   @override
-  String get awmcCatalogMissing => '上游图鉴未找到';
+  String get awmcCatalogMissing => 'AWMC 图鉴未找到';
 
   @override
   String get awmcCatalogCheckUnknown => '暂未核对';
@@ -16033,19 +16042,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errDiagnosticHint => '反馈问题时请截图此条或点击下方「复制排查信息」';
 
   @override
-  String get errNetworkOffline => '无法连接服务器，请检查网络或代理设置后重试';
+  String get errNetworkOffline => '暂时连接不上服务。';
 
   @override
-  String get errNetworkTimeout => '请求服务器超时，请检查网络后重试';
+  String get errNetworkTimeout => '等待结果的时间过长，暂时没有收到回复。';
 
   @override
-  String get errNetworkTls => '安全连接握手失败，请检查系统时间或网络环境';
+  String get errNetworkTls => '暂时无法建立安全连接。';
 
   @override
-  String get errNetworkInterrupted => '网络传输意外中断，请重试';
+  String get errNetworkInterrupted => '连接中断，暂时无法确认结果。';
 
   @override
-  String get errDataParseFailed => '返回数据格式异常，解析失败';
+  String get errDataParseFailed => '收到的数据格式不符合预期，暂时无法读取。';
 
   @override
   String get errFileIoFailed => '本地文件读写失败，请检查存储空间与权限';
@@ -16090,7 +16099,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errSuggestionCheckNetwork => '建议：检查 Wi-Fi / 移动网络或关闭异常代理后重试';
 
   @override
-  String get errSuggestionRetryLater => '建议：等待几秒后重试，若多次失败请附带上方排查编号反馈';
+  String get errSuggestionRetryLater => '请稍后再试。如果多次失败，反馈时请说明操作步骤和出错时间。';
 
   @override
   String get errSuggestionCheckStorage => '建议：确认已授予存储权限，且设备剩余空间充足';
@@ -17869,6 +17878,458 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get integrityWarningLinkCopied => '无法自动打开浏览器，官方下载链接已复制到剪贴板';
+
+  @override
+  String get helpHeading => '推荐解决方法';
+
+  @override
+  String get helpUnknown =>
+      '先确认刚才的操作是否已经生效，尤其是提交成绩或发送内容时。\n如果问题还在，点「复制排查信息」，反馈时写明刚才在哪个页面、点了什么。请勿附上密码、密钥或二维码。';
+
+  @override
+  String get helpNetwork =>
+      '1. 用浏览器打开一个常用网页，确认手机能上网。\n2. 如果网页也打不开，换用移动网络或其他 Wi-Fi。如果只有这里打不开，稍后再试。\n刚提交过内容的话，先刷新查看是否已成功。';
+
+  @override
+  String get helpTls => '在手机的日期与时间设置中开启自动校时，再换一个可信的网络试试。如果仍然连不上，请复制排查信息反馈。';
+
+  @override
+  String get helpWait => '先暂停操作。有显示可重试时间时，等到那个时间再试。没有的话，过一会儿再查看。连续点击不会让服务更快恢复。';
+
+  @override
+  String get helpServer =>
+      '稍后重新打开这个页面，看看内容能否正常显示。如果刚才提交过数据，先查看结果，避免重复提交。\n其他功能正常、只有这里一直失败时，请复制排查信息反馈。';
+
+  @override
+  String get helpForbidden =>
+      '先确认当前账号有权查看或修改这项内容。如果页面提示需要对方同意，请等对方授权。确认有权限仍打不开时，请复制排查信息反馈。';
+
+  @override
+  String get helpMissing =>
+      '返回上一页，刷新列表后重新选择。如果列表里已经找不到这项内容，旧链接可能已失效，请向分享者索取新链接。';
+
+  @override
+  String get helpAccount =>
+      '打开「我的 → 账号与授权 → 绑定与授权管理」，选择这次使用的平台。核对登录的账号，按提示完成绑定或授权，再回到首页刷新数据。';
+
+  @override
+  String get helpFish =>
+      '1. 在「我的 → 账号与授权 → 绑定与授权管理」选择水鱼，打开授权页。\n2. 核对浏览器里登录的水鱼账号，确认授权。需要上传成绩时，请允许写入成绩。\n3. 返回应用，如果看到「我已授权，重新检测」，点它确认后再刷新数据。';
+
+  @override
+  String get helpLx =>
+      '在「我的 → 账号与授权 → 绑定与授权管理」选择落雪一键授权。确认浏览器里登录的是要查分的账号，同意授权后返回应用，选中该账号刷新数据。';
+
+  @override
+  String get helpAwmc =>
+      '打开「我的 → 账号与授权 → 绑定与授权管理」，选择 AWMC NET，按提示登录 AWMC 论坛并同意授权。返回应用核对绑定的账号，再刷新数据。';
+
+  @override
+  String get helpMismatch =>
+      '先停止提交，核对当前选中的账号和机台上登录的账号。切换到同一位玩家的账号后刷新数据。请勿用其他玩家的二维码继续操作。';
+
+  @override
+  String get helpRefresh =>
+      '回到首页，选中要查分的平台和账号，点「刷新数据」。等成绩显示后再回到这里。如果仍然没有成绩，请核对该平台上是否已有游玩记录。';
+
+  @override
+  String get helpSynced =>
+      '成绩已经提交成功，无需重新扫码。\n回到首页，选中刚才同步的平台和账号，只点「刷新数据」。如果仍未更新，稍后再刷新，或到对应平台查看最新成绩。';
+
+  @override
+  String get helpSync =>
+      '先别重复扫码。回到首页，选中刚才同步的账号，点「刷新数据」核对最新成绩。\n如果同步到多个平台，请分别查看结果。只对确认失败的平台重新同步，结果还不确定时请先等待。';
+
+  @override
+  String get helpAuto =>
+      '打开「自动同步」，查看上轮结果和下次重试时间。如果显示等待中，保留当前设置，任务会按提示继续。若提示授权失效，请先为对应账号重新授权。';
+
+  @override
+  String get helpBusy => '等当前任务结束，再查看页面上的结果。如果已经完成，就不用重复操作了。处理期间请保持当前账号不变。';
+
+  @override
+  String get helpQr => '用自己的账号重新生成二维码，选择完整、清晰的原图，保留四周的边框。不要用过期截图，也不要把二维码发给别人。';
+
+  @override
+  String get helpGateway =>
+      '先确认手机能正常打开网页。如果可以，请稍后再试。ChiffonMai 需要通过 AWMC 读取机台成绩，暂时连不上时，反复扫码或重新绑定账号都无助于恢复连接。';
+
+  @override
+  String get helpBackup =>
+      '保留原文件，确认选的是 ChiffonMai 导出的完整数据备份。收藏夹和谱面包要从各自的导入入口打开。\n如果文件经过转发，请重新下载原件。原设备还在的话，也可以重新导出备份。';
+
+  @override
+  String get helpBackupSize =>
+      '先核对文件大小和页面提示的上限。超出上限的备份无法直接处理，请保留原文件并反馈文件大小。不要自行删改备份内容，也不用上传备份文件。';
+
+  @override
+  String get helpBackupVersion =>
+      '确认文件由 ChiffonMai 导出。如果备份来自更新的版本，请先更新应用再导入。仍不兼容时，保留原件并反馈导出和导入时的版本号。';
+
+  @override
+  String get helpRestore =>
+      '先保留备份原件，检查账号、收藏和设置是否完整。暂时不要覆盖备份、清除应用数据或卸载。发现有缺失时，请复制排查信息并说明缺少哪些内容。';
+
+  @override
+  String get helpStorage =>
+      '先在手机设置里查看剩余空间。读文件时，确认文件已下载到本机且没有被移动。保存文件时，若可选择位置，请换到本机可写入的文件夹。';
+
+  @override
+  String get helpCapture =>
+      '重新打开要导出的页面，等图片和成绩都显示后再导出。生成期间先留在页面上。如果可以调整图片大小，请降低分辨率再试。';
+
+  @override
+  String get helpImage =>
+      '在相册里打开原图，确认图片已下载且文字或曲绘清晰。重新选择原图，裁剪时完整保留要识别的区域，避开遮挡和反光。';
+
+  @override
+  String get helpOcrLogin =>
+      '回到成绩识别页面，重新登录 MaimaiHub。确认页面显示已登录后，再选择刚才的成绩图片进行识别。';
+
+  @override
+  String get helpMedia =>
+      '先试试其他歌曲能否正常加载。如果只有这一首失败，请重新获取这首歌的资源，有其他下载来源时可换一个。仍然失败时请反馈曲名、谱面类型和难度。';
+
+  @override
+  String get helpCatalog => '先更新曲库，再重新打开这首歌或列表。如果只有个别谱面缺失，请反馈曲名、谱面类型和难度，方便核对。';
+
+  @override
+  String get helpCompare =>
+      '确认双方使用的是同一个查分平台，重新核对对方提供的编号。先刷新自己的成绩，如果对方限制了查看权限，请对方确认是否愿意开放。';
+
+  @override
+  String get helpRoom => '先回到大厅查看房间是否还在。请房主确认当前房间号，再尝试加入。如果房间已结束，请使用新房间号。';
+
+  @override
+  String get helpLocation =>
+      '在手机设置中开启定位，并允许 ChiffonMai 在使用期间获取位置。回到地图再次定位。如果不想授权，可以手动移动地图查找机厅。';
+
+  @override
+  String get helpUpdate => '先检查应用更新，安装新版后重新打开这个功能。如果已经是最新版，请复制排查信息并附上当前版本号反馈。';
+
+  @override
+  String get helpQuotaTitle => '这项服务暂时达到使用上限';
+
+  @override
+  String get helpGatewayTitle => '暂时无法连接提供机台成绩的 AWMC 服务';
+
+  @override
+  String get helpServiceTitle => '暂时无法从服务获取结果';
+
+  @override
+  String get helpLaunch =>
+      '确认手机上有可用的浏览器，并在系统设置中选择默认浏览器。如果页面提供复制链接的选项，请复制后在浏览器中打开，完成后回到应用。';
+
+  @override
+  String get helpRanking =>
+      '先查看排行榜页面的提示。如果正在维护，请等维护结束。如果账号被限制或成绩未通过检查，请保留原因和排查信息反馈，避免反复上传。';
+
+  @override
+  String get helpQuick =>
+      '先用自己的机台账号生成新二维码，完成一次普通二维码同步。确认成绩更新后，下次再使用快速同步。如果仍然无法使用，请反馈所选平台和排查信息。';
+
+  @override
+  String get helpCredentials =>
+      '先在「绑定与授权管理」确认目标账号已授权。如果同步页面还要求填写密钥，请从对应平台复制自己的有效密钥，完整粘贴后保存。不要在反馈中附上密钥。';
+
+  @override
+  String get helpSubmit =>
+      '先刷新当前列表或查看自己的记录，确认刚才的内容有没有发出去。若已显示，无需重发。若一直没有显示，请保留原文，稍后再试。';
+
+  @override
+  String get helpSyncResult => '同步结果';
+
+  @override
+  String helpRetryAt(Object time) {
+    return '请在 $time 后再试（手机本地时间）。';
+  }
+
+  @override
+  String get helpInstall =>
+      '点「允许安装」，在系统页面核对应用名称为 ChiffonMai，再允许安装并返回。若仍然无法安装，请保留现有应用并反馈系统提示。';
+
+  @override
+  String get helpDownload =>
+      '检查手机剩余空间，换到稳定的网络后点「重新下载」。如果仍提示安装包校验失败，请停止安装，保留当前版本并反馈提示内容。';
+
+  @override
+  String get helpPack =>
+      '确认选择的是完整的谱面包，先下载到本机再导入。如果文件已经解压或改过后缀，请重新获取原文件。仍然失败时请反馈文件格式和曲名。';
+
+  @override
+  String get helpAwmcAuthTitle => '请先完成 AWMC 论坛授权。';
+
+  @override
+  String get helpProbe =>
+      '暂时连不上 AWMC 成绩服务，本次同步尚未开始。请先确认手机能打开网页，再稍后尝试同步。无需重新绑定账号。';
+
+  @override
+  String get helpSyncService => '暂时无法从 AWMC 获取机台成绩。';
+
+  @override
+  String get helpRankingRetry =>
+      '本地成绩已经保存，无需重新扫码。稍后选中同一账号，保持原来的排行榜选项，再点「刷新数据」。如果仍然失败，请反馈出现提示的时间和平台。';
+
+  @override
+  String get helpRankingRemove =>
+      '排行榜记录可能仍然可见。请保持不参与排行榜，稍后选中同一账号再点「刷新数据」，应用会继续尝试移除未处理完的记录。';
+
+  @override
+  String get helpSignOut =>
+      '返回账号管理，确认该账号是否还显示为已登录。如果仍然登录，请在网络恢复后再退出。不要为了退出而清除应用数据，以免丢失本地记录。';
+
+  @override
+  String get helpAccountCheck =>
+      '先核对当前选中的账号是否正确。如果刚切换过账号，请重新打开页面，确认显示的是同一位玩家，再继续操作。';
+
+  @override
+  String get helpNoScores =>
+      '先确认机台上使用的是当前账号，并且已经完成过游玩。如果有游玩记录，稍后再查看对应平台的成绩，仍然为空时请反馈平台和游玩时间。';
+
+  @override
+  String get helpCheckUpdate =>
+      '请确认手机能打开网页，稍后再检查更新。如果其他功能正常但一直查不到更新，请反馈当前版本号。无需卸载应用。';
+
+  @override
+  String get helpSearch =>
+      '先清空筛选条件，输入一小段曲名再查一次。曲库也找不到这首歌时，请先更新曲库。如果只有成绩里找不到，请确认当前账号并刷新数据。';
+
+  @override
+  String get helpIndex =>
+      '先更新曲库，确认曲绘能正常显示，再打开曲绘识别重新加载。若仍失败，请检查手机剩余空间，并在反馈时附上排查信息。';
+
+  @override
+  String get helpRoomCreate =>
+      '先回到大厅，确认刚才的房间是否已经创建。如果没有，请检查网络后再试。若其他玩家也无法创建房间，请反馈出错时间和应用版本。';
+
+  @override
+  String get helpCheckFields => '先保留已填写的内容，检查必填项、字数和格式。修改提示中指出的项目，再提交一次。';
+
+  @override
+  String get helpAttachment =>
+      '先在相册中确认图片能打开。单张请控制在 4 MB 以内，可裁剪或压缩后另存为 JPG 或 PNG 再选取。请遮住二维码、密钥等私人信息。';
+
+  @override
+  String get helpSurveyDone =>
+      '这份答卷已经提交过了，无需再发。返回问卷列表刷新状态。如果之前的提交没有显示，请反馈问卷标题和大致提交时间。';
+
+  @override
+  String get helpSurveyClosed =>
+      '这份问卷已停止收集答卷，重新提交也不会被接收。需要保留文字回答时先复制，再回到列表查看是否有新问卷。';
+
+  @override
+  String get helpDevice => '先复制要保留的文字，再重新打开应用，从原来的入口进入。请使用首次提交时的设备，不要清除应用数据。';
+
+  @override
+  String get helpConflict => '先复制刚才修改的内容，返回列表刷新，打开最新记录核对。只补上还没保存的部分，避免覆盖别人的更新。';
+
+  @override
+  String get helpDeleted => '返回列表并刷新。如果这项内容已经消失，就不用再删了。如果仍能看到，请确认当前账号有删除权限后再试。';
+
+  @override
+  String get helpOAuth =>
+      '关掉之前打开的授权网页，从应用重新发起授权。在新页面核对账号并确认，完成后回到应用。旧页面和以前的链接不能重复使用。';
+
+  @override
+  String get helpOAuthDenied =>
+      '这次没有完成授权。如果你是主动取消的，可以直接返回。需要使用此功能时，再从应用打开授权页，核对账号和权限后确认。';
+
+  @override
+  String get helpConfig =>
+      '暂时无法使用这项服务。请先使用其他功能，不用修改账号或手机设置。如果一直没有恢复，请反馈功能名称、出错时间和应用版本。';
+
+  @override
+  String get helpAutoRunning =>
+      '先打开「自动同步」查看已有任务、绑定的账号和最近一次结果。任务还在执行时请等待结束，不用重复添加或扫码。';
+
+  @override
+  String get helpAutoRenew =>
+      '打开「自动同步」，核对要同步的平台和账号，按页面提示重新启用或续期。确认下次执行时间已经显示，再离开页面。';
+
+  @override
+  String get helpAutoFull => '当前没有空余的自动同步名额。可以先手动同步，稍后再回到「自动同步」查看。反复扫码不会增加名额。';
+
+  @override
+  String get helpAutoMissing =>
+      '先确认选中的是原来开启自动同步的账号，再刷新任务列表。确实没有任务且仍需要自动同步时，再按页面提示开启。';
+
+  @override
+  String get helpRoomReady => '先看房间里的成员列表，确认人数足够、其他玩家已准备好。等大家都准备好后，请房主开始游戏。';
+
+  @override
+  String get helpRoomHost => '请在成员列表确认谁是房主，让房主操作。如果刚更换了房主，等房间信息更新后再试。';
+
+  @override
+  String get helpRound =>
+      '先看当前轮次和倒计时。若本轮已结束、已放弃或次数用完，请等待下一轮。如果本轮仍在进行，等结算完成后再继续。';
+
+  @override
+  String get helpRoomPool => '请房主先放宽难度范围，多选几个版本或分类，再试着开始游戏。如果仍然没有歌曲，请先更新曲库。';
+
+  @override
+  String get helpAlreadyIn => '回到大厅查看正在参加的房间。要加入其他房间时，先退出当前房间，确认已经离开再加入。';
+
+  @override
+  String get helpGuess => '请按本轮题目要求输入答案，检查是否有多余空格或重复输入。猜字母时一次只输入一个允许的字符。';
+
+  @override
+  String get helpRankingLoad =>
+      '请先核对榜单类型和筛选条件，再刷新一次。若榜单正在更新，等一会儿再打开即可，无需重新同步个人成绩。';
+
+  @override
+  String get helpLoad => '请先确认手机能打开网页，再返回这里重新加载。若其他页面正常，稍后再试即可。';
+
+  @override
+  String get helpCache => '请等正在进行的下载或导出结束，再打开缓存管理。无需清除应用数据或卸载。';
+
+  @override
+  String get helpSettings => '请检查手机剩余空间，重新打开设置确认修改是否已保存。没有保存时再操作一次，请勿清除应用数据。';
+
+  @override
+  String get helpNote => '笔记未能保存。请先复制笔记内容，检查手机剩余空间，再回到这里保存。';
+
+  @override
+  String get helpPreview => '试听失败。请先检查所选音频能否在本机播放，再重新选择文件。';
+
+  @override
+  String get helpLoginQr => '请在舞萌公众号重新获取登录二维码，使用最新的完整图片或登录链接。请勿分享给他人。';
+
+  @override
+  String get helpQrTitle => '这张二维码无法使用。';
+
+  @override
+  String get helpPermission => '请确认当前账号和操作权限。若这是管理功能，请让有权限的管理员操作。';
+
+  @override
+  String get helpLarge => '这次提交的内容太大。请保留原件，减少附件数量或压缩图片后再提交。';
+
+  @override
+  String get helpReadError => '暂时无法读取内容。';
+
+  @override
+  String get helpSaveError => '暂时无法确认是否保存成功。';
+
+  @override
+  String get helpTechnical => '这次操作没有得到正常回复。';
+
+  @override
+  String get helpClock => '请在手机设置里开启自动日期和时间，换一个可信的网络后重新打开页面。';
+
+  @override
+  String get helpFriendConsent =>
+      '请先核对好友的水鱼账号。需要由好友本人在自己的设备上同意授权，完成后再回来对比。无需重新绑定你的账号，也不要索取对方的登录二维码。';
+
+  @override
+  String get helpFriendTitle => '暂时无法读取这位好友的成绩。';
+
+  @override
+  String get helpAuthTitle => '这次授权没有完成。';
+
+  @override
+  String get helpReadRanking => '暂时无法加载排行榜。';
+
+  @override
+  String get helpSearchTitle => '暂时无法显示搜索结果。';
+
+  @override
+  String get helpOfflineTitle => '还有玩家处于离线状态。';
+
+  @override
+  String get helpOfflinePlayer =>
+      '请离线的玩家检查网络，重新打开应用回到房间。等成员列表恢复在线、大家准备好后，再请房主开始。';
+
+  @override
+  String get helpAdminKey => '请核对管理密钥是否完整，去掉首尾空格。没有管理权限时请返回，不要在反馈中发送密钥。';
+
+  @override
+  String get helpSyncSource =>
+      '请先打开要转出成绩的平台，确认选中了正确的账号，能看到完整的成绩。若没有成绩，请先同步到该平台，确认更新后再迁移。';
+
+  @override
+  String get helpMigration => '先查看目标平台的成绩是否已经更新，再核对两个平台的账号和授权。只在确认没有导入成功后重新迁移。';
+
+  @override
+  String get helpAudio => '下载失败。请检查网络和剩余空间，再换一首歌试试。如果只有这首失败，请反馈曲名。';
+
+  @override
+  String get helpRandom => '当前无法抽取谱面。请放宽难度和分类筛选，确认曲库里有符合条件的谱面后再试。';
+
+  @override
+  String get helpUnknownShort => '请先确认刚才的操作是否已经生效。如果仍有问题，请反馈功能名称和出错时间。';
+
+  @override
+  String get helpCamera =>
+      '暂时无法使用相机。请在手机设置中检查 ChiffonMai 的相机权限，关闭正在使用相机的其他应用，再返回扫码。也可以返回上一页从相册选图。';
+
+  @override
+  String get helpSaveHistory =>
+      '请先记下要修改的成绩和日期，重新打开成绩历史确认记录是否已经更新。若没有变化，检查手机剩余空间后再试。';
+
+  @override
+  String get helpBind => '机台身份还未确认。请核对当前账号，重新获取本人的舞萌二维码，使用清晰完整的原图。不要把二维码发给其他人。';
+
+  @override
+  String get helpSaveAccount => '授权信息未能保存。请检查手机剩余空间，回到账号管理确认绑定状态。若未绑定，再重新发起授权。';
+
+  @override
+  String get helpCacheRead => '暂时无法查看缓存大小。';
+
+  @override
+  String get helpCacheClear => '清理缓存没有完成。';
+
+  @override
+  String get helpFullUnavailable =>
+      '全面同步目前不可用。只想更新成绩时可以选择普通同步，请使用新生成的二维码，不要重复使用已提交过的二维码。';
+
+  @override
+  String get helpScoreUncertain => '暂时无法确认成绩是否已经保存。';
+
+  @override
+  String get helpScoreChanged => '同步期间目标平台的成绩有变化。请先刷新该平台的成绩，核对最新记录后再决定是否需要同步。';
+
+  @override
+  String get helpPartialScores =>
+      '本次未能取得完整成绩。请先保留原来的记录，稍后查看对应平台的成绩。如果一直缺少同一批谱面，请反馈平台、曲名和难度。';
+
+  @override
+  String get helpMatchScores =>
+      '请先更新曲库，核对两个平台是否都收录了这些谱面。如果仍有遗漏，反馈时请提供曲名、谱面类型和难度。';
+
+  @override
+  String get helpSyncHold => '暂时无法读取机台成绩。请稍后再查看结果，不要重复提交刚才的二维码。';
+
+  @override
+  String get helpRetryLimit => '暂时达到使用上限。';
+
+  @override
+  String get helpCheckInAccount => '签到时账号发生变化。请核对当前账号，稍后再查看签到记录。';
+
+  @override
+  String get helpPickFile =>
+      '请先把文件完整下载到手机，确认能正常打开。再按页面支持的格式重新选择原文件，修改扩展名无法转换格式。';
+
+  @override
+  String get helpSaveFolder =>
+      '请在文件选择器里选择本机可写入的文件夹，确认授权后再导出。若仍失败，请检查剩余空间或换一个目录。';
+
+  @override
+  String get helpAfterSync => '成绩已同步，本地刷新未完成。';
+
+  @override
+  String get helpLink => '无法打开链接。请确认已安装浏览器并设置为默认浏览器，再返回应用打开。';
+
+  @override
+  String get helpStyle => '请先查看机台装扮是否已经更新。没有变化时，核对当前账号并检查网络，稍后再同步装扮。';
+
+  @override
+  String get helpImageSave => '请检查手机剩余空间和相册的保存权限。先查看相册里是否已经有这张图片，避免重复保存。';
+
+  @override
+  String get helpWallpaper =>
+      '请先在相册中打开原图，确认已下载到本机。若图片过大，先另存为小一些的 JPG 或 PNG，再回来选择。';
+
+  @override
+  String get helpPickTitle => '没有成功读取所选文件。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -17999,7 +18460,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '介面、提示與系統通知均已支援多語言；歌曲資料、伺服器原文和使用者內容保持原文。切換後立即生效。';
 
   @override
-  String get languageSaveFailed => '語言設定儲存失敗，請重試';
+  String get languageSaveFailed => '語言偏好未能保存。請檢查剩餘空間，再選擇一次語言。';
 
   @override
   String get homeSearchScope => '首頁搜尋範圍';
@@ -18065,7 +18526,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get wallpaperColorApplied => '已套用系統桌布配色';
 
   @override
-  String get wallpaperColorFailed => '暫時無法讀取系統桌布配色，請稍後重試';
+  String get wallpaperColorFailed => '暫時讀不到系統壁紙配色。可以先手動選擇主題色，稍後再試。';
 
   @override
   String get wallpaperApplied => '桌布已設定';
@@ -18152,10 +18613,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get favoriteExportExtension => '收藏夾匯出副檔名';
 
   @override
-  String get syncAndGateway => '同步與閘道';
+  String get syncAndGateway => '同步與服務連接';
 
   @override
-  String get gatewayTimeout => 'AWMC 閘道檢測逾時';
+  String get gatewayTimeout => 'AWMC 連接等待時間';
 
   @override
   String get gatewayTimeoutHint =>
@@ -18163,7 +18624,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get gatewayTimeoutDialogHint =>
-      '線路 1 同步前會先請求 GET /v1/health 檢查連線；超過此時間視為閘道無法使用，直接取消同步。';
+      '線路 1 在同步前會先檢查能否連接 AWMC。超過設定時間仍未收到回覆，本次同步就不會開始。網絡較慢時可適當延長等待時間。';
 
   @override
   String get enterIntegerSeconds => '請輸入整數秒數';
@@ -18328,7 +18789,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get songDifficultyMemoryClearAllConfirm => '確定清除所有歌曲的難度記憶嗎？';
 
   @override
-  String get settingSaveFailed => '設定儲存失敗，請重試';
+  String get settingSaveFailed => '設置未能保存。請檢查剩餘空間，重新打開設置覈對。';
 
   @override
   String get autoInstall => '自動安裝更新';
@@ -18381,7 +18842,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get wallpaperReadFailed => '無法讀取這張圖片，目前的系統可能不支援此格式';
 
   @override
-  String get wallpaperCropFailed => '裁切失敗，請重試';
+  String get wallpaperCropFailed => '裁剪失敗。請換用已下載到手機的 JPG 或 PNG 圖片再試。';
 
   @override
   String get setWallpaper => '設為桌布';
@@ -18403,12 +18864,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String gatewayTimeoutSemantics(int seconds) {
-    return 'AWMC 閘道檢測逾時，目前 $seconds 秒';
+    return 'AWMC 連接等待時間，當前 $seconds 秒';
   }
 
   @override
   String gatewayTimeoutSaved(int seconds) {
-    return 'AWMC 閘道檢測逾時已設為 $seconds 秒';
+    return 'AWMC 連接等待時間已設爲 $seconds 秒';
   }
 
   @override
@@ -19512,7 +19973,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get featureOff => '未開啓';
 
   @override
-  String get featureWaitingForUpstream => '等待上游';
+  String get featureWaitingForUpstream => '等待同步服務';
 
   @override
   String get featureSyncing => '同步中';
@@ -19827,10 +20288,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get flowEnterYourAWMCNETTokenFirst => '請先輸入 AWMC NET Token';
 
   @override
-  String get flowCouldNotSaveYourPersonalKeyTry => '個人 key 保存失敗，請重試';
+  String get flowCouldNotSaveYourPersonalKeyTry =>
+      '密鑰未能保存。請覈對賬號並檢查手機剩餘空間，再重新粘貼完整密鑰。反饋時請勿發送密鑰。';
 
   @override
-  String get flowCouldNotDisableAutoSyncYourKey => '無法關閉對應自動同步，個人 key 未清除，請重試';
+  String get flowCouldNotDisableAutoSyncYourKey =>
+      '未能關閉自動同步，密鑰仍保留。請刷新任務狀態，確認關閉成功後再移除密鑰。';
 
   @override
   String get flowAWMCNETScoreImportToken => 'AWMC NET 成績導入 Token';
@@ -20140,7 +20603,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get flowAccountChangedChooseYourAppearanceAgain => '賬號已切換，請重新選擇裝扮';
 
   @override
-  String get flowCouldNotSaveYourAppearanceChooseAgain => '裝扮未能保存，請重新選擇';
+  String get flowCouldNotSaveYourAppearanceChooseAgain =>
+      '裝扮未保存。請先確認當前賬號，再重新選擇裝扮並保存。';
 
   @override
   String get flowChooseWhereToSaveLogs => '選擇日誌保存位置';
@@ -20268,7 +20732,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get officialType => '排行榜類型編號';
 
   @override
-  String get officialParams => '請輸入上游提供的數字編號。';
+  String get officialParams => '請輸入 AWMC 提供的數字編號。';
 
   @override
   String get officialHint => '僅查看機台回傳的官方資料，不參與 App 排行榜。';
@@ -20292,16 +20756,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get officialInvalid => '請輸入有效的名稱或編號。';
 
   @override
-  String get officialGateway => 'AWMC 閘道狀態';
+  String get officialGateway => 'AWMC 服務狀態';
 
   @override
   String get officialGatewayHint => '連線狀態 · DX 2027 功能 · 全站失敗率';
 
   @override
-  String get officialUp => '閘道連線正常';
+  String get officialUp => 'AWMC 連接正常';
 
   @override
-  String get officialDown => '暫時無法確認閘道連線';
+  String get officialDown => '暫時無法確認 AWMC 連接是否正常';
 
   @override
   String get officialHold => '暫緩掃碼，等待服務恢復。';
@@ -20340,7 +20804,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get officialNoSamples => '暫無請求樣本';
 
   @override
-  String get officialUnknown => '上游未公佈類型編號含義，請按已知編號查詢。';
+  String get officialUnknown => 'AWMC 未公佈此編號的含義，請使用已知編號查詢。';
 
   @override
   String get cabinetFriends => '機台好友';
@@ -20555,11 +21019,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flowUsersAreProcessedInDailyBatchesNew =>
-      '每天分批排隊處理；批次進行中或等待開始時新加入用戶會排在當前批次末尾，批次結束後與其他用戶一起進入下一輪隨機排序；上游限流或隊列較長時會順延到後續窗口。';
+      '每天分批處理。新加入的玩家先排在當前批次末尾，下一輪再一起隨機排序。服務繁忙或排隊人數較多時，會順延到後續時段。';
 
   @override
   String get flowEachUserBatchHasAProcessingLimit =>
-      '單個用戶批次有整體處理時限：上游慢響應、配額不足或大量上傳超過時限時，會自動結束本輪並在上輪結果中說明原因，次日窗口繼續（排隊等待不計入）。';
+      '每輪處理都有時間限制，排隊時間不算在內。讀取成績過慢、暫時沒有可用的同步次數或上傳量過大時，本輪可能提前結束。請查看上輪結果，任務會在次日繼續。';
 
   @override
   String flowAfterReadingCabinetScoresEachUserHas(String p0) {
@@ -20568,7 +21032,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flowLinkYourCabinetIdentityUsingAQR =>
-      '輸入二維碼綁定機臺身份後，同步憑據可供三個數據源共用；也可以通過一次普通二維碼同步自動完成綁定。水魚需完成包含讀寫權限的 OAuth 授權、AWMC NET 需綁定 QQ（兩者均免導入 Token），僅落雪自動同步需在本頁填寫個人 API 密鑰。\n\n每天在北京時間 08:00–24:00 分時安排快速同步：同一用戶的三個數據源共用一份機臺成績讀取結果，再分別讀取目標成績並上傳變化。\n\n執行中會顯示當前階段、已讀取頁數、上傳與已提交條數、已用時長；遇到上游等待會顯示原因和預計重試時間。上輪結果會給出耗時、機臺數據採集時間和下次重試時間。\n\n自動同步使用統一的上游請求預算和限流；遇到維護、配額不足或網絡錯誤會暫停並顯示原因，不會連續重試。\n\n正在執行時關閉，會停止後續批次，已經提交的成績會保留；上傳結果不確定時會先覈對，不盲目重複提交。';
+      '輸入二維碼綁定機臺身份後，同步憑據可供三個數據源共用；也可以通過一次普通二維碼同步自動完成綁定。水魚需完成包含讀寫權限的 OAuth 授權、AWMC NET 需綁定 QQ（兩者均免導入 Token），僅落雪自動同步需在本頁填寫個人 API 密鑰。\n\n每天在北京時間 08:00–24:00 分時安排快速同步：同一用戶的三個數據源共用一份機臺成績讀取結果，再分別讀取目標成績並上傳變化。\n\n執行中會顯示當前階段、已讀取頁數、上傳與已提交條數、已用時長；等待成绩服务恢复时會顯示原因和預計重試時間。上輪結果會給出耗時、機臺數據採集時間和下次重試時間。\n\n自動同步可用次數有限。遇到維護、次數用完或網路異常會暫停並顯示原因，不會連續重試。\n\n正在執行時關閉，會停止後續批次，已經提交的成績會保留；上傳結果不確定時會先覈對，不盲目重複提交。';
 
   @override
   String get flowSaving => '正在保存…';
@@ -20657,7 +21121,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get flowWaitingForUpstreamRecovery => '等待上游恢復';
+  String get flowWaitingForUpstreamRecovery => '等待同步服務恢復';
 
   @override
   String get flowPreviousRoundQueue => '上一批次處理結果';
@@ -20737,19 +21201,20 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String flowAWMCGatewayUnavailableP0(String p0) {
-    return 'AWMC 網關當前不可用：$p0';
+    return '暫時連不上 AWMC 成績服務。請先檢查網絡，稍後再試。$p0';
   }
 
   @override
   String get flowThisReadsOnlyTheActiveAccountPlay =>
-      '本功能只讀取當前活動賬號的遊玩次數。請使用一張剛生成的二維碼；本次操作只會請求一次上游接口。';
+      '只讀取當前賬號的遊玩次數。請用剛生成的二維碼，本次只會查詢一次。';
 
   @override
   String get flowMaimaiDXCHUNITHMLoginQRSGWCMAID2 =>
       '舞萌DX | 中二節奏登入二維碼（SGWCMAID...）';
 
   @override
-  String get flowEnterAValidSGWCMAIDCabinetLoginQR => '請輸入有效的 SGWCMAID 機臺登入二維碼';
+  String get flowEnterAValidSGWCMAIDCabinetLoginQR =>
+      '請使用舞萌公衆號剛生成的機臺登錄二維碼，保留完整圖片。';
 
   @override
   String get flowReadPlayCount => '開始讀取';
@@ -21223,7 +21688,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '更新達成率與 DX 分數；連擊、同步分別沿用各目標賬號現有的標記。暫不更新宴譜和遊玩次數。';
 
   @override
-  String get flowCouldNotDeleteCredentialsTryAgain => '用戶憑據刪除失敗，請重試';
+  String get flowCouldNotDeleteCredentialsTryAgain =>
+      '未能刪除同步憑據。請先覈對當前賬號和自動同步狀態，確認後再操作。';
 
   @override
   String get flowDeleteUserCredentials => '刪除用戶憑據';
@@ -22014,7 +22480,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String flowSaveFailedP0(String p0) {
-    return '保存失敗：$p0';
+    return '未能保存「$p0」。請檢查剩餘空間，重新打開頁面覈對後再試。';
   }
 
   @override
@@ -22235,7 +22701,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get flowCacheClearedReloading => '緩存已清除，重新加載數據中...';
 
   @override
-  String get flowCouldNotClearCache => '清除緩存失敗';
+  String get flowCouldNotClearCache => '未能清理緩存。等下載完成後再試，無需清除應用數據。';
 
   @override
   String get flowSearchCollectibleNamesDescriptionsOrIDs => '搜索收藏品名稱、描述或 ID';
@@ -22619,7 +23085,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get flowEnterACabinetLoginQRCodeFirst => '請先填寫機臺登入二維碼';
 
   @override
-  String get flowLinkFailedCheckTheQRHasNot => '綁定失敗，請確認二維碼未過期後重試';
+  String get flowLinkFailedCheckTheQRHasNot =>
+      '請先查看機臺身份是否已綁定。若未綁定，檢查網絡後用新生成的二維碼再試。';
 
   @override
   String get flowEnterYourPersonalKeyFirst => '請先填寫個人 key';
@@ -22635,16 +23102,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get flowQuickSyncing => '正在快速同步…';
 
   @override
-  String get flowCheckingAWMCGateway => '正在檢查 AWMC 網關...';
+  String get flowCheckingAWMCGateway => '正在連接 AWMC 成績服務…';
 
   @override
   String flowAWMCGatewayUnavailableP0SyncCancelledNo(String p0) {
-    return 'AWMC 網關當前不可用（$p0），已取消同步';
+    return '暫時連不上 AWMC 成績服務，本次同步尚未開始。請檢查網絡，稍後再試。$p0';
   }
 
   @override
   String flowSyncingToP0ThroughAWMCGateway(String p0) {
-    return '正在通過 AWMC 網關同步到$p0...';
+    return '正在通過 AWMC 同步到$p0…';
   }
 
   @override
@@ -22663,10 +23130,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get flowSentToDivingFishThroughAWMCGateway => '已通過 AWMC 網關推送到水魚';
+  String get flowSentToDivingFishThroughAWMCGateway => '已通過 AWMC 將成績同步到水魚';
 
   @override
-  String get flowExportedToLXNSThroughAWMCGateway => '已通過 AWMC 網關導出到落雪';
+  String get flowExportedToLXNSThroughAWMCGateway => '已通過 AWMC 將成績同步到落雪';
 
   @override
   String flowSyncCompleteP0P1(String p0, String p1) {
@@ -22695,7 +23162,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String flowUpstreamMessageTruncatedFullLengthP0Characters(String p0) {
-    return '上游 msg 過長已截斷（完整 $p0 字符）';
+    return '回覆較長，只顯示部分內容（共 $p0 字符）';
   }
 
   @override
@@ -22722,8 +23189,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get flowUse => '使用';
 
   @override
-  String get flowThisKeyIsSentOnlyWithThis =>
-      '該密鑰只會隨本次請求發送給 AWMC 網關轉發，不會保存在本機。';
+  String get flowThisKeyIsSentOnlyWithThis => '本次同步會通過 AWMC 轉交該密鑰，不會保存在本機。';
 
   @override
   String get flowContinue => '繼續';
@@ -22926,7 +23392,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flowMaimaiScoreHubSignInFailedThe =>
-      'maimai Score Hub 登錄失敗，二維碼可能已過期，請重新生成';
+      '登錄失敗。請重新獲取舞萌登錄二維碼，用最新一張登錄 maimai Score Hub。';
 
   @override
   String flowSignInFailedP0(String p0) {
@@ -23509,7 +23975,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get flowTitle => '標題';
 
   @override
-  String get flowSignInFailedTheQRMayHave => '登錄失敗，二維碼可能已過期，請重新生成';
+  String get flowSignInFailedTheQRMayHave => '登錄失敗。請重新獲取登錄二維碼，使用最新一張，勿與他人分享。';
 
   @override
   String get flowAllSongs => '全量';
@@ -23670,16 +24136,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get flowJustNow => '剛剛';
 
   @override
-  String get flowWaitingForUpstreamQuota => '等待上游配額恢復';
+  String get flowWaitingForUpstreamQuota => '等待可用的同步次數';
 
   @override
-  String get flowWaitingForUpstreamService => '等待上游服務恢復';
+  String get flowWaitingForUpstreamService => '等待成績服務恢復';
 
   @override
-  String get flowWaitingForUpstreamGateway => '等待上游網關恢復';
+  String get flowWaitingForUpstreamGateway => '等待重新連接成績服務';
 
   @override
-  String get flowWaitingForUpstreamProcessing => '等待上游處理';
+  String get flowWaitingForUpstreamProcessing => '等待成績處理完成';
 
   @override
   String flowP0RetryAroundP1(String p0, String p1) {
@@ -23695,10 +24161,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get flowProcessingTimedOut => '處理超時';
 
   @override
-  String get flowQuotaInsufficient => '配額不足';
+  String get flowQuotaInsufficient => '暫時沒有可用的同步次數';
 
   @override
-  String get flowUpstreamUnavailable => '上游不可用';
+  String get flowUpstreamUnavailable => '成績服務暫時不可用';
 
   @override
   String get flowUploadIncomplete => '上傳未完成';
@@ -23830,7 +24296,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get flowPartnerCollectible => '搭檔';
 
   @override
-  String get flowAwmcGateway => 'AWMC 網關';
+  String get flowAwmcGateway => 'AWMC 成績服務';
 
   @override
   String get flowNormalSource => '國服曲庫';
@@ -23873,10 +24339,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get flowSyncComplete2 => '同步完成';
 
   @override
-  String get flowWaitingForUpstreamQuota2 => '等待上游配額恢復…';
+  String get flowWaitingForUpstreamQuota2 => '等待可用的同步次數…';
 
   @override
-  String get flowWaitingForUpstreamService2 => '等待上游服務恢復…';
+  String get flowWaitingForUpstreamService2 => '等待成績服務恢復…';
 
   @override
   String flowReadingExistingScoresOnP0(String p0) {
@@ -24006,7 +24472,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get flowCheckingAWMCGateway2 => '正在檢查 AWMC 網關…';
+  String get flowCheckingAWMCGateway2 => '正在連接 AWMC 成績服務…';
 
   @override
   String get flowQuicklyReadingCabinetScores => '正在快速讀取機臺成績…';
@@ -24365,7 +24831,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get flowNoMaidataTxtFoundThisIsNot => '這個壓縮包裏沒找到 maidata.txt，不是有效的譜麪包';
+  String get flowNoMaidataTxtFoundThisIsNot =>
+      '找不到 maidata.txt。請確認選擇的是完整譜麪包，解壓檢查文件是否缺失後再導入。';
 
   @override
   String get flowUnsupportedMaidataTxtEncodingUseAUTF =>
@@ -26147,7 +26614,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get flowPathCopiedToClipboard => '路徑已複製到剪貼板';
 
   @override
-  String get flowNoAppAvailableToViewImages => '沒有找到能查看圖片的應用';
+  String get flowNoAppAvailableToViewImages => '請打開系統相冊或文件管理器，在剛纔的保存位置查看圖片。';
 
   @override
   String get flowCopied => '已複製';
@@ -27408,7 +27875,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get flowTranslationIsUnavailableTryAgainLater => '暫時無法翻譯，請稍後重試';
 
   @override
-  String get flowTranslationFailedTryAgainLater => '翻譯失敗，請稍後重試';
+  String get flowTranslationFailedTryAgainLater => '暫時翻譯不了。請檢查網絡，稍後重新打開歌名翻譯。';
 
   @override
   String get flowNumberOfEntries => '添加次數';
@@ -27681,7 +28148,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get rankingInvalidResponse => '排行榜響應格式無效';
 
   @override
-  String get ratingFetchFailed => '獲取評分信息失敗';
+  String get ratingFetchFailed => '暫時看不到評分。請檢查網絡，稍後重新打開這張譜面。';
 
   @override
   String commentPostHttpFailed(String code) {
@@ -28156,7 +28623,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get flowInvalidLink => '鏈接無效';
 
   @override
-  String get flowCouldNotOpenABrowserLinkCopied3 => '無法打開瀏覽器，鏈接已複製到剪貼板';
+  String get flowCouldNotOpenABrowserLinkCopied3 => '已複製鏈接。請打開瀏覽器，粘貼到地址欄後訪問。';
 
   @override
   String get flowRelatedCommunityProjectsTapACardTo =>
@@ -28324,7 +28791,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get flowMachines => '🎮 機種:';
 
   @override
-  String get flowCouldNotOpenTheLinkTryAgain => '無法打開鏈接，請稍後重試';
+  String get flowCouldNotOpenTheLinkTryAgain => '無法打開鏈接。請檢查默認瀏覽器設置，再回來打開。';
 
   @override
   String get flowCouldNotLoadDocumentTapToRetry => '文檔讀取失敗，點擊重試';
@@ -28439,7 +28906,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '用於隨身聽後臺播放時顯示通知欄控制。';
 
   @override
-  String get flowCouldNotSaveConfirmationPleaseRetry => '確認記錄保存失敗，請重試';
+  String get flowCouldNotSaveConfirmationPleaseRetry =>
+      '確認記錄未保存。請檢查手機剩餘空間，再點一次確認。';
 
   @override
   String get flowSeparateGuardianConsent => '監護人單獨同意';
@@ -30398,7 +30866,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get flowNoSongsMatchBroadenTheFiltersIn => '當前篩選條件抽不到曲目，請在設置中放寬條件';
 
   @override
-  String get flowCouldNotLoadSettingsPleaseRetry => '設置加載失敗，請重試';
+  String get flowCouldNotLoadSettingsPleaseRetry => '設置加載失敗。點這裏重新讀取，加載好後再修改。';
 
   @override
   String get flowExcerptPlaybackLength => '片段播放時長';
@@ -30982,11 +31450,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flowWaitForRetryAfterSecondsOrQuotaResetAtBefore =>
-      '等待 retryAfterSeconds 或 quota.resetAt 後再重試';
+      '暫時無法確定恢復時間，請稍後再試。';
 
   @override
   String flowRetryAfterSecondsP0S(String p0) {
-    return 'retryAfterSeconds（$p0 秒）';
+    return '請等待 $p0 秒後再試。';
   }
 
   @override
@@ -31007,7 +31475,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get flowPleaseSignIn => '請登錄';
 
   @override
-  String get flowSettingsWereNotSavedPleaseRetry => '設置未保存，請重試';
+  String get flowSettingsWereNotSavedPleaseRetry => '設置沒有保存。請檢查手機剩餘空間，再重新設置一次。';
 
   @override
   String flowP0Count(String p0) {
@@ -31018,10 +31486,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get flowAllowChiffonMaiToInstallUpdates => '請允許 ChiffonMai 安裝更新';
 
   @override
-  String get flowCouldNotOpenInstaller => '無法打開安裝界面';
+  String get flowCouldNotOpenInstaller => '無法打開安裝界面。請先檢查剩餘空間，再從應用更新頁面嘗試安裝。';
 
   @override
-  String get flowCouldNotOpenInstallationPermissionSettings => '無法打開安裝權限設置';
+  String get flowCouldNotOpenInstallationPermissionSettings =>
+      '請在手機設置中搜索「安裝未知應用」，覈對應用名稱爲 ChiffonMai 後再授權，完成後返回應用。';
 
   @override
   String get flowActionFailedPleaseRetry => '操作失敗，請重試';
@@ -31832,7 +32301,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get svcTheUpstreamReturnedPagedScoresReadingStopped =>
-      '上游回傳了分頁成績，本輪已停止讀取，避免連續請求';
+      '本次只收到部分成績，已停止讀取。請稍後查看下一輪同步結果。';
 
   @override
   String get svcNoValidScoresSupportedByTheTarget => '未讀取到目標資料來源支援的有效成績';
@@ -31852,11 +32321,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get svcTheUpstreamQuotaCannotBeConfirmedOr =>
-      '上游配額暫不可確認或已用盡，任務會在恢復後繼續';
+      '暫時無法確認還有多少次同步機會，或可用次數已用完。恢復後會自動繼續，無需重新掃碼。';
 
   @override
   String get svcTheUpstreamServiceIsUnavailableTheTask =>
-      '上游服務暫不可用，任務已暫停，恢復後繼續';
+      '暫時無法讀取機臺成績。服務恢復後會自動繼續，無需重新開啓同步。';
 
   @override
   String get svcThisMorningSProcessingWindowHasEnded => '當天處理視窗已結束，將在下一輪繼續';
@@ -31900,7 +32369,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String svcTheAWMCGatewayIsUnavailableP0(String p0) {
-    return 'AWMC 閘道暫不可用：$p0';
+    return '暫時無法連接 AWMC 成績服務。$p0';
   }
 
   @override
@@ -31911,7 +32380,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get svcTheCurrentGatewayUpstreamCannotReadWithout =>
-      '目前閘道上游不支援免二維碼讀取，請使用一般同步';
+      '本次需要掃碼才能讀取機臺成績，請選擇普通二維碼同步。';
 
   @override
   String svcQuickReadFailedP0(String p0) {
@@ -31919,11 +32388,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get svcTheAWMCGatewayReturnedAnInvalidScore => 'AWMC 閘道回傳了無效的成績分頁游標';
+  String get svcTheAWMCGatewayReturnedAnInvalidScore =>
+      '暫時無法繼續讀取剩餘的機臺成績，請稍後再試。';
 
   @override
   String get svcTheAWMCGatewayReturnedPagedResultsReading =>
-      'AWMC 閘道回傳了分頁結果，本次已停止讀取，避免連續請求';
+      '只收到部分機臺成績，本次已停止讀取，請稍後再試。';
 
   @override
   String get svcNoValidScoresWereReadNothingWas => '沒有讀取到有效成績，未上傳任何資料';
@@ -32270,7 +32740,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String svcTooManyAWMCNETRequestsTryAgain(String p0) {
-    return 'AWMC NET 請求過於頻繁，請稍後再試\n$p0';
+    return '暫時無法繼續查詢 AWMC 成績。\n$p0';
   }
 
   @override
@@ -32487,8 +32957,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get svcLogExportFailedYouCanExportIt => '日誌匯出失敗，可在「列印日誌」手動匯出';
 
   @override
-  String get svcTheGatewayCouldNotReachItsOrigin =>
-      '閘道回源失敗：CDN 回傳了非法回應標頭的錯誤頁（SpeedOnline），通常是閘道/回源逾時，稍後重試即可';
+  String get svcTheGatewayCouldNotReachItsOrigin => '暫時無法從 AWMC 獲取結果，請稍後查看。';
 
   @override
   String svcRequestFailedP0(String p0) {
@@ -32499,18 +32968,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get svcSuccess => '成功';
 
   @override
-  String get svcTheServerHasNoAWMCDeveloperKey => '伺服器尚未設定 AWMC 開發者金鑰，請聯絡管理員';
+  String get svcTheServerHasNoAWMCDeveloperKey =>
+      'AWMC 成績服務尚未配置完成，請反饋給開發者。無需更改手機設置。';
 
   @override
-  String get svcHTTP401TokenMissingOrInvalid => 'HTTP 401：權杖缺失或無效';
+  String get svcHTTP401TokenMissingOrInvalid => 'AWMC 暫時無法驗證本次請求，請稍後再試。';
 
   @override
   String get svcHTTP403InsufficientBalanceRedeemTokensIn =>
-      'HTTP 403：服務暫不可用，請稍後重試';
+      'AWMC 暫時無法處理這次請求，請稍後再試。';
 
   @override
   String svcHTTPP0TheGatewayOrUpstreamFailed(String p0) {
-    return 'HTTP $p0：閘道或上游轉發失敗';
+    return '暫時無法從 AWMC 獲取結果（$p0）';
   }
 
   @override
@@ -32662,7 +33132,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get accountConfigurationSaved => '帳號設定已儲存，可透過重新整理資料更新成績';
 
   @override
-  String get accountAuthorizationFailed => '授權或儲存失敗，請檢查網路與輸入後重試';
+  String get accountAuthorizationFailed => '授權或保存失敗。請先在賬號管理中確認是否已綁定，再決定是否重新授權。';
 
   @override
   String get accountLXNSAuthorized => '落雪帳號已授權';
@@ -32786,7 +33256,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get customTagNameDuplicate => '已有同名標籤';
 
   @override
-  String get customTagSaveFailed => '儲存自訂標籤失敗，請重試';
+  String get customTagSaveFailed => '標籤未能保存。請先記下標籤名稱，檢查手機剩餘空間後再保存。';
 
   @override
   String get customTagForChart => '為譜面新增自訂標籤';
@@ -33166,7 +33636,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get cabinetAppearanceAccountChanged => '目前帳號已切換，請重新開啟同步。';
 
   @override
-  String get cabinetAppearanceFailed => '無法同步機台裝扮，請稍後再試。';
+  String get cabinetAppearanceFailed => '機臺裝扮未能同步。請先覈對賬號，檢查網絡後再同步裝扮。';
 
   @override
   String get deleteAccountTitle => '刪除帳號';
@@ -33260,7 +33730,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get deleteAccountNothing => '沒有需要刪除的帳號。';
 
   @override
-  String get deleteAccountFailed => '刪除沒有全部完成，請稍後重試。';
+  String get deleteAccountFailed => '刪除只完成了部分操作。請先查看還保留了哪些數據，確認仍需刪除後再繼續。';
 
   @override
   String get commentReport => '檢舉';
@@ -33351,7 +33821,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get awmcPlayableNotes => '可打物量';
 
   @override
-  String get awmcChartUnavailable => '暫時無法讀取 AWMC 資料';
+  String get awmcChartUnavailable => '暫時無法讀取 AWMC 數據。請檢查網絡，稍後重新打開譜面。';
 
   @override
   String get awmcGrowthPoster => '成長海報';
@@ -33414,7 +33884,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get awmcRivalIdHint => '對手機台 ID';
 
   @override
-  String get awmcLocalMusicFallback => '本機曲庫 · 舊閘道回退';
+  String get awmcLocalMusicFallback => '正在使用本地曲庫';
 
   @override
   String get awmcNetSongHistory => 'AWMC NET 雲端歷史';
@@ -33506,10 +33976,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get awmcCheckCatalogPage => '核對本頁道具';
 
   @override
-  String get awmcCatalogExists => '上游圖鑑有紀錄';
+  String get awmcCatalogExists => 'AWMC 圖鑑有記錄';
 
   @override
-  String get awmcCatalogMissing => '上游圖鑑未找到';
+  String get awmcCatalogMissing => 'AWMC 圖鑑未找到';
 
   @override
   String get awmcCatalogCheckUnknown => '暫未核對';
@@ -33904,19 +34374,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get errDiagnosticHint => '回報問題時請截圖此條或點擊下方「複製排查資訊」';
 
   @override
-  String get errNetworkOffline => '無法連線伺服器，請檢查網路或代理設定後重試';
+  String get errNetworkOffline => '暫時連接不上服務。';
 
   @override
-  String get errNetworkTimeout => '請求伺服器逾時，請檢查網路後重試';
+  String get errNetworkTimeout => '等待結果的時間過長，暫時沒有收到回覆。';
 
   @override
-  String get errNetworkTls => '安全連線交握失敗，請檢查系統時間或網路環境';
+  String get errNetworkTls => '暫時無法建立安全連接。';
 
   @override
-  String get errNetworkInterrupted => '網路傳輸意外中斷，請重試';
+  String get errNetworkInterrupted => '連接中斷，暫時無法確認結果。';
 
   @override
-  String get errDataParseFailed => '回傳資料格式異常，解析失敗';
+  String get errDataParseFailed => '收到的數據格式不符合預期，暫時無法讀取。';
 
   @override
   String get errFileIoFailed => '本機檔案讀寫失敗，請檢查儲存空間與權限';
@@ -33961,7 +34431,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get errSuggestionCheckNetwork => '建議：檢查 Wi-Fi / 行動網路或關閉異常代理後重試';
 
   @override
-  String get errSuggestionRetryLater => '建議：等待幾秒後重試，若多次失敗請附上上方排查編號回報';
+  String get errSuggestionRetryLater => '請稍後再試。如果多次失敗，反饋時請說明操作步驟和出錯時間。';
 
   @override
   String get errSuggestionCheckStorage => '建議：確認已授予儲存權限，且裝置剩餘空間充足';
@@ -35741,4 +36211,456 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get integrityWarningLinkCopied => '無法自動開啟瀏覽器，官方下載連結已複製到剪貼簿';
+
+  @override
+  String get helpHeading => '推薦解決方法';
+
+  @override
+  String get helpUnknown =>
+      '先確認剛纔的操作是否已經生效，尤其是提交成績或發送內容時。\n如果問題還在，點「複製排查信息」，反饋時寫明剛纔在哪個頁面、點了什麼。請勿附上密碼、密鑰或二維碼。';
+
+  @override
+  String get helpNetwork =>
+      '1. 用瀏覽器打開一個常用網頁，確認手機能上網。\n2. 如果網頁也打不開，換用移動網絡或其他 Wi-Fi。如果只有這裏打不開，稍後再試。\n剛提交過內容的話，先刷新查看是否已成功。';
+
+  @override
+  String get helpTls => '在手機的日期與時間設置中開啓自動校時，再換一個可信的網絡試試。如果仍然連不上，請複製排查信息反饋。';
+
+  @override
+  String get helpWait => '先暫停操作。有顯示可重試時間時，等到那個時間再試。沒有的話，過一會兒再查看。連續點擊不會讓服務更快恢復。';
+
+  @override
+  String get helpServer =>
+      '稍後重新打開這個頁面，看看內容能否正常顯示。如果剛纔提交過數據，先查看結果，避免重複提交。\n其他功能正常、只有這裏一直失敗時，請複製排查信息反饋。';
+
+  @override
+  String get helpForbidden =>
+      '先確認當前賬號有權查看或修改這項內容。如果頁面提示需要對方同意，請等對方授權。確認有權限仍打不開時，請複製排查信息反饋。';
+
+  @override
+  String get helpMissing =>
+      '返回上一頁，刷新列表後重新選擇。如果列表裏已經找不到這項內容，舊鏈接可能已失效，請向分享者索取新鏈接。';
+
+  @override
+  String get helpAccount =>
+      '打開「我的 → 賬號與授權 → 綁定與授權管理」，選擇這次使用的平臺。覈對登錄的賬號，按提示完成綁定或授權，再回到首頁刷新數據。';
+
+  @override
+  String get helpFish =>
+      '1. 在「我的 → 賬號與授權 → 綁定與授權管理」選擇水魚，打開授權頁。\n2. 覈對瀏覽器裏登錄的水魚賬號，確認授權。需要上傳成績時，請允許寫入成績。\n3. 返回應用，如果看到「我已授權，重新檢測」，點它確認後再刷新數據。';
+
+  @override
+  String get helpLx =>
+      '在「我的 → 賬號與授權 → 綁定與授權管理」選擇落雪一鍵授權。確認瀏覽器裏登錄的是要查分的賬號，同意授權後返回應用，選中該賬號刷新數據。';
+
+  @override
+  String get helpAwmc =>
+      '打開「我的 → 賬號與授權 → 綁定與授權管理」，選擇 AWMC NET，按提示登錄 AWMC 論壇並同意授權。返回應用覈對綁定的賬號，再刷新數據。';
+
+  @override
+  String get helpMismatch =>
+      '先停止提交，覈對當前選中的賬號和機臺上登錄的賬號。切換到同一位玩家的賬號後刷新數據。請勿用其他玩家的二維碼繼續操作。';
+
+  @override
+  String get helpRefresh =>
+      '回到首頁，選中要查分的平臺和賬號，點「刷新數據」。等成績顯示後再回到這裏。如果仍然沒有成績，請覈對該平臺上是否已有遊玩記錄。';
+
+  @override
+  String get helpSynced =>
+      '成績已經提交成功，無需重新掃碼。\n回到首頁，選中剛纔同步的平臺和賬號，只點「刷新數據」。如果仍未更新，稍後再刷新，或到對應平臺查看最新成績。';
+
+  @override
+  String get helpSync =>
+      '先別重複掃碼。回到首頁，選中剛纔同步的賬號，點「刷新數據」覈對最新成績。\n如果同步到多個平臺，請分別查看結果。只對確認失敗的平臺重新同步，結果還不確定時請先等待。';
+
+  @override
+  String get helpAuto =>
+      '打開「自動同步」，查看上輪結果和下次重試時間。如果顯示等待中，保留當前設置，任務會按提示繼續。若提示授權失效，請先爲對應賬號重新授權。';
+
+  @override
+  String get helpBusy => '等當前任務結束，再查看頁面上的結果。如果已經完成，就不用重複操作了。處理期間請保持當前賬號不變。';
+
+  @override
+  String get helpQr => '用自己的賬號重新生成二維碼，選擇完整、清晰的原圖，保留四周的邊框。不要用過期截圖，也不要把二維碼發給別人。';
+
+  @override
+  String get helpGateway =>
+      '先確認手機能正常打開網頁。如果可以，請稍後再試。ChiffonMai 需要通過 AWMC 讀取機臺成績，暫時連不上時，反覆掃碼或重新綁定賬號都無助於恢復連接。';
+
+  @override
+  String get helpBackup =>
+      '保留原文件，確認選的是 ChiffonMai 導出的完整數據備份。收藏夾和譜麪包要從各自的導入入口打開。\n如果文件經過轉發，請重新下載原件。原設備還在的話，也可以重新導出備份。';
+
+  @override
+  String get helpBackupSize =>
+      '先覈對文件大小和頁面提示的上限。超出上限的備份無法直接處理，請保留原文件並反饋文件大小。不要自行刪改備份內容，也不用上傳備份文件。';
+
+  @override
+  String get helpBackupVersion =>
+      '確認文件由 ChiffonMai 導出。如果備份來自更新的版本，請先更新應用再導入。仍不兼容時，保留原件並反饋導出和導入時的版本號。';
+
+  @override
+  String get helpRestore =>
+      '先保留備份原件，檢查賬號、收藏和設置是否完整。暫時不要覆蓋備份、清除應用數據或卸載。發現有缺失時，請複製排查信息並說明缺少哪些內容。';
+
+  @override
+  String get helpStorage =>
+      '先在手機設置裏查看剩餘空間。讀文件時，確認文件已下載到本機且沒有被移動。保存文件時，若可選擇位置，請換到本機可寫入的文件夾。';
+
+  @override
+  String get helpCapture =>
+      '重新打開要導出的頁面，等圖片和成績都顯示後再導出。生成期間先留在頁面上。如果可以調整圖片大小，請降低分辨率再試。';
+
+  @override
+  String get helpImage =>
+      '在相冊裏打開原圖，確認圖片已下載且文字或曲繪清晰。重新選擇原圖，裁剪時完整保留要識別的區域，避開遮擋和反光。';
+
+  @override
+  String get helpOcrLogin =>
+      '回到成績識別頁面，重新登錄 MaimaiHub。確認頁面顯示已登錄後，再選擇剛纔的成績圖片進行識別。';
+
+  @override
+  String get helpMedia =>
+      '先試試其他歌曲能否正常加載。如果只有這一首失敗，請重新獲取這首歌的資源，有其他下載來源時可換一個。仍然失敗時請反饋曲名、譜面類型和難度。';
+
+  @override
+  String get helpCatalog => '先更新曲庫，再重新打開這首歌或列表。如果只有個別譜面缺失，請反饋曲名、譜面類型和難度，方便覈對。';
+
+  @override
+  String get helpCompare =>
+      '確認雙方使用的是同一個查分平臺，重新覈對對方提供的編號。先刷新自己的成績，如果對方限制了查看權限，請對方確認是否願意開放。';
+
+  @override
+  String get helpRoom => '先回到大廳查看房間是否還在。請房主確認當前房間號，再嘗試加入。如果房間已結束，請使用新房間號。';
+
+  @override
+  String get helpLocation =>
+      '在手機設置中開啓定位，並允許 ChiffonMai 在使用期間獲取位置。回到地圖再次定位。如果不想授權，可以手動移動地圖查找機廳。';
+
+  @override
+  String get helpUpdate => '先檢查應用更新，安裝新版後重新打開這個功能。如果已經是最新版，請複製排查信息並附上當前版本號反饋。';
+
+  @override
+  String get helpQuotaTitle => '這項服務暫時達到使用上限';
+
+  @override
+  String get helpGatewayTitle => '暫時無法連接提供機臺成績的 AWMC 服務';
+
+  @override
+  String get helpServiceTitle => '暫時無法從服務獲取結果';
+
+  @override
+  String get helpLaunch =>
+      '確認手機上有可用的瀏覽器，並在系統設置中選擇默認瀏覽器。如果頁面提供複製鏈接的選項，請複製後在瀏覽器中打開，完成後回到應用。';
+
+  @override
+  String get helpRanking =>
+      '先查看排行榜頁面的提示。如果正在維護，請等維護結束。如果賬號被限制或成績未通過檢查，請保留原因和排查信息反饋，避免反覆上傳。';
+
+  @override
+  String get helpQuick =>
+      '先用自己的機臺賬號生成新二維碼，完成一次普通二維碼同步。確認成績更新後，下次再使用快速同步。如果仍然無法使用，請反饋所選平臺和排查信息。';
+
+  @override
+  String get helpCredentials =>
+      '先在「綁定與授權管理」確認目標賬號已授權。如果同步頁面還要求填寫密鑰，請從對應平臺複製自己的有效密鑰，完整粘貼後保存。不要在反饋中附上密鑰。';
+
+  @override
+  String get helpSubmit =>
+      '先刷新當前列表或查看自己的記錄，確認剛纔的內容有沒有發出去。若已顯示，無需重發。若一直沒有顯示，請保留原文，稍後再試。';
+
+  @override
+  String get helpSyncResult => '同步結果';
+
+  @override
+  String helpRetryAt(Object time) {
+    return '請在 $time 後再試（手機本地時間）。';
+  }
+
+  @override
+  String get helpInstall =>
+      '點「允許安裝」，在系統頁面覈對應用名稱爲 ChiffonMai，再允許安裝並返回。若仍然無法安裝，請保留現有應用並反饋系統提示。';
+
+  @override
+  String get helpDownload =>
+      '檢查手機剩餘空間，換到穩定的網絡後點「重新下載」。如果仍提示安裝包校驗失敗，請停止安裝，保留當前版本並反饋提示內容。';
+
+  @override
+  String get helpPack =>
+      '確認選擇的是完整的譜麪包，先下載到本機再導入。如果文件已經解壓或改過後綴，請重新獲取原文件。仍然失敗時請反饋文件格式和曲名。';
+
+  @override
+  String get helpAwmcAuthTitle => '請先完成 AWMC 論壇授權。';
+
+  @override
+  String get helpProbe =>
+      '暫時連不上 AWMC 成績服務，本次同步尚未開始。請先確認手機能打開網頁，再稍後嘗試同步。無需重新綁定賬號。';
+
+  @override
+  String get helpSyncService => '暫時無法從 AWMC 獲取機臺成績。';
+
+  @override
+  String get helpRankingRetry =>
+      '本地成績已經保存，無需重新掃碼。稍後選中同一賬號，保持原來的排行榜選項，再點「刷新數據」。如果仍然失敗，請反饋出現提示的時間和平臺。';
+
+  @override
+  String get helpRankingRemove =>
+      '排行榜記錄可能仍然可見。請保持不參與排行榜，稍後選中同一賬號再點「刷新數據」，應用會繼續嘗試移除未處理完的記錄。';
+
+  @override
+  String get helpSignOut =>
+      '返回賬號管理，確認該賬號是否還顯示爲已登錄。如果仍然登錄，請在網絡恢復後再退出。不要爲了退出而清除應用數據，以免丟失本地記錄。';
+
+  @override
+  String get helpAccountCheck =>
+      '先覈對當前選中的賬號是否正確。如果剛切換過賬號，請重新打開頁面，確認顯示的是同一位玩家，再繼續操作。';
+
+  @override
+  String get helpNoScores =>
+      '先確認機臺上使用的是當前賬號，並且已經完成過遊玩。如果有遊玩記錄，稍後再查看對應平臺的成績，仍然爲空時請反饋平臺和遊玩時間。';
+
+  @override
+  String get helpCheckUpdate =>
+      '請確認手機能打開網頁，稍後再檢查更新。如果其他功能正常但一直查不到更新，請反饋當前版本號。無需卸載應用。';
+
+  @override
+  String get helpSearch =>
+      '先清空篩選條件，輸入一小段曲名再查一次。曲庫也找不到這首歌時，請先更新曲庫。如果只有成績裏找不到，請確認當前賬號並刷新數據。';
+
+  @override
+  String get helpIndex =>
+      '先更新曲庫，確認曲繪能正常顯示，再打開曲繪識別重新加載。若仍失敗，請檢查手機剩餘空間，並在反饋時附上排查信息。';
+
+  @override
+  String get helpRoomCreate =>
+      '先回到大廳，確認剛纔的房間是否已經創建。如果沒有，請檢查網絡後再試。若其他玩家也無法創建房間，請反饋出錯時間和應用版本。';
+
+  @override
+  String get helpCheckFields => '先保留已填寫的內容，檢查必填項、字數和格式。修改提示中指出的項目，再提交一次。';
+
+  @override
+  String get helpAttachment =>
+      '先在相冊中確認圖片能打開。單張請控制在 4 MB 以內，可裁剪或壓縮後另存爲 JPG 或 PNG 再選取。請遮住二維碼、密鑰等私人信息。';
+
+  @override
+  String get helpSurveyDone =>
+      '這份答卷已經提交過了，無需再發。返回問卷列表刷新狀態。如果之前的提交沒有顯示，請反饋問卷標題和大致提交時間。';
+
+  @override
+  String get helpSurveyClosed =>
+      '這份問卷已停止收集答卷，重新提交也不會被接收。需要保留文字回答時先複製，再回到列表查看是否有新問卷。';
+
+  @override
+  String get helpDevice => '先複製要保留的文字，再重新打開應用，從原來的入口進入。請使用首次提交時的設備，不要清除應用數據。';
+
+  @override
+  String get helpConflict => '先複製剛纔修改的內容，返回列表刷新，打開最新記錄覈對。只補上還沒保存的部分，避免覆蓋別人的更新。';
+
+  @override
+  String get helpDeleted => '返回列表並刷新。如果這項內容已經消失，就不用再刪了。如果仍能看到，請確認當前賬號有刪除權限後再試。';
+
+  @override
+  String get helpOAuth =>
+      '關掉之前打開的授權網頁，從應用重新發起授權。在新頁面覈對賬號並確認，完成後回到應用。舊頁面和以前的鏈接不能重複使用。';
+
+  @override
+  String get helpOAuthDenied =>
+      '這次沒有完成授權。如果你是主動取消的，可以直接返回。需要使用此功能時，再從應用打開授權頁，覈對賬號和權限後確認。';
+
+  @override
+  String get helpConfig =>
+      '暫時無法使用這項服務。請先使用其他功能，不用修改賬號或手機設置。如果一直沒有恢復，請反饋功能名稱、出錯時間和應用版本。';
+
+  @override
+  String get helpAutoRunning =>
+      '先打開「自動同步」查看已有任務、綁定的賬號和最近一次結果。任務還在執行時請等待結束，不用重複添加或掃碼。';
+
+  @override
+  String get helpAutoRenew =>
+      '打開「自動同步」，覈對要同步的平臺和賬號，按頁面提示重新啓用或續期。確認下次執行時間已經顯示，再離開頁面。';
+
+  @override
+  String get helpAutoFull => '當前沒有空餘的自動同步名額。可以先手動同步，稍後再回到「自動同步」查看。反覆掃碼不會增加名額。';
+
+  @override
+  String get helpAutoMissing =>
+      '先確認選中的是原來開啓自動同步的賬號，再刷新任務列表。確實沒有任務且仍需要自動同步時，再按頁面提示開啓。';
+
+  @override
+  String get helpRoomReady => '先看房間裏的成員列表，確認人數足夠、其他玩家已準備好。等大家都準備好後，請房主開始遊戲。';
+
+  @override
+  String get helpRoomHost => '請在成員列表確認誰是房主，讓房主操作。如果剛更換了房主，等房間信息更新後再試。';
+
+  @override
+  String get helpRound =>
+      '先看當前輪次和倒計時。若本輪已結束、已放棄或次數用完，請等待下一輪。如果本輪仍在進行，等結算完成後再繼續。';
+
+  @override
+  String get helpRoomPool => '請房主先放寬難度範圍，多選幾個版本或分類，再試着開始遊戲。如果仍然沒有歌曲，請先更新曲庫。';
+
+  @override
+  String get helpAlreadyIn => '回到大廳查看正在參加的房間。要加入其他房間時，先退出當前房間，確認已經離開再加入。';
+
+  @override
+  String get helpGuess => '請按本輪題目要求輸入答案，檢查是否有多餘空格或重複輸入。猜字母時一次只輸入一個允許的字符。';
+
+  @override
+  String get helpRankingLoad =>
+      '請先覈對榜單類型和篩選條件，再刷新一次。若榜單正在更新，等一會兒再打開即可，無需重新同步個人成績。';
+
+  @override
+  String get helpLoad => '請先確認手機能打開網頁，再返回這裏重新加載。若其他頁面正常，稍後再試即可。';
+
+  @override
+  String get helpCache => '請等正在進行的下載或導出結束，再打開緩存管理。無需清除應用數據或卸載。';
+
+  @override
+  String get helpSettings => '請檢查手機剩餘空間，重新打開設置確認修改是否已保存。沒有保存時再操作一次，請勿清除應用數據。';
+
+  @override
+  String get helpNote => '筆記未能保存。請先複製筆記內容，檢查手機剩餘空間，再回到這裏保存。';
+
+  @override
+  String get helpPreview => '試聽失敗。請先檢查所選音頻能否在本機播放，再重新選擇文件。';
+
+  @override
+  String get helpLoginQr => '請在舞萌公衆號重新獲取登錄二維碼，使用最新的完整圖片或登錄鏈接。請勿分享給他人。';
+
+  @override
+  String get helpQrTitle => '這張二維碼無法使用。';
+
+  @override
+  String get helpPermission => '請確認當前賬號和操作權限。若這是管理功能，請讓有權限的管理員操作。';
+
+  @override
+  String get helpLarge => '這次提交的內容太大。請保留原件，減少附件數量或壓縮圖片後再提交。';
+
+  @override
+  String get helpReadError => '暫時無法讀取內容。';
+
+  @override
+  String get helpSaveError => '暫時無法確認是否保存成功。';
+
+  @override
+  String get helpTechnical => '這次操作沒有得到正常回復。';
+
+  @override
+  String get helpClock => '請在手機設置裏開啓自動日期和時間，換一個可信的網絡後重新打開頁面。';
+
+  @override
+  String get helpFriendConsent =>
+      '請先覈對好友的水魚賬號。需要由好友本人在自己的設備上同意授權，完成後再回來對比。無需重新綁定你的賬號，也不要索取對方的登錄二維碼。';
+
+  @override
+  String get helpFriendTitle => '暫時無法讀取這位好友的成績。';
+
+  @override
+  String get helpAuthTitle => '這次授權沒有完成。';
+
+  @override
+  String get helpReadRanking => '暫時無法加載排行榜。';
+
+  @override
+  String get helpSearchTitle => '暫時無法顯示搜索結果。';
+
+  @override
+  String get helpOfflineTitle => '還有玩家處於離線狀態。';
+
+  @override
+  String get helpOfflinePlayer =>
+      '請離線的玩家檢查網絡，重新打開應用回到房間。等成員列表恢復在線、大家準備好後，再請房主開始。';
+
+  @override
+  String get helpAdminKey => '請覈對管理密鑰是否完整，去掉首尾空格。沒有管理權限時請返回，不要在反饋中發送密鑰。';
+
+  @override
+  String get helpSyncSource =>
+      '請先打開要轉出成績的平臺，確認選中了正確的賬號，能看到完整的成績。若沒有成績，請先同步到該平臺，確認更新後再遷移。';
+
+  @override
+  String get helpMigration => '先查看目標平臺的成績是否已經更新，再覈對兩個平臺的賬號和授權。只在確認沒有導入成功後重新遷移。';
+
+  @override
+  String get helpAudio => '下載失敗。請檢查網絡和剩餘空間，再換一首歌試試。如果只有這首失敗，請反饋曲名。';
+
+  @override
+  String get helpRandom => '當前無法抽取譜面。請放寬難度和分類篩選，確認曲庫裏有符合條件的譜面後再試。';
+
+  @override
+  String get helpUnknownShort => '請先確認剛纔的操作是否已經生效。如果仍有問題，請反饋功能名稱和出錯時間。';
+
+  @override
+  String get helpCamera =>
+      '暫時無法使用相機。請在手機設置中檢查 ChiffonMai 的相機權限，關閉正在使用相機的其他應用，再返回掃碼。也可以返回上一頁從相冊選圖。';
+
+  @override
+  String get helpSaveHistory =>
+      '請先記下要修改的成績和日期，重新打開成績歷史確認記錄是否已經更新。若沒有變化，檢查手機剩餘空間後再試。';
+
+  @override
+  String get helpBind => '機臺身份還未確認。請覈對當前賬號，重新獲取本人的舞萌二維碼，使用清晰完整的原圖。不要把二維碼發給其他人。';
+
+  @override
+  String get helpSaveAccount => '授權信息未能保存。請檢查手機剩餘空間，回到賬號管理確認綁定狀態。若未綁定，再重新發起授權。';
+
+  @override
+  String get helpCacheRead => '暫時無法查看緩存大小。';
+
+  @override
+  String get helpCacheClear => '清理緩存沒有完成。';
+
+  @override
+  String get helpFullUnavailable =>
+      '全面同步目前不可用。只想更新成績時可以選擇普通同步，請使用新生成的二維碼，不要重複使用已提交過的二維碼。';
+
+  @override
+  String get helpScoreUncertain => '暫時無法確認成績是否已經保存。';
+
+  @override
+  String get helpScoreChanged => '同步期間目標平臺的成績有變化。請先刷新該平臺的成績，覈對最新記錄後再決定是否需要同步。';
+
+  @override
+  String get helpPartialScores =>
+      '本次未能取得完整成績。請先保留原來的記錄，稍後查看對應平臺的成績。如果一直缺少同一批譜面，請反饋平臺、曲名和難度。';
+
+  @override
+  String get helpMatchScores =>
+      '請先更新曲庫，覈對兩個平臺是否都收錄了這些譜面。如果仍有遺漏，反饋時請提供曲名、譜面類型和難度。';
+
+  @override
+  String get helpSyncHold => '暫時無法讀取機臺成績。請稍後再查看結果，不要重複提交剛纔的二維碼。';
+
+  @override
+  String get helpRetryLimit => '暫時達到使用上限。';
+
+  @override
+  String get helpCheckInAccount => '簽到時賬號發生變化。請覈對當前賬號，稍後再查看簽到記錄。';
+
+  @override
+  String get helpPickFile =>
+      '請先把文件完整下載到手機，確認能正常打開。再按頁面支持的格式重新選擇原文件，修改擴展名無法轉換格式。';
+
+  @override
+  String get helpSaveFolder =>
+      '請在文件選擇器裏選擇本機可寫入的文件夾，確認授權後再導出。若仍失敗，請檢查剩餘空間或換一個目錄。';
+
+  @override
+  String get helpAfterSync => '成績已同步，本地刷新未完成。';
+
+  @override
+  String get helpLink => '無法打開鏈接。請確認已安裝瀏覽器並設置爲默認瀏覽器，再返回應用打開。';
+
+  @override
+  String get helpStyle => '請先查看機臺裝扮是否已經更新。沒有變化時，覈對當前賬號並檢查網絡，稍後再同步裝扮。';
+
+  @override
+  String get helpImageSave => '請檢查手機剩餘空間和相冊的保存權限。先查看相冊裏是否已經有這張圖片，避免重複保存。';
+
+  @override
+  String get helpWallpaper =>
+      '請先在相冊中打開原圖，確認已下載到本機。若圖片過大，先另存爲小一些的 JPG 或 PNG，再回來選擇。';
+
+  @override
+  String get helpPickTitle => '沒有成功讀取所選文件。';
 }
