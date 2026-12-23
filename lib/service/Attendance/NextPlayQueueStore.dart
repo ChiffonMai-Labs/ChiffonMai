@@ -8,7 +8,16 @@ class NextPlayQueueStore extends ChangeNotifier {
   NextPlayQueueStore._();
   static const _key = 'next_play_queue_v1';
 
-  List<NextPlayEntry> _entries = const [];
+  List<NextPlayEntry> _items = const [];
+  Set<String> _songIds = const {};
+  List<NextPlayEntry> get _entries => _items;
+  set _entries(List<NextPlayEntry> value) {
+    _items = value;
+    _songIds = {for (final entry in value) entry.songId};
+  }
+
+  bool containsSong(String songId) => _songIds.contains(songId);
+
   Future<void>? _loading;
   Future<void>? _writing;
 
@@ -21,13 +30,17 @@ class NextPlayQueueStore extends ChangeNotifier {
   Future<void> reload() async {
     await _writing;
     await _loading;
+    _loading = null;
     _entries = const [];
     await ensureLoaded();
     notifyListeners();
   }
 
-  Future<void> ensureLoaded() =>
-      _loading ??= _load().whenComplete(() => _loading = null);
+  // 首次加载完成后复用内存队列，备份恢复通过 reload 显式重读。
+  Future<void> ensureLoaded() => _loading ??= _load().catchError((Object error) {
+        _loading = null;
+        throw error;
+      });
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -85,6 +98,38 @@ class NextPlayQueueStore extends ChangeNotifier {
     _entries = [..._entries, ...entries];
     notifyListeners();
     await _save();
+  }
+
+  /// 推荐页批量补齐缺少的歌曲，保留原队列中同曲的多次安排。
+  Future<int> addMissingSongs(
+    Iterable<({
+      String songId,
+      String title,
+      String artist,
+      String? type,
+      List<int> difficultyIndices,
+    })> songs,
+  ) async {
+    await ensureLoaded();
+    final seen = {..._songIds};
+    final added = <NextPlayEntry>[];
+    final timestamp = DateTime.now().microsecondsSinceEpoch;
+    for (final song in songs) {
+      if (!seen.add(song.songId)) continue;
+      added.add(NextPlayEntry(
+        occurrenceId: '${timestamp}_${_entries.length + added.length}',
+        songId: song.songId,
+        title: song.title,
+        artist: song.artist,
+        type: song.type,
+        difficultyIndices: song.difficultyIndices,
+      ));
+    }
+    if (added.isEmpty) return 0;
+    _entries = [..._entries, ...added];
+    notifyListeners();
+    await _save();
+    return added.length;
   }
 
   Future<void> remove(String occurrenceId) async {

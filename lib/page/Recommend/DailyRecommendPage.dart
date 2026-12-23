@@ -64,8 +64,7 @@ class _DailyRecommendPageState extends State<DailyRecommendPage> {
   bool _isUtageSong(DailyRecommendPick pick) =>
       pick.song.id.length >= 6 || pick.song.type == ChartDifficulty.utageLabel;
 
-  bool _isSongQueued(String songId) =>
-      _queueStore.entries.any((entry) => entry.songId == songId);
+  bool _isSongQueued(String songId) => _queueStore.containsSong(songId);
 
   Future<void> _loadRecommendations({bool forceRefresh = false}) async {
     final generation = ++_loadGeneration;
@@ -148,7 +147,9 @@ class _DailyRecommendPageState extends State<DailyRecommendPage> {
 
   Future<void> _toggleAllQueue() async {
     final picks = _result?.picks ?? const [];
-    if (picks.isEmpty || _isBatchQueueing) return;
+    if (picks.isEmpty || _isBatchQueueing || _togglingSongIds.isNotEmpty) {
+      return;
+    }
     final pending = [for (final p in picks) if (!_isSongQueued(p.song.id)) p];
     final l10n = context.l10n;
     setState(() => _isBatchQueueing = true);
@@ -165,19 +166,17 @@ class _DailyRecommendPageState extends State<DailyRecommendPage> {
           );
         }
       } else {
-        var added = 0;
-        for (final pick in pending) {
-          await _queueStore.add(
-            songId: pick.song.id,
-            title: pick.song.basicInfo.title,
-            artist: pick.song.basicInfo.artist,
-            type: pick.song.type,
-            difficultyIndices: [pick.recommendedLevelIndex],
-            count: 1,
-          );
-          added++;
-        }
-        if (!mounted) return;
+        final added = await _queueStore.addMissingSongs([
+          for (final pick in pending)
+            (
+              songId: pick.song.id,
+              title: pick.song.basicInfo.title,
+              artist: pick.song.basicInfo.artist,
+              type: pick.song.type,
+              difficultyIndices: [pick.recommendedLevelIndex],
+            ),
+        ]);
+        if (!mounted || added == 0) return;
         AppToast.show(
           l10n.dailyRecommendBatchAdded(added.toString()),
           tone: AppToastTone.success,

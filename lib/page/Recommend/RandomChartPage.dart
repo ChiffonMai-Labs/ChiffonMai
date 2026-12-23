@@ -357,8 +357,7 @@ class _RandomChartPageState extends State<RandomChartPage> {
     });
   }
 
-  bool _isSongQueued(String songId) =>
-      _queueStore.entries.any((entry) => entry.songId == songId);
+  bool _isSongQueued(String songId) => _queueStore.containsSong(songId);
 
   Future<void> _toggleSongQueue(Song song) async {
     final songId = song.id;
@@ -400,7 +399,9 @@ class _RandomChartPageState extends State<RandomChartPage> {
   }
 
   Future<void> _toggleAllDrawnQueue() async {
-    if (_drawnSongs.isEmpty || _isBatchQueueing) return;
+    if (_drawnSongs.isEmpty || _isBatchQueueing || _togglingSongIds.isNotEmpty) {
+      return;
+    }
     final pending = [
       for (final song in _drawnSongs)
         if (!_isSongQueued(song.id)) song,
@@ -420,19 +421,17 @@ class _RandomChartPageState extends State<RandomChartPage> {
           );
         }
       } else {
-        var added = 0;
-        for (final song in pending) {
-          await _queueStore.add(
-            songId: song.id,
-            title: song.basicInfo.title,
-            artist: song.basicInfo.artist,
-            type: song.type,
-            difficultyIndices: const [],
-            count: 1,
-          );
-          added++;
-        }
-        if (!mounted) return;
+        final added = await _queueStore.addMissingSongs([
+          for (final song in pending)
+            (
+              songId: song.id,
+              title: song.basicInfo.title,
+              artist: song.basicInfo.artist,
+              type: song.type,
+              difficultyIndices: const <int>[],
+            ),
+        ]);
+        if (!mounted || added == 0) return;
         AppToast.show(
           l10n.dailyRecommendBatchAdded(added.toString()),
           tone: AppToastTone.success,
