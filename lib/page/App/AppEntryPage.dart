@@ -7,8 +7,10 @@ import '../../service/Account/AccountAuthorizationStore.dart';
 import '../../service/Account/AccountStore.dart';
 import '../../service/System/OnboardingStateStore.dart';
 import '../../service/About/AnnouncementService.dart';
+import '../../service/System/AppIntegrityService.dart';
 import '../../utils/LoginStateNotifier.dart';
 import '../../widgets/AnnouncementDialog.dart';
+import '../../widgets/AppIntegrityWarningDialog.dart';
 import '../../manager/AppUpdate/LZYCheckUpdateManager.dart';
 import 'AppShell.dart';
 import 'FirstAccountBindingPage.dart';
@@ -105,6 +107,14 @@ class _AppEntryPageState extends State<AppEntryPage> {
     if (_checked) return;
     _checked = true;
     widget.onFirstFrameRendered?.call();
+    try {
+      final integrity = await AppIntegrityService.instance.verify();
+      if (!mounted) return;
+      if (!integrity.passed && await _waitForPresentation() && mounted) {
+        await showAppIntegrityWarningDialog(context, integrity);
+      }
+    } catch (_) {}
+    if (!mounted) return;
     if (_justCompletedOnboarding) {
       _justCompletedOnboarding = false;
       final shouldShowBindingGuide =

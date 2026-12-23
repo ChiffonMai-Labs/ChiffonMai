@@ -18869,4 +18869,45 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get listSwipeActionsScopeHint =>
       'Applies only to 4 lists: Play Next (swipe left to remove with undo, right to bookmark), Gain Recommendations (swipe left to skip, right to set practice target or add to Play Next), Portable Player library (swipe left to add to Play Next, right to open song details), and Score Search list mode (swipe left to bookmark, right to add to Play Next; disabled in cover grid mode). Song Search swipe actions remain configured separately above; main tabs and grid views are unaffected.';
+
+  @override
+  String get integrityWarningTitle => 'App Integrity Warning';
+
+  @override
+  String get integrityWarningSummary =>
+      'This installation appears to have been modified or is not an official release. Continuing may expose your account credentials and personal data. Please proceed with caution and download the official build.';
+
+  @override
+  String integrityWarningPackageMismatch(String actual, String expected) {
+    return 'Package ID mismatch (current: $actual, official: $expected)';
+  }
+
+  @override
+  String get integrityWarningSignatureMismatch =>
+      'App signature verification failed (does not match official release)';
+
+  @override
+  String get integrityWarningUnknownFailure =>
+      'Unable to verify app integrity; this build may have been tampered with';
+
+  @override
+  String get integrityWarningDownloadOfficial => 'Official Download';
+
+  @override
+  String get integrityWarningDownloadGithub => 'GitHub Releases';
+
+  @override
+  String get integrityWarningDownloadAppStore => 'Download on App Store';
+
+  @override
+  String integrityWarningContinueCountdown(String seconds) {
+    return 'I understand the risk, continue (${seconds}s)';
+  }
+
+  @override
+  String get integrityWarningContinue => 'I understand the risk, continue';
+
+  @override
+  String get integrityWarningLinkCopied =>
+      'Could not open browser. Official download link copied to clipboard.';
 }

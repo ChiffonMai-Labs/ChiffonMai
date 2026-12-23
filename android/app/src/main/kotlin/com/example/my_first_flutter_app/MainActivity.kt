@@ -130,6 +130,7 @@ class MainActivity : AudioServiceActivity() {
     private val EXPORT_FILES_CHANNEL = "com.example.app/export_files"
     private val CRASH_REPORT_CHANNEL = "com.example.app/crash_report"
     private val NETWORK_TYPE_CHANNEL = "com.example.app/network_type"
+    private val APP_INTEGRITY_CHANNEL = "com.example.app/app_integrity"
     private var statusBarHidden: Boolean? = null
     private var pvFullscreen = false
 
@@ -639,6 +640,15 @@ class MainActivity : AudioServiceActivity() {
             .setMethodCallHandler { call, result ->
                 if (call.method == "isCellularNetwork") {
                     result.success(isCellularNetwork())
+                } else {
+                    result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, APP_INTEGRITY_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method == "verifyIntegrity") {
+                    result.success(AppIntegrityVerifier.verify(applicationContext))
                 } else {
                     result.notImplemented()
                 }

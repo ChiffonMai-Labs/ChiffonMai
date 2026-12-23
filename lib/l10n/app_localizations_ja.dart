@@ -18171,4 +18171,44 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get listSwipeActionsScopeHint =>
       '対象は次の4画面のみ：次に遊ぶ（左スワイプで削除・元に戻す可、右スワイプでお気に入り追加）、レート稼ぎおすすめ（左スワイプで今回スキップ、右スワイプで練習目標設定または次に遊ぶ追加）、ポータブル曲一覧（左スワイプで次に遊ぶ追加、右スワイプで楽曲詳細）、スコア検索のリスト表示（左スワイプでお気に入り追加、右スワイプで次に遊ぶ追加、ジャケットグリッドでは無効）。楽曲検索のスワイプ操作は上の個別設定で管理され、メインタブやグリッド表示には影響しません。';
+
+  @override
+  String get integrityWarningTitle => 'アプリ整合性の警告';
+
+  @override
+  String get integrityWarningSummary =>
+      'このインストールパッケージは改変されているか、公式版ではない可能性があります。このまま使用するとアカウント情報や個人データが漏洩するおそれがあります。十分にご注意のうえ、公式配布元から再インストールすることをおすすめします。';
+
+  @override
+  String integrityWarningPackageMismatch(String actual, String expected) {
+    return 'パッケージ名が一致しません（現在: $actual / 公式: $expected）';
+  }
+
+  @override
+  String get integrityWarningSignatureMismatch =>
+      'アプリ署名の検証に失敗しました（公式リリース署名と不一致）';
+
+  @override
+  String get integrityWarningUnknownFailure =>
+      'アプリの整合性を検証できませんでした。改変されている可能性があります';
+
+  @override
+  String get integrityWarningDownloadOfficial => '公式サイトからダウンロード';
+
+  @override
+  String get integrityWarningDownloadGithub => 'GitHub Releases';
+
+  @override
+  String get integrityWarningDownloadAppStore => 'App Store で入手';
+
+  @override
+  String integrityWarningContinueCountdown(String seconds) {
+    return 'リスクを理解して続行 (${seconds}s)';
+  }
+
+  @override
+  String get integrityWarningContinue => 'リスクを理解して続行';
+
+  @override
+  String get integrityWarningLinkCopied => 'ブラウザを開けませんでした。公式ダウンロードリンクをコピーしました';
 }

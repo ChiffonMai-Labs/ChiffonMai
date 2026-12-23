@@ -17831,6 +17831,44 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get listSwipeActionsScopeHint =>
       '仅作用于以下 4 个列表：下次想玩（左滑移出并支持撤销、右滑加入收藏夹）、吃分推荐（左滑本次跳过、右滑设为练习目标或加入下次想玩）、随身听曲库（左滑加入下次想玩、右滑打开歌曲详情）、成绩查询列表模式（左滑加入收藏夹、右滑加入下次想玩，曲绘网格模式不生效）。乐曲查询页的滑动操作仍由上方独立配置控制，主导航与网格视图不受影响。';
+
+  @override
+  String get integrityWarningTitle => '应用完整性警告';
+
+  @override
+  String get integrityWarningSummary =>
+      '检测到当前安装包可能已被修改或并非官方正版。继续使用存在账号凭据与个人数据泄露风险，请谨慎使用，建议立即前往官方渠道重新下载安装。';
+
+  @override
+  String integrityWarningPackageMismatch(String actual, String expected) {
+    return '包名校验未通过（当前：$actual，官方：$expected）';
+  }
+
+  @override
+  String get integrityWarningSignatureMismatch => '应用签名校验未通过（与官方正式版签名不一致）';
+
+  @override
+  String get integrityWarningUnknownFailure => '无法完成应用完整性校验，安装包可能已被篡改';
+
+  @override
+  String get integrityWarningDownloadOfficial => '前往官方下载';
+
+  @override
+  String get integrityWarningDownloadGithub => 'GitHub Releases 下载';
+
+  @override
+  String get integrityWarningDownloadAppStore => '前往 App Store 下载';
+
+  @override
+  String integrityWarningContinueCountdown(String seconds) {
+    return '我已知晓风险，继续使用 (${seconds}s)';
+  }
+
+  @override
+  String get integrityWarningContinue => '我已知晓风险，继续使用';
+
+  @override
+  String get integrityWarningLinkCopied => '无法自动打开浏览器，官方下载链接已复制到剪贴板';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -35665,4 +35703,42 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get listSwipeActionsScopeHint =>
       '僅作用於以下 4 個列表：下次想玩（左滑移出並支援復原、右滑加入收藏夾）、吃分推薦（左滑本次跳過、右滑設為練習目標或加入下次想玩）、隨身聽曲庫（左滑加入下次想玩、右滑開啟歌曲詳情）、成績查詢列表模式（左滑加入收藏夾、右滑加入下次想玩，曲繪網格模式不生效）。樂曲查詢頁的滑動操作仍由上方獨立設定控制，主導覽與網格檢視不受影響。';
+
+  @override
+  String get integrityWarningTitle => '應用程式完整性警告';
+
+  @override
+  String get integrityWarningSummary =>
+      '偵測到目前安裝套件可能已被修改或並非官方正版。繼續使用存在帳號憑證與個人資料外洩風險，請謹慎使用，建議立即前往官方管道重新下載安裝。';
+
+  @override
+  String integrityWarningPackageMismatch(String actual, String expected) {
+    return '套件名稱校驗未通過（目前：$actual，官方：$expected）';
+  }
+
+  @override
+  String get integrityWarningSignatureMismatch => '應用程式簽章校驗未通過（與官方正式版簽章不一致）';
+
+  @override
+  String get integrityWarningUnknownFailure => '無法完成應用程式完整性校驗，安裝套件可能已被竄改';
+
+  @override
+  String get integrityWarningDownloadOfficial => '前往官方下載';
+
+  @override
+  String get integrityWarningDownloadGithub => 'GitHub Releases 下載';
+
+  @override
+  String get integrityWarningDownloadAppStore => '前往 App Store 下載';
+
+  @override
+  String integrityWarningContinueCountdown(String seconds) {
+    return '我已知曉風險，繼續使用 (${seconds}s)';
+  }
+
+  @override
+  String get integrityWarningContinue => '我已知曉風險，繼續使用';
+
+  @override
+  String get integrityWarningLinkCopied => '無法自動開啟瀏覽器，官方下載連結已複製到剪貼簿';
 }

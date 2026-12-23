@@ -31338,6 +31338,72 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'仅作用于以下 4 个列表：下次想玩（左滑移出并支持撤销、右滑加入收藏夹）、吃分推荐（左滑本次跳过、右滑设为练习目标或加入下次想玩）、随身听曲库（左滑加入下次想玩、右滑打开歌曲详情）、成绩查询列表模式（左滑加入收藏夹、右滑加入下次想玩，曲绘网格模式不生效）。乐曲查询页的滑动操作仍由上方独立配置控制，主导航与网格视图不受影响。'**
   String get listSwipeActionsScopeHint;
+
+  /// No description provided for @integrityWarningTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用完整性警告'**
+  String get integrityWarningTitle;
+
+  /// No description provided for @integrityWarningSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'检测到当前安装包可能已被修改或并非官方正版。继续使用存在账号凭据与个人数据泄露风险，请谨慎使用，建议立即前往官方渠道重新下载安装。'**
+  String get integrityWarningSummary;
+
+  /// No description provided for @integrityWarningPackageMismatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'包名校验未通过（当前：{actual}，官方：{expected}）'**
+  String integrityWarningPackageMismatch(String actual, String expected);
+
+  /// No description provided for @integrityWarningSignatureMismatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用签名校验未通过（与官方正式版签名不一致）'**
+  String get integrityWarningSignatureMismatch;
+
+  /// No description provided for @integrityWarningUnknownFailure.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法完成应用完整性校验，安装包可能已被篡改'**
+  String get integrityWarningUnknownFailure;
+
+  /// No description provided for @integrityWarningDownloadOfficial.
+  ///
+  /// In zh, this message translates to:
+  /// **'前往官方下载'**
+  String get integrityWarningDownloadOfficial;
+
+  /// No description provided for @integrityWarningDownloadGithub.
+  ///
+  /// In zh, this message translates to:
+  /// **'GitHub Releases 下载'**
+  String get integrityWarningDownloadGithub;
+
+  /// No description provided for @integrityWarningDownloadAppStore.
+  ///
+  /// In zh, this message translates to:
+  /// **'前往 App Store 下载'**
+  String get integrityWarningDownloadAppStore;
+
+  /// No description provided for @integrityWarningContinueCountdown.
+  ///
+  /// In zh, this message translates to:
+  /// **'我已知晓风险，继续使用 ({seconds}s)'**
+  String integrityWarningContinueCountdown(String seconds);
+
+  /// No description provided for @integrityWarningContinue.
+  ///
+  /// In zh, this message translates to:
+  /// **'我已知晓风险，继续使用'**
+  String get integrityWarningContinue;
+
+  /// No description provided for @integrityWarningLinkCopied.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法自动打开浏览器，官方下载链接已复制到剪贴板'**
+  String get integrityWarningLinkCopied;
 }
 
 class _AppLocalizationsDelegate

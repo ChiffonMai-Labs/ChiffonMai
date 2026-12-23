@@ -5392,5 +5392,16 @@
   "nextPlayBatchRemoved": "{p0} 譜面を次に遊ぶから削除しました",
   "listSwipeActionsTitle": "リストスワイプ操作",
   "listSwipeActionsToggleHint": "対応リストの項目を左右スワイプして素早く操作します",
-  "listSwipeActionsScopeHint": "対象は次の4画面のみ：次に遊ぶ（左スワイプで削除・元に戻す可、右スワイプでお気に入り追加）、レート稼ぎおすすめ（左スワイプで今回スキップ、右スワイプで練習目標設定または次に遊ぶ追加）、ポータブル曲一覧（左スワイプで次に遊ぶ追加、右スワイプで楽曲詳細）、スコア検索のリスト表示（左スワイプでお気に入り追加、右スワイプで次に遊ぶ追加、ジャケットグリッドでは無効）。楽曲検索のスワイプ操作は上の個別設定で管理され、メインタブやグリッド表示には影響しません。"
+  "listSwipeActionsScopeHint": "対象は次の4画面のみ：次に遊ぶ（左スワイプで削除・元に戻す可、右スワイプでお気に入り追加）、レート稼ぎおすすめ（左スワイプで今回スキップ、右スワイプで練習目標設定または次に遊ぶ追加）、ポータブル曲一覧（左スワイプで次に遊ぶ追加、右スワイプで楽曲詳細）、スコア検索のリスト表示（左スワイプでお気に入り追加、右スワイプで次に遊ぶ追加、ジャケットグリッドでは無効）。楽曲検索のスワイプ操作は上の個別設定で管理され、メインタブやグリッド表示には影響しません。",
+  "integrityWarningTitle": "アプリ整合性の警告",
+  "integrityWarningSummary": "このインストールパッケージは改変されているか、公式版ではない可能性があります。このまま使用するとアカウント情報や個人データが漏洩するおそれがあります。十分にご注意のうえ、公式配布元から再インストールすることをおすすめします。",
+  "integrityWarningPackageMismatch": "パッケージ名が一致しません（現在: {actual} / 公式: {expected}）",
+  "integrityWarningSignatureMismatch": "アプリ署名の検証に失敗しました（公式リリース署名と不一致）",
+  "integrityWarningUnknownFailure": "アプリの整合性を検証できませんでした。改変されている可能性があります",
+  "integrityWarningDownloadOfficial": "公式サイトからダウンロード",
+  "integrityWarningDownloadGithub": "GitHub Releases",
+  "integrityWarningDownloadAppStore": "App Store で入手",
+  "integrityWarningContinueCountdown": "リスクを理解して続行 ({seconds}s)",
+  "integrityWarningContinue": "リスクを理解して続行",
+  "integrityWarningLinkCopied": "ブラウザを開けませんでした。公式ダウンロードリンクをコピーしました"
 }
