@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'PlayerExperienceService.dart';
 import 'dart:convert';
 
 import '../../api/ApiUrls.dart';
@@ -150,6 +152,8 @@ class SurveysService {
     }
     final decoded =
         jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+    final player=identity.playerId;
+    if(player!=null) unawaited(PlayerExperienceService.instance.survey(player).catchError((Object _) {}));
     return AppSurveyDetail.fromJson(decoded);
   }
 

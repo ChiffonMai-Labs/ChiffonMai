@@ -1,3 +1,5 @@
+import 'dart:async';
+import '../../service/Community/PlayerExperienceService.dart';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -319,6 +321,8 @@ class UserPlayDataManager {
             data: data,
           );
     UserBest50Manager.dataRevision.value++;
+    unawaited(PlayerExperienceService.instance.refreshed(
+      '${source.key}:$accountId'));
   }
 
   // 获取最后更新时间

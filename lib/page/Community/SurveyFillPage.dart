@@ -600,6 +600,12 @@ class _SurveyFillPageState extends State<SurveyFillPage> {
                 icon: Icons.schedule_rounded,
                 label: l10n.surveyEstimatedMinutes('${survey.estimatedMinutes}'),
               ),
+              if (survey.rewardExp > 0 && !survey.hasSubmitted &&
+                  survey.status == SurveyStatus.open)
+                SurveyMetaChip(
+                  icon: Icons.stars_rounded,
+                  label: '${l10n.xpSubmit} +${survey.rewardExp} EXP',
+                ),
               SurveyMetaChip(
                 icon: Icons.people_outline_rounded,
                 label: l10n.surveyParticipantCount('${survey.responseCount}'),

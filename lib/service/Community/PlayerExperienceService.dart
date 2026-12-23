@@ -64,8 +64,9 @@ class PlayerExperienceService extends ValueNotifier<Map<String, dynamic>?> {
     final prefs = await SharedPreferences.getInstance();
     final raw =
         player == null ? null : prefs.getString('player_experience_v1:$player');
-    if (player != await _currentPlayer() || generation != _cacheGeneration)
+    if (player != await _currentPlayer() || generation != _cacheGeneration) {
       return;
+    }
     Map<String, dynamic>? cached;
     try {
       final decoded = raw == null ? null : jsonDecode(raw);
@@ -118,21 +119,53 @@ class PlayerExperienceService extends ValueNotifier<Map<String, dynamic>?> {
       .substring(0, 10);
 
   Future<void> _checkIn(String player) {
-    return _inFlight[player] ??= _performCheckIn(player).whenComplete(() {
-      _inFlight.remove(player);
+    final running = _inFlight[player];
+    if (running != null) return running;
+    late final Future<void> task;
+    task = _performCheckIn(player).whenComplete(() {
+      if (identical(_inFlight[player], task)) _inFlight.remove(player);
     });
+    _inFlight[player] = task;
+    return task;
   }
 
-  Future<void> _performCheckIn(String player) async {
+  // 同一账号串行结算，防止并行响应把累计经验写回旧值。
+  Future<void> _activity(String player, Map<String, dynamic> activity) {
+    final previous = _inFlight[player] ?? Future<void>.value();
+    late final Future<void> task;
+    late final Future<void> safe;
+    task = previous
+        .then((_) => _performCheckIn(player, activity))
+        .whenComplete(() {
+      if (identical(_inFlight[player], safe)) _inFlight.remove(player);
+    });
+    safe = task.catchError((Object _) {});
+    _inFlight[player] = safe;
+    return task;
+  }
+
+  Future<void> loadCenter(String player) =>
+      _activity(player, {'kind': 'center'});
+
+  Future<void> survey(String player) =>
+      _activity(player, {'kind': 'community'});
+
+  Future<void> refreshed(String player) => _activity(player, {'kind': 'sync'});
+
+  Future<void> _performCheckIn(String player,
+      [Map<String, dynamic>? activity]) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString('player_experience_v1:$player');
       try {
         final cached = raw == null ? null : jsonDecode(raw);
         // 只依据服务端上次确认的日期跳过，当天失败不会阻止登录后重试。
-        if (cached is Map &&
+        if (activity == null &&
+            cached is Map &&
             cached['playerId'] == player &&
-            cached['date'] == _today()) return;
+            cached['date'] == _today()) {
+          return;
+        }
       } on FormatException {
         // 损坏的缓存不妨碍服务端签到。
       }
@@ -147,18 +180,43 @@ class PlayerExperienceService extends ValueNotifier<Map<String, dynamic>?> {
           notifyListeners();
         }
       }
+      final request = activity ?? {'kind': 'daily'};
+      final clientToken = prefs.getString(CacheKeyConstant.issueClientToken);
       final response = await ApiClient.post(
           Uri.parse('${ApiUrls.BackendBaseUrl}/api/me/experience/checkin'),
           headers: await ownerHeaders(player),
-          body: jsonEncode({'playerId': player}),
+          body: jsonEncode({
+            'playerId': player,
+            'activity': {
+              ...request,
+              if (clientToken != null &&
+                  const ['daily', 'center', 'community']
+                      .contains(request['kind']))
+                'clientToken': clientToken
+            }
+          }),
           timeout: const Duration(seconds: 20));
       final body = jsonDecode(response.body) as Map;
       if (response.statusCode != 200 || body['success'] != true) {
         throw ApiClient.parseError(response, stage: '社区签到');
       }
       final data = Map<String, dynamic>.from(body['data'] as Map);
-      if (data['playerId'] != player) throw AppError(code: 'AUTH-ACCOUNT-MISMATCH', userMessage: appL10n.helpCheckInAccount);
-      await prefs.setString('player_experience_v1:$player', jsonEncode(data));
+      if (data['playerId'] != player) {
+        throw AppError(
+            code: 'AUTH-ACCOUNT-MISMATCH',
+            userMessage: appL10n.helpCheckInAccount);
+      }
+      // 后台结算不覆盖已加载的经验明细。
+      final previous = value;
+      if (previous?['playerId'] == player &&
+          previous?['date'] == data['date'] &&
+          !data.containsKey('history') &&
+          previous?['history'] != null) {
+        data['history'] = previous?['history'];
+      }
+      final cachedData = Map.of(data)..remove('history');
+      await prefs.setString(
+          'player_experience_v1:$player', jsonEncode(cachedData));
       _lastFailedDay = null;
       _lastFailedAt = null;
       if (player != await _currentPlayer()) return;
@@ -166,8 +224,21 @@ class PlayerExperienceService extends ValueNotifier<Map<String, dynamic>?> {
       message = (data['awarded'] as num) > 0
           ? appL10n.svcCheckedInTodayP0EXP((data['awarded']).toString())
           : appL10n.svcCheckedInToday;
+      if ((data['extra'] as num? ?? 0) > 0) {
+        message = appL10n.xpReceived(data['extra'].toString());
+      }
       value = data;
     } catch (e) {
+      if (activity != null) {
+        if (player == await _currentPlayer()) {
+          message = appL10n.xpFailed;
+          notifyListeners();
+        }
+        if (activity['kind'] == 'center') {
+          rethrow;
+        }
+        return;
+      }
       _lastFailedDay = _today();
       _lastFailedAt = DateTime.now();
       if (player != await _currentPlayer()) return;

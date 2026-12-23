@@ -272,6 +272,7 @@ class AppSurveySummary {
   final String endMessage;
   final SurveyStatus status;
   final int estimatedMinutes;
+  final int rewardExp;
   final int questionCount;
   final bool isPinned;
   final bool allowEdit;
@@ -293,6 +294,7 @@ class AppSurveySummary {
     this.endMessage = '',
     this.status = SurveyStatus.open,
     this.estimatedMinutes = 3,
+    this.rewardExp = 0,
     this.questionCount = 0,
     this.isPinned = false,
     this.allowEdit = true,
@@ -320,6 +322,7 @@ class AppSurveySummary {
       description: json['description']?.toString() ?? '',
       endMessage: json['endMessage']?.toString() ?? '',
       status: SurveyStatus.fromApi(json['status']?.toString()),
+      rewardExp: (json['rewardExp'] as num?)?.toInt() ?? 0,
       estimatedMinutes: (json['estimatedMinutes'] as num?)?.toInt() ?? 3,
       questionCount: (json['questionCount'] as num?)?.toInt() ??
           parsedQuestions.length,
@@ -354,6 +357,7 @@ class AppSurveySummary {
         endMessage: endMessage,
         status: status ?? this.status,
         estimatedMinutes: estimatedMinutes,
+        rewardExp: rewardExp,
         questionCount: questionCount,
         isPinned: isPinned ?? this.isPinned,
         allowEdit: allowEdit ?? this.allowEdit,
