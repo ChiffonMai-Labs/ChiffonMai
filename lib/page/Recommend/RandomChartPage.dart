@@ -85,13 +85,7 @@ class _RandomChartPageState extends State<RandomChartPage> {
     _queueStore.ensureLoaded();
     _queueStore.addListener(_onQueueChanged);
 
-    final optionsTask = _loadFilterOptions();
-    if (initialCourse != null) {
-      optionsTask.then((_) {
-        if (!mounted || _mode != _RandomDrawMode.dan) return;
-        _selectRandomCourse(initialCourse);
-      });
-    }
+    _loadFilterOptions();
     RankListService().fetchRandomCourses().then((_) {
       if (!mounted) return;
       setState(() {
@@ -248,23 +242,32 @@ class _RandomChartPageState extends State<RandomChartPage> {
         );
         return;
       }
-    } else if (_versionList.isEmpty || _genreList.isEmpty) {
-      await _loadFilterOptions();
-      if (!mounted) return;
     }
 
     FocusManager.instance.primaryFocus?.unfocus();
     final request = ++_drawRequest;
-    final count = activeRandomCourse?.trackCount ?? _drawCount;
-    final versions = activeRandomCourse != null
-        ? List<String>.from(_versionList)
-        : List<String>.from(_selectedVersions);
-    final genres = activeRandomCourse != null
-        ? _genreList.where((genre) => genre != '宴会场').toList()
-        : List<String>.from(_selectedGenres);
-    var candidates = <Song>[];
+    final mode = _mode;
+    bool isCurrentDraw() =>
+        mounted &&
+        request == _drawRequest &&
+        mode == _mode &&
+        (mode != _RandomDrawMode.dan || activeRandomCourse == _selectedRandomCourse);
+
     setState(() => _isDrawing = true);
     try {
+      if (activeRandomCourse != null &&
+          (_versionList.isEmpty || _genreList.isEmpty)) {
+        await _loadFilterOptions();
+        if (!isCurrentDraw()) return;
+      }
+      final count = activeRandomCourse?.trackCount ?? _drawCount;
+      final versions = activeRandomCourse != null
+          ? List<String>.from(_versionList)
+          : List<String>.from(_selectedVersions);
+      final genres = activeRandomCourse != null
+          ? _genreList.where((genre) => genre != '宴会场').toList()
+          : List<String>.from(_selectedGenres);
+      var candidates = <Song>[];
       _minDs = activeRandomCourse == null
           ? double.tryParse(_minDsController.text.trim().replaceAll(',', '.'))
           : null;
@@ -277,7 +280,7 @@ class _RandomChartPageState extends State<RandomChartPage> {
       if (activeRandomCourse != null) {
         final entity =
             await LuoXueSongsManager().getLuoXueSongsEnsuringLockType();
-        if (!mounted || request != _drawRequest) return;
+        if (!isCurrentDraw()) return;
         if (entity != null) {
           allowedCharts = RankListService()
               .allowedChartKeys(activeRandomCourse, entity);
@@ -304,7 +307,7 @@ class _RandomChartPageState extends State<RandomChartPage> {
         onPreviewCandidates: (value) => candidates = value,
       );
       if (!mounted ||
-          request != _drawRequest ||
+          !isCurrentDraw() ||
           ModalRoute.of(context)?.isCurrent != true) {
         return;
       }
@@ -319,7 +322,7 @@ class _RandomChartPageState extends State<RandomChartPage> {
         }
       });
     } catch (error) {
-      if (mounted && request == _drawRequest) {
+      if (mounted && isCurrentDraw()) {
         AppToast.show(
           context.l10n.flowDrawFailedP0(error.toString()),
           tone: AppToastTone.error,
