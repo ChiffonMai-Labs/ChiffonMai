@@ -1245,93 +1245,146 @@ class _B50PageState extends State<B50Page> {
                               ),
                             )
                           else
-                            ..._tagStats.entries.map((groupEntry) {
-                          String groupName = groupEntry.key;
-                          Map<String, int> tagCounts = groupEntry.value;
-                          Color groupColor = groupColors[groupName] ??
-                              colorScheme.onSurfaceVariant;
-
-                          // 对组内标签按数量降序排序
-                          List<MapEntry<String, int>> sortedTags =
-                              tagCounts.entries.toList()
-                                ..sort((a, b) => b.value.compareTo(a.value));
-
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                padding: EdgeInsets.symmetric(
-                                    horizontal: 8.0, vertical: 4.0),
-                                margin: EdgeInsets.only(top: 8.0),
-                                decoration: BoxDecoration(
-                                  color: groupColor.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(
-                                      AppDesignTokens.radiusPill),
-                                ),
-                                child: Text(
-                                  context.featureText(groupName),
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: groupColor,
-                                  ),
-                                ),
-                              ),
-                              SizedBox(height: 6.0),
-                              ...sortedTags.map((tagEntry) {
-                                double percentage = (tagEntry.value / 50) * 100;
-                                Color barColor =
-                                    groupColor.withValues(alpha: 0.7);
-
-                                return Padding(
-                                  padding: EdgeInsets.only(bottom: 4.0),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        flex: 2,
-                                        child: Text(
-                                          context.featureText(tagEntry.key),
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: colorScheme.onSurface,
-                                          ),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final scaler = MediaQuery.textScalerOf(context);
+                                final direction = Directionality.of(context);
+                                double maxLabelWidth = 0;
+                                for (final groupEntry in _tagStats.entries) {
+                                  for (final tagKey in groupEntry.value.keys) {
+                                    final painter = TextPainter(
+                                      text: TextSpan(
+                                        text: context.featureText(tagKey),
+                                        style: const TextStyle(fontSize: 12),
                                       ),
-                                      SizedBox(width: 8.0),
-                                      Expanded(
-                                        flex: 6,
-                                        child: SmoothLinearProgressIndicator(
-                                          value: (percentage / 100)
-                                              .clamp(0.0, 1.0),
-                                          minHeight: 14.0,
-                                          color: barColor,
-                                          backgroundColor:
-                                              AppSurfaces.inset(context),
-                                          borderRadius: BorderRadius.circular(
-                                              AppDesignTokens.radiusPill),
-                                        ),
-                                      ),
-                                      SizedBox(width: 8.0),
-                                      Expanded(
-                                        flex: 2,
-                                        child: Text(
-                                          '${tagEntry.value}(${percentage.toStringAsFixed(0)}%)',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: colorScheme.onSurface,
-                                          ),
-                                          textAlign: TextAlign.right,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                      textDirection: direction,
+                                      textScaler: scaler,
+                                      maxLines: 1,
+                                    )..layout();
+                                    if (painter.width > maxLabelWidth) {
+                                      maxLabelWidth = painter.width;
+                                    }
+                                    painter.dispose();
+                                  }
+                                }
+                                final availableWidth = constraints.maxWidth;
+                                final labelWidth = (maxLabelWidth + 4).clamp(
+                                  64.0,
+                                  (availableWidth * 0.42).clamp(64.0, 220.0),
                                 );
-                              }),
-                              SizedBox(height: 4.0),
-                            ],
-                          );
-                        }),
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children:
+                                      _tagStats.entries.map((groupEntry) {
+                                    String groupName = groupEntry.key;
+                                    Map<String, int> tagCounts =
+                                        groupEntry.value;
+                                    Color groupColor = groupColors[groupName] ??
+                                        colorScheme.onSurfaceVariant;
+
+                                    // 对组内标签按数量降序排序
+                                    List<MapEntry<String, int>> sortedTags =
+                                        tagCounts.entries.toList()
+                                          ..sort((a, b) =>
+                                              b.value.compareTo(a.value));
+
+                                    return Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 8.0, vertical: 4.0),
+                                          margin:
+                                              const EdgeInsets.only(top: 8.0),
+                                          decoration: BoxDecoration(
+                                            color: groupColor.withValues(
+                                                alpha: 0.12),
+                                            borderRadius: BorderRadius.circular(
+                                                AppDesignTokens.radiusPill),
+                                          ),
+                                          child: Text(
+                                            context.featureText(groupName),
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.bold,
+                                              color: groupColor,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6.0),
+                                        ...sortedTags.map((tagEntry) {
+                                          double percentage =
+                                              (tagEntry.value / 50) * 100;
+                                          Color barColor =
+                                              groupColor.withValues(alpha: 0.7);
+
+                                          return Padding(
+                                            padding: const EdgeInsets.only(
+                                                bottom: 4.0),
+                                            child: Row(
+                                              children: [
+                                                SizedBox(
+                                                  width: labelWidth,
+                                                  child: Text(
+                                                    context.featureText(
+                                                        tagEntry.key),
+                                                    style: TextStyle(
+                                                      fontSize: 12,
+                                                      color:
+                                                          colorScheme.onSurface,
+                                                    ),
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 8.0),
+                                                Expanded(
+                                                  child:
+                                                      SmoothLinearProgressIndicator(
+                                                    value: (percentage / 100)
+                                                        .clamp(0.0, 1.0),
+                                                    minHeight: 14.0,
+                                                    color: barColor,
+                                                    backgroundColor:
+                                                        AppSurfaces.inset(
+                                                            context),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            AppDesignTokens
+                                                                .radiusPill),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 8.0),
+                                                SizedBox(
+                                                  width: 56,
+                                                  child: FittedBox(
+                                                    fit: BoxFit.scaleDown,
+                                                    alignment:
+                                                        Alignment.centerRight,
+                                                    child: Text(
+                                                      '${tagEntry.value}(${percentage.toStringAsFixed(0)}%)',
+                                                      style: AppTheme.number(
+                                                        fontSize: 12,
+                                                        color: colorScheme
+                                                            .onSurface,
+                                                      ),
+                                                      maxLines: 1,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          );
+                                        }),
+                                        const SizedBox(height: 4.0),
+                                      ],
+                                    );
+                                  }).toList(),
+                                );
+                              },
+                            ),
                         ],
                       ),
                     )
