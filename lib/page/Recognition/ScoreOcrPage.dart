@@ -697,7 +697,7 @@ class _ScoreOcrPageState extends State<ScoreOcrPage> {
       });
       // 用本地曲库补全曲绘 / 版本 / 流派 / 定数。识别本身不依赖它，
       // 所以单独 await，失败也不影响成绩展示。
-      await _resolveMatchedSongs(result);
+      await _resolveMatchedSongs(result, generation);
       if (!mounted || generation != _recognizeGeneration) return;
       if (!result.hasAnySuccess) {
         AppToast.show(context.l10n.flowNoScoreRecognizedCropCloserToThe,
@@ -733,9 +733,12 @@ class _ScoreOcrPageState extends State<ScoreOcrPage> {
   ///
   /// 曲库没有的一律跳过——OCR 出来的曲名可能是活动新曲或拼写差异，
   /// 这时宁可不显示，也不要硬塞一个错的曲绘。
-  Future<void> _resolveMatchedSongs(MaimaiHubOcrBatch batch) async {
+  Future<void> _resolveMatchedSongs(
+    MaimaiHubOcrBatch batch,
+    int generation,
+  ) async {
     final songs = await MaimaiMusicDataManager().getCachedSongs();
-    if (!mounted) return;
+    if (!mounted || generation != _recognizeGeneration) return;
 
     // 曲库拿不到就**记下来并告诉用户**，不要静默返回 —— 静默的话所有卡片的
     // 同步按钮会一起变灰，看起来像是登录失效。
@@ -761,7 +764,7 @@ class _ScoreOcrPageState extends State<ScoreOcrPage> {
           .then((_) {}, onError: (_) {}));
     }
 
-    if (!mounted) return;
+    if (!mounted || generation != _recognizeGeneration) return;
     setState(() {
       _songLibraryEmpty = false;
       _matchedSongs

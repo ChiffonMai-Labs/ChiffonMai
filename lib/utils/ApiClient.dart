@@ -425,7 +425,9 @@ class ApiClient {
         );
       }
     }
-    final streamed = await _client.send(request).timeout(timeout);
-    return http.Response.fromStream(streamed);
+    return _client
+        .send(request)
+        .then(http.Response.fromStream)
+        .timeout(timeout);
   }
 }
