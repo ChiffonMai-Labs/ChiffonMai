@@ -494,7 +494,7 @@ class AdvancedRefreshDataPanelState extends State<AdvancedRefreshDataPanel> {
       dataSource: source,
       qq: source == RefreshDataSource.awmc ? _awmcQQ.trim() : _bindQQ,
       authCode: '',
-      participateRankings: settings?.participate ?? false,
+      participateRankings: settings?.participate,
       showNickname: settings?.nickname ?? false,
       showBriefProfile: settings?.brief ?? false,
       forceFullRefresh: false,

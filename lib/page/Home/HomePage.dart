@@ -1626,7 +1626,13 @@ class HomePageState extends State<HomePage> {
         });
       }
 
-      await executeRefreshData(request, onProgress: updateProgress);
+      await executeRefreshData(
+        request,
+        onProgress: updateProgress,
+        onRankingWarning: (warning) async {
+          if (mounted) await presentRefreshError(context, warning);
+        },
+      );
       if (mounted) {
         ConfettiEffect.show(context);
         AppToast.show(context.l10n.flowDataRefreshed,

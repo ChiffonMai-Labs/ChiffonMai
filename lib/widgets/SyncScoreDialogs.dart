@@ -12,6 +12,7 @@ import '../constant/LoadingTipsConstant.dart';
 import '../manager/DivingFish/DivingFishOAuthManager.dart';
 import '../manager/DivingFish/DivingFishProbeManager.dart';
 import '../manager/LuoXue/LuoXueOAuthManager.dart';
+import '../service/Account/AccountStore.dart';
 import '../service/Sync/SyncStatsService.dart';
 import '../service/Sync/PostSyncRefreshService.dart';
 import '../utils/AppTheme.dart';
@@ -26,7 +27,6 @@ import 'SmoothLinearProgressIndicator.dart';
 import 'ConfettiEffect.dart';
 import 'RefreshDataDialog.dart'
     show
-        CurrentDataSourceNotifier,
         RefreshDataRequest,
         RefreshDataSource,
         SharedRefreshData;
@@ -398,15 +398,6 @@ class SyncScoreDialogs {
     bool rankingSettingsStarted = false;
     bool rankingSettingsDirty = false;
 
-    Future<void> saveRankingSettings() async {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(
-          CacheKeyConstant.participateRankings, participateRankings);
-      await prefs.setBool(CacheKeyConstant.showNickname, showNickname);
-      await prefs.setBool(CacheKeyConstant.showBriefProfile,
-          participateRankings && showNickname && showBriefProfile);
-    }
-
     // 本次同步尝试的耗时 / 成败（Redis，尽力而为）。    //
     // 为什么上报放在对话框里：这个对话框自己跑完整个「抓取 → 刷新本地」流程，
     // 成功信号只有它内部有（调用方拿到的返回值是好友码）。放在这里，
@@ -450,16 +441,15 @@ class SyncScoreDialogs {
               rankingSettingsStarted = true;
               // 先立即弹出对话框，再异步读取排行榜隐私偏好。
               unawaited(() async {
-                final prefs = await SharedPreferences.getInstance();
+                final settings =
+                    await AccountStore.settingsFor(RefreshDataSource.shuiyu);
                 if (!dialogContext.mounted || rankingSettingsDirty) return;
                 setState(() {
                   participateRankings =
-                      prefs.getBool(CacheKeyConstant.participateRankings) ??
-                          false;
-                  showNickname =
-                      prefs.getBool(CacheKeyConstant.showNickname) ?? false;
+                      settings[CacheKeyConstant.participateRankings] == true;
+                  showNickname = settings[CacheKeyConstant.showNickname] == true;
                   showBriefProfile =
-                      prefs.getBool(CacheKeyConstant.showBriefProfile) ?? false;
+                      settings[CacheKeyConstant.showBriefProfile] == true;
                 });
               }());
             }
@@ -536,12 +526,8 @@ class SyncScoreDialogs {
                             participate: participateRankings,
                             showNickname: showNickname,
                             showBriefProfile: showBriefProfile,
-                            // 同步后刷新的是当前数据源
-                            divingFishSource:
-                                CurrentDataSourceNotifier.instance.value ==
-                                    RefreshDataSource.shuiyu,
-                            dataSourceKey:
-                                CurrentDataSourceNotifier.instance.value.key,
+                            divingFishSource: true,
+                            dataSourceKey: RefreshDataSource.shuiyu.key,
                             onChanged: (participate, nickname, brief) {
                               rankingSettingsDirty = true;
                               setState(() {
@@ -572,13 +558,26 @@ class SyncScoreDialogs {
                                   tone: AppToastTone.warning);
                               return;
                             }
-                            final request =
+                            var request =
                                 await refreshKey.currentState?.collectRequest();
+                            // 只把选择传给本次水鱼刷新，不能在同步前改写当前账号的参榜状态。
+                            if (request != null && rankingSettingsDirty) {
+                              request = RefreshDataRequest(
+                                dataSource: request.dataSource,
+                                qq: request.qq,
+                                authCode: request.authCode,
+                                participateRankings: participateRankings,
+                                showNickname: showNickname,
+                                showBriefProfile: showBriefProfile,
+                                forceFullRefresh: request.forceFullRefresh,
+                                forceSourceIds: request.forceSourceIds,
+                                useSavedAuthorization: request.useSavedAuthorization,
+                              );
+                            }
                             final refresh =
                                 await PostSyncRefreshOperation.capture(
                                     RefreshDataSource.shuiyu,
                                     request: request);
-                            await saveRankingSettings();
                             if (!dialogContext.mounted) return;
                             setState(() {
                               isSyncing = true;

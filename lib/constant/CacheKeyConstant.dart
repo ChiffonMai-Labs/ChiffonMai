@@ -217,6 +217,8 @@ class CacheKeyConstant {
 
   // 排行榜相关设置
   static const String participateRankings = 'participate_rankings';
+  static const String pendingRatingRemoval = 'pending_rating_removal';
+  static const String pendingSongRemoval = 'pending_song_removal';
   static const String showNickname = 'show_nickname';
   static const String showBriefProfile = 'show_brief_profile';
   static const String rankingHideAnonymous = 'ranking_hide_anonymous';

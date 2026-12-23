@@ -519,7 +519,9 @@ class SystemHubPageState extends State<SystemHubPage>
     });
     _publishActiveTask();
     try {
-      await executeRefreshData(request, onProgress: (p, t) {
+      await executeRefreshData(request, onRankingWarning: (warning) async {
+        if (mounted) await presentRefreshError(context, warning);
+      }, onProgress: (p, t) {
         if (!mounted) return;
         setState(() {
           _refreshText = '$t $p%';
@@ -547,7 +549,7 @@ class SystemHubPageState extends State<SystemHubPage>
     }
   }
 
-  /// 从无或未成功状态变为成功后自动拉取成绩（不强制刷新，不参与排行榜）。
+  /// 授权后仅刷新成绩，不把默认值当作用户主动退出排行榜。
   Future<void> _autoRefreshAfterAuthSuccess(
     RefreshDataSource source, {
     String qq = '',
@@ -557,7 +559,7 @@ class SystemHubPageState extends State<SystemHubPage>
       dataSource: source,
       qq: qq,
       authCode: '',
-      participateRankings: false,
+      participateRankings: null,
       showNickname: false,
       showBriefProfile: false,
       forceFullRefresh: false,

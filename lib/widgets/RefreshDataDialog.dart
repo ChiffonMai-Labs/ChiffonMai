@@ -37,6 +37,7 @@ import '../service/Collection/CollectionProgressService.dart';
 import '../service/Score/PersonalizedScoreService.dart';
 import '../service/RankingList/SongRankingService.dart';
 import '../service/RankingList/RankingUploadGuard.dart';
+import '../service/RankingList/RankingRemoval.dart';
 import '../service/System/AppRemoteConfigService.dart';
 import '../utils/SongFilterUtil.dart';
 import '../service/SongInfo/SongInfoService.dart';
@@ -71,7 +72,8 @@ class RefreshDataRequest {
   final RefreshDataSource dataSource;
   final String qq;
   final String authCode;
-  final bool participateRankings;
+  /// null 表示仅刷新成绩，沿用已绑定账号的隐私偏好。
+  final bool? participateRankings;
   final bool showNickname;
   final bool showBriefProfile;
   final bool forceFullRefresh;
@@ -163,8 +165,13 @@ Future<RefreshDataRequest?> showRefreshDataDialog(
 Future<bool> executeRefreshData(
   RefreshDataRequest request, {
   required void Function(int progress, String text) onProgress,
+  Future<void> Function(RankingUploadException)? onRankingWarning,
 }) async {
-  final ok = await _executeRefreshData(request, onProgress: onProgress);
+  final ok = await _executeRefreshData(
+    request,
+    onProgress: onProgress,
+    onRankingWarning: onRankingWarning,
+  );
   // 放到下一轮事件循环：先让调用方弹出「数据已刷新」，摘要算好后再接上。
   if (ok) Timer.run(() => unawaited(showScoreChangeSummary()));
   return ok;
@@ -173,10 +180,12 @@ Future<bool> executeRefreshData(
 Future<bool> _executeRefreshData(
   RefreshDataRequest request, {
   required void Function(int progress, String text) onProgress,
+  Future<void> Function(RankingUploadException)? onRankingWarning,
 }) async {
   // 合并后的对话框按缓存源给出强制刷新集合，统一走按源刷新。
   if (request.forceSourceIds != null) {
-    return executeAdvancedRefreshData(request, onProgress: onProgress);
+    return executeAdvancedRefreshData(request, onProgress: onProgress,
+        onRankingWarning: onRankingWarning);
   }
   final source = request.dataSource;
   final bool willRefresh = request.canRefresh;
@@ -205,6 +214,7 @@ Future<bool> _executeRefreshData(
           await refreshBest50DataWithProgress(
             request.qq,
             onProgress,
+            onRankingWarning: onRankingWarning,
             participateRankings: request.participateRankings,
             showNickname: request.showNickname,
             showBriefProfile: request.showBriefProfile,
@@ -215,6 +225,7 @@ Future<bool> _executeRefreshData(
           await _handleLuoXueAuthWithProgress(
             request.authCode,
             onProgress,
+            onRankingWarning: onRankingWarning,
             participateRankings: request.participateRankings,
             showNickname: request.showNickname,
             showBriefProfile: request.showBriefProfile,
@@ -225,6 +236,7 @@ Future<bool> _executeRefreshData(
           await refreshAwmcNetDataWithProgress(
             request.qq,
             onProgress,
+            onRankingWarning: onRankingWarning,
             participateRankings: request.participateRankings,
             showNickname: request.showNickname,
             showBriefProfile: request.showBriefProfile,
@@ -251,6 +263,7 @@ Future<bool> executeAdvancedRefreshData(
   RefreshDataRequest request, {
   required void Function(int progress, String text) onProgress,
   SharedRefreshData? sharedRefresh,
+  Future<void> Function(RankingUploadException)? onRankingWarning,
 }) async {
   final shared = sharedRefresh ??
       SharedRefreshData(forceSourceIds: request.forceSourceIds ?? const {});
@@ -274,6 +287,7 @@ Future<bool> executeAdvancedRefreshData(
           await refreshBest50DataWithProgress(
             request.qq,
             onProgress,
+            onRankingWarning: onRankingWarning,
             participateRankings: request.participateRankings,
             showNickname: request.showNickname,
             showBriefProfile: request.showBriefProfile,
@@ -284,6 +298,7 @@ Future<bool> executeAdvancedRefreshData(
           await _handleLuoXueAuthWithProgress(
             request.authCode,
             onProgress,
+            onRankingWarning: onRankingWarning,
             participateRankings: request.participateRankings,
             showNickname: request.showNickname,
             showBriefProfile: request.showBriefProfile,
@@ -294,6 +309,7 @@ Future<bool> executeAdvancedRefreshData(
           await refreshAwmcNetDataWithProgress(
             request.qq,
             onProgress,
+            onRankingWarning: onRankingWarning,
             participateRankings: request.participateRankings,
             showNickname: request.showNickname,
             showBriefProfile: request.showBriefProfile,
@@ -507,31 +523,55 @@ class SharedRefreshData {
   }
 }
 
+void _showRankingWarning(RankingUploadException warning) {
+  final title = warning.isRemoval
+      ? appL10n.flowCouldNotRemoveLeaderboardEntries
+      : appL10n.rankingUploadIncompleteTitle;
+  AppToast.showError(warning, title: title, tone: AppToastTone.warning,
+      summary: (reason) => '$title\n$reason');
+}
+
+/// 账号事务提交后再提示排行榜问题。真实的刷新、归档错误仍由事务回滚。
+Future<void> _runScoreRefresh(
+  RefreshDataSource source,
+  Future<RankingUploadException?> Function() refresh, {
+  Future<void> Function(RankingUploadException)? onRankingWarning,
+}) async {
+  final warning = await AccountSwitchService.runRefresh(source, refresh);
+  if (warning == null) return;
+  if (onRankingWarning != null) {
+    await onRankingWarning(warning);
+  } else {
+    _showRankingWarning(warning);
+  }
+}
+
 Future<void> refreshBest50DataWithProgress(
   String qq,
   Function(int, String) onProgress, {
-  bool participateRankings = false,
+  Future<void> Function(RankingUploadException)? onRankingWarning,
+  bool? participateRankings,
   bool showNickname = false,
   bool? showBriefProfile,
   bool forceFullRefresh = false,
   Map<String, bool>? forceMap,
   SharedRefreshData? sharedRefresh,
 }) async {
-  return AccountSwitchService.runRefresh(RefreshDataSource.shuiyu, () async {
-    await _refreshBest50DataWithProgressImpl(qq, onProgress,
+  return _runScoreRefresh(RefreshDataSource.shuiyu, () async {
+    return _refreshBest50DataWithProgressImpl(qq, onProgress,
         participateRankings: participateRankings,
         showNickname: showNickname,
         showBriefProfile: showBriefProfile,
         forceFullRefresh: forceFullRefresh,
         forceMap: forceMap,
         sharedRefresh: sharedRefresh);
-  });
+  }, onRankingWarning: onRankingWarning);
 }
 
-Future<void> _refreshBest50DataWithProgressImpl(
+Future<RankingUploadException?> _refreshBest50DataWithProgressImpl(
   String qq,
   Function(int, String) onProgress, {
-  bool participateRankings = false,
+  bool? participateRankings,
   bool showNickname = false,
   bool? showBriefProfile,
   bool forceFullRefresh = false,
@@ -592,16 +632,17 @@ Future<void> _refreshBest50DataWithProgressImpl(
     }
     await AccountSwitchService.bindIdentity(RefreshDataSource.shuiyu, qq);
     final settingsPrefs = await SharedPreferences.getInstance();
-    await settingsPrefs.setBool(
-        CacheKeyConstant.participateRankings, participateRankings);
-    await settingsPrefs.setBool(CacheKeyConstant.showNickname, showNickname);
-    await settingsPrefs.setBool(
-        CacheKeyConstant.showBriefProfile,
-        participateRankings &&
-            showNickname &&
-            (showBriefProfile ??
-                settingsPrefs.getBool(CacheKeyConstant.showBriefProfile) ??
-                false));
+    // 掩码生效时不上传，只有此前已参与的账号需要移出。
+    final divingFishMasked = participateRankings == true &&
+        await DivingFishMaskStatus.instance.refresh();
+    if (divingFishMasked) participateRankings = false;
+    await RankingRemoval.savePreferences(
+      settingsPrefs,
+      'shuiyu:$qq',
+      participate: participateRankings,
+      showNickname: showNickname,
+      showBriefProfile: showBriefProfile,
+    );
     await UserPlayDataManager().storeFetchedData(userPlayData,
         source: RefreshDataSource.shuiyu, accountId: qq);
     final songs = await MaimaiMusicDataManager().getCachedSongs();
@@ -646,17 +687,10 @@ Future<void> _refreshBest50DataWithProgressImpl(
     // 双账号：只写自己源的身份，不再删对方的（两套缓存各自保留）
     await prefs.setString(CacheKeyConstant.shuiyuUserId, userId);
 
-    // 水鱼开了成绩掩码时，读到的成绩是打过码的，不上传排行榜
-    final divingFishMasked =
-        participateRankings && await DivingFishMaskStatus.instance.refresh();
-    if (divingFishMasked) {
-      debugPrint('[Ranking] 水鱼账号开启了成绩掩码，跳过排行榜上传');
-    }
-
-    // 排行榜上传未完成不影响成绩刷新：收尾步骤照常执行，最后再单独提示
+    // 排行榜失败不影响成绩刷新，完成收尾后单独提示
     RankingUploadException? rankingFailure;
     try {
-      if (participateRankings && !divingFishMasked) {
+      if (participateRankings == true) {
         final displayNickname = showNickname ? currentNickname : '匿名用户';
         final records = userPlayData['records'] is List
             ? (userPlayData['records'] as List).cast<Map<String, dynamic>>()
@@ -710,19 +744,7 @@ Future<void> _refreshBest50DataWithProgressImpl(
                   RankingUploadGuard.lastBlockedCode));
         }
       } else {
-        final deleteResults = await Future.wait<bool>([
-          _deleteRankings(userId),
-          SongRankingService().deleteSongRankings(userId),
-        ]);
-        if (deleteResults.any((success) => !success)) {
-          throw AppError(
-            code: 'SRV-RANKING-DELETE',
-            stage: '移出排行榜',
-            source: 'shuiyu',
-            userMessage: appL10n.flowCouldNotRemoveLeaderboardEntries,
-            suggestion: appL10n.errSuggestionRetryLater,
-          );
-        }
+        await RankingRemoval.flush(settingsPrefs, userId);
       }
     } on RankingUploadException catch (e) {
       rankingFailure = e;
@@ -733,12 +755,12 @@ Future<void> _refreshBest50DataWithProgressImpl(
     CollectionProgressService().clearRecordsCache();
 
     if (rankingFailure != null) {
-      debugPrint('排行榜上传未完成: $rankingFailure');
+      debugPrint('排行榜操作未完成: $rankingFailure');
     }
 
     logRefresh('refresh-total', refreshStopwatch.elapsedMilliseconds);
     onProgress(100, appL10n.featureDone);
-    if (rankingFailure != null) throw rankingFailure;
+    return rankingFailure;
   } catch (e) {
     rethrow;
   }
@@ -759,7 +781,8 @@ Future<void> _refreshBest50DataWithProgressImpl(
 Future<void> refreshAwmcNetDataWithProgress(
   String qq,
   Function(int, String) onProgress, {
-  bool participateRankings = false,
+  Future<void> Function(RankingUploadException)? onRankingWarning,
+  bool? participateRankings,
   bool showNickname = false,
   bool? showBriefProfile,
   bool forceFullRefresh = false,
@@ -767,8 +790,8 @@ Future<void> refreshAwmcNetDataWithProgress(
   Map<String, dynamic>? verifiedPlayerData,
   SharedRefreshData? sharedRefresh,
 }) async {
-  return AccountSwitchService.runRefresh(RefreshDataSource.awmc, () async {
-    await _refreshAwmcNetDataWithProgressImpl(qq, onProgress,
+  return _runScoreRefresh(RefreshDataSource.awmc, () async {
+    return _refreshAwmcNetDataWithProgressImpl(qq, onProgress,
         participateRankings: participateRankings,
         showNickname: showNickname,
         showBriefProfile: showBriefProfile,
@@ -776,13 +799,13 @@ Future<void> refreshAwmcNetDataWithProgress(
         forceMap: forceMap,
         verifiedPlayerData: verifiedPlayerData,
         sharedRefresh: sharedRefresh);
-  });
+  }, onRankingWarning: onRankingWarning);
 }
 
-Future<void> _refreshAwmcNetDataWithProgressImpl(
+Future<RankingUploadException?> _refreshAwmcNetDataWithProgressImpl(
   String qq,
   Function(int, String) onProgress, {
-  bool participateRankings = false,
+  bool? participateRankings,
   bool showNickname = false,
   bool? showBriefProfile,
   bool forceFullRefresh = false,
@@ -852,16 +875,13 @@ Future<void> _refreshAwmcNetDataWithProgressImpl(
     showNickname =
         settingsPrefs.getBool(CacheKeyConstant.showNickname) ?? false;
   }
-  await settingsPrefs.setBool(
-      CacheKeyConstant.participateRankings, participateRankings);
-  await settingsPrefs.setBool(CacheKeyConstant.showNickname, showNickname);
-  await settingsPrefs.setBool(
-      CacheKeyConstant.showBriefProfile,
-      participateRankings &&
-          showNickname &&
-          (showBriefProfile ??
-              settingsPrefs.getBool(CacheKeyConstant.showBriefProfile) ??
-              false));
+  await RankingRemoval.savePreferences(
+    settingsPrefs,
+    'awmc:$qq',
+    participate: participateRankings,
+    showNickname: showNickname,
+    showBriefProfile: showBriefProfile,
+  );
   await UserPlayDataManager().storeFetchedData(userPlayData,
       source: RefreshDataSource.awmc, accountId: qq);
   final songs = await MaimaiMusicDataManager().getCachedSongs();
@@ -912,10 +932,10 @@ Future<void> _refreshAwmcNetDataWithProgressImpl(
   // 多账号：只写自己源的身份标记，不删对方的（各源缓存各自保留）
   await prefs.setString(CacheKeyConstant.awmcUserId, userId);
 
-  // 排行榜上传未完成不影响成绩刷新：收尾步骤照常执行，最后再单独提示
+  // 排行榜失败不影响成绩刷新，完成收尾后单独提示
   RankingUploadException? rankingFailure;
   try {
-    if (participateRankings) {
+    if (participateRankings == true) {
       final displayNickname = showNickname ? currentNickname : '匿名用户';
       // 排行榜守卫预检：任何一处不合法就整次都不上传
       final uploadTicket = await _precheckRankingUpload(
@@ -965,58 +985,47 @@ Future<void> _refreshAwmcNetDataWithProgressImpl(
             RankingUploadException.issueOf(RankingUploadGuard.lastBlockedCode));
       }
     } else if (verifiedPlayerData == null) {
-      final deleteResults = await Future.wait<bool>([
-        _deleteRankings(userId),
-        SongRankingService().deleteSongRankings(userId),
-      ]);
-      if (deleteResults.any((success) => !success)) {
-        throw AppError(
-          code: 'SRV-RANKING-DELETE',
-          stage: '移出排行榜',
-          source: 'awmc',
-          userMessage: appL10n.flowCouldNotRemoveLeaderboardEntries,
-          suggestion: appL10n.errSuggestionRetryLater,
-        );
-      }
+      await RankingRemoval.flush(settingsPrefs, userId);
     }
   } on RankingUploadException catch (e) {
     rankingFailure = e;
   }
 
   if (rankingFailure != null) {
-    debugPrint('排行榜上传未完成: $rankingFailure');
+    debugPrint('排行榜操作未完成: $rankingFailure');
   }
 
   logRefresh('awmc-refresh-total', refreshStopwatch.elapsedMilliseconds);
   onProgress(100, appL10n.featureDone);
-  if (rankingFailure != null) throw rankingFailure;
+  return rankingFailure;
 }
 
 Future<void> _handleLuoXueAuthWithProgress(
   String authCode,
   Function(int, String) onProgress, {
-  bool participateRankings = false,
+  Future<void> Function(RankingUploadException)? onRankingWarning,
+  bool? participateRankings,
   bool showNickname = false,
   bool? showBriefProfile,
   bool forceFullRefresh = false,
   Map<String, bool>? forceMap,
   SharedRefreshData? sharedRefresh,
 }) async {
-  return AccountSwitchService.runRefresh(RefreshDataSource.luoxue, () async {
-    await _handleLuoXueAuthWithProgressImpl(authCode, onProgress,
+  return _runScoreRefresh(RefreshDataSource.luoxue, () async {
+    return _handleLuoXueAuthWithProgressImpl(authCode, onProgress,
         participateRankings: participateRankings,
         showNickname: showNickname,
         showBriefProfile: showBriefProfile,
         forceFullRefresh: forceFullRefresh,
         forceMap: forceMap,
         sharedRefresh: sharedRefresh);
-  });
+  }, onRankingWarning: onRankingWarning);
 }
 
-Future<void> _handleLuoXueAuthWithProgressImpl(
+Future<RankingUploadException?> _handleLuoXueAuthWithProgressImpl(
   String authCode,
   Function(int, String) onProgress, {
-  bool participateRankings = false,
+  bool? participateRankings,
   bool showNickname = false,
   bool? showBriefProfile,
   bool forceFullRefresh = false,
@@ -1113,16 +1122,13 @@ Future<void> _handleLuoXueAuthWithProgressImpl(
     await AccountSwitchService.bindIdentity(
         RefreshDataSource.luoxue, playerInfo.friendCode.toString());
     final settingsPrefs = await SharedPreferences.getInstance();
-    await settingsPrefs.setBool(
-        CacheKeyConstant.participateRankings, participateRankings);
-    await settingsPrefs.setBool(CacheKeyConstant.showNickname, showNickname);
-    await settingsPrefs.setBool(
-        CacheKeyConstant.showBriefProfile,
-        participateRankings &&
-            showNickname &&
-            (showBriefProfile ??
-                settingsPrefs.getBool(CacheKeyConstant.showBriefProfile) ??
-                false));
+    await RankingRemoval.savePreferences(
+      settingsPrefs,
+      'luoxue:${playerInfo.friendCode}',
+      participate: participateRankings,
+      showNickname: showNickname,
+      showBriefProfile: showBriefProfile,
+    );
     final songs = await MaimaiMusicDataManager().getCachedSongs();
     final playerRecords = await LuoXueUserPlayDataManager()
         .getPlayerRecordsAsRecordItems(
@@ -1193,12 +1199,12 @@ Future<void> _handleLuoXueAuthWithProgressImpl(
     onProgress(95, appL10n.flowSavingData);
 
     String? rankingError;
-    // 排行榜上传未完成不影响成绩刷新：收尾步骤照常执行，最后再单独提示
+    // 排行榜失败不影响成绩刷新，完成收尾后单独提示
     RankingUploadException? rankingFailure;
     {
       final userId = 'luoxue:${playerInfo.friendCode}';
       try {
-        if (participateRankings) {
+        if (participateRankings == true) {
           final displayNickname = showNickname ? currentNickname : '匿名用户';
           final records =
               playerRecords.map((record) => record.toJson()).toList();
@@ -1251,19 +1257,7 @@ Future<void> _handleLuoXueAuthWithProgressImpl(
                     RankingUploadGuard.lastBlockedCode));
           }
         } else {
-          final deleteResults = await Future.wait<bool>([
-            _deleteRankings(userId),
-            SongRankingService().deleteSongRankings(userId),
-          ]);
-          if (deleteResults.any((success) => !success)) {
-            throw AppError(
-              code: 'SRV-RANKING-DELETE',
-              stage: '移出排行榜',
-              source: 'luoxue',
-              userMessage: appL10n.flowCouldNotRemoveLeaderboardEntries,
-              suggestion: appL10n.errSuggestionRetryLater,
-            );
-          }
+          await RankingRemoval.flush(settingsPrefs, userId);
         }
       } on RankingUploadException catch (e) {
         rankingFailure = e;
@@ -1275,12 +1269,12 @@ Future<void> _handleLuoXueAuthWithProgressImpl(
     CollectionProgressService().clearRecordsCache();
 
     if (rankingFailure != null) {
-      debugPrint('排行榜上传未完成: $rankingFailure');
+      debugPrint('排行榜操作未完成: $rankingFailure');
     }
 
     logRefresh('refresh-total', refreshStopwatch.elapsedMilliseconds);
     onProgress(100, appL10n.featureDone);
-    if (rankingFailure != null) throw rankingFailure;
+    return rankingFailure;
   } catch (e) {
     rethrow;
   }
@@ -1463,30 +1457,6 @@ Future<String?> _precheckRankingUpload({
         RankingUploadException.issueOf(result.code));
   }
   return result.ticket;
-}
-
-Future<bool> _deleteRankings(String userId) async {
-  try {
-    final headers = await PlayerExperienceService.ownerHeaders(userId);
-    final response = await ApiClient.delete(
-      Uri.parse('${ApiUrls.RankingsBaseUrl}/user/$userId'),
-      headers: headers,
-    );
-    if (response.statusCode == 200) {
-      final result = json.decode(response.body);
-      if (result['success'] == true) {
-        debugPrint('排行榜记录删除成功: ${result['message']}');
-        return true;
-      }
-      debugPrint('排行榜记录删除失败: ${result['error']}');
-      return false;
-    }
-    debugPrint('排行榜记录删除失败，状态码: ${response.statusCode}');
-    return false;
-  } catch (e) {
-    debugPrint('删除排行榜记录时发生异常: $e');
-    return false;
-  }
 }
 
 Future<({List<RecordItem>? best35, List<RecordItem>? best15})?>

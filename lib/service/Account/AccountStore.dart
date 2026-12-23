@@ -105,6 +105,8 @@ class AccountStore {
     'awmc_net_user_play_data_last_update',
     CacheKeyConstant.recommendationResults,
     CacheKeyConstant.participateRankings,
+    CacheKeyConstant.pendingRatingRemoval,
+    CacheKeyConstant.pendingSongRemoval,
     CacheKeyConstant.showNickname,
     CacheKeyConstant.showBriefProfile,
     'last_used_qq',
