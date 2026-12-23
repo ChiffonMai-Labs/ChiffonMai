@@ -234,4 +234,68 @@ void main() {
     expect(stats.allCharts!.minText, '2.0');
     expect(stats.allCharts!.maxText, '15.0');
   });
+
+  test('等级快捷多选支持逗号分隔追加、单项取消、手动输入共存及异常片段容错', () {
+    // 连续多选追加并匹配高亮
+    var text = '';
+    text = ConstantSelection.toggleRangeToken(text, '13.6-13.9');
+    expect(text, '13.6-13.9');
+    text = ConstantSelection.toggleRangeToken(text, '14.0-14.5');
+    expect(text, '13.6-13.9, 14.0-14.5');
+    text = ConstantSelection.toggleRangeToken(text, '15.0');
+    expect(text, '13.6-13.9, 14.0-14.5, 15.0');
+    expect(
+        ConstantSelection.containsRangeToken(
+            text, DifficultyConstantRange.parse('13.6-13.9')),
+        isTrue);
+    expect(
+        ConstantSelection.containsRangeToken(
+            text, DifficultyConstantRange.parse('14.0-14.5')),
+        isTrue);
+    expect(
+        ConstantSelection.containsRangeToken(
+            text, DifficultyConstantRange.parse('15.0')),
+        isTrue);
+    expect(
+        ConstantSelection.containsRangeToken(
+            text, DifficultyConstantRange.parse('14.6-14.9')),
+        isFalse);
+
+    // 取消中间项保留其余项，全部取消恢复空串
+    text = ConstantSelection.toggleRangeToken(text, '14.0-14.5');
+    expect(text, '13.6-13.9, 15.0');
+    text = ConstantSelection.toggleRangeToken(text, '13.6-13.9');
+    expect(text, '15.0');
+    text = ConstantSelection.toggleRangeToken(text, '15.0');
+    expect(text, '');
+
+    // 与手动输入共存
+    var manual = '12.7';
+    manual = ConstantSelection.toggleRangeToken(manual, '14.0-14.5');
+    expect(manual, '12.7, 14.0-14.5');
+    manual = ConstantSelection.toggleRangeToken(manual, '14.0-14.5');
+    expect(manual, '12.7');
+
+    // 兼容等价格式、全角标点与空格、重复项清理及末尾逗号/残缺/非法片段
+    expect(
+        ConstantSelection.containsRangeToken(
+            '15', DifficultyConstantRange.parse('15.0')),
+        isTrue);
+    const fullWidth = '13.6～13.9，14.0 - 14.5';
+    expect(
+        ConstantSelection.containsRangeToken(
+            fullWidth, DifficultyConstantRange.parse('13.6-13.9')),
+        isTrue);
+    expect(
+        ConstantSelection.containsRangeToken(
+            fullWidth, DifficultyConstantRange.parse('14.0-14.5')),
+        isTrue);
+    expect(
+        ConstantSelection.toggleRangeToken('15, 15.0, 12.7', '15.0'), '12.7');
+    expect(ConstantSelection.toggleRangeToken('12.7, ', '14.0-14.5'),
+        '12.7, 14.0-14.5');
+    expect(ConstantSelection.toggleRangeToken('12.7, 14.', '14.0-14.5'),
+        '12.7, 14.0-14.5');
+    expect(ConstantSelection.toggleRangeToken('abc', '15.0'), '15.0');
+  });
 }

@@ -448,7 +448,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
 
   /// 等级快捷键对应的定数范围（与成绩查询的等级口径一致：x.0–x.5 / x.6–x.9；
   /// 1–6 没有加号，整级都是 x.0–x.9）。
-  String _quickLevelText(String level) {
+  static String _quickLevelText(String level) {
     if (level == '15') return '15.0';
     final plus = level.endsWith('+');
     final base = level.replaceAll('+', '');
@@ -456,16 +456,16 @@ class _SongSearchPageState extends State<SongSearchPage> {
     return plus ? '$base.6-$base.9' : '$base.0-$base.5';
   }
 
-  bool _isQuickLevelSelected(String level) {
-    if (_constantFilterMode != _ConstantFilterMode.anyChart) return false;
-    final expected = ConstantSelection.normalizeInput(_quickLevelText(level));
-    final current = ConstantSelection.normalizeInput(_anyLevelController.text);
-    return current == expected;
-  }
+  static final Map<String, DifficultyConstantRange> _quickLevelRanges = {
+    for (final level in _quickLevels)
+      level: DifficultyConstantRange.parse(_quickLevelText(level)),
+  };
 
   void _toggleQuickLevel(String level) {
-    final selected = _isQuickLevelSelected(level);
-    final text = selected ? '' : _quickLevelText(level);
+    final text = ConstantSelection.toggleRangeToken(
+      _anyLevelController.text,
+      _quickLevelText(level),
+    );
     setState(() {
       _constantFilterMode = _ConstantFilterMode.anyChart;
       _anyLevelController.value = TextEditingValue(
@@ -3085,20 +3085,25 @@ class _SongSearchPageState extends State<SongSearchPage> {
     };
   }
 
-  // 等级快捷键（圆形胶囊，点一下筛这个等级，再点取消）
+  // 等级快捷键（圆形胶囊，支持多选，与下方定数输入框按逗号分隔双向同步）
   Widget _buildQuickLevels() {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final selectedBg = theme.brightness == Brightness.dark
         ? scheme.inverseSurface
         : scheme.onSurface;
+    final currentTokens = _constantFilterMode == _ConstantFilterMode.anyChart
+        ? ConstantSelection.parseValidTokens(_anyLevelController.text)
+        : const <DifficultyConstantRange>[];
     return Wrap(
       spacing: 6,
       runSpacing: 6,
       children: [
         for (final level in _quickLevels)
           Builder(builder: (context) {
-            final selected = _isQuickLevelSelected(level);
+            final target = _quickLevelRanges[level]!;
+            final selected =
+                currentTokens.any((range) => range.sameRange(target));
             return Semantics(
               button: true,
               selected: selected,

@@ -64,6 +64,11 @@ class DifficultyConstantRange {
 
   bool get isSingle => (maximum - minimum).abs() <= kConstantEpsilon;
 
+  /// 判断两个定数区间是否具有相同的上下限（带浮点容差）。
+  bool sameRange(DifficultyConstantRange other) =>
+      (minimum - other.minimum).abs() <= kConstantEpsilon &&
+      (maximum - other.maximum).abs() <= kConstantEpsilon;
+
   bool contains(num value) =>
       value.isFinite &&
       value > 0 &&
@@ -267,6 +272,46 @@ class ConstantSelection {
       if (contains(tenths / 10.0)) matched.add(tenths);
     }
     return matched;
+  }
+
+  /// 提取输入中所有合法的定数或区间片段（自动忽略空片段及编辑中途的残缺/非法片段）。
+  static List<DifficultyConstantRange> parseValidTokens(String input) {
+    final normalized = normalizeInput(input);
+    if (normalized.isEmpty) return const [];
+    final result = <DifficultyConstantRange>[];
+    for (final rawPart in normalized.split(',')) {
+      final part = rawPart.trim();
+      if (part.isEmpty) continue;
+      try {
+        result.add(DifficultyConstantRange.parse(part));
+      } on FormatException {
+        // 跳过编辑中途或非法的片段，避免影响快捷选项的高亮与切换。
+      }
+    }
+    return result;
+  }
+
+  /// 判断输入中是否已包含与目标上下限一致的定数或区间项。
+  static bool containsRangeToken(String input, DifficultyConstantRange target) =>
+      parseValidTokens(input).any((range) => range.sameRange(target));
+
+  /// 在逗号分隔的定数文本中切换目标区间：已存在则移除（含重复项），不存在则按原顺序追加。
+  static String toggleRangeToken(String input, String tokenText) {
+    final target = DifficultyConstantRange.parse(tokenText);
+    final tokens = parseValidTokens(input);
+    final kept = <String>[];
+    var removed = false;
+    for (final range in tokens) {
+      if (range.sameRange(target)) {
+        removed = true;
+        continue;
+      }
+      kept.add(range.format());
+    }
+    if (!removed) {
+      kept.add(target.format());
+    }
+    return kept.join(', ');
   }
 
   /// 格式化已选离散定数列表（如 `13.7, 13.9, 14.2`）。
