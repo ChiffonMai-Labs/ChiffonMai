@@ -10,7 +10,7 @@
 
 当前使用 pubspec.yaml 的 flutter_launcher_icons 配置生成各平台图标，关于页沿用 assets/icon.png。回滚时优先按快照 manifest.json 恢复对应图标资源，并仅恢复原图标配置段；不要覆盖此后修改过的版本号、依赖或其它资源配置。需要移除本轮额外生成的文件时，仅按清单中的 newFiles 处理。
 
-旧图保留在源码历史目录，未加入 Flutter 运行时资产列表。完整快照保留在本机；换电脑后仍可使用旧原图重新生成图标。
+旧图和完整快照仅在本地保留，未加入 Flutter 运行时资产列表。换电脑后可从 Git 提交 `f7d5cfe1` 的 `assets/icon_history/2026-10-27-before/icon.png` 取回旧原图，核对上方 SHA-256 后重新生成图标。
 
 验证：已在原有依赖锁定下通过 Android release 构建，安装包版本为 2.9.0+52；包内 10 份 Android 图标资源及关于页原图均与新图生成结果核对一致。未进行真机安装或 iOS／桌面端运行验证。
 

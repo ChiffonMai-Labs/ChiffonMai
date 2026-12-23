@@ -2,6 +2,8 @@
 *.class
 *.log
 *.pyc
+__pycache__/
+*.hprof
 *.swp
 .DS_Store
 .atom/
@@ -18,10 +20,10 @@ migrate_working_dir/
 *.iws
 .idea/
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
+# 本机开发环境和启动配置
+/.claude/
+/.vscode/settings.json
+/.vscode/launch.json
 
 # Flutter/Dart/Pub related
 **/doc/api/
@@ -46,11 +48,25 @@ app.*.map.json
 /android/app/release
 /android/build/
 /android/app/build/
+/android/custom_build/
+
+# 本地安装包与签名材料
+*.apk
+*.aab
+*.ipa
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision
+*.pfx
 
 # Ignore sensitive files
 lib/api/DeveloperToken.dart
 # Environment variables
-.env.local
+.env
+.env.*
+!.env.example
 
 # 弃用的 AWMC 控制台已移除。同步线路、快速更新和游玩次数依赖的
 # AWMC 客户端源码随客户端追踪；旧令牌文件仍忽略，网关令牌由服务端管理。
@@ -80,6 +96,9 @@ tool/backup/
 /analysis_current.txt
 /analyze_out.txt
 /dart_analyze_out.txt
+/.dart_analyze_*.txt
+/local
+/remote
 /tmp_ocr_report.txt
 /analyze.log
 /flutter_*.log
@@ -111,6 +130,9 @@ tool/backup/
 /docs/analysis-remediation-plan.md
 /docs/interaction-updates-2026-10-07.md
 /docs/account-state-audit.md
+/docs/issue-4-reply-*.md
+/docs/issue-4-window-investigation.md
+/docs/review-2026-12-20-22.md
 
 # 生产实现草案及过往一次性排版验收材料，仅本地保留。
 /docs/ranking_profile_checkin_implementation_plan.md
@@ -124,8 +146,13 @@ tool/backup/
 # 应用图标完整回滚快照，仅本地保留。
 /.local-backups/
 
-# 宣传片配乐（第三方授权音频，不进仓库）
-promo/**/music/
+# 旧版截图、图标原图和宣传制作工程仅在本地保留
+/showImg/
+/assets/icon_history/
+/promo/
+
+# 录制脚本使用的本地浏览器数据
+/promo/chusearchsong/capture/profile/
 
 # App Store 提交用构建产物（体积超过 GitHub 100MB 单文件限制，可重新生成）
 app_store_submission/build/
