@@ -366,7 +366,7 @@ class _RandomChartPageState extends State<RandomChartPage> {
       return;
     }
     final l10n = context.l10n;
-    _togglingSongIds.add(songId);
+    setState(() => _togglingSongIds.add(songId));
     try {
       if (_isSongQueued(songId)) {
         final removed = await _queueStore.removeBySongIds([songId]);
@@ -393,7 +393,9 @@ class _RandomChartPageState extends State<RandomChartPage> {
         tone: AppToastTone.error,
       );
     } finally {
-      _togglingSongIds.remove(songId);
+      if (mounted) {
+        setState(() => _togglingSongIds.remove(songId));
+      }
     }
   }
 
