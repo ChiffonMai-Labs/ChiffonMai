@@ -416,7 +416,7 @@ class DailyRecommendService {
 
     final result = selectRecommendations(
       allSongs: allSongs,
-      playedKeys: userContext.playedKeys,
+      playedKeys: _buildPlayedKeys(userContext.records),
       userRating: userContext.rating,
       random: random,
       excludeSongIds: forceRefresh ? excludeSongIds : const {},
@@ -443,26 +443,16 @@ class DailyRecommendService {
   }
 
   /// 读取已缓存的游玩记录与总 Rating（兼容水鱼 Best50 缓存与落雪实时计算口径）。
-  Future<({Set<String> playedKeys, int? rating})>
+  Future<({Object? records, int? rating})>
       _resolveCachedUserContext() async {
-    final playedKeys = <String>{};
+    Object? records;
     var rating = 0;
 
     try {
       final userData = await UserPlayDataManager().getCachedUserPlayData();
       if (userData != null) {
         rating = (userData['rating'] as num?)?.toInt() ?? 0;
-        final records = userData['records'];
-        if (records is List) {
-          for (final record in records) {
-            if (record is! Map) continue;
-            final songId = record['song_id']?.toString() ?? '';
-            final levelIndex = record['level_index']?.toString() ?? '';
-            if (songId.isNotEmpty) {
-              playedKeys.add('${songId}_$levelIndex');
-            }
-          }
-        }
+        records = userData['records'];
       }
     } catch (e) {
       debugPrint('DailyRecommend: 获取用户游玩缓存失败，按空记录处理: $e');
@@ -477,7 +467,20 @@ class DailyRecommendService {
       }
     }
 
-    return (playedKeys: playedKeys, rating: rating > 0 ? rating : null);
+    return (records: records, rating: rating > 0 ? rating : null);
+  }
+
+  // 只有需要重新生成推荐时才遍历成绩，缓存命中时跳过。
+  static Set<String> _buildPlayedKeys(Object? records) {
+    if (records is! List) return const {};
+    final playedKeys = <String>{};
+    for (final record in records) {
+      if (record is! Map) continue;
+      final songId = record['song_id']?.toString() ?? '';
+      final levelIndex = record['level_index']?.toString() ?? '';
+      if (songId.isNotEmpty) playedKeys.add('${songId}_$levelIndex');
+    }
+    return playedKeys;
   }
 
   /// 是否为 maidata 导入曲目或额外扩展曲目。
