@@ -33,6 +33,8 @@ class IssuesBoardPage extends StatefulWidget {
 }
 
 class _IssuesBoardPageState extends State<IssuesBoardPage> {
+  static const double _fabScrollThreshold = 12.0;
+
   final _searchController = TextEditingController();
   final ListEntrance _entrance = ListEntrance();
   Timer? _searchDebounce;
@@ -50,6 +52,8 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
   IssueSort _sort = IssueSort.updated;
   bool _isAdmin = false;
   int _queryRevision = 0;
+  bool _fabExtended = true;
+  double _fabScrollAccum = 0.0;
 
   @override
   void initState() {
@@ -85,6 +89,8 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
       } else {
         _loading = true;
         _loadError = null;
+        _fabExtended = true;
+        _fabScrollAccum = 0.0;
       }
     });
 
@@ -127,6 +133,48 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
         }
       });
     }
+  }
+
+  void _setFabExtended(bool extended) {
+    if (_fabExtended == extended) return;
+    setState(() => _fabExtended = extended);
+  }
+
+  /// 监听反馈列表纵向滚动：下滑浏览时收起 FAB，上滑返回或回到顶部时展开。
+  bool _handleListScroll(ScrollNotification notification) {
+    if (notification.metrics.axis != Axis.vertical) return false;
+    if (notification is ScrollEndNotification) {
+      _fabScrollAccum = 0.0;
+      return false;
+    }
+    if (notification is ScrollUpdateNotification) {
+      final metrics = notification.metrics;
+      if (metrics.maxScrollExtent <= 0 ||
+          metrics.pixels <= metrics.minScrollExtent + 4) {
+        _fabScrollAccum = 0.0;
+        _setFabExtended(true);
+        return false;
+      }
+      if (metrics.outOfRange) {
+        _fabScrollAccum = 0.0;
+        return false;
+      }
+      final delta = notification.scrollDelta ?? 0.0;
+      if (delta == 0.0) return false;
+      if ((delta > 0 && _fabScrollAccum < 0) ||
+          (delta < 0 && _fabScrollAccum > 0)) {
+        _fabScrollAccum = 0.0;
+      }
+      _fabScrollAccum += delta;
+      if (_fabScrollAccum >= _fabScrollThreshold) {
+        _fabScrollAccum = 0.0;
+        _setFabExtended(false);
+      } else if (_fabScrollAccum <= -_fabScrollThreshold) {
+        _fabScrollAccum = 0.0;
+        _setFabExtended(true);
+      }
+    }
+    return false;
   }
 
   void _onSearchChanged(String _) {
@@ -577,47 +625,51 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
                                   message: widget.charterProposals ? l10n.charterEvidence : l10n.issueEmptySubtitle,
                                 ),
                               )
-                    : RefreshIndicator(
-                        onRefresh: () => _load(append: false),
-                        child: ListView.separated(
-                          padding: EdgeInsets.fromLTRB(
-                            AppDesignTokens.gutter,
-                            2,
-                            AppDesignTokens.gutter,
-                            84 + safeBottom,
-                          ),
-                          itemCount: _items.length +
-                              (_nextOffset != null || _loadingMore ? 1 : 0),
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: AppDesignTokens.cardGap),
-                          itemBuilder: (context, index) {
-                            if (index == _items.length) {
-                              return Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 8),
-                                child: _loadingMore
-                                    ? const Center(
-                                        child: ExpressiveLoadingIndicator(
-                                          size: 28,
+                    : NotificationListener<ScrollNotification>(
+                        onNotification: _handleListScroll,
+                        child: RefreshIndicator(
+                          onRefresh: () => _load(append: false),
+                          child: ListView.separated(
+                            padding: EdgeInsets.fromLTRB(
+                              AppDesignTokens.gutter,
+                              2,
+                              AppDesignTokens.gutter,
+                              84 + safeBottom,
+                            ),
+                            itemCount: _items.length +
+                                (_nextOffset != null || _loadingMore ? 1 : 0),
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: AppDesignTokens.cardGap),
+                            itemBuilder: (context, index) {
+                              if (index == _items.length) {
+                                return Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 8),
+                                  child: _loadingMore
+                                      ? const Center(
+                                          child: ExpressiveLoadingIndicator(
+                                            size: 28,
+                                          ),
+                                        )
+                                      : Center(
+                                          child: TextButton(
+                                            onPressed: () =>
+                                                _load(append: true),
+                                            child: Text(l10n.issueLoadMore),
+                                          ),
                                         ),
-                                      )
-                                    : Center(
-                                        child: TextButton(
-                                          onPressed: () => _load(append: true),
-                                          child: Text(l10n.issueLoadMore),
-                                        ),
-                                      ),
+                                );
+                              }
+                              final item = _items[index];
+                              return _entrance.wrap(
+                                _items.first.id.toString(),
+                                index,
+                                _buildIssueCard(context, item),
+                                key: ValueKey(item.id),
+                                maxAnimatedIndex: 8,
                               );
-                            }
-                            final item = _items[index];
-                            return _entrance.wrap(
-                              _items.first.id.toString(),
-                              index,
-                              _buildIssueCard(context, item),
-                              key: ValueKey(item.id),
-                              maxAnimatedIndex: 8,
-                            );
-                          },
+                            },
+                          ),
                         ),
                       ),
               ),
@@ -628,15 +680,13 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
             bottom: 16 + safeBottom,
             child: PressScale(
               scale: 0.96,
-              child: FloatingActionButton.extended(
+              child: _ExpandableIssueFab(
+                extended: _fabExtended,
+                icon: Icons.edit_outlined,
+                label: widget.charterProposals
+                    ? l10n.charterNew
+                    : l10n.issueNewButton,
                 onPressed: _openCreate,
-                splashColor: Colors.transparent,
-                highlightElevation: 2,
-                icon: const Icon(Icons.edit_outlined),
-                label: Text(
-                  widget.charterProposals ? l10n.charterNew : l10n.issueNewButton,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
               ),
             ),
           ),
@@ -890,6 +940,112 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 支持随滚动平滑展开/收起的反馈悬浮按钮，替代会瞬跳宽度的默认 Extended FAB。
+class _ExpandableIssueFab extends StatelessWidget {
+  const _ExpandableIssueFab({
+    required this.extended,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final bool extended;
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final fabTheme = theme.floatingActionButtonTheme;
+    final backgroundColor =
+        fabTheme.backgroundColor ?? scheme.primaryContainer;
+    final foregroundColor =
+        fabTheme.foregroundColor ?? scheme.onPrimaryContainer;
+    final elevation = fabTheme.elevation ?? 6.0;
+    final shape = fabTheme.shape ??
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+        );
+    final labelStyle = (fabTheme.extendedTextStyle ??
+            theme.textTheme.labelLarge ??
+            const TextStyle(fontSize: 14))
+        .copyWith(
+      color: foregroundColor,
+      fontWeight: FontWeight.w700,
+    );
+    final duration = AppDesignTokens.motion(
+      context,
+      AppDesignTokens.mediumMotion,
+    );
+
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: Material(
+          color: backgroundColor,
+          elevation: elevation,
+          shape: shape,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            splashFactory: NoSplash.splashFactory,
+            highlightColor: Colors.transparent,
+            hoverColor: Colors.transparent,
+            focusColor: Colors.transparent,
+            child: SizedBox(
+              height: 56,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 1.0, end: extended ? 1.0 : 0.0),
+                duration: duration,
+                curve: AppDesignTokens.emphasizedCurve,
+                builder: (context, t, _) {
+                  final textOpacity = ((t - 0.2) / 0.8).clamp(0.0, 1.0);
+                  return Padding(
+                    padding: EdgeInsetsDirectional.only(
+                      start: 16,
+                      end: 16.0 + 4.0 * t,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(icon, size: 24, color: foregroundColor),
+                        ClipRect(
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            widthFactor: t,
+                            child: Opacity(
+                              opacity: textOpacity,
+                              child: Padding(
+                                padding:
+                                    const EdgeInsetsDirectional.only(start: 8),
+                                child: Text(
+                                  label,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: labelStyle,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
