@@ -202,6 +202,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
     '15',
   ];
   final Set<_SearchVersion> _selectedVersions = {};
+  String? _linkedVersion;
   List<String> _selectedGenres = [];
   List<int> _selectedTagIds = [];
   List<int> _selectedDxTagIds = [];
@@ -236,6 +237,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
       _maxNotesController.text.isNotEmpty ||
       _minBpmController.text.isNotEmpty ||
       _maxBpmController.text.isNotEmpty ||
+      _linkedVersion != null ||
       _selectedVersions.isNotEmpty ||
       _selectedGenres.isNotEmpty ||
       _selectedTagIds.isNotEmpty ||
@@ -347,14 +349,18 @@ class _SongSearchPageState extends State<SongSearchPage> {
 
   /// 同步应用关联搜索初始条件（不继承无关筛选），保证首帧只发起一次搜索。
   void _applyInitialFilter(SongSearchInitialFilter filter) {
-    if (filter.query != null && filter.query!.trim().isNotEmpty) {
+    // 歌曲详情的版本快捷入口直接选中版本筛选，搜索框留给曲名等关键词。
+    if (filter.scope == SongSearchScope.version) {
+      final version = normalizeSongQuery(filter.query ?? '');
+      if (version.isNotEmpty) _linkedVersion = version;
+    } else if (filter.query != null && filter.query!.trim().isNotEmpty) {
       final query = filter.query!.trim();
       _searchController.value = TextEditingValue(
         text: query,
         selection: TextSelection.collapsed(offset: query.length),
       );
     }
-    if (filter.scope != null) {
+    if (filter.scope != null && filter.scope != SongSearchScope.version) {
       _searchScope = filter.scope!;
     }
     if (filter.genres != null && filter.genres!.isNotEmpty) {
@@ -545,6 +551,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
       _maxNotesController.clear();
       _minBpmController.clear();
       _maxBpmController.clear();
+      _linkedVersion = null;
       _selectedVersions.clear();
       _selectedGenres.clear();
       _selectedTagIds.clear();
@@ -887,11 +894,31 @@ class _SongSearchPageState extends State<SongSearchPage> {
         _errorMessage = null;
       });
 
+      final linkedVersion = _linkedVersion;
+      List<Song>? linkedSongs;
+      if (linkedVersion != null) {
+        final songs = await SongSearchService.loadAllSongs() ?? const <Song>[];
+        if (!mounted || generation != _searchGeneration) return;
+        linkedSongs = songs;
+        _hasDx2027Catalog = SongFilterUtil.hasDx2027Catalog(songs);
+        _selectedVersions.addAll(songs.map(_versionOf).toSet().where(
+              (v) => matchesSongVersionQuery(
+                v.name,
+                linkedVersion,
+                isExtra: v.extra,
+              ),
+            ));
+        _linkedVersion = null;
+        if (_selectedVersions.isEmpty) {
+          setState(() => _resetSearchResultState());
+          return;
+        }
+      }
       // 调用搜索服务
       List<dynamic> results;
       if (query.isEmpty) {
         // 当输入框为空时，统一复用 SongSearchService.loadAllSongs（含离线内置曲库兜底）
-        results = await SongSearchService.loadAllSongs() ?? [];
+        results = linkedSongs ?? await SongSearchService.loadAllSongs() ?? [];
       } else {
         // 当输入框不为空时，执行搜索
         results =
@@ -2332,6 +2359,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
                   selected: _selectedVersions.contains(version),
                   onSelected: (selected) {
                     setState(() {
+                      _linkedVersion = null;
                       if (selected) {
                         _selectedVersions.add(version);
                       } else {
@@ -3032,7 +3060,12 @@ class _SongSearchPageState extends State<SongSearchPage> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final scope in SongSearchScope.values)
+                for (final scope in const [
+                  SongSearchScope.all,
+                  SongSearchScope.titleAndAlias,
+                  SongSearchScope.titleOnly,
+                  SongSearchScope.aliasOnly,
+                ])
                   FilterPill(
                     label: _scopeLabel(scope),
                     selected: _searchScope == scope,
