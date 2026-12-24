@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 
@@ -78,11 +77,6 @@ class _AppIntegrityWarningDialogState
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final report = widget.report;
-    final isIos = Platform.isIOS || report.platform == 'ios';
-    final primaryUrl = isIos ? AppLinks.appStoreUrl : AppLinks.officialSite;
-    final primaryLabel = isIos
-        ? l10n.integrityWarningDownloadAppStore
-        : l10n.integrityWarningDownloadOfficial;
 
     final reasons = <String>[
       if (!report.packageValid)
@@ -166,27 +160,22 @@ class _AppIntegrityWarningDialogState
                 ],
               ),
             ),
-            if (!isIos) ...[
-              const SizedBox(height: 10),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () => _openUrl(AppLinks.latestReleaseUrl),
-                  icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                  label: Text(l10n.integrityWarningDownloadGithub),
-                ),
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => _openUrl(AppLinks.latestReleaseUrl),
+                icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                label: Text(l10n.integrityWarningDownloadGithub),
               ),
-            ],
+            ),
           ],
         ),
         actions: [
           FilledButton.icon(
-            onPressed: () => _openUrl(primaryUrl),
-            icon: Icon(
-              isIos ? Icons.storefront_rounded : Icons.download_rounded,
-              size: 18,
-            ),
-            label: Text(primaryLabel),
+            onPressed: () => _openUrl(AppLinks.officialSite),
+            icon: const Icon(Icons.download_rounded, size: 18),
+            label: Text(l10n.integrityWarningDownloadOfficial),
           ),
           OutlinedButton(
             onPressed: _remainingSeconds > 0

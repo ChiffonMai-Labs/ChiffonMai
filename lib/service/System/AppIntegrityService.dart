@@ -37,7 +37,7 @@ class AppIntegrityReport {
         expectedPackageName = AppIntegrityService.expectedPackageName;
 }
 
-/// 应用完整性校验服务：Android 校验包名与正式签名 SHA-256，iOS 校验 Bundle ID。
+/// 仅 Android 正式版校验包名与正式签名 SHA-256。
 class AppIntegrityService {
   AppIntegrityService._();
 
@@ -51,11 +51,11 @@ class AppIntegrityService {
     if (kIsWeb || kDebugMode || kProfileMode) {
       return AppIntegrityReport.skipped(platform: kIsWeb ? 'web' : 'non-release');
     }
-    if (!Platform.isAndroid && !Platform.isIOS) {
+    if (!Platform.isAndroid) {
       return AppIntegrityReport.skipped(platform: Platform.operatingSystem);
     }
 
-    final platformName = Platform.isAndroid ? 'android' : 'ios';
+    const platformName = 'android';
     try {
       final raw =
           await _channel.invokeMapMethod<String, dynamic>('verifyIntegrity');

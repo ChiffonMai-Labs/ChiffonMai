@@ -146,18 +146,6 @@ private let chiffonCrashSignalHandler: @convention(c) (Int32) -> Void = { sig in
       Self.checkCellularNetwork(result: result)
     }
 
-    let appIntegrityChannel = FlutterMethodChannel(
-      name: "com.example.app/app_integrity",
-      binaryMessenger: messenger
-    )
-    appIntegrityChannel.setMethodCallHandler { call, result in
-      guard call.method == "verifyIntegrity" else {
-        result(FlutterMethodNotImplemented)
-        return
-      }
-      result(Self.verifyIntegrity())
-    }
-
     let openFileChannel = FlutterMethodChannel(
       name: "com.example.app/open_file",
       binaryMessenger: messenger
@@ -396,28 +384,6 @@ private let chiffonCrashSignalHandler: @convention(c) (Int32) -> Void = { sig in
         finish()
       }
     }
-  }
-
-  /// 校验当前 iOS Bundle ID 是否与官方发布包一致。
-  private static func verifyIntegrity() -> [String: Any] {
-    let expectedPackageName = "cloud.chiffonmai.app"
-    let packageName = Bundle.main.bundleIdentifier ?? ""
-    #if DEBUG
-    let debuggable = true
-    #else
-    let debuggable = false
-    #endif
-    let packageValid = packageName == expectedPackageName
-    return [
-      "supported": true,
-      "platform": "ios",
-      "debuggable": debuggable,
-      "packageName": packageName,
-      "expectedPackageName": expectedPackageName,
-      "packageValid": packageValid,
-      "signatureValid": true,
-      "passed": debuggable || packageValid,
-    ]
   }
 
   /// 后台单次采样网络路径（400ms 超时兜底后立刻取消），判断是否仅走移动蜂窝网络。
