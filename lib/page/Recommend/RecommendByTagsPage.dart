@@ -409,7 +409,7 @@ class _RecommendByTagsState extends State<RecommendByTags> {
                             SizedBox(
                               width: 152,
                               child: AnimatedChoiceBar<SongDetailTagSource>(
-                                compact: true,
+                                size: AnimatedChoiceBarSize.medium,
                                 values: SongDetailTagSource.values,
                                 value: _tagSource,
                                 label: (source) =>

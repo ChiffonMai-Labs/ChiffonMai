@@ -2840,7 +2840,7 @@ class _ChartTagSelectionDialogState extends State<_ChartTagSelectionDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AnimatedChoiceBar<ChartTagSource>(
-              compact: true,
+              size: AnimatedChoiceBarSize.medium,
               values: const [ChartTagSource.awmc, ChartTagSource.dxrating],
               value: _activeSource,
               label: (source) =>

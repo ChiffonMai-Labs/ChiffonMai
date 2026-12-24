@@ -214,7 +214,7 @@ class _GuessGameSettingsPageState extends State<GuessGameSettingsPage> {
                       ),
                       const SizedBox(height: 10),
                       AnimatedChoiceBar<String>(
-                        compact: true,
+                        size: AnimatedChoiceBarSize.medium,
                         values: const ['awmc', 'dxrating'],
                         value: GuessChartCommonSettingsService
                             .normalizeTagSource(s['tagSource'] as String?),

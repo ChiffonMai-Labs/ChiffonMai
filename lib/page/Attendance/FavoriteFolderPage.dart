@@ -1131,7 +1131,7 @@ class _FavoriteFolderDetailPageState extends State<_FavoriteFolderDetailPage> {
                       SizedBox(
                         width: 152,
                         child: AnimatedChoiceBar<SongDetailTagSource>(
-                          compact: true,
+                          size: AnimatedChoiceBarSize.medium,
                           values: SongDetailTagSource.values,
                           value: dialogSource,
                           label: (source) =>

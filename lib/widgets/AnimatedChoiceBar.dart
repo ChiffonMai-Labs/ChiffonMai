@@ -3,6 +3,13 @@ import 'package:flutter/material.dart';
 
 import '../utils/AppDesignTokens.dart';
 
+/// [AnimatedChoiceBar] 的高度档位。
+///
+/// - [standard]：常规高度（Android 约 44dp，默认）
+/// - [medium]：舒适紧凑档（Android 约 38dp，兼顾行内空间与触控体验）
+/// - [compact]：极简紧凑档（Android 约 28dp，兼容历史 `compact: true`）
+enum AnimatedChoiceBarSize { standard, medium, compact }
+
 /// 等宽选项切换：背景滑动，文字颜色淡入淡出，状态仍由页面持有。
 class AnimatedChoiceBar<T extends Object> extends StatelessWidget {
   final List<T> values;
@@ -10,6 +17,7 @@ class AnimatedChoiceBar<T extends Object> extends StatelessWidget {
   final String Function(T) label;
   final ValueChanged<T>? onChanged;
   final bool compact;
+  final AnimatedChoiceBarSize? size;
   final bool enableRipple;
   const AnimatedChoiceBar(
       {super.key,
@@ -18,13 +26,31 @@ class AnimatedChoiceBar<T extends Object> extends StatelessWidget {
       required this.label,
       required this.onChanged,
       this.compact = false,
+      this.size,
       this.enableRipple = false});
+
+  AnimatedChoiceBarSize get _effectiveSize =>
+      size ??
+      (compact
+          ? AnimatedChoiceBarSize.compact
+          : AnimatedChoiceBarSize.standard);
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final effectiveSize = _effectiveSize;
     if (theme.platform == TargetPlatform.iOS && values.length > 1) {
+      final iosVerticalPadding = switch (effectiveSize) {
+        AnimatedChoiceBarSize.standard => 6.0,
+        AnimatedChoiceBarSize.medium => 4.5,
+        AnimatedChoiceBarSize.compact => 2.0,
+      };
+      final iosFontSize = switch (effectiveSize) {
+        AnimatedChoiceBarSize.standard => 14.0,
+        AnimatedChoiceBarSize.medium => 13.0,
+        AnimatedChoiceBarSize.compact => 12.0,
+      };
       return LayoutBuilder(
           builder: (context, constraints) => SizedBox(
                 width:
@@ -40,17 +66,32 @@ class AnimatedChoiceBar<T extends Object> extends StatelessWidget {
                     for (final option in values)
                       option: Padding(
                         padding:
-                            EdgeInsets.symmetric(vertical: compact ? 2 : 6),
+                            EdgeInsets.symmetric(vertical: iosVerticalPadding),
                         child: Text(label(option),
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                                fontSize: compact ? 12 : 14,
+                                fontSize: iosFontSize,
                                 color: scheme.onSurface)),
                       ),
                   },
                 ),
               ));
     }
+    final horizontalPadding = switch (effectiveSize) {
+      AnimatedChoiceBarSize.standard => 6.0,
+      AnimatedChoiceBarSize.medium => 5.0,
+      AnimatedChoiceBarSize.compact => 4.0,
+    };
+    final verticalPadding = switch (effectiveSize) {
+      AnimatedChoiceBarSize.standard => 12.0,
+      AnimatedChoiceBarSize.medium => 10.0,
+      AnimatedChoiceBarSize.compact => 6.0,
+    };
+    final labelFontSize = switch (effectiveSize) {
+      AnimatedChoiceBarSize.standard => null,
+      AnimatedChoiceBarSize.medium => 12.5,
+      AnimatedChoiceBarSize.compact => 11.0,
+    };
     // 与 SegmentedTabs 同一观感：凹槽底 + 白色滑块，深色下滑块改用容器色。
     final dark = theme.brightness == Brightness.dark;
     final thumbColor =
@@ -112,8 +153,8 @@ class AnimatedChoiceBar<T extends Object> extends StatelessWidget {
                                             },
                                       child: Padding(
                                           padding: EdgeInsets.symmetric(
-                                              horizontal: compact ? 4 : 6,
-                                              vertical: compact ? 6 : 12),
+                                              horizontal: horizontalPadding,
+                                              vertical: verticalPadding),
                                           // 仅对颜色做过渡，避免可变字体字重逐帧插值触发文本重排与字形缓存抖动。
                                           child: FittedBox(
                                               fit: BoxFit.scaleDown,
@@ -139,8 +180,7 @@ class AnimatedChoiceBar<T extends Object> extends StatelessWidget {
                                                     maxLines: 1,
                                                     style: baseLabelStyle
                                                         .copyWith(
-                                                      fontSize:
-                                                          compact ? 11 : null,
+                                                      fontSize: labelFontSize,
                                                       color: color ??
                                                           (selected
                                                               ? thumbText
