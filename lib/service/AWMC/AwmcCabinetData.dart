@@ -192,7 +192,7 @@ class AwmcCabinetData {
           subtitle: '07 棱镜塔 · KALEIDXSCOPE',
           gateColor: 'prism',
           gateTitle: '07 棱镜塔',
-          assetPath: 'assets/kaleidxscope/prism.png',
+          assetPath: 'assets/kaleidxscope/prism.webp',
           accentArgb: 0xFF00ACC1,
         ),
       8 => (
@@ -208,7 +208,7 @@ class AwmcCabinetData {
           subtitle: '09 希望之门 · KALEIDXSCOPE',
           gateColor: 'hope',
           gateTitle: '09 希望之门',
-          assetPath: 'assets/kaleidxscope/hope.png',
+          assetPath: 'assets/kaleidxscope/hope.webp',
           accentArgb: 0xFF26A69A,
         ),
       10 => (
@@ -216,7 +216,7 @@ class AwmcCabinetData {
           subtitle: '10 最终相 · KALEIDXSCOPE',
           gateColor: 'final',
           gateTitle: '10 最终相 · KALEIDXSCOPE',
-          assetPath: 'assets/kaleidxscope/final.png',
+          assetPath: 'assets/kaleidxscope/final.webp',
           accentArgb: 0xFF5C6BC0,
         ),
       _ => null,

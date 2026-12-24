@@ -378,14 +378,14 @@ class _ThemeAwareBgWidget extends StatelessWidget {
             fit: BoxFit.cover,
             gaplessPlayback: true,
             errorBuilder: (_, __, ___) => Image.asset(
-              'assets/background.png',
+              'assets/bg/background.webp',
               fit: BoxFit.cover,
               gaplessPlayback: true,
             ),
           );
         } else {
           bgImage = Image.asset(
-            'assets/background.png',
+            'assets/bg/background.webp',
             fit: BoxFit.cover,
             gaplessPlayback: true,
           );
@@ -448,7 +448,7 @@ class _ThemeAwareChiffonWidget extends StatelessWidget {
           child: Transform.translate(
             offset: Offset(0, -media.size.height * 0.03),
             child: Image.asset(
-              'assets/chiffon2.png',
+              'assets/bg/chiffon2.webp',
               cacheWidth: cacheWidth,
               fit: BoxFit.cover,
               gaplessPlayback: true,

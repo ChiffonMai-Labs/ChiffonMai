@@ -74,11 +74,11 @@ class _KaleidXScopeSelectPageState extends State<KaleidXScopeSelectPage> {
               'title': gate.displayName ?? gate.name,
               'type': gate.color,
               'image': gate.color == 'prism'
-                  ? 'assets/kaleidxscope/prism.png'
+                  ? 'assets/kaleidxscope/prism.webp'
                   : gate.color == 'hope'
-                      ? 'assets/kaleidxscope/hope.png'
+                      ? 'assets/kaleidxscope/hope.webp'
                       : gate.color == 'final'
-                          ? 'assets/kaleidxscope/final.png'
+                          ? 'assets/kaleidxscope/final.webp'
                           : null,
             });
           }

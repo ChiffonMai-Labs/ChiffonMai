@@ -10,7 +10,7 @@ import 'package:my_first_flutter_app/widgets/ThemeAwareBackground.dart';
 /// 背景层（`ThemeAwareBackground`）的回归测试。
 ///
 /// 修的是「深色（非纯黑）下主体区域有一块纯黑」：上层 chiffon 装饰图
-/// （`chiffon2.png`，1179×2556 的整屏图，`BoxFit.contain` 居中后几乎占满主体区域）
+/// （`chiffon2.webp`，1179×2556 的整屏图，`BoxFit.contain` 居中后几乎占满主体区域）
 /// 上面原来还铺了一层 `Positioned.fill(ColoredBox((8,8,20)))` 的矩形覆层。
 /// 它跟装饰图自己的透明度无关 —— 装饰图默认就是 0（隐藏），覆层却照样画，
 /// 于是「什么都没开」也能看到一整块漆黑 + 一条纯黑边界；
@@ -51,7 +51,7 @@ void main() {
         final provider =
             w.image is ResizeImage ? (w.image as ResizeImage).imageProvider : w.image;
         return provider is AssetImage &&
-            provider.assetName == 'assets/chiffon2.png';
+            provider.assetName == 'assets/bg/chiffon2.webp';
       });
 
   /// 当前树里所有**真的会画出来**的 ColoredBox 颜色（全透明的忽略：

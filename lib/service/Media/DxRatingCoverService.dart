@@ -27,7 +27,7 @@ typedef CoverIndexSource = ({Map<String, String> index, DateTime? at, String? et
 ///     而 dxrating 这条路能出图。
 ///
 /// **缓存与减压**（重要，dxdata 实测 4MB / 下载 200s+）：
-///   1. **随包基线**：`assets/dxrating_cover_index.json`（121 KB / 1677 条，
+///   1. **随包基线**：`assets/data/dxrating_cover_index.json`（121 KB / 1677 条，
 ///      由 `tool/gen_dxrating_cover_index.cjs` 在构建期生成）。首次启动即可用，
 ///      不联网、不占服务器；
 ///   2. **本地更新**：运行时若基线过期，尽力更新一次并落盘（`dxrating_cover_index_v1.json`），
@@ -51,7 +51,7 @@ class DxRatingCoverService {
   static const String baseUrl = 'https://shama.dxrating.net/images/cover/v2';
 
   /// 随包基线索引（构建期由 dxdata 生成）。
-  static const String bundledAssetPath = 'assets/dxrating_cover_index.json';
+  static const String bundledAssetPath = 'assets/data/dxrating_cover_index.json';
 
   /// 索引文件 / 结构的版本号（结构变了就 +1，旧文件会被忽略并重建）。
   static const int cacheVersion = 1;

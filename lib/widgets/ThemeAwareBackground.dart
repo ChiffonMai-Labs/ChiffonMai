@@ -115,7 +115,7 @@ class _BgImage extends StatelessWidget {
 
         final ImageProvider<Object> backgroundImage =
             ThemeManager().customBackgroundPath == null
-                ? const AssetImage('assets/background.png')
+                ? const AssetImage('assets/bg/background.webp')
                     as ImageProvider<Object>
                 : FileImage(File(ThemeManager().customBackgroundPath!))
                     as ImageProvider<Object>;
@@ -155,7 +155,7 @@ class _BgImage extends StatelessWidget {
 /// 上层 chiffon 装饰图。
 ///
 /// ⚠️ 深色模式下**不再**往装饰图上铺那层 `(8,8,20)` 的矩形覆层：
-/// 装饰图 `chiffon2.png` 是 1179×2556 的整屏图，`BoxFit.contain` 居中铺开后
+/// 装饰图 `chiffon2.webp` 是 1179×2556 的整屏图，`BoxFit.contain` 居中铺开后
 /// 几乎占满整个主体区域，那层 `Positioned.fill(ColoredBox)` 就画成了一整块纯黑：
 ///   * 它跟装饰图自己的透明度**无关** —— 装饰图设为 0（默认隐藏）时照样画，
 ///     于是「什么都没开」也能看到一块漆黑，背景图越亮（「背景透明度」调得越低）
@@ -190,7 +190,7 @@ class _ChiffonImage extends StatelessWidget {
           child: Transform.translate(
             offset: const Offset(0, -30),
             child: Image.asset(
-              'assets/chiffon2.png',
+              'assets/bg/chiffon2.webp',
               cacheWidth: cacheWidth,
               fit: BoxFit.contain,
               gaplessPlayback: true,

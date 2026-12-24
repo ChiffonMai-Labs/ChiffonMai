@@ -17,7 +17,7 @@ class AwmcChartMetadata {
   static Future<Map<int, Map<int, AwmcChartInfo>>> _load() async {
     try {
       final json =
-          await rootBundle.loadString('assets/awmc_chart_metadata.json');
+          await rootBundle.loadString('assets/data/awmc_chart_metadata.json');
       return await compute(_decode, json);
     } catch (_) {
       return const {};

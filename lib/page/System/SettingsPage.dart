@@ -1210,7 +1210,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget _buildBackgroundControls({required bool enabled}) {
     final scheme = Theme.of(context).colorScheme;
     final bgPath = ThemeManager().customBackgroundPath;
-    Widget thumbnail() => Image.asset('assets/background.png',
+    Widget thumbnail() => Image.asset('assets/bg/background.webp',
         fit: BoxFit.cover,
         cacheWidth: 240,
         gaplessPlayback: true,

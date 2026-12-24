@@ -169,7 +169,7 @@ class CoverRecognitionService {
     if (ids.isEmpty) {
       try {
         final manifestJson =
-            await rootBundle.loadString('assets/cover_manifest.json');
+            await rootBundle.loadString('assets/data/cover_manifest.json');
         final songIds = jsonDecode(manifestJson) as List<dynamic>;
         for (final raw in songIds) {
           final cid = CoverUtil.extractCoverId('$raw');

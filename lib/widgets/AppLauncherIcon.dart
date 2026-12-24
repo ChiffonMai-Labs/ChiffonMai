@@ -28,7 +28,7 @@ class AppLauncherIcon extends StatelessWidget {
             child: Padding(
               padding: EdgeInsets.all(size * foregroundInset),
               child: Image.asset(
-                'assets/icon.png',
+                'assets/brand/icon_about.webp',
                 width: size,
                 height: size,
                 fit: BoxFit.contain,

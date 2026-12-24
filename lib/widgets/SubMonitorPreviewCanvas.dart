@@ -133,9 +133,9 @@ class SubMonitorAssetCache {
         'assets/submonitor/UI_CMN_Num_26p.png',
         'assets/submonitor/UI_CMN_CircleRank_Base.png',
         for (var i = 1; i <= 12; i++)
-          'assets/ratingbg/UI_CMN_DXRating_${i.toString().padLeft(2, '0')}.png',
+          'assets/ratingbg/UI_CMN_DXRating_${i.toString().padLeft(2, '0')}.webp',
         for (var i = 1; i <= 4; i++)
-          'assets/ratingbg/UI_CMN_DXRating_Star_${i.toString().padLeft(2, '0')}.png',
+          'assets/ratingbg/UI_CMN_DXRating_Star_${i.toString().padLeft(2, '0')}.webp',
         for (var d = 0; d <= 9; d++) 'assets/ratingnum/UI_NUM_Drating_$d.png',
         for (final t in SubMonitorTrophyColor.values) t.assetPath,
         for (var i = 0; i <= 25; i++)
@@ -193,9 +193,9 @@ class SubMonitorAssetCache {
       config.defaultBg.assetPath,
       'assets/submonitor/NameBackground.png',
       'assets/submonitor/UI_CMN_Num_26p.png',
-      'assets/ratingbg/UI_CMN_DXRating_$ratingBgIdx.png',
+      'assets/ratingbg/UI_CMN_DXRating_$ratingBgIdx.webp',
       if (starIdx != null)
-        'assets/ratingbg/UI_CMN_DXRating_Star_${starIdx.toString().padLeft(2, '0')}.png',
+        'assets/ratingbg/UI_CMN_DXRating_Star_${starIdx.toString().padLeft(2, '0')}.webp',
       for (final ch in safeRating.toString().split(''))
         'assets/ratingnum/UI_NUM_Drating_$ch.png',
       'assets/submonitor/UI_CMN_Class_S_${config.classRank.clamp(0, 25).toString().padLeft(2, '0')}.webp',
@@ -873,7 +873,7 @@ class _SubMonitorPainter extends CustomPainter {
     // DX Rating badge (142, 31), matching ColorUtil.buildRatingBadge geometry
     final safeRating = config.rating.clamp(0, 99999);
     final ratingBgIdx = _ratingBgIndex(safeRating).toString().padLeft(2, '0');
-    final ratingImg = chrome['assets/ratingbg/UI_CMN_DXRating_$ratingBgIdx.png'];
+    final ratingImg = chrome['assets/ratingbg/UI_CMN_DXRating_$ratingBgIdx.webp'];
     const ratingLeft = 142.0;
     const ratingTop = 31.0;
     const ratingH = 36.0;
@@ -897,7 +897,7 @@ class _SubMonitorPainter extends CustomPainter {
     final starIdx = _ratingStarIndex(safeRating);
     if (starIdx != null) {
       final starImg = chrome[
-          'assets/ratingbg/UI_CMN_DXRating_Star_${starIdx.toString().padLeft(2, '0')}.png'];
+          'assets/ratingbg/UI_CMN_DXRating_Star_${starIdx.toString().padLeft(2, '0')}.webp'];
       if (starImg != null) {
         canvas.drawImageRect(
           starImg,

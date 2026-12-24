@@ -73,7 +73,7 @@ async function main() {
     variants.set(id, { score, cover: [row.shortid, row.versionFolder, row.folderName] });
   }
 
-  const baseline = JSON.parse(fs.readFileSync(path.join(root, 'assets/dxrating_cover_index.json'), 'utf8'));
+  const baseline = JSON.parse(fs.readFileSync(path.join(root, 'assets/data/dxrating_cover_index.json'), 'utf8'));
   const ids = Object.keys(baseline.images);
   const matched = ids.filter(id => entries.has(Number(id))).length;
   if (matched / ids.length < 0.99) throw new Error(`旧索引覆盖率不足 99%（${matched}/${ids.length}）`);
@@ -83,9 +83,9 @@ async function main() {
     id,
     [...variants.values()].sort((a, b) => b.score - a.score).map(entry => entry.cover),
   ]));
-  fs.writeFileSync(path.join(root, 'assets/awmc_cover_index.json'), JSON.stringify(covers) + '\n');
+  fs.writeFileSync(path.join(root, 'assets/data/awmc_cover_index.json'), JSON.stringify(covers) + '\n');
   const chartMetadata = Object.fromEntries([...charts].map(([id, row]) => [id, row.difficulties]));
-  fs.writeFileSync(path.join(root, 'assets/awmc_chart_metadata.json'), JSON.stringify(chartMetadata) + '\n');
+  fs.writeFileSync(path.join(root, 'assets/data/awmc_chart_metadata.json'), JSON.stringify(chartMetadata) + '\n');
   console.log(`AWMC 曲绘 ${entries.size} 首，覆盖旧索引 ${matched}/${ids.length}`);
 }
 

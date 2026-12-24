@@ -16,7 +16,7 @@ class CharterCatalogService {
   static Future<void> _load() async {
     try {
       CharterCatalog.current = CharterCatalog.parse(
-          await rootBundle.loadString('assets/$_key.json'));
+          await rootBundle.loadString('assets/data/$_key.json'));
     } catch (_) {
       // 资源缺失时仍可用缓存或原始署名。
     }

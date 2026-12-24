@@ -107,7 +107,7 @@ class ColorUtil {
 
   /// 构建 Rating 徽章组件
   ///
-  /// 使用 assets/ratingbg/UI_CMN_DXRating_XX.png 作为背景，
+  /// 使用 assets/ratingbg/UI_CMN_DXRating_XX.webp 作为背景，
   /// 将数字按位拆分填入黑框的 5 个分割区域内。
   static Widget buildRatingBadge(
     int rating, {
@@ -115,7 +115,7 @@ class ColorUtil {
   }) {
     final index = _getRatingImageIndex(rating);
     final path =
-        'assets/ratingbg/UI_CMN_DXRating_${index.toString().padLeft(2, '0')}.png';
+        'assets/ratingbg/UI_CMN_DXRating_${index.toString().padLeft(2, '0')}.webp';
     final aspectRatio = _imgW / _imgH;
     final width = height * aspectRatio;
 
@@ -178,7 +178,7 @@ class ColorUtil {
     final starIndex = _getStarImageIndex(rating);
     if (starIndex != null) {
       final starPath =
-          'assets/ratingbg/UI_CMN_DXRating_Star_${starIndex.toString().padLeft(2, '0')}.png';
+          'assets/ratingbg/UI_CMN_DXRating_Star_${starIndex.toString().padLeft(2, '0')}.webp';
       const starAspectRatio = 72.0 / 120.0;
       final starWidth = height * starAspectRatio;
       final gap = height * 0.55; // 图右侧透明 + 星左侧透明

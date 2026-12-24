@@ -89,7 +89,7 @@ void main() {
     expect(
         images.where((image) =>
             image.image is AssetImage &&
-            ['assets/background.png', 'assets/chiffon2.png']
+            ['assets/bg/background.webp', 'assets/bg/chiffon2.webp']
                 .contains((image.image as AssetImage).assetName)),
         isEmpty);
     await tester.pumpWidget(const SizedBox.shrink());

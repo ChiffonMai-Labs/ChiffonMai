@@ -19,7 +19,7 @@ class AwmcCoverService {
   AwmcCoverService._();
 
   static final instance = AwmcCoverService._();
-  static const _asset = 'assets/awmc_cover_index.json';
+  static const _asset = 'assets/data/awmc_cover_index.json';
   static const _prefsRevsKey = 'awmc_cover_revs_v1';
   static const _prefsRevsAtKey = 'awmc_cover_revs_at_v1';
   static const _revTtl = Duration(hours: 24);

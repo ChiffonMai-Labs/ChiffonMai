@@ -129,7 +129,7 @@ flutter:
 
    # 图片资源配置（注意缩进：assets 是 flutter 的子项，前面有2个空格）
   assets:
-    - assets/chart_metronome.wav
+    - assets/audio/chart_metronome.wav
     - assets/legal/
     - assets/bg/
     - assets/cover/
@@ -138,19 +138,11 @@ flutter:
     - assets/ratingbg/
     - assets/ratingnum/
     - assets/qrcode/
-    - assets/background.png
-    - assets/userinfobg.png
-    - assets/userinfobg2.png
-    - assets/chiffon2.png
-    - assets/icon.png   # 关于页展示的 App 图标（原来是只给 flutter_launcher_icons 用的构建期素材，未打包）
+    - assets/brand/icon_about.webp   # 关于页展示的 App 图标（独立 512px WebP，原 brand/icon.png 仅作构建期桌面图标源）
     # dxrating 曲绘兜底的「songId → imageName」基线索引（构建期由 dxdata 生成，
     # 见 tool/gen_dxrating_cover_index.cjs）。dxdata 有 4MB、实测下载 200s+，
     # 所以必须随包带一份基线，运行时只在必要时尝试更新。
-    - assets/charters-v1.json
-    - assets/dxrating_cover_index.json
-    - assets/awmc_cover_index.json
-    - assets/awmc_chart_metadata.json
-    - assets/cover_manifest.json
+    - assets/data/
     - assets/res/
     - assets/others/union-divingfish.json
     - assets/title/
@@ -221,17 +213,17 @@ flutter_launcher_icons:
   android: true
   ios: true
   remove_alpha_ios: true
-  image_path: "assets/icon.png"
+  image_path: "assets/brand/icon.png"
   adaptive_icon_background: "#AECB92"
   # Android 的完整画面留白由 mipmap-anydpi-v26/ic_launcher.xml 管理，重新生成图标时保留其 inset。
-  adaptive_icon_foreground: "assets/icon.png"
+  adaptive_icon_foreground: "assets/brand/icon.png"
   web:
     generate: true
-    image_path: "assets/icon.png"
+    image_path: "assets/brand/icon.png"
   windows:
     generate: true
-    image_path: "assets/icon.png"
+    image_path: "assets/brand/icon.png"
     icon_size: 256
   macos:
     generate: true
-    image_path: "assets/icon.png"
+    image_path: "assets/brand/icon.png"

@@ -387,7 +387,7 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
         await player.setPlayerMode(PlayerMode.lowLatency);
       }
       await player.setReleaseMode(ReleaseMode.stop);
-      await player.setSource(AssetSource('chart_metronome.wav'));
+      await player.setSource(AssetSource('audio/chart_metronome.wav'));
       _audio = player;
     } catch (error) {
       debugPrint('[ChartPlay] 节拍音准备失败: $error');

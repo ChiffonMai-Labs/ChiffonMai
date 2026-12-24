@@ -126,7 +126,7 @@ const Map<String, _GateConfig> _gateConfigs = {
   ),
   'prism': _GateConfig(
     title: '棱镜塔详情',
-    asset: 'assets/kaleidxscope/prism.png',
+    asset: 'assets/kaleidxscope/prism.webp',
     prerequisite: '通关蓝、白、紫、黑、黄、红六扇门集齐 6 个碎片合成万能钥匙（MASTER KEY），并完成 7sRef 区域 4（2000km）使棱镜塔出现。',
     keyRequirement: '舞萌 DX 2027 中前六门虽已无条件开放，但进入棱镜塔仍需实际通关全部六门。',
     track1: '从 7sRef 区域 1–4 的课题曲池随机选择，排除 ヨミビトシラズ。',
@@ -145,7 +145,7 @@ const Map<String, _GateConfig> _gateConfigs = {
   ),
   'hope': _GateConfig(
     title: '希望之门详情',
-    asset: 'assets/kaleidxscope/hope.png',
+    asset: 'assets/kaleidxscope/hope.webp',
     prerequisite: '先通关棱镜塔（Phase #7），再通关乱码之门（Phase #??? : ERROR）。',
     keyRequirement: '国行无需实体 DX PASS 卡或网页解谜，通关乱码之门后直接出现并可挑战。',
     track1: '固定：プリズム△▽リズム（ST，ID 1736）。',
@@ -155,7 +155,7 @@ const Map<String, _GateConfig> _gateConfigs = {
   ),
   'final': _GateConfig(
     title: '最终相详情',
-    asset: 'assets/kaleidxscope/final.png',
+    asset: 'assets/kaleidxscope/final.webp',
     prerequisite: '通关希望之门（Phase #8）后直接解锁。',
     keyRequirement: '国行无需 Card Maker 实体卡片或额外刷卡操作，可直接挑战最终相。',
     track1: '单曲：Xaleid◆scopiX（DX，ID 11820，曲师：xi）；初始课题为 Re:MASTER，定数 15.0。',
