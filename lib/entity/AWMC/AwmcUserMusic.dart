@@ -3,7 +3,7 @@ import '../../service/AWMC/AwmcMusicUtil.dart';
 
 /// AWMC `POST /v1/user/music`（查询全部成绩）的响应实体。
 ///
-/// 实测响应结构（2026-09 用调试二维码实测，4 Token/次）：
+/// 实测响应结构（2026-09 用调试二维码实测）：
 /// ```json
 /// {
 ///   "returnCode": 1,

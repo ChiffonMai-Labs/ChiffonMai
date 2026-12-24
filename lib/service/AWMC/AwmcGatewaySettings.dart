@@ -5,7 +5,7 @@ import '../../constant/CacheKeyConstant.dart';
 /// AWMC 网关「同步前探活」的参数。
 ///
 /// 线路1 在真正推送成绩前会先请求一次 `GET /v1/health`：超过这里设置的时间
-/// 就视为网关不可用、直接取消同步（不消耗 Token）。默认 15 秒，
+/// 就视为网关不可用、直接取消同步。默认 15 秒，
 /// 用户可以在设置页「同步与网关」里自定义。
 class AwmcGatewaySettings {
   AwmcGatewaySettings._();

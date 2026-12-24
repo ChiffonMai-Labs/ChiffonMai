@@ -2818,7 +2818,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get officialSearchHint =>
-      'Search by name without a QR code. Each search or new page costs 1 token.';
+      'Search resources by name without scanning a QR code. Your last results appear when you return.';
 
   @override
   String get officialSearchAction => 'Search';
@@ -2906,10 +2906,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cabinetCompareHint =>
-      'Compares cached scores from the current source with your rival on shared non-UTAGE charts. Wins use achievement only. Each page costs 4 tokens. No QR needed.';
+      'Compares cached scores from the current source with your rival on shared non-UTAGE charts. Wins use achievement only. No QR code needed.';
 
   @override
-  String get cabinetNext => 'Next page · 4 tokens';
+  String get cabinetNext => 'Next page';
 
   @override
   String get cabinetPartial =>
@@ -3004,7 +3004,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityNotice =>
-      'Read-only. Each query costs 2 tokens and needs a fresh QR code from your account. Results stay on this page.';
+      'Read-only. Each refresh requires a new QR code from your account. Your last results are saved on this device. QR codes are never saved.';
+
+  @override
+  String get awmcQueryCacheSaveFailed =>
+      'The results are available here but could not be saved on this device. Run the query again later to update the cache.';
 
   @override
   String get communityNeedId =>
@@ -3045,7 +3049,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fullSyncDescription =>
-      'Scan once to send scores to selected services. Returned profile, items, regions, circle, Festa, gate progress, favorites, recommendations, cards and tickets are saved locally. Read-only, 6 tokens vs. 4 for regular sync. Friends and favorite rivals returned by full sync are saved only in secure storage on this device.';
+      'Scan once to send scores to selected services. Returned profile, items, regions, circle, Festa, gate progress, favorites, recommendations, cards and tickets are saved locally. Cabinet access is read-only. Friends and favorite rivals returned by full sync are saved only in secure storage on this device.';
 
   @override
   String get fullSyncUnavailable =>
@@ -5371,17 +5375,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowContinue => 'Continue';
-
-  @override
-  String get flowTokenCost => 'Token cost';
-
-  @override
-  String flowP0ChargedOnlyOnSuccess(String p0) {
-    return '$p0 (charged only on success)';
-  }
-
-  @override
-  String get flowNoTokenSpent => 'No Token spent';
 
   @override
   String get flowReversible => 'Reversible';
@@ -15699,15 +15692,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String svcHTTPP0TheGatewayOrUpstreamFailed(String p0) {
     return 'No result from AWMC yet ($p0)';
   }
-
-  @override
-  String svcUsedP0Tokens(String p0) {
-    return 'Used $p0 tokens';
-  }
-
-  @override
-  String get svcTheRequestDidNotSucceedNoTokens =>
-      'The request did not succeed; no tokens were charged under the official rules';
 
   @override
   String get svcCouldNotReadTheRefreshSettingsRefresh =>

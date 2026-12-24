@@ -1282,7 +1282,7 @@
   "officialTotal": "总分",
   "officialKnowledge": "跨分类资源搜索",
   "officialSearch": "资源名称",
-  "officialSearchHint": "按名称搜索各类资源。无需扫码，每次搜索或读取新一页消耗 1 Token。",
+  "officialSearchHint": "按名称搜索各类资源，无需扫码。下次打开时会显示上次搜索结果。",
   "officialSearchAction": "搜索",
   "officialInvalid": "请输入有效的名称或编号。",
   "officialGateway": "AWMC 服务状态",
@@ -1310,8 +1310,8 @@
   "cabinetRival": "对手",
   "cabinetAchievement": "达成率",
   "cabinetGap": "差值（本人 − 基准）",
-  "cabinetCompareHint": "使用当前数据源的本地成绩，仅比较共同普通谱面的达成率和 DX 分。胜负按达成率统计。每页 4 Token，无需扫码。",
-  "cabinetNext": "读取下一页 · 4 Token",
+  "cabinetCompareHint": "使用当前数据源的本地成绩，仅比较共同普通谱面的达成率和 DX 分。胜负按达成率统计。无需扫码。",
+  "cabinetNext": "读取下一页",
   "cabinetPartial": "尚有未读取的成绩，当前统计仅包含已读取部分。",
   "cabinetNoMine": "请先刷新本人成绩。",
   "cabinetUnknown": "未取得可确认的基准数据，不推算平均值或排名。",
@@ -1341,7 +1341,8 @@
   "communityFesta": "社团 Festa",
   "communityGame": "活动与阵营战况",
   "communitySummary": "全面同步摘要",
-  "communityNotice": "只读查询，每项 2 Token。每次需使用新的本人二维码，查询结果仅在本页展示。",
+  "communityNotice": "只读查询。每次更新需使用新的本人二维码。上次查询结果保存在本机，二维码不会保存。",
+  "awmcQueryCacheSaveFailed": "已获取结果，但未能保存到本机。可先在本页查看，稍后再次查询以更新缓存。",
   "communityNeedId": "请先查询「我的社团与成员榜」获取社团编号。",
   "communityOffline": "此查询暂不可用，无需扫码。",
   "communityEmpty": "暂无可展示的数据，已保留上次结果。",
@@ -1351,10 +1352,10 @@
   "communityPending": "未领取",
   "communityStart": "开始",
   "communityEnd": "结束",
-  "communityResult": "本次查询",
+  "communityResult": "查询结果",
   "communityFailed": "查询未完成，请勿重复使用二维码。",
   "fullSyncTitle": "一键全面同步",
-  "fullSyncDescription": "扫码一次，成绩同步到所选平台。资料、道具、地区、社团、Festa、万花镜进度、收藏、推荐、旅行卡和票券按返回内容在本机更新。机台只读，6 Token，普通同步为 4 Token。全面同步返回的好友和收藏对手仅保存在本机安全存储中。",
+  "fullSyncDescription": "扫码一次，成绩同步到所选平台。资料、道具、地区、社团、Festa、万花镜进度、收藏、推荐、旅行卡和票券按返回内容在本机更新。机台数据只读。全面同步返回的好友和收藏对手仅保存在本机安全存储中。",
   "fullSyncUnavailable": "全面同步暂不可用，请改用普通成绩同步。",
   "fullSyncKept": "未更新的资料会保留原缓存。",
   "fullSyncMissing": "未更新",
@@ -2942,16 +2943,6 @@
   "flowUse": "使用",
   "flowThisKeyIsSentOnlyWithThis": "本次同步会通过 AWMC 转交该密钥，不会保存在本机。",
   "flowContinue": "继续",
-  "flowTokenCost": "Token 消耗",
-  "flowP0ChargedOnlyOnSuccess": "{p0}（成功才扣）",
-  "@flowP0ChargedOnlyOnSuccess": {
-    "placeholders": {
-      "p0": {
-        "type": "String"
-      }
-    }
-  },
-  "flowNoTokenSpent": "不消耗",
   "flowReversible": "可撤销",
   "flowYesUploadAgainToOverwrite": "可以（重新上传即可覆盖）",
   "flowNo": "不可以",
@@ -10337,15 +10328,6 @@
       }
     }
   },
-  "svcUsedP0Tokens": "本次消耗 {p0} Token",
-  "@svcUsedP0Tokens": {
-    "placeholders": {
-      "p0": {
-        "type": "String"
-      }
-    }
-  },
-  "svcTheRequestDidNotSucceedNoTokens": "业务未成功，按官方规则不扣 Token",
   "svcCouldNotReadTheRefreshSettingsRefresh": "刷新配置读取失败，请手动刷新数据",
   "svcTheRefreshSourceDiffersFromTheSync": "刷新来源与同步目标不同，已跳过自动刷新",
   "svcTheRefreshAccountDiffersFromTheSync": "刷新账号与同步目标不同，已跳过自动刷新",

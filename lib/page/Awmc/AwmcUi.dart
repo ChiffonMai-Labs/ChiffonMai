@@ -441,13 +441,12 @@ class AwmcUi {
   /// 写入类操作的统一确认框。
   ///
   /// 必须勾选「我已确认」才能执行——写操作会真实修改机台账号数据，
-  /// 且部分操作（删除成绩、清空票券、购票消费 Token）**不可撤销**。
+  /// 且部分操作（删除成绩、清空票券、购票）**不可撤销**。
   static Future<bool> confirmWrite(
     BuildContext context, {
     required String title,
     required String path,
     required String summary,
-    required int costTokens,
     required bool reversible,
     String? extraWarning,
   }) async {

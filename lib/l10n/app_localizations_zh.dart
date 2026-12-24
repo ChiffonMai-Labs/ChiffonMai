@@ -2620,7 +2620,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get officialSearch => '资源名称';
 
   @override
-  String get officialSearchHint => '按名称搜索各类资源。无需扫码，每次搜索或读取新一页消耗 1 Token。';
+  String get officialSearchHint => '按名称搜索各类资源，无需扫码。下次打开时会显示上次搜索结果。';
 
   @override
   String get officialSearchAction => '搜索';
@@ -2705,10 +2705,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cabinetCompareHint =>
-      '使用当前数据源的本地成绩，仅比较共同普通谱面的达成率和 DX 分。胜负按达成率统计。每页 4 Token，无需扫码。';
+      '使用当前数据源的本地成绩，仅比较共同普通谱面的达成率和 DX 分。胜负按达成率统计。无需扫码。';
 
   @override
-  String get cabinetNext => '读取下一页 · 4 Token';
+  String get cabinetNext => '读取下一页';
 
   @override
   String get cabinetPartial => '尚有未读取的成绩，当前统计仅包含已读取部分。';
@@ -2799,7 +2799,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communitySummary => '全面同步摘要';
 
   @override
-  String get communityNotice => '只读查询，每项 2 Token。每次需使用新的本人二维码，查询结果仅在本页展示。';
+  String get communityNotice => '只读查询。每次更新需使用新的本人二维码。上次查询结果保存在本机，二维码不会保存。';
+
+  @override
+  String get awmcQueryCacheSaveFailed => '已获取结果，但未能保存到本机。可先在本页查看，稍后再次查询以更新缓存。';
 
   @override
   String get communityNeedId => '请先查询「我的社团与成员榜」获取社团编号。';
@@ -2829,7 +2832,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get communityEnd => '结束';
 
   @override
-  String get communityResult => '本次查询';
+  String get communityResult => '查询结果';
 
   @override
   String get communityFailed => '查询未完成，请勿重复使用二维码。';
@@ -2839,7 +2842,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get fullSyncDescription =>
-      '扫码一次，成绩同步到所选平台。资料、道具、地区、社团、Festa、万花镜进度、收藏、推荐、旅行卡和票券按返回内容在本机更新。机台只读，6 Token，普通同步为 4 Token。全面同步返回的好友和收藏对手仅保存在本机安全存储中。';
+      '扫码一次，成绩同步到所选平台。资料、道具、地区、社团、Festa、万花镜进度、收藏、推荐、旅行卡和票券按返回内容在本机更新。机台数据只读。全面同步返回的好友和收藏对手仅保存在本机安全存储中。';
 
   @override
   String get fullSyncUnavailable => '全面同步暂不可用，请改用普通成绩同步。';
@@ -5066,17 +5069,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get flowContinue => '继续';
-
-  @override
-  String get flowTokenCost => 'Token 消耗';
-
-  @override
-  String flowP0ChargedOnlyOnSuccess(String p0) {
-    return '$p0（成功才扣）';
-  }
-
-  @override
-  String get flowNoTokenSpent => '不消耗';
 
   @override
   String get flowReversible => '可撤销';
@@ -14855,14 +14847,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String svcUsedP0Tokens(String p0) {
-    return '本次消耗 $p0 Token';
-  }
-
-  @override
-  String get svcTheRequestDidNotSucceedNoTokens => '业务未成功，按官方规则不扣 Token';
-
-  @override
   String get svcCouldNotReadTheRefreshSettingsRefresh => '刷新配置读取失败，请手动刷新数据';
 
   @override
@@ -21281,7 +21265,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get officialSearch => '資源名稱';
 
   @override
-  String get officialSearchHint => '按名稱搜尋各類資源。無需掃碼，每次搜尋或讀取新一頁消耗 1 Token。';
+  String get officialSearchHint => '按名稱搜尋各類資源，無需掃碼。下次開啟時會顯示上次搜尋結果。';
 
   @override
   String get officialSearchAction => '搜尋';
@@ -21366,10 +21350,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get cabinetCompareHint =>
-      '使用目前資料來源的本機成績，僅比較共同普通譜面的達成率和 DX 分。勝負依達成率統計。每頁 4 Token，無需掃碼。';
+      '使用目前資料來源的本機成績，僅比較共同普通譜面的達成率和 DX 分。勝負依達成率統計。無需掃碼。';
 
   @override
-  String get cabinetNext => '讀取下一頁 · 4 Token';
+  String get cabinetNext => '讀取下一頁';
 
   @override
   String get cabinetPartial => '尚有未讀取的成績，目前統計僅包含已讀取部分。';
@@ -21460,7 +21444,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get communitySummary => '全面同步摘要';
 
   @override
-  String get communityNotice => '唯讀查詢，每項 2 Token。每次需使用新的本人二維碼，查詢結果僅在本頁顯示。';
+  String get communityNotice => '唯讀查詢。每次更新需使用新的本人二維碼。上次查詢結果儲存在本機，不會儲存二維碼。';
+
+  @override
+  String get awmcQueryCacheSaveFailed => '已取得結果，但未能儲存到本機。可先在本頁查看，稍後再次查詢以更新快取。';
 
   @override
   String get communityNeedId => '請先查詢「我的社團與成員榜」取得社團編號。';
@@ -21490,7 +21477,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get communityEnd => '結束';
 
   @override
-  String get communityResult => '本次查詢';
+  String get communityResult => '查詢結果';
 
   @override
   String get communityFailed => '查詢未完成，請勿重複使用二維碼。';
@@ -21500,7 +21487,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get fullSyncDescription =>
-      '掃碼一次，成績同步至所選平台。資料、道具、地區、社團、Festa、萬花鏡進度、收藏、推薦、旅行卡和票券依回傳內容在本機更新。機台唯讀，6 Token，普通同步為 4 Token。全面同步回傳的好友和收藏對手僅儲存在本機安全儲存空間。';
+      '掃碼一次，成績同步至所選平台。資料、道具、地區、社團、Festa、萬花鏡進度、收藏、推薦、旅行卡和票券依回傳內容在本機更新。機台資料唯讀。全面同步回傳的好友和收藏對手僅儲存在本機安全儲存空間。';
 
   @override
   String get fullSyncUnavailable => '全面同步暫不可用，請改用普通成績同步。';
@@ -23727,17 +23714,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flowContinue => '繼續';
-
-  @override
-  String get flowTokenCost => 'Token 消耗';
-
-  @override
-  String flowP0ChargedOnlyOnSuccess(String p0) {
-    return '$p0（成功才扣）';
-  }
-
-  @override
-  String get flowNoTokenSpent => '不消耗';
 
   @override
   String get flowReversible => '可撤銷';
@@ -33516,14 +33492,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String svcHTTPP0TheGatewayOrUpstreamFailed(String p0) {
     return '暫時無法從 AWMC 獲取結果（$p0）';
   }
-
-  @override
-  String svcUsedP0Tokens(String p0) {
-    return '本次消耗 $p0 Token';
-  }
-
-  @override
-  String get svcTheRequestDidNotSucceedNoTokens => '業務未成功，按官方規則不扣 Token';
 
   @override
   String get svcCouldNotReadTheRefreshSettingsRefresh => '重新整理設定讀取失敗，請手動重新整理資料';

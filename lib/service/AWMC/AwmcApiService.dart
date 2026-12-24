@@ -37,7 +37,7 @@ class AwmcApiService {
   static const Duration readTimeout = Duration(seconds: 65);
 
   // ==================== 计费表（官方文档 2.1 / 2.2） ====================
-  /// 路径 → 本次成功调用扣除的 Token（0 表示不计费）。
+  /// 各接口的内部用量记录，仅用于审计。
   static const Map<String, int> costTable = {
     '/v1/health': 0,
     '/v1/user/preview': 1,
@@ -306,7 +306,7 @@ class AwmcApiService {
   }
 
   // ==================== 只读接口 ====================
-  /// 网关探活（0 Token）。
+  /// 网关探活。
   ///
   /// [timeout] 用于**同步前的快速探活**：读写默认超时（45s / 180s）在网关
   /// 挂住时会白等，探活宁可快速失败。
@@ -542,10 +542,6 @@ class AwmcCallResult {
       ? text
       : '${text.substring(0, displayMessageMaxChars)}…'
           '（完整内容共 ${text.length} 字符，可在结果里查看）';
-
-  /// 计费说明：只有「HTTP 2xx 且业务成功」才扣 Token。
-  String get billingNote =>
-      ok ? appL10n.svcUsedP0Tokens(costTokens.toString()) : appL10n.svcTheRequestDidNotSucceedNoTokens;
 
   /// 完整的 businessData 文本（缩进 JSON）。**可能很大**，
   /// 只在用户主动「查看完整数据」时才调用，避免每次弹结果都序列化几 MB。

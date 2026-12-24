@@ -515,9 +515,9 @@ String localizeFeatureText(AppLocalizations l10n, String source) =>
       "收藏夹导出后缀" => l10n.favoriteExportExtension,
       "同步与网关" => l10n.syncAndGateway,
       "AWMC 网关检测超时" => l10n.gatewayTimeout,
-      "线路1 同步前会先请求 GET /v1/health 探活；超过这个时间就取消同步（不消耗 Token）。" =>
+      "线路1 同步前会先请求 GET /v1/health 探活；超过这个时间就取消同步。" =>
         l10n.gatewayTimeoutHint,
-      "线路1 同步前会先请求 GET /v1/health 探活；超过这个时间视为网关不可用，直接取消同步（不会消耗 Token）。" =>
+      "线路1 同步前会先请求 GET /v1/health 探活；超过这个时间视为网关不可用，直接取消同步。" =>
         l10n.gatewayTimeoutDialogHint,
       "请输入整数秒数" => l10n.enterIntegerSeconds,
       "超时时间" => l10n.timeout,
@@ -1213,8 +1213,6 @@ String localizeFeatureText(AppLocalizations l10n, String source) =>
       "使用" => l10n.flowUse,
       "该密钥只会随本次请求发送给 AWMC 网关转发，不会保存在本机。" => l10n.flowThisKeyIsSentOnlyWithThis,
       "继续" => l10n.flowContinue,
-      "Token 消耗" => l10n.flowTokenCost,
-      "不消耗" => l10n.flowNoTokenSpent,
       "可撤销" => l10n.flowReversible,
       "可以（重新上传即可覆盖）" => l10n.flowYesUploadAgainToOverwrite,
       "不可以" => l10n.flowNo,

@@ -12,7 +12,7 @@ import 'AwmcQuickSyncService.dart';
 /// 游玩次数（`playCount`）本地缓存 —— **按账号分开存**。
 ///
 /// 数据来源：AWMC 网关独立的游玩次数接口（服务端内部调用 `/v1/user/music`，
-/// 全部成绩，4 Token/次），
+/// 全部成绩），
 /// 每条记录的 `(musicId, level, playCount)` 都是机台真实数据，
 /// `musicId` 与水鱼 songId 对齐，所以能直接和 App 里的曲库对上。
 /// （AWMC NET 查分器**没有**逐谱面次数，只有 `/api/player/{qq}` 的账号总计，
@@ -30,7 +30,7 @@ import 'AwmcQuickSyncService.dart';
 /// 首次读取时会按 `last_data_source` 把它迁到对应账号名下再删掉。
 ///
 /// 存两层：内存（[_bySource]，页面读取零成本）+ prefs（重启后仍在，
-/// 不用为了看一眼游玩次数再花 4 Token）。属于「可重新拉取的缓存」，
+/// 不用为了看一眼游玩次数重新扫码）。属于「可重新拉取的缓存」，
 /// 不进备份（[DataBackupService.isCacheKey] 为真）。
 class AwmcPlayCountStore {
   AwmcPlayCountStore._();

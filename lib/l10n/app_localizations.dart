@@ -4952,7 +4952,7 @@ abstract class AppLocalizations {
   /// No description provided for @officialSearchHint.
   ///
   /// In zh, this message translates to:
-  /// **'按名称搜索各类资源。无需扫码，每次搜索或读取新一页消耗 1 Token。'**
+  /// **'按名称搜索各类资源，无需扫码。下次打开时会显示上次搜索结果。'**
   String get officialSearchHint;
 
   /// No description provided for @officialSearchAction.
@@ -5120,13 +5120,13 @@ abstract class AppLocalizations {
   /// No description provided for @cabinetCompareHint.
   ///
   /// In zh, this message translates to:
-  /// **'使用当前数据源的本地成绩，仅比较共同普通谱面的达成率和 DX 分。胜负按达成率统计。每页 4 Token，无需扫码。'**
+  /// **'使用当前数据源的本地成绩，仅比较共同普通谱面的达成率和 DX 分。胜负按达成率统计。无需扫码。'**
   String get cabinetCompareHint;
 
   /// No description provided for @cabinetNext.
   ///
   /// In zh, this message translates to:
-  /// **'读取下一页 · 4 Token'**
+  /// **'读取下一页'**
   String get cabinetNext;
 
   /// No description provided for @cabinetPartial.
@@ -5306,8 +5306,14 @@ abstract class AppLocalizations {
   /// No description provided for @communityNotice.
   ///
   /// In zh, this message translates to:
-  /// **'只读查询，每项 2 Token。每次需使用新的本人二维码，查询结果仅在本页展示。'**
+  /// **'只读查询。每次更新需使用新的本人二维码。上次查询结果保存在本机，二维码不会保存。'**
   String get communityNotice;
+
+  /// No description provided for @awmcQueryCacheSaveFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'已获取结果，但未能保存到本机。可先在本页查看，稍后再次查询以更新缓存。'**
+  String get awmcQueryCacheSaveFailed;
 
   /// No description provided for @communityNeedId.
   ///
@@ -5366,7 +5372,7 @@ abstract class AppLocalizations {
   /// No description provided for @communityResult.
   ///
   /// In zh, this message translates to:
-  /// **'本次查询'**
+  /// **'查询结果'**
   String get communityResult;
 
   /// No description provided for @communityFailed.
@@ -5384,7 +5390,7 @@ abstract class AppLocalizations {
   /// No description provided for @fullSyncDescription.
   ///
   /// In zh, this message translates to:
-  /// **'扫码一次，成绩同步到所选平台。资料、道具、地区、社团、Festa、万花镜进度、收藏、推荐、旅行卡和票券按返回内容在本机更新。机台只读，6 Token，普通同步为 4 Token。全面同步返回的好友和收藏对手仅保存在本机安全存储中。'**
+  /// **'扫码一次，成绩同步到所选平台。资料、道具、地区、社团、Festa、万花镜进度、收藏、推荐、旅行卡和票券按返回内容在本机更新。机台数据只读。全面同步返回的好友和收藏对手仅保存在本机安全存储中。'**
   String get fullSyncDescription;
 
   /// No description provided for @fullSyncUnavailable.
@@ -9203,24 +9209,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'继续'**
   String get flowContinue;
-
-  /// No description provided for @flowTokenCost.
-  ///
-  /// In zh, this message translates to:
-  /// **'Token 消耗'**
-  String get flowTokenCost;
-
-  /// No description provided for @flowP0ChargedOnlyOnSuccess.
-  ///
-  /// In zh, this message translates to:
-  /// **'{p0}（成功才扣）'**
-  String flowP0ChargedOnlyOnSuccess(String p0);
-
-  /// No description provided for @flowNoTokenSpent.
-  ///
-  /// In zh, this message translates to:
-  /// **'不消耗'**
-  String get flowNoTokenSpent;
 
   /// No description provided for @flowReversible.
   ///
@@ -25968,18 +25956,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'暂时无法从 AWMC 获取结果（{p0}）'**
   String svcHTTPP0TheGatewayOrUpstreamFailed(String p0);
-
-  /// No description provided for @svcUsedP0Tokens.
-  ///
-  /// In zh, this message translates to:
-  /// **'本次消耗 {p0} Token'**
-  String svcUsedP0Tokens(String p0);
-
-  /// No description provided for @svcTheRequestDidNotSucceedNoTokens.
-  ///
-  /// In zh, this message translates to:
-  /// **'业务未成功，按官方规则不扣 Token'**
-  String get svcTheRequestDidNotSucceedNoTokens;
 
   /// No description provided for @svcCouldNotReadTheRefreshSettingsRefresh.
   ///

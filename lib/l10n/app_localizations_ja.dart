@@ -2661,8 +2661,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get officialSearch => 'リソース名';
 
   @override
-  String get officialSearchHint =>
-      '名前で検索できます。QR は不要です。検索または次ページの取得ごとに1トークン消費します。';
+  String get officialSearchHint => '名前で検索できます。QR コードは不要です。次回は前回の検索結果を表示します。';
 
   @override
   String get officialSearchAction => '検索';
@@ -2747,10 +2746,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get cabinetCompareHint =>
-      '現在のデータソースの端末内成績から共通の通常譜面の達成率と DX スコアを比較します。勝敗は達成率で判定します。1ページ4トークン、QR 不要です。';
+      '現在のデータソースの端末内成績から共通の通常譜面の達成率と DX スコアを比較します。勝敗は達成率で判定します。QR コードは不要です。';
 
   @override
-  String get cabinetNext => '次のページ · 4トークン';
+  String get cabinetNext => '次のページ';
 
   @override
   String get cabinetPartial => '未取得の成績があります。集計は取得済みのページのみです。';
@@ -2842,7 +2841,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get communityNotice =>
-      '読み取り専用です。各照会は2トークンで、毎回本人の新しい QR コードが必要です。結果はこのページでのみ表示します。';
+      '読み取り専用です。更新のたびにご本人の新しい QR コードが必要です。前回の結果は端末に保存されますが、QR コードは保存されません。';
+
+  @override
+  String get awmcQueryCacheSaveFailed =>
+      '結果を端末に保存できませんでした。このページで結果を確認できます。後でもう一度照会してキャッシュを更新してください。';
 
   @override
   String get communityNeedId => '先に自分のサークルを照会してサークル ID を取得してください。';
@@ -2882,7 +2885,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get fullSyncDescription =>
-      '1回のスキャンで選択先に成績を送信します。プロフィール、アイテム、地域、サークル、Festa、扉の進捗、お気に入り、おすすめ、カード、チケットは取得できた項目のみ端末に保存します。読み取り専用で6トークン、通常は4トークンです。フル同期で受け取ったフレンドとお気に入りのライバルは端末の安全な領域にのみ保存されます。';
+      '1回のスキャンで選択先に成績を送信します。プロフィール、アイテム、地域、サークル、Festa、扉の進捗、お気に入り、おすすめ、カード、チケットは取得できた項目のみ端末に保存します。筐体のデータは読み取り専用です。フル同期で受け取ったフレンドとお気に入りのライバルは端末の安全な領域にのみ保存されます。';
 
   @override
   String get fullSyncUnavailable => 'フル同期を利用できません。通常の成績同期を選択してください。';
@@ -5142,17 +5145,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowContinue => '続行';
-
-  @override
-  String get flowTokenCost => 'Token 消費量';
-
-  @override
-  String flowP0ChargedOnlyOnSuccess(String p0) {
-    return '$p0（成功時のみ消費）';
-  }
-
-  @override
-  String get flowNoTokenSpent => '消費なし';
 
   @override
   String get flowReversible => '取り消し可否';
@@ -15155,15 +15147,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String svcHTTPP0TheGatewayOrUpstreamFailed(String p0) {
     return 'AWMC から結果を取得できません（$p0）';
   }
-
-  @override
-  String svcUsedP0Tokens(String p0) {
-    return '今回の消費：$p0 トークン';
-  }
-
-  @override
-  String get svcTheRequestDidNotSucceedNoTokens =>
-      '処理が成功しなかったため、公式ルールによりトークンは消費されません';
 
   @override
   String get svcCouldNotReadTheRefreshSettingsRefresh =>
