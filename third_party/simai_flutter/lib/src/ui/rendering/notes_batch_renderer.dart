@@ -368,6 +368,15 @@ class NotesBatchRenderer {
           }
         }
         game.noteAssets.flush(canvas);
+
+        // 1c. 已起滑的星星盖住轨道，但要先于 HOLD 等矢量主体提交。
+        for (int i = 0; i < noteEntryCount; i++) {
+          final entry = _noteEntries[i];
+          if (entry.kind == _DeferredNoteKind.slide && chartTime >= entry.noteTime) {
+            _drawSlideStarsSpritePass(canvas, game, entry, moving: true);
+          }
+        }
+        game.noteAssets.flush(canvas);
       }
 
       // === Pass 2：矢量音符主体与引导/光晕层（Hold / TouchHold / 引导线 / EX 光晕）===
@@ -439,7 +448,7 @@ class NotesBatchRenderer {
         }
       }
 
-      // === Pass 3：精灵合批层（Tap、滑星星头与移动滑星、Touch、命中光环）===
+      // === Pass 3：精灵合批层（Tap、滑星按键与待启动星星、Touch、命中光环）===
       for (int i = 0; i < noteEntryCount; i++) {
         final entry = _noteEntries[i];
         switch (entry.kind) {
@@ -457,19 +466,7 @@ class NotesBatchRenderer {
             );
             break;
           case _DeferredNoteKind.slide:
-            _drawSlideStarsSpritePass(
-              canvas,
-              game: game,
-              note: entry.note!,
-              collectionIndex: entry.collectionIndex,
-              noteIndex: entry.noteIndex,
-              noteTime: entry.noteTime,
-              isEach: entry.isEach,
-              approachTime: entry.approachTime,
-              state: entry.state,
-              skipHead: entry.skipHead,
-              slideStartCounts: entry.slideStartCounts,
-            );
+            _drawSlideStarsSpritePass(canvas, game, entry, moving: false);
             break;
           case _DeferredNoteKind.touch:
             _drawTouchSpritePass(

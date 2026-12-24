@@ -420,22 +420,20 @@ void _drawSlideArrowsSpritePass(
   }
 }
 
-/// Pass 3：合批绘制滑星星头与沿轨移动的滑星。
+/// 起滑后在轨道上方绘制；起滑前的待机星和按键仍在普通音符层绘制。
 void _drawSlideStarsSpritePass(
-  Canvas canvas, {
-  required SimaiGame game,
-  required Note note,
-  required int collectionIndex,
-  required int noteIndex,
-  required double noteTime,
-  required bool isEach,
-  required double approachTime,
-  required BaseNoteDrawState? state,
-  required bool skipHead,
-  required Map<double, int>? slideStartCounts,
+  Canvas canvas,
+  SimaiGame game,
+  _DeferredNoteEntry entry, {
+  required bool moving,
 }) {
-  // 1) SLIDE 头部按键（受 SLIDE 头部样式管理；无头星或已判定头部时跳过，EX 光晕由图集同批或 Pass 2 绘制）
-  if (!skipHead && state != null && state.progress >= 0.0) {
+  final note = entry.note!;
+  final noteTime = entry.noteTime;
+  final collectionIndex = entry.collectionIndex;
+  final noteIndex = entry.noteIndex;
+  final isEach = entry.isEach;
+  final state = entry.state;
+  if (!moving && !entry.skipHead && state != null && state.progress >= 0.0) {
     final Color headColor = _resolveSlideHeadColor(game, note, isEach);
     final int alpha = _resolveSlideHeadAlpha(game, noteTime, state);
     if (alpha > 0) {
@@ -466,7 +464,7 @@ void _drawSlideStarsSpritePass(
     }
   }
 
-  // 2) 沿轨移动滑星（仅 chartTime >= noteTime 时出现；开启隐藏滑条时一并隐藏，仅保留 TAP 时的星星头）
+  // 隐藏轨道时，待机星与移动星一并隐藏。
   if (game.hideSlideTrack || game.chartTime < noteTime) return;
 
   final session = game.gameplaySession;
@@ -474,6 +472,10 @@ void _drawSlideStarsSpritePass(
 
   for (int sIdx = 0; sIdx < note.slidePaths.length; sIdx++) {
     final slidePath = note.slidePaths[sIdx];
+    // 多条路径可能有不同的起滑时间，分层必须按路径判断。
+    final startTime = noteTime + slidePath.delay;
+    final isMoving = game.chartTime >= startTime && slidePath.duration > 0;
+    if (isMoving != moving) continue;
     final precalcData =
         game.precalcData.slides['${collectionIndex}_${noteIndex}_$sIdx'];
     if (precalcData == null) continue;
@@ -484,12 +486,11 @@ void _drawSlideStarsSpritePass(
     final int trackAlpha = _resolveSlideTrackAlpha(
       chartTime: game.chartTime,
       noteTime: noteTime,
-      approachTime: approachTime,
+      approachTime: entry.approachTime,
     );
     if (trackAlpha == 0) continue;
 
-    final double startTime = noteTime + slidePath.delay;
-    if (game.chartTime >= startTime && slidePath.duration > 0) {
+    if (isMoving) {
       final double slideP = (game.chartTime - startTime) / slidePath.duration;
       if (slideP >= 1.0) continue;
     }
@@ -499,7 +500,7 @@ void _drawSlideStarsSpritePass(
       slidePath: slidePath,
       startTime: startTime,
       isEach: isEach,
-      slideStartCounts: slideStartCounts,
+      slideStartCounts: entry.slideStartCounts,
     );
 
     double starScale = 1.0;
