@@ -157,3 +157,6 @@ tool/backup/
 # App Store 提交用构建产物（体积超过 GitHub 100MB 单文件限制，可重新生成）
 app_store_submission/build/
 app_store_submission/simulator-walkthrough.mp4
+
+# 本机构建密钥
+client_keys.local.json

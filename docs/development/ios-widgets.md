@@ -30,4 +30,6 @@
 2. 给 `cloud.chiffonmai.app` 开启 App Groups，并新建 `cloud.chiffonmai.app.widgets`，两者都勾选这个组。
 3. 重新生成两者的描述文件。自签名 IPA 时，扩展（`PlugIns/ChiffonWidgets.appex`）也要签名，并保留两份 entitlements。
 
-Release 配置带有 `CODE_SIGNING_ALLOWED = NO`，归档产物没有签名，也不含 entitlements。重签时要显式带上，否则小组件一直是占位内容。
+正式归档：新建 `ios/Flutter/Signing.local.xcconfig`（已忽略，不入库），写入 `DEVELOPMENT_TEAM = <团队 ID>`，主 App 和扩展都会读取，签名方式为自动。工程里不要再写 `CODE_SIGNING_ALLOWED = NO`，否则归档没有签名，也不含 entitlements。
+
+GitHub Actions 的无签名包由 `--no-codesign` 控制，不含 entitlements。重签时要显式带上，否则小组件一直是占位内容。

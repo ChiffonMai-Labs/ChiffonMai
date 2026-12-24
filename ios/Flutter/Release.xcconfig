@@ -1,2 +1,4 @@
 #include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"
 #include "Generated.xcconfig"
+// 本机签名团队，文件不入库，缺失时不影响无签名构建。
+#include? "Signing.local.xcconfig"
