@@ -19069,4 +19069,23 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get chartExportPvUnavailableHint =>
       'PV を取得できませんでした（未対応曲または通信エラー）。pv.mp4 なしで譜面パッケージを書き出しました。';
+
+  @override
+  String get issueReportTitle => 'コンテンツを報告';
+
+  @override
+  String get issueReportHint =>
+      '理由を選んで送信すると、この内容を管理者に送るメールが開きます。違反した内容は管理者が確認のうえ削除します。';
+
+  @override
+  String get issueReasonInappropriate => '性的・違法、その他の不適切な内容';
+
+  @override
+  String get issueHideContent => 'この内容を非表示';
+
+  @override
+  String get issueContentHiddenToast => '非表示にしました';
+
+  @override
+  String get issueContentActions => 'その他の操作';
 }

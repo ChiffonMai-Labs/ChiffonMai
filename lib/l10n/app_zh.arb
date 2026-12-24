@@ -12657,5 +12657,11 @@
   "mpRoomStandings": "当前积分榜",
   "chartExportIncludePv": "附带 PV 视频 (pv.mp4)",
   "chartExportIncludePvSubtitle": "有 PV 时一并打包；未缓存时会先下载，文件会更大",
-  "chartExportPvUnavailableHint": "未获取到 PV（该曲目可能暂无 PV 或网络异常），本次已导出不含 pv.mp4 的谱面包。"
+  "chartExportPvUnavailableHint": "未获取到 PV（该曲目可能暂无 PV 或网络异常），本次已导出不含 pv.mp4 的谱面包。",
+  "issueReportTitle": "举报内容",
+  "issueReportHint": "选择原因后提交，会打开邮件把这条内容发给维护者。违规内容由维护者核实后清理。",
+  "issueReasonInappropriate": "色情、违法或其他不当内容",
+  "issueHideContent": "隐藏此内容",
+  "issueContentHiddenToast": "已隐藏该内容",
+  "issueContentActions": "更多操作"
 }

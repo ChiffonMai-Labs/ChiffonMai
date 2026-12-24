@@ -5645,5 +5645,11 @@
   "mpRoomStandings": "現在の順位",
   "chartExportIncludePv": "PV 動画 (pv.mp4) を同梱",
   "chartExportIncludePvSubtitle": "対応曲の pv.mp4 を同梱します（未キャッシュ時は先にダウンロードし、容量が増えます）",
-  "chartExportPvUnavailableHint": "PV を取得できませんでした（未対応曲または通信エラー）。pv.mp4 なしで譜面パッケージを書き出しました。"
+  "chartExportPvUnavailableHint": "PV を取得できませんでした（未対応曲または通信エラー）。pv.mp4 なしで譜面パッケージを書き出しました。",
+  "issueReportTitle": "コンテンツを報告",
+  "issueReportHint": "理由を選んで送信すると、この内容を管理者に送るメールが開きます。違反した内容は管理者が確認のうえ削除します。",
+  "issueReasonInappropriate": "性的・違法、その他の不適切な内容",
+  "issueHideContent": "この内容を非表示",
+  "issueContentHiddenToast": "非表示にしました",
+  "issueContentActions": "その他の操作"
 }

@@ -5645,5 +5645,11 @@
   "mpRoomStandings": "目前積分榜",
   "chartExportIncludePv": "附帶 PV 影片 (pv.mp4)",
   "chartExportIncludePvSubtitle": "有 PV 時一併打包；未快取時會先下載，檔案會更大",
-  "chartExportPvUnavailableHint": "未取得 PV（該曲目可能暫無 PV 或網路異常），本次已匯出不含 pv.mp4 的譜面包。"
+  "chartExportPvUnavailableHint": "未取得 PV（該曲目可能暫無 PV 或網路異常），本次已匯出不含 pv.mp4 的譜面包。",
+  "issueReportTitle": "檢舉內容",
+  "issueReportHint": "選擇原因後提交，會開啟郵件將這則內容傳送給維護者。違規內容由維護者核實後清理。",
+  "issueReasonInappropriate": "色情、違法或其他不當內容",
+  "issueHideContent": "隱藏此內容",
+  "issueContentHiddenToast": "已隱藏該內容",
+  "issueContentActions": "更多操作"
 }

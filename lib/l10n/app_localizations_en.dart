@@ -19786,4 +19786,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get chartExportPvUnavailableHint =>
       'PV could not be fetched (this song may not have one or the network failed). Exported the chart package without pv.mp4.';
+
+  @override
+  String get issueReportTitle => 'Report content';
+
+  @override
+  String get issueReportHint =>
+      'Pick a reason. Submitting opens an email with this content for the maintainer, who reviews it and removes violations.';
+
+  @override
+  String get issueReasonInappropriate =>
+      'Sexual, illegal or otherwise inappropriate';
+
+  @override
+  String get issueHideContent => 'Hide this content';
+
+  @override
+  String get issueContentHiddenToast => 'Content hidden';
+
+  @override
+  String get issueContentActions => 'More actions';
 }

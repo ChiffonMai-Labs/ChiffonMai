@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../constant/AppLinks.dart';
 import '../../entity/Community/AppIssue.dart';
 import '../../l10n/LocalizationsExtension.dart';
+import '../../service/Community/IssueModerationStore.dart';
 import '../../service/Community/IssuesService.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppError.dart';
@@ -81,7 +82,7 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
       if (_loadingMore || _loading || _nextOffset == null) return;
     }
     final rev = ++_queryRevision;
-    final offset = append ? (_nextOffset ?? 0) : 0;
+    var offset = append ? (_nextOffset ?? 0) : 0;
 
     setState(() {
       if (append) {
@@ -95,23 +96,35 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
     });
 
     try {
-      final page = await IssuesService.instance.fetchIssues(
-        status: _statusFilter,
-        type: _typeFilter,
-        query: widget.charterProposals
-            ? IssueCreatePage.charterPrefix
-            : _searchController.text.trim(),
-        sort: _sort,
-        mineOnly: _mineOnly,
-        includeHidden: _isAdmin,
-        offset: offset,
-      );
-      if (!mounted || rev != _queryRevision) return;
+      final filter = await IssueModerationStore.load();
+      late IssuePageResult page;
+      late List<AppIssueSummary> visible;
+      // 整页都被屏蔽时继续取下一页，避免误显示为空列表。
+      while (true) {
+        page = await IssuesService.instance.fetchIssues(
+          status: _statusFilter,
+          type: _typeFilter,
+          query: widget.charterProposals
+              ? IssueCreatePage.charterPrefix
+              : _searchController.text.trim(),
+          sort: _sort,
+          mineOnly: _mineOnly,
+          includeHidden: _isAdmin,
+          offset: offset,
+        );
+        if (!mounted || rev != _queryRevision) return;
+        visible = _isAdmin
+            ? page.items
+            : page.items.where((e) => !filter.hidesIssue(e)).toList();
+        final next = page.nextOffset;
+        if (visible.isNotEmpty || next == null || next <= offset) break;
+        offset = next;
+      }
       setState(() {
         _stats = page.stats;
         if (!append) _items.clear();
         final existingIds = _items.map((e) => e.id).toSet();
-        _items.addAll(page.items.where((e) => existingIds.add(e.id)));
+        _items.addAll(visible.where((e) => existingIds.add(e.id)));
         _nextOffset = page.nextOffset;
         _loading = false;
         _loadingMore = false;

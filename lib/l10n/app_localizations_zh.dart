@@ -18697,6 +18697,24 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get chartExportPvUnavailableHint =>
       '未获取到 PV（该曲目可能暂无 PV 或网络异常），本次已导出不含 pv.mp4 的谱面包。';
+
+  @override
+  String get issueReportTitle => '举报内容';
+
+  @override
+  String get issueReportHint => '选择原因后提交，会打开邮件把这条内容发给维护者。违规内容由维护者核实后清理。';
+
+  @override
+  String get issueReasonInappropriate => '色情、违法或其他不当内容';
+
+  @override
+  String get issueHideContent => '隐藏此内容';
+
+  @override
+  String get issueContentHiddenToast => '已隐藏该内容';
+
+  @override
+  String get issueContentActions => '更多操作';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -37397,4 +37415,22 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get chartExportPvUnavailableHint =>
       '未取得 PV（該曲目可能暫無 PV 或網路異常），本次已匯出不含 pv.mp4 的譜面包。';
+
+  @override
+  String get issueReportTitle => '檢舉內容';
+
+  @override
+  String get issueReportHint => '選擇原因後提交，會開啟郵件將這則內容傳送給維護者。違規內容由維護者核實後清理。';
+
+  @override
+  String get issueReasonInappropriate => '色情、違法或其他不當內容';
+
+  @override
+  String get issueHideContent => '隱藏此內容';
+
+  @override
+  String get issueContentHiddenToast => '已隱藏該內容';
+
+  @override
+  String get issueContentActions => '更多操作';
 }

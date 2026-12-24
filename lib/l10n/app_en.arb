@@ -5645,5 +5645,11 @@
   "mpRoomStandings": "Standings",
   "chartExportIncludePv": "Include PV video (pv.mp4)",
   "chartExportIncludePvSubtitle": "Bundle pv.mp4 when available; downloads if not cached and increases file size",
-  "chartExportPvUnavailableHint": "PV could not be fetched (this song may not have one or the network failed). Exported the chart package without pv.mp4."
+  "chartExportPvUnavailableHint": "PV could not be fetched (this song may not have one or the network failed). Exported the chart package without pv.mp4.",
+  "issueReportTitle": "Report content",
+  "issueReportHint": "Pick a reason. Submitting opens an email with this content for the maintainer, who reviews it and removes violations.",
+  "issueReasonInappropriate": "Sexual, illegal or otherwise inappropriate",
+  "issueHideContent": "Hide this content",
+  "issueContentHiddenToast": "Content hidden",
+  "issueContentActions": "More actions"
 }

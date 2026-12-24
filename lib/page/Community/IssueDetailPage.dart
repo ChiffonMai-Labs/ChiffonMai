@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../entity/Community/AppIssue.dart';
 import '../../l10n/LocalizationsExtension.dart';
+import '../../service/Community/IssueModerationStore.dart';
 import '../../service/Community/IssuesService.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppError.dart';
@@ -15,6 +16,7 @@ import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 import '../../widgets/EmptyState.dart';
 import '../../widgets/ExpressiveLoadingIndicator.dart';
+import 'IssueContentMenu.dart';
 import 'IssueUiWidgets.dart';
 
 /// 问题反馈 / 功能许愿详情页：展示实时处理进度时间线、讨论区与官方回复。
@@ -39,6 +41,8 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
   final _scrollController = ScrollController();
 
   AppIssueDetail? _detail;
+  IssueContentFilter _filter = const IssueContentFilter();
+  String? _myPlayerId;
   bool _loading = true;
   AppError? _loadError;
   bool _voting = false;
@@ -68,8 +72,39 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
         if (!_isAdmin) _replyAsOfficial = false;
       });
     }
+    final filter = await IssueModerationStore.load();
+    String? myPlayerId;
+    try {
+      myPlayerId =
+          (await IssuesService.instance.resolveReporterIdentity()).playerId;
+    } catch (_) {
+      // 身份只用于隐藏自己回复上的菜单，读取失败不影响加载详情。
+    }
+    if (!mounted) return;
+    setState(() {
+      _filter = filter;
+      _myPlayerId = myPlayerId;
+    });
     await _loadDetail();
   }
+
+  /// 屏蔽作者或隐藏内容后刷新：反馈本身被隐藏就返回列表，否则只收起对应回复。
+  Future<void> _onModerated() async {
+    final filter = await IssueModerationStore.load();
+    if (!mounted) return;
+    final issue = _detail?.issue;
+    if (issue != null && !_isAdmin && filter.hidesIssue(issue)) {
+      _popWithResult(true);
+      return;
+    }
+    setState(() => _filter = filter);
+  }
+
+  List<IssueTimelineEntry> _visibleTimeline(AppIssueDetail detail) => _isAdmin
+      ? detail.timeline
+      : detail.timeline
+          .where((e) => e.comment == null || !_filter.hidesComment(e.comment!))
+          .toList();
 
   @override
   void dispose() {
@@ -360,6 +395,9 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
     final safeBottom = MediaQuery.paddingOf(context).bottom;
     final detail = _detail;
     final issue = detail?.issue;
+    final timeline = detail == null
+        ? const <IssueTimelineEntry>[]
+        : _visibleTimeline(detail);
 
     return PopScope(
       canPop: false,
@@ -501,11 +539,11 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
                               const SizedBox(height: 16),
                               AppSectionHeader(
                                 title: l10n.issueTimelineTitle(
-                                    '${detail.timeline.length}'),
+                                    '${timeline.length}'),
                                 padding:
                                     const EdgeInsets.fromLTRB(4, 0, 4, 8),
                               ),
-                              if (detail.timeline.isEmpty && _loading)
+                              if (timeline.isEmpty && _loading)
                                 SkeletonPulse(
                                   child: Column(
                                     crossAxisAlignment:
@@ -542,7 +580,7 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
                                     ],
                                   ),
                                 )
-                              else if (detail.timeline.isEmpty && !_loading)
+                              else if (timeline.isEmpty && !_loading)
                                 AppCard(
                                   color: AppSurfaces.inset(context),
                                   child: Padding(
@@ -559,8 +597,7 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
                                   ),
                                 )
                               else
-                                ..._buildTimelineWidgets(
-                                    context, detail.timeline),
+                                ..._buildTimelineWidgets(context, timeline),
                             ],
                           ),
                         ),
@@ -931,6 +968,10 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
                     : l10n.issueUpvoteAction,
                 onTap: _toggleUpvote,
               ),
+              if (!issue.isMine) ...[
+                const SizedBox(width: 4),
+                IssueContentMenu.issue(issue, onModerated: _onModerated),
+              ],
             ],
           ),
           if (issue.isMine || _isAdmin) ...[
@@ -1183,6 +1224,12 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
                   color: scheme.onSurfaceVariant,
                 ),
               ),
+              if (!cmt.isOfficial &&
+                  (cmt.authorPlayerId == null ||
+                      cmt.authorPlayerId != _myPlayerId)) ...[
+                const SizedBox(width: 4),
+                IssueContentMenu.comment(cmt, onModerated: _onModerated),
+              ],
             ],
           ),
           if (cmt.body.trim().isNotEmpty) ...[

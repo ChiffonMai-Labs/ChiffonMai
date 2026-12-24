@@ -32856,6 +32856,42 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'未获取到 PV（该曲目可能暂无 PV 或网络异常），本次已导出不含 pv.mp4 的谱面包。'**
   String get chartExportPvUnavailableHint;
+
+  /// No description provided for @issueReportTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'举报内容'**
+  String get issueReportTitle;
+
+  /// No description provided for @issueReportHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择原因后提交，会打开邮件把这条内容发给维护者。违规内容由维护者核实后清理。'**
+  String get issueReportHint;
+
+  /// No description provided for @issueReasonInappropriate.
+  ///
+  /// In zh, this message translates to:
+  /// **'色情、违法或其他不当内容'**
+  String get issueReasonInappropriate;
+
+  /// No description provided for @issueHideContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏此内容'**
+  String get issueHideContent;
+
+  /// No description provided for @issueContentHiddenToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已隐藏该内容'**
+  String get issueContentHiddenToast;
+
+  /// No description provided for @issueContentActions.
+  ///
+  /// In zh, this message translates to:
+  /// **'更多操作'**
+  String get issueContentActions;
 }
 
 class _AppLocalizationsDelegate
