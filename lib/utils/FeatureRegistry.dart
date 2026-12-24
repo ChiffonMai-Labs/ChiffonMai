@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 import '../entity/Home/FeatureModels.dart';
 
@@ -43,7 +45,10 @@ class FeatureRegistry {
   static const cabinetAppearanceTitle = '同步机台装扮';
   static const cabinetAppearanceSubtitle = '扫码读取机台当前选中的装扮';
 
-  static const Map<String, List<FeatureSection>> sections = {
+  // iOS 不提供站外赞助。搜索、收藏管理和小组件共用同一目录。
+  static bool get allowsExternalSupport => !Platform.isIOS;
+
+  static final Map<String, List<FeatureSection>> sections = {
     '曲库': [
       FeatureSection(
           title: '乐曲检索',
@@ -229,7 +234,7 @@ class FeatureRegistry {
             '问题反馈',
             '加入 QQ 群',
             '问卷调查',
-            '支持开发者',
+            if (allowsExternalSupport) '支持开发者',
           ]),
     ],
   };

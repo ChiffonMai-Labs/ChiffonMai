@@ -56,7 +56,8 @@ class SongMaidataPage extends StatefulWidget {
 class _SongMaidataPageState extends State<SongMaidataPage> {
   bool _isLoading = true;
   bool _isExporting = false;
-  bool _includePvInExport = true;
+  // iOS 暂停分发 PV，保留本地预览和其他平台原有的导出设置。
+  bool _includePvInExport = !Platform.isIOS;
   bool _openingChartPlayback = false;
   String _maidataContent = '';
   String? _errorMessage;
@@ -317,46 +318,47 @@ class _SongMaidataPageState extends State<SongMaidataPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: AppSurfaces.inset(ctx),
-                      borderRadius:
-                          BorderRadius.circular(AppDesignTokens.radiusMedium),
-                    ),
-                    child: ClipRRect(
-                      borderRadius:
-                          BorderRadius.circular(AppDesignTokens.radiusMedium),
-                      child: Theme(
-                        data: Theme.of(ctx).copyWith(
-                          splashFactory: NoSplash.splashFactory,
-                          highlightColor: Colors.transparent,
-                        ),
-                        child: AppSwitchListTile(
-                          contentPadding:
-                              const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                          title: Text(
-                            l10n.chartExportIncludePv,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
+                if (!Platform.isIOS)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppSurfaces.inset(ctx),
+                        borderRadius:
+                            BorderRadius.circular(AppDesignTokens.radiusMedium),
+                      ),
+                      child: ClipRRect(
+                        borderRadius:
+                            BorderRadius.circular(AppDesignTokens.radiusMedium),
+                        child: Theme(
+                          data: Theme.of(ctx).copyWith(
+                            splashFactory: NoSplash.splashFactory,
+                            highlightColor: Colors.transparent,
+                          ),
+                          child: AppSwitchListTile(
+                            contentPadding:
+                                const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                            title: Text(
+                              l10n.chartExportIncludePv,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
+                            subtitle: Text(
+                              l10n.chartExportIncludePvSubtitle,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            value: includePv,
+                            onChanged: (value) {
+                              setSheetState(() => includePv = value);
+                              _includePvInExport = value;
+                            },
                           ),
-                          subtitle: Text(
-                            l10n.chartExportIncludePvSubtitle,
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                          value: includePv,
-                          onChanged: (value) {
-                            setSheetState(() => includePv = value);
-                            _includePvInExport = value;
-                          },
                         ),
                       ),
                     ),
                   ),
-                ),
                 Theme(
                   data: Theme.of(ctx).copyWith(
                     splashFactory: NoSplash.splashFactory,
@@ -391,11 +393,11 @@ class _SongMaidataPageState extends State<SongMaidataPage> {
     );
 
     if (!mounted || choice == null) return;
-    _includePvInExport = choice.includePv;
+    _includePvInExport = !Platform.isIOS && choice.includePv;
     if (choice.format == 'zip') {
-      await _exportToZip(includePv: choice.includePv);
+      await _exportToZip(includePv: _includePvInExport);
     } else if (choice.format == 'adx') {
-      await _exportAstroDx(includePv: choice.includePv);
+      await _exportAstroDx(includePv: _includePvInExport);
     }
   }
 

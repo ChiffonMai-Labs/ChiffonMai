@@ -87,7 +87,7 @@
 - **定数小标签深色适配**。为各 Best50 页面单列与双列卡片屏幕态的定数小标签补齐深色模式适配，浅色模式与导出图片保持不变。
 - **成绩图 OCR 升级**。适配 OSS 直传与异步轮询接口，丢弃过期曲库匹配并限制上传响应读取时间。
 - **成长历史海报导出**。升级成长历史海报导出，接入统一导出抽屉与后台导出，并对齐导出图元数据。
-- **谱面包导出可选附带 PV**。谱面代码页导出 `.zip` 与 `.adx` 新增「附带 PV 视频 (`pv.mp4`)」开关（默认开启，关闭时不请求也不打包）；开启时复用或下载 PV 缓存并后台流式写入，未获取到 PV 时温和提示且不阻断导出。
+- **谱面包导出可选附带 PV（iOS 除外）**。谱面代码页导出 `.zip` 与 `.adx` 新增「附带 PV 视频 (`pv.mp4`)」开关（默认开启，关闭时不请求也不打包）；开启时复用或下载 PV 缓存并后台流式写入，未获取到 PV 时温和提示且不阻断导出。
 
 ## 界面、性能、瘦身与错误诊断
 
@@ -123,7 +123,7 @@ v3.2.0 重大更新
 · 谱面播放：新增拆谱练习、训练 Mod、自定义背景视频与个人笔记，优化判定音效与高刷表现
 · 推荐与猜歌：改版每日推荐与随机抽歌，重构单人与多人猜歌，新增收藏品进度与主副屏预览
 · DX 2027 适配：更新段位课题曲与万花筒规则，补齐评级、星级与 Best50 定数标签深色模式
-· 导出与瘦身：谱面包导出支持可选附带 pv.mp4，安装包累计瘦身约 8.3 MiB
+· 导出与瘦身：非 iOS 平台谱面包导出支持可选附带 pv.mp4，安装包累计瘦身约 8.3 MiB
 ```
 
 ### English
@@ -136,5 +136,5 @@ v3.2.0 highlights
 · Chart player: Added section practice, training mods, custom background video, personal notes, and audio/refresh improvements
 · Recommendations & guessing: Redesigned daily/random picks and solo/multiplayer guessing games; added collectible progress and cabinet previews
 · DX 2027 & dark mode: Updated dan courses and KALEIDXSCOPE rules; added dark-mode palettes for rank, star, and Best50 constant badges
-· Export & smaller app: Optional pv.mp4 bundling for chart package export, plus ~8.3 MiB smaller Android APK
+· Export & smaller app: Optional pv.mp4 bundling for chart package export outside iOS, plus ~8.3 MiB smaller Android APK
 ```

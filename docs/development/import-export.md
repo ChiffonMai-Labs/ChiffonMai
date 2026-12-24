@@ -54,7 +54,7 @@ final file = await ExportPathUtil.writeExportFile(
 
 **写入 maidata 必须用 `utf8.encode`，不能用 `codeUnits`。** `codeUnits` 返回 UTF-16 码元，日文/中文曲名会被写成乱码字节，导出到别的工具里全是问号。
 
-导出面板提供「附带 PV 视频 (`pv.mp4`)」开关（默认开启，关闭时不下载也不打包 `pv.mp4`），并通过后台 Isolate + `ZipFileEncoder` 流式写入以降低大视频内存峰值。实现见 `lib/page/ChartPlay/SongMaidataPage.dart` 的 `_exportAstroDx()` / `_exportToZip()`。
+iOS 的 ZIP 和 ADX 均不获取或附带 PV，导出面板不显示此开关。其他平台的导出面板提供「附带 PV 视频 (`pv.mp4`)」开关（默认开启，关闭时不下载也不打包 `pv.mp4`），并通过后台 Isolate + `ZipFileEncoder` 流式写入以降低大视频内存峰值。实现见 `lib/page/ChartPlay/SongMaidataPage.dart` 的 `_exportAstroDx()` / `_exportToZip()`。
 
 ---
 

@@ -137,7 +137,8 @@ flutter:
     - assets/kaleidxscope/
     - assets/ratingbg/
     - assets/ratingnum/
-    - assets/qrcode/
+    - path: assets/qrcode/zanshangma.jpg
+      platforms: [android, macos, windows, linux, web]
     - assets/brand/icon_about.webp   # 关于页展示的 App 图标（独立 512px WebP，原 brand/icon.png 仅作构建期桌面图标源）
     # dxrating 曲绘兜底的「songId → imageName」基线索引（构建期由 dxdata 生成，
     # 见 tool/gen_dxrating_cover_index.cjs）。dxdata 有 4MB、实测下载 200s+，

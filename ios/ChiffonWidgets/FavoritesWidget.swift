@@ -21,7 +21,8 @@ struct FavoritesEntry: TimelineEntry {
   static func load() -> FavoritesEntry {
     let items = (WidgetShared.defaults?.string(forKey: "favorites")?.data(using: .utf8))
       .flatMap { try? JSONDecoder().decode([FavoriteFeature].self, from: $0) } ?? []
-    return FavoritesEntry(items: Array(items.prefix(8)))
+    // 过滤升级前共享容器中保留的旧入口。
+    return FavoritesEntry(items: Array(items.filter { $0.key != "支持开发者" }.prefix(8)))
   }
 }
 
@@ -219,6 +220,5 @@ private enum FeatureSymbol {
     "问题反馈": "exclamationmark.bubble",
     "加入 QQ 群": "person.2.circle",
     "问卷调查": "list.clipboard",
-    "支持开发者": "hand.thumbsup",
   ]
 }

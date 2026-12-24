@@ -2026,6 +2026,7 @@ class HomePageState extends State<HomePage> {
       );
     }
     if (item.title == '支持开发者') {
+      if (!FeatureRegistry.allowsExternalSupport) return;
       Navigator.push(
         context,
         MaterialPageRoute(builder: (context) => const SupportDeveloperPage()),

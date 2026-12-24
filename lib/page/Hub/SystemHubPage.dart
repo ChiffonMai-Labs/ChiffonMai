@@ -1513,17 +1513,18 @@ class SystemHubPageState extends State<SystemHubPage>
             _open(ctx, const SurveysHubPage());
           },
         ),
-        HubActionTile(
-          title: '支持开发者',
-          subtitle: '支持项目持续更新',
-          icon: Icons.volunteer_activism_outlined,
-          isFavorited: _isFavorited('支持开发者'),
-          onToggleFavorite: () => _toggleFavorite('支持开发者'),
-          onTap: () {
-            FocusManager.instance.primaryFocus?.unfocus();
-            _open(ctx, const SupportDeveloperPage());
-          },
-        ),
+        if (FeatureRegistry.allowsExternalSupport)
+          HubActionTile(
+            title: '支持开发者',
+            subtitle: '支持项目持续更新',
+            icon: Icons.volunteer_activism_outlined,
+            isFavorited: _isFavorited('支持开发者'),
+            onToggleFavorite: () => _toggleFavorite('支持开发者'),
+            onTap: () {
+              FocusManager.instance.primaryFocus?.unfocus();
+              _open(ctx, const SupportDeveloperPage());
+            },
+          ),
       ];
 
   Widget _buildRefreshDataTile() => HubActionTile(
@@ -2206,13 +2207,14 @@ class SystemHubPageState extends State<SystemHubPage>
                   _open(context, const SurveysHubPage());
                 },
               ),
-              LinkPill(
-                label: context.featureText('支持开发者'),
-                onTap: () {
-                  FocusManager.instance.primaryFocus?.unfocus();
-                  _open(context, const SupportDeveloperPage());
-                },
-              ),
+              if (FeatureRegistry.allowsExternalSupport)
+                LinkPill(
+                  label: context.featureText('支持开发者'),
+                  onTap: () {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    _open(context, const SupportDeveloperPage());
+                  },
+                ),
             ],
           ),
         ],
