@@ -11776,7 +11776,7 @@ abstract class AppLocalizations {
   /// No description provided for @flowMaidataTxtCoverArtAndAudioIn.
   ///
   /// In zh, this message translates to:
-  /// **'maidata.txt + 曲绘 + 音源，通用谱面包'**
+  /// **'maidata.txt + 曲绘 + 音源（可选 pv.mp4），通用谱面包'**
   String get flowMaidataTxtCoverArtAndAudioIn;
 
   /// No description provided for @flowExportAstroDXChartAdx.
@@ -32838,6 +32838,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'当前积分榜'**
   String get mpRoomStandings;
+
+  /// No description provided for @chartExportIncludePv.
+  ///
+  /// In zh, this message translates to:
+  /// **'附带 PV 视频 (pv.mp4)'**
+  String get chartExportIncludePv;
+
+  /// No description provided for @chartExportIncludePvSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'有 PV 时一并打包；未缓存时会先下载，文件会更大'**
+  String get chartExportIncludePvSubtitle;
+
+  /// No description provided for @chartExportPvUnavailableHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'未获取到 PV（该曲目可能暂无 PV 或网络异常），本次已导出不含 pv.mp4 的谱面包。'**
+  String get chartExportPvUnavailableHint;
 }
 
 class _AppLocalizationsDelegate

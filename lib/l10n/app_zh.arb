@@ -4251,7 +4251,7 @@
   "flowBackToSongDetails": "返回歌曲详情",
   "flowCopiedToClipboard": "已复制到剪贴板",
   "flowExportZIPZip": "导出压缩包 (.zip)",
-  "flowMaidataTxtCoverArtAndAudioIn": "maidata.txt + 曲绘 + 音源，通用谱面包",
+  "flowMaidataTxtCoverArtAndAudioIn": "maidata.txt + 曲绘 + 音源（可选 pv.mp4），通用谱面包",
   "flowExportAstroDXChartAdx": "导出 AstroDX 谱面 (.adx)",
   "flowOpenInAstroDXToInstallTheChart": "用 AstroDX 打开即可自动安装谱面",
   "flowChooseWhereToSaveTheChartPackage": "选择谱面包保存位置",
@@ -12654,5 +12654,8 @@
   },
   "mpRoomSpectating": "你已投降，正在观战",
   "mpRoomSpectatingHint": "等待其他玩家作答或倒计时结束",
-  "mpRoomStandings": "当前积分榜"
+  "mpRoomStandings": "当前积分榜",
+  "chartExportIncludePv": "附带 PV 视频 (pv.mp4)",
+  "chartExportIncludePvSubtitle": "有 PV 时一并打包；未缓存时会先下载，文件会更大",
+  "chartExportPvUnavailableHint": "未获取到 PV（该曲目可能暂无 PV 或网络异常），本次已导出不含 pv.mp4 的谱面包。"
 }

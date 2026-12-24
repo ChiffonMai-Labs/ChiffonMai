@@ -288,6 +288,40 @@ class ExportPathUtil {
         }
       });
 
+  /// 同 [writeExportFile]，但由调用方直接把大文件写入 `.part` 临时路径。
+  ///
+  /// 适用于含大视频的流式 ZIP 打包：避免把整包读入内存，完整写入后才原子重命名，
+  /// 失败时自动清理临时文件。
+  static Future<File> writeExportUsingTempFile({
+    required String fileName,
+    required Future<void> Function(String tempPath) write,
+    String? subDir,
+    void Function(String fallbackPath)? onFallback,
+    bool allowPrivateFallback = true,
+  }) =>
+      AppTaskActivity.run(() async {
+        final dir = await resolveExportDir(
+          subDir: subDir,
+          onFallback: onFallback,
+          allowPrivateFallback: allowPrivateFallback,
+        );
+        final target = File('${dir.path}${Platform.pathSeparator}$fileName');
+        final temporary = File(
+            '${target.path}.${DateTime.now().microsecondsSinceEpoch}.part');
+        try {
+          await write(temporary.path);
+          final file = await temporary.rename(target.path);
+          await notifyMediaScanner(file);
+          debugPrint('[ExportPathUtil] 导出成功 → ${file.path}');
+          return file;
+        } catch (_) {
+          try {
+            if (await temporary.exists()) await temporary.delete();
+          } catch (_) {}
+          rethrow;
+        }
+      });
+
   /// 同 [writeExportFile]，但写入文本。
   static Future<File> writeExportTextFile({
     required String fileName,

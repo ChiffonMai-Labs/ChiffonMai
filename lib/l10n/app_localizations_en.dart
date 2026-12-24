@@ -6979,7 +6979,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowMaidataTxtCoverArtAndAudioIn =>
-      'maidata.txt, cover art and audio in a standard chart package';
+      'maidata.txt, cover art and audio (optional pv.mp4) in a standard chart package';
 
   @override
   String get flowExportAstroDXChartAdx => 'Export AstroDX chart (.adx)';
@@ -19775,4 +19775,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mpRoomStandings => 'Standings';
+
+  @override
+  String get chartExportIncludePv => 'Include PV video (pv.mp4)';
+
+  @override
+  String get chartExportIncludePvSubtitle =>
+      'Bundle pv.mp4 when available; downloads if not cached and increases file size';
+
+  @override
+  String get chartExportPvUnavailableHint =>
+      'PV could not be fetched (this song may not have one or the network failed). Exported the chart package without pv.mp4.';
 }

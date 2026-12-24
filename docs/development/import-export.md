@@ -38,21 +38,23 @@ final file = await ExportPathUtil.writeExportFile(
 **两种导出格式的压缩包结构不同，不要合并：**
 
 ```
-<曲名>.zip                    ← 通用谱面包：三件套平铺在根目录
+<曲名>.zip                    ← 通用谱面包：素材平铺在根目录
 ├── maidata.txt
-├── bg.png
-└── track.mp3
+├── bg.jpg
+├── track.mp3
+└── pv.mp4                    ← 可选：曲目存在且下载成功时附带
 
 <曲名>.adx                    ← AstroDX：必须套一层以曲名命名的文件夹
 └── <曲名>/
     ├── maidata.txt
-    ├── bg.png
-    └── track.mp3
+    ├── bg.jpg
+    ├── track.mp3
+    └── pv.mp4                ← 可选：曲目存在且下载成功时附带
 ```
 
 **写入 maidata 必须用 `utf8.encode`，不能用 `codeUnits`。** `codeUnits` 返回 UTF-16 码元，日文/中文曲名会被写成乱码字节，导出到别的工具里全是问号。
 
-实现见 `lib/page/ChartPlay/SongMaidataPage.dart` 的 `_exportAstroDx()` / `_exportToZip()`。
+导出面板提供「附带 PV 视频 (`pv.mp4`)」开关（默认开启，关闭时不下载也不打包 `pv.mp4`），并通过后台 Isolate + `ZipFileEncoder` 流式写入以降低大视频内存峰值。实现见 `lib/page/ChartPlay/SongMaidataPage.dart` 的 `_exportAstroDx()` / `_exportToZip()`。
 
 ---
 

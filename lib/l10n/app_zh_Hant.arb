@@ -1962,7 +1962,7 @@
   "flowBackToSongDetails": "返回歌曲詳情",
   "flowCopiedToClipboard": "已複製到剪貼板",
   "flowExportZIPZip": "導出壓縮包 (.zip)",
-  "flowMaidataTxtCoverArtAndAudioIn": "maidata.txt + 曲繪 + 音源，通用譜麪包",
+  "flowMaidataTxtCoverArtAndAudioIn": "maidata.txt + 曲繪 + 音源（可選 pv.mp4），通用譜麪包",
   "flowExportAstroDXChartAdx": "導出 AstroDX 譜面 (.adx)",
   "flowOpenInAstroDXToInstallTheChart": "用 AstroDX 打開即可自動安裝譜面",
   "flowChooseWhereToSaveTheChartPackage": "選擇譜麪包保存位置",
@@ -5642,5 +5642,8 @@
   "mpRoomWaitingForHostAction": "等待房主點擊「{action}」…",
   "mpRoomSpectating": "你已投降，正在觀戰",
   "mpRoomSpectatingHint": "等待其他玩家作答或倒數結束",
-  "mpRoomStandings": "目前積分榜"
+  "mpRoomStandings": "目前積分榜",
+  "chartExportIncludePv": "附帶 PV 影片 (pv.mp4)",
+  "chartExportIncludePvSubtitle": "有 PV 時一併打包；未快取時會先下載，檔案會更大",
+  "chartExportPvUnavailableHint": "未取得 PV（該曲目可能暫無 PV 或網路異常），本次已匯出不含 pv.mp4 的譜面包。"
 }

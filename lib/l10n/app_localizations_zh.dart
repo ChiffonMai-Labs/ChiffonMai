@@ -6610,7 +6610,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowExportZIPZip => '导出压缩包 (.zip)';
 
   @override
-  String get flowMaidataTxtCoverArtAndAudioIn => 'maidata.txt + 曲绘 + 音源，通用谱面包';
+  String get flowMaidataTxtCoverArtAndAudioIn =>
+      'maidata.txt + 曲绘 + 音源（可选 pv.mp4），通用谱面包';
 
   @override
   String get flowExportAstroDXChartAdx => '导出 AstroDX 谱面 (.adx)';
@@ -18686,6 +18687,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mpRoomStandings => '当前积分榜';
+
+  @override
+  String get chartExportIncludePv => '附带 PV 视频 (pv.mp4)';
+
+  @override
+  String get chartExportIncludePvSubtitle => '有 PV 时一并打包；未缓存时会先下载，文件会更大';
+
+  @override
+  String get chartExportPvUnavailableHint =>
+      '未获取到 PV（该曲目可能暂无 PV 或网络异常），本次已导出不含 pv.mp4 的谱面包。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -25295,7 +25306,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get flowExportZIPZip => '導出壓縮包 (.zip)';
 
   @override
-  String get flowMaidataTxtCoverArtAndAudioIn => 'maidata.txt + 曲繪 + 音源，通用譜麪包';
+  String get flowMaidataTxtCoverArtAndAudioIn =>
+      'maidata.txt + 曲繪 + 音源（可選 pv.mp4），通用譜麪包';
 
   @override
   String get flowExportAstroDXChartAdx => '導出 AstroDX 譜面 (.adx)';
@@ -37375,4 +37387,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get mpRoomStandings => '目前積分榜';
+
+  @override
+  String get chartExportIncludePv => '附帶 PV 影片 (pv.mp4)';
+
+  @override
+  String get chartExportIncludePvSubtitle => '有 PV 時一併打包；未快取時會先下載，檔案會更大';
+
+  @override
+  String get chartExportPvUnavailableHint =>
+      '未取得 PV（該曲目可能暫無 PV 或網路異常），本次已匯出不含 pv.mp4 的譜面包。';
 }

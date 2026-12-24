@@ -1,10 +1,12 @@
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'dart:convert';
+import 'dart:io';
+import 'dart:isolate';
 import 'package:flutter/material.dart';
 import 'package:my_first_flutter_app/widgets/ExportSuccessDialog.dart';
 import 'package:flutter/services.dart';
-import 'package:archive/archive.dart';
+import 'package:archive/archive_io.dart';
 import 'package:image/image.dart' as img;
 import '../../utils/CoverUtil.dart';
 import '../../utils/AppTheme.dart';
@@ -22,6 +24,7 @@ import '../../utils/AppDesignTokens.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/MarqueeText.dart';
 import '../../widgets/AppDialogs.dart';
+import '../../widgets/AppSwitch.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/EmptyState.dart';
 import '../../widgets/ErrorMessageDialog.dart';
@@ -53,6 +56,7 @@ class SongMaidataPage extends StatefulWidget {
 class _SongMaidataPageState extends State<SongMaidataPage> {
   bool _isLoading = true;
   bool _isExporting = false;
+  bool _includePvInExport = true;
   bool _openingChartPlayback = false;
   String _maidataContent = '';
   String? _errorMessage;
@@ -297,65 +301,136 @@ class _SongMaidataPageState extends State<SongMaidataPage> {
         tone: AppToastTone.success);
   }
 
-  /// 谱面导出：先让用户选目标格式
+  /// 谱面导出：先让用户选择是否附带 PV 及目标格式
   Future<void> _showExportOptions() async {
     if (_maidataContent.isEmpty || _isExporting) return;
 
-    final choice = await showModalBottomSheet<String>(
+    var includePv = _includePvInExport;
+    final choice = await showModalBottomSheet<({String format, bool includePv})>(
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.folder_zip_outlined),
-              title: Text(context.l10n.flowExportZIPZip),
-              subtitle: Text(context.l10n.flowMaidataTxtCoverArtAndAudioIn),
-              onTap: () => Navigator.of(ctx).pop('zip'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.sports_esports_outlined),
-              title: Text(context.l10n.flowExportAstroDXChartAdx),
-              subtitle: Text(context.l10n.flowOpenInAstroDXToInstallTheChart),
-              onTap: () => Navigator.of(ctx).pop('adx'),
-            ),
-            const SizedBox(height: 8),
-          ],
+        child: StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final l10n = ctx.l10n;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppSurfaces.inset(ctx),
+                      borderRadius:
+                          BorderRadius.circular(AppDesignTokens.radiusMedium),
+                    ),
+                    child: ClipRRect(
+                      borderRadius:
+                          BorderRadius.circular(AppDesignTokens.radiusMedium),
+                      child: Theme(
+                        data: Theme.of(ctx).copyWith(
+                          splashFactory: NoSplash.splashFactory,
+                          highlightColor: Colors.transparent,
+                        ),
+                        child: AppSwitchListTile(
+                          contentPadding:
+                              const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                          title: Text(
+                            l10n.chartExportIncludePv,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: Text(
+                            l10n.chartExportIncludePvSubtitle,
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          value: includePv,
+                          onChanged: (value) {
+                            setSheetState(() => includePv = value);
+                            _includePvInExport = value;
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Theme(
+                  data: Theme.of(ctx).copyWith(
+                    splashFactory: NoSplash.splashFactory,
+                    highlightColor: Colors.transparent,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.folder_zip_outlined),
+                        title: Text(l10n.flowExportZIPZip),
+                        subtitle: Text(l10n.flowMaidataTxtCoverArtAndAudioIn),
+                        onTap: () => Navigator.of(ctx)
+                            .pop((format: 'zip', includePv: includePv)),
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.sports_esports_outlined),
+                        title: Text(l10n.flowExportAstroDXChartAdx),
+                        subtitle: Text(l10n.flowOpenInAstroDXToInstallTheChart),
+                        onTap: () => Navigator.of(ctx)
+                            .pop((format: 'adx', includePv: includePv)),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+            );
+          },
         ),
       ),
     );
 
     if (!mounted || choice == null) return;
-    if (choice == 'zip') {
-      await _exportToZip();
-    } else if (choice == 'adx') {
-      await _exportAstroDx();
+    _includePvInExport = choice.includePv;
+    if (choice.format == 'zip') {
+      await _exportToZip(includePv: choice.includePv);
+    } else if (choice.format == 'adx') {
+      await _exportAstroDx(includePv: choice.includePv);
     }
   }
 
-  /// 收集谱面三件套：maidata 文本、曲绘、音源
-  Future<_ChartExportAssets> _collectExportAssets() async {
+  /// 收集谱面导出素材：maidata 文本、曲绘、音源及可选 PV（仅在 [includePv] 为 true 时获取）
+  Future<_ChartExportAssets> _collectExportAssets({
+    required bool includePv,
+  }) async {
     // 必须用 utf8.encode，不能用 codeUnits。
     // codeUnits 返回的是 UTF-16 码元，日文/中文标题会被写成乱码字节，
     // 导出的 maidata.txt 到别的工具里就是一堆问号。
     final maidataBytes = Uint8List.fromList(utf8.encode(_maidataContent));
-    final rawCoverBytes = await _getCoverBytes();
+    final results = await Future.wait<Object?>([
+      _getCoverBytes(),
+      _getAudioFile(),
+      if (includePv) _getPvFile() else Future<File?>.value(null),
+    ]);
+    final rawCoverBytes = results[0] as Uint8List?;
     // 本地曲绘资源通常是 WebP，网络兜底也可能返回 PNG/JPEG。
     // 导出文件名固定为 bg.jpg 时必须同步转码，否则只是改后缀，
     // AstroDX 和文件管理器会按 JPEG 解码失败。
     final coverBytes =
         rawCoverBytes == null ? null : _encodeCoverAsJpeg(rawCoverBytes);
-    final audioBytes = await _getAudioBytes();
+    final audioFile = results[1] as File?;
+    final pvFile = results[2] as File?;
     return _ChartExportAssets(
       maidataBytes: maidataBytes,
       coverBytes: coverBytes,
-      audioBytes: audioBytes,
+      audioFile: audioFile,
+      pvFile: pvFile,
+      includePv: includePv,
     );
   }
 
-  /// 导出通用 zip 压缩包（三件套平铺在压缩包根目录）
-  Future<void> _exportToZip() async {
+  /// 导出通用 zip 压缩包（素材平铺在压缩包根目录）
+  Future<void> _exportToZip({required bool includePv}) async {
     if (_maidataContent.isEmpty || _isExporting) return;
     if (!await ExportPathUtil.prepareForExport(context,
         subDir: '谱面',
@@ -363,25 +438,18 @@ class _SongMaidataPageState extends State<SongMaidataPage> {
       return;
     }
     await _runExport(() async {
-      final assets = await _collectExportAssets();
-
-      final archive = Archive();
-      archive.add(ArchiveFile.bytes('maidata.txt', assets.maidataBytes));
-      if (assets.coverBytes != null) {
-        archive.add(ArchiveFile.bytes('bg.jpg', assets.coverBytes!));
-      }
-      if (assets.audioBytes != null) {
-        archive.add(ArchiveFile.bytes('track.mp3', assets.audioBytes!));
-      }
-
-      final zipData = ZipEncoder().encode(archive);
+      final assets = await _collectExportAssets(includePv: includePv);
       final safeName =
           ExportPathUtil.sanitizeFileName(widget.songTitle, fallback: 'chart');
-      final file = await ExportPathUtil.writeExportFile(
+      final file = await ExportPathUtil.writeExportUsingTempFile(
         fileName: '$safeName.zip',
-        bytes: zipData,
         subDir: '谱面',
         onFallback: (p) => _fallbackPath = p,
+        write: (tempPath) => _encodeChartArchive(
+          tempPath: tempPath,
+          prefix: '',
+          assets: assets,
+        ),
       );
       return (file.path, '$safeName.zip', assets.missingHint);
     });
@@ -391,9 +459,9 @@ class _SongMaidataPageState extends State<SongMaidataPage> {
   ///
   /// `.adx` 本质就是「改了后缀的 zip」：AstroDX 会扫描压缩包内容，
   /// 找到包含 maidata.txt 的谱面文件夹后自动安装。
-  /// 因此三件套必须套在一层以曲名命名的文件夹里，
+  /// 因此素材必须套在一层以曲名命名的文件夹里，
   /// 而不能像通用 zip 那样平铺在压缩包根目录。
-  Future<void> _exportAstroDx() async {
+  Future<void> _exportAstroDx({required bool includePv}) async {
     if (_maidataContent.isEmpty || _isExporting) return;
     if (!await ExportPathUtil.prepareForExport(context,
         subDir: '谱面',
@@ -401,30 +469,41 @@ class _SongMaidataPageState extends State<SongMaidataPage> {
       return;
     }
     await _runExport(() async {
-      final assets = await _collectExportAssets();
+      final assets = await _collectExportAssets(includePv: includePv);
       final safeName =
           ExportPathUtil.sanitizeFileName(widget.songTitle, fallback: 'chart');
-
-      final archive = Archive();
-      archive
-          .add(ArchiveFile.bytes('$safeName/maidata.txt', assets.maidataBytes));
-      if (assets.coverBytes != null) {
-        archive.add(ArchiveFile.bytes('$safeName/bg.jpg', assets.coverBytes!));
-      }
-      if (assets.audioBytes != null) {
-        archive
-            .add(ArchiveFile.bytes('$safeName/track.mp3', assets.audioBytes!));
-      }
-
-      final zipData = ZipEncoder().encode(archive);
-      final file = await ExportPathUtil.writeExportFile(
+      final file = await ExportPathUtil.writeExportUsingTempFile(
         fileName: '$safeName.adx',
-        bytes: zipData,
         subDir: '谱面',
         onFallback: (p) => _fallbackPath = p,
+        write: (tempPath) => _encodeChartArchive(
+          tempPath: tempPath,
+          prefix: '$safeName/',
+          assets: assets,
+        ),
       );
       return (file.path, '$safeName.adx', assets.missingHint);
     });
+  }
+
+  /// 在后台 Isolate 中流式写入压缩包，避免大体积 `pv.mp4` 占用双倍内存或阻塞界面。
+  Future<void> _encodeChartArchive({
+    required String tempPath,
+    required String prefix,
+    required _ChartExportAssets assets,
+  }) {
+    final maidataBytes = assets.maidataBytes;
+    final coverBytes = assets.coverBytes;
+    final audioPath = assets.audioFile?.path;
+    final pvPath = assets.pvFile?.path;
+    return Isolate.run(() => _writeChartArchiveToFile(
+          tempPath: tempPath,
+          prefix: prefix,
+          maidataBytes: maidataBytes,
+          coverBytes: coverBytes,
+          audioPath: audioPath,
+          pvPath: pvPath,
+        ));
   }
 
   /// 统一的导出流程：进度弹窗 → 执行 → 成功/失败提示
@@ -565,17 +644,31 @@ class _SongMaidataPageState extends State<SongMaidataPage> {
     }
   }
 
-  /// 获取音源字节数据
-  Future<Uint8List?> _getAudioBytes() async {
+  /// 获取音源缓存文件（导出时流式写入 ZIP）
+  Future<File?> _getAudioFile() async {
     try {
       final id = SongMediaCache.audioIdFor(widget.songId);
-      final file = await SongMediaCache.instance.ensureAudio(
+      return await SongMediaCache.instance.ensureAudio(
         widget.songId,
         urls: ApiUrls.songAudioUrls(widget.songId, lxnsAudioId: id),
       );
-      return await file.readAsBytes();
     } catch (error) {
       debugPrint('导出谱面包时准备音源失败: $error');
+      return null;
+    }
+  }
+
+  /// 获取 PV 缓存文件（有 PV 则一并打包；无 PV 或下载失败时跳过，不阻断导出）
+  Future<File?> _getPvFile() async {
+    final songId = widget.songId.trim();
+    if (!RegExp(r'^\d+$').hasMatch(songId)) return null;
+    try {
+      return await SongMediaCache.instance.ensurePv(
+        songId,
+        url: ApiUrls.wmcPvUrl(songId),
+      );
+    } catch (error) {
+      debugPrint('导出谱面包时准备 PV 失败（跳过 pv.mp4）: $error');
       return null;
     }
   }
@@ -875,26 +968,79 @@ class _SongMaidataPageState extends State<SongMaidataPage> {
   }
 }
 
-/// 一次导出需要的三件套
+/// 将谱面素材流式编码到目标压缩包文件；媒体文件已压缩，统一以 store 方式写入。
+Future<void> _writeChartArchiveToFile({
+  required String tempPath,
+  required String prefix,
+  required Uint8List maidataBytes,
+  Uint8List? coverBytes,
+  String? audioPath,
+  String? pvPath,
+}) async {
+  final encoder = ZipFileEncoder();
+  encoder.create(tempPath);
+  try {
+    encoder.addArchiveFile(
+      ArchiveFile.bytes('${prefix}maidata.txt', maidataBytes),
+    );
+    if (coverBytes != null) {
+      encoder.addArchiveFile(
+        ArchiveFile.noCompress(
+          '${prefix}bg.jpg',
+          coverBytes.length,
+          coverBytes,
+        ),
+      );
+    }
+    if (audioPath != null) {
+      await encoder.addFile(
+        File(audioPath),
+        '${prefix}track.mp3',
+        ZipFileEncoder.store,
+      );
+    }
+    if (pvPath != null) {
+      await encoder.addFile(
+        File(pvPath),
+        '${prefix}pv.mp4',
+        ZipFileEncoder.store,
+      );
+    }
+  } finally {
+    await encoder.close();
+  }
+}
+
+/// 一次导出需要的素材（PV 由用户在导出面板中自主开关）
 class _ChartExportAssets {
   final Uint8List maidataBytes;
   final Uint8List? coverBytes;
-  final Uint8List? audioBytes;
+  final File? audioFile;
+  final File? pvFile;
+  final bool includePv;
 
   _ChartExportAssets({
     required this.maidataBytes,
     this.coverBytes,
-    this.audioBytes,
+    this.audioFile,
+    this.pvFile,
+    required this.includePv,
   });
 
   /// 缺件提示。缺少音源/曲绘时 AstroDX 仍能装谱，但游玩体验不完整，
-  /// 所以这里不阻断导出，只在成功弹窗里提醒。
+  /// 所以这里不阻断导出，只在成功弹窗里提醒；用户主动勾选了 PV 但未获取到时也补充温和说明。
   String? get missingHint {
+    final hints = <String>[];
     final missing = <String>[];
     if (coverBytes == null) missing.add(appL10n.flowCoverArt);
-    if (audioBytes == null) missing.add(appL10n.flowAudio);
-    if (missing.isEmpty) return null;
-    return appL10n
-        .flowCouldNotFetchP0ThePackageOnly((missing.join('、')).toString());
+    if (audioFile == null) missing.add(appL10n.flowAudio);
+    if (missing.isNotEmpty) {
+      hints.add(appL10n
+          .flowCouldNotFetchP0ThePackageOnly((missing.join('、')).toString()));
+    }
+    if (includePv && pvFile == null) {
+      hints.add(appL10n.chartExportPvUnavailableHint);
+    }
+    return hints.isEmpty ? null : hints.join('\n');
   }
 }

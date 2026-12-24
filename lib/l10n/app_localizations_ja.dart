@@ -6704,7 +6704,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowMaidataTxtCoverArtAndAudioIn =>
-      'maidata.txt・ジャケット・音源を含む汎用譜面パッケージ';
+      'maidata.txt・ジャケット・音源（pv.mp4 は任意）の汎用譜面パッケージ';
 
   @override
   String get flowExportAstroDXChartAdx => 'AstroDX譜面を書き出す (.adx)';
@@ -19058,4 +19058,15 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get mpRoomStandings => '現在の順位';
+
+  @override
+  String get chartExportIncludePv => 'PV 動画 (pv.mp4) を同梱';
+
+  @override
+  String get chartExportIncludePvSubtitle =>
+      '対応曲の pv.mp4 を同梱します（未キャッシュ時は先にダウンロードし、容量が増えます）';
+
+  @override
+  String get chartExportPvUnavailableHint =>
+      'PV を取得できませんでした（未対応曲または通信エラー）。pv.mp4 なしで譜面パッケージを書き出しました。';
 }
