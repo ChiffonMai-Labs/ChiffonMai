@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/LocalizationsExtension.dart';
 import '../../service/AWMC/AwmcApiService.dart';
+import '../../service/AWMC/AwmcQueryCache.dart';
 import '../../service/AWMC/AwmcQuickIdentityStore.dart';
 import '../../service/AWMC/AwmcStore.dart';
 import '../../service/AWMC/CabinetSection.dart';
@@ -37,10 +40,13 @@ class _AwmcOfficialPageState extends State<AwmcOfficialPage> {
   final _results = <(OfficialQuery, String), _Result>{};
   final _params = <OfficialQuery, String>{};
   OfficialQuery _mode = OfficialQuery.competition;
-  bool _busy = false;
+  final _lastParams = <OfficialQuery, String>{};
+  bool _busy = true;
   String? _error;
   String _word = '';
   int _offset = 0;
+  int _firstPage = 1;
+  static const _pageLimit = 10;
   final _previous = <int>[];
   final _pages = <int, _Result>{};
 
@@ -48,6 +54,7 @@ class _AwmcOfficialPageState extends State<AwmcOfficialPage> {
   void initState() {
     super.initState();
     if (!widget.knowledge) AwmcQuickIdentityStore.changes.addListener(_reset);
+    _restore();
   }
 
   @override
@@ -62,8 +69,104 @@ class _AwmcOfficialPageState extends State<AwmcOfficialPage> {
     if (mounted) {
       setState(() {
         _results.clear();
+        _params.clear();
+        _lastParams.clear();
+        _input.clear();
+        _busy = true;
         _error = context.l10n.fullSyncChanged;
       });
+      _restore();
+    }
+  }
+
+  AwmcQueryCache get _cache =>
+      widget.knowledge ? AwmcQueryCache.knowledge : AwmcQueryCache.official;
+
+  Future<void> _restore() async {
+    final revision = AwmcQuickIdentityStore.revision;
+    final saved = await _cache.read(revision);
+    if (!mounted ||
+        (!widget.knowledge && revision != AwmcQuickIdentityStore.revision))
+      return;
+    setState(() {
+      _busy = false;
+      final entries = saved?['entries'];
+      if (entries is! List) return;
+      for (final entry in entries.whereType<Map>()) {
+        final rows = entry['rows'];
+        final time = entry['time'];
+        final next = entry['next'];
+        if (rows is! List ||
+            rows.any((row) => row is! Map) ||
+            time is! int ||
+            time <= 0 ||
+            time > 8640000000000000 ||
+            (next != null && next is! int)) continue;
+        final page = (rows: rows.cast<Map>(), next: next as int?, time: time);
+        if (widget.knowledge) {
+          final word = saved?['word'];
+          final offset = entry['offset'];
+          if (word is! String || word.isEmpty || offset is! int || offset < 0)
+            continue;
+          _word = word;
+          _pages[offset] = page;
+        } else {
+          final mode = OfficialQuery.values.asNameMap()[entry['mode']];
+          final param = entry['param'];
+          if (mode == null || param is! String) continue;
+          _mode = mode;
+          _params[mode] = _lastParams[mode] = param;
+          _results[(mode, param)] = page;
+        }
+      }
+      if (_pages.isNotEmpty) {
+        final first = saved?['firstPage'];
+        if (first is int && first > 0) _firstPage = first;
+        final offset = saved?['offset'];
+        _offset = offset is int && _pages.containsKey(offset)
+            ? offset
+            : _pages.keys.last;
+        _previous.addAll(_pages.keys.takeWhile((key) => key != _offset));
+      }
+      _input.text = widget.knowledge ? _word : _params[_mode] ?? '';
+    });
+  }
+
+  Map<String, Object?> _encodePage(_Result page) => {
+        'rows': page.rows,
+        'next': page.next,
+        'time': page.time,
+      };
+
+  Future<void> _save(int revision) async {
+    // 仅保留最近一次搜索的有限页数，翻回前页后仍可直接向后浏览。
+    final skip = (_previous.length + 1 - _pageLimit).clamp(0, _previous.length);
+    final saved = await _cache.save(
+        revision,
+        widget.knowledge
+            ? {
+                'word': _word,
+                'firstPage': _firstPage + skip,
+                'offset': _offset,
+                'entries': [
+                  for (final entry in _pages.entries.skip(skip).take(_pageLimit))
+                    {'offset': entry.key, ..._encodePage(entry.value)},
+                ],
+              }
+            : {
+                'entries': [
+                  for (final entry in _lastParams.entries)
+                    {
+                      'mode': entry.key.name,
+                      'param': entry.value,
+                      ..._encodePage(_results[(entry.key, entry.value)]!)
+                    },
+                ],
+              });
+    if (!saved &&
+        mounted &&
+        (widget.knowledge || revision == AwmcQuickIdentityStore.revision)) {
+      setState(() => _error = context.l10n.awmcQueryCacheSaveFailed);
     }
   }
 
@@ -87,6 +190,8 @@ class _AwmcOfficialPageState extends State<AwmcOfficialPage> {
       _offset = offset;
       _error = null;
     });
+    if (_pages.containsKey(offset))
+      unawaited(_save(AwmcQuickIdentityStore.revision));
   }
 
   Future<void> _run({int? next}) async {
@@ -145,7 +250,7 @@ class _AwmcOfficialPageState extends State<AwmcOfficialPage> {
       try {
         await AwmcAuditLog.record(result);
       } catch (_) {
-        // 审计记录失败不丢弃已计费的查询结果。
+        // 审计记录失败不丢弃本次查询结果。
       }
       if (!current()) return;
       final data = result.businessData;
@@ -165,24 +270,30 @@ class _AwmcOfficialPageState extends State<AwmcOfficialPage> {
       );
       if (!search) {
         _results[(mode, text)] = page;
+        _lastParams.remove(mode);
+        _lastParams[mode] = text;
       } else {
         if (next == null) {
           _pages.clear();
           _previous.clear();
           _offset = 0;
+          _firstPage = 1;
           _word = text;
         } else {
           _move(next);
         }
         _pages[_offset] = page;
       }
+      await _save(revision);
     } catch (_) {
       if (current()) {
         _error = search ? l.featureOperationFailed : l.communityFailed;
       }
     } finally {
       finish();
-      if (mounted) setState(() => _busy = false);
+      if (mounted && (search || revision == AwmcQuickIdentityStore.revision)) {
+        setState(() => _busy = false);
+      }
     }
   }
 
@@ -360,7 +471,7 @@ class _AwmcOfficialPageState extends State<AwmcOfficialPage> {
           ),
           Expanded(
             child: Text(
-              '${_previous.length + 1}',
+              '${_previous.length + _firstPage}',
               textAlign: TextAlign.center,
               style: AppTheme.number(
                 fontSize: 14,

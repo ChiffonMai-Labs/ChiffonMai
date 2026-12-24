@@ -30,6 +30,11 @@ class CacheKeyConstant {
   /// 上分潜力与达成率-得分对照表的分段方式。
   static const String ratingSegmentMode = 'rating_segment_mode';
 
+  /// 仅在本机安全存储中保留的查询结果。
+  static const awmcOfficialQuery = 'awmc_official_query_v1';
+  static const awmcKnowledgeQuery = 'awmc_knowledge_query_v1';
+  static const awmcCommunityQuery = 'awmc_community_query_v1';
+
   /// 三个数据源共用的快速同步凭据，仅存入系统安全存储；兼容旧的逐源映射。
   static const String awmcQuickIdentities = 'awmc_quick_identities_v1';
 

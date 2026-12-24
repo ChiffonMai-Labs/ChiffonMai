@@ -83,6 +83,15 @@ class AwmcQuickIdentityStore {
   // 全面同步请求可能持续数分钟。换号或解除绑定后，旧响应不得重新绑定或写缓存。
   static int get revision => _revision;
 
+  /// 单项查询允许未绑定的玩家使用，读写时与换号、解绑串行执行。
+  static Future<T?> withQueryIdentity<T>(
+    int revision,
+    Future<T> Function(int? owner) action,
+  ) => _serialized(() async {
+    if (revision != _revision) return null;
+    return action(_idFrom(await _read()));
+  });
+
   static Future<T?> applyFullSync<T>(int revision, int userId,
           Future<T> Function() save) =>
       _serialized(() async {
@@ -106,6 +115,8 @@ class AwmcQuickIdentityStore {
         for (final section in CabinetSection.values.where((s) => s.contacts)) {
           await SecureCredentialStore.delete(section.cacheKey);
         }
+        await SecureCredentialStore.delete(CacheKeyConstant.awmcOfficialQuery);
+        await SecureCredentialStore.delete(CacheKeyConstant.awmcCommunityQuery);
         await SecureCredentialStore.delete(
             CacheKeyConstant.awmcQuickIdentities);
         _revisionSignal.value++;

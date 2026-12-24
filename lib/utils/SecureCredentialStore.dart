@@ -14,6 +14,12 @@ class SecureCredentialStore {
     iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
   );
 
+  static const _queryCaches = {
+    CacheKeyConstant.awmcOfficialQuery,
+    CacheKeyConstant.awmcKnowledgeQuery,
+    CacheKeyConstant.awmcCommunityQuery,
+  };
+
   static final _keys = <String>{
     CabinetSection.friends.cacheKey,
     CabinetSection.favoriteRivals.cacheKey,
@@ -65,7 +71,7 @@ class SecureCredentialStore {
 
   /// 删除全部已知凭据。删除账号时使用；单个键失败不影响其余键。
   static Future<void> deleteAll() async {
-    for (final key in _keys) {
+    for (final key in {..._keys, ..._queryCaches}) {
       try {
         await _storage.delete(key: key);
       } catch (error) {
@@ -98,5 +104,6 @@ class SecureCredentialStore {
     }
   }
 
-  static bool isCredentialKey(String key) => _keys.contains(key);
+  static bool isCredentialKey(String key) =>
+      _keys.contains(key) || _queryCaches.contains(key);
 }

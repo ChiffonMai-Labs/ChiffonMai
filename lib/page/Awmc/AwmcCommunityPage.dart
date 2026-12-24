@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/LocalizationsExtension.dart';
 import '../../service/AWMC/AwmcApiService.dart';
 import '../../service/AWMC/AwmcCabinetData.dart';
+import '../../service/AWMC/AwmcQueryCache.dart';
 import '../../service/AWMC/AwmcQuickIdentityStore.dart';
 import '../../service/AWMC/AwmcStore.dart';
 import '../../utils/AppDesignTokens.dart';
@@ -29,7 +30,7 @@ class _AwmcCommunityPageState extends State<AwmcCommunityPage> {
   CommunityQuery? _busy;
   String? _error;
   final _summaries = <bool, _Summary>{};
-  // 单项查询不绑定身份、不写入全面同步缓存，离开页面即丢弃。
+  // 单项查询单独缓存，不绑定身份，也不覆盖全面同步摘要。
   final _results = <CommunityQuery, ({Map data, DateTime time})>{};
   final _selected = <bool, CommunityQuery>{};
   String? _circleId;
@@ -55,6 +56,7 @@ class _AwmcCommunityPageState extends State<AwmcCommunityPage> {
       final value = await AwmcCabinetData.loadCommunitySummary(festa: festa);
       if (value != null && value.data is Map) summaries[festa] = value;
     }
+    final saved = await AwmcQueryCache.community.read(revision);
     if (!mounted) return;
     if (revision != AwmcQuickIdentityStore.revision) return;
     setState(() {
@@ -64,8 +66,40 @@ class _AwmcCommunityPageState extends State<AwmcCommunityPage> {
         ..addAll(summaries);
       final circle = summaries[false]?.data;
       _circleId = circle is Map ? _id(circle) : null;
+      _restore(saved);
       _loading = false;
     });
+  }
+
+  void _restore(Map? saved) {
+    final entries = saved?['entries'];
+    if (saved == null || entries is! List) return;
+    final id = _id(saved);
+    final summary = _summaries[false];
+    final fetched = saved['time'];
+    if (fetched is! int) return;
+    // 换社团时只展示较新的来源，避免将旧成员榜与新社团拼在一起。
+    if (summary != null && id != _circleId) {
+      if (summary.updatedAtMs >= fetched) return;
+      _summaries.clear();
+    }
+    _circleId = id;
+    for (final entry in entries.whereType<Map>()) {
+      final query = CommunityQuery.values.asNameMap()[entry['query']];
+      final data = entry['data'];
+      final time = entry['time'];
+      if (query == null ||
+          data is! Map ||
+          data.isEmpty ||
+          time is! int ||
+          time <= 0 ||
+          time > 8640000000000000 ||
+          (query.needsCircle && id == null)) continue;
+      _results[query] =
+          (data: data, time: DateTime.fromMillisecondsSinceEpoch(time));
+      _festa = query == CommunityQuery.festa || query == CommunityQuery.game;
+      _selected[_festa] = query;
+    }
   }
 
   String? _id(Map data) {
@@ -142,7 +176,7 @@ class _AwmcCommunityPageState extends State<AwmcCommunityPage> {
       try {
         await AwmcAuditLog.record(response);
       } catch (_) {
-        // 日志不可用时仍显示已付费的查询结果。
+        // 日志不可用时仍显示本次查询结果。
       }
       if (revision != _revision || !_current()) return;
       final data = response.businessData;
@@ -166,8 +200,25 @@ class _AwmcCommunityPageState extends State<AwmcCommunityPage> {
           _circleId = id;
         }
         _selected[_festa] = query;
+        // 按成功获取的顺序恢复各页最后一次查询。
+        _results.remove(query);
         _results[query] = (data: data, time: DateTime.now());
       });
+      final saved = await AwmcQueryCache.community.save(revision, {
+        'circleId': _circleId,
+        'time': _results[query]!.time.millisecondsSinceEpoch,
+        'entries': [
+          for (final entry in _results.entries)
+            {
+              'query': entry.key.name,
+              'data': entry.value.data,
+              'time': entry.value.time.millisecondsSinceEpoch,
+            },
+        ],
+      });
+      if (!saved && revision == _revision && _current()) {
+        setState(() => _error = l.awmcQueryCacheSaveFailed);
+      }
     } catch (_) {
       if (mounted && revision == _revision) {
         setState(() => _error = l.communityFailed);
@@ -519,7 +570,7 @@ class _AwmcCommunityPageState extends State<AwmcCommunityPage> {
                     values: const [false, true],
                     value: _festa,
                     label: (v) => v ? 'Festa' : l.fullSyncCircle,
-                    onChanged: _busy != null
+                    onChanged: _loading || _busy != null
                         ? null
                         : (v) => setState(() {
                               if (v == _festa) return;
