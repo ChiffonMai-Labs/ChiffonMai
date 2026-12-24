@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../entity/DivingFish/Song.dart';
+import '../../l10n/LocalizationsExtension.dart';
 import '../../entity/LuoXue/Collection.dart';
 import '../../manager/LuoXue/CollectionsManager.dart';
 import '../../service/AWMC/AwmcCabinetData.dart';
 import '../../service/Collection/CollectionSearchService.dart';
+import '../../service/Collection/PreviewChart.dart';
 import '../../service/Collection/SubMonitorFontService.dart';
 import '../../service/Collection/SubMonitorPresetStore.dart';
 import '../../service/Library/SongSearchService.dart';
@@ -91,6 +93,7 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
   List<Song> _songResults = const [];
   bool _loadingSongs = false;
   int _songRequestGen = 0;
+  int _selectionGen = 0;
   int _songResultRev = 0;
   Timer? _songSearchTimer;
 
@@ -438,6 +441,8 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
     bool recordUndo = true,
     bool coalesce = false,
   }) {
+    // 手动编辑、撤销和恢复预设后，旧选曲请求都不得再写回。
+    _selectionGen++;
     if (next == _config) return;
     if (recordUndo) {
       final now = DateTime.now();
@@ -2152,29 +2157,7 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
                     ],
                     selectedIndex: m.chartType.index,
                     onChanged: (idx) {
-                      final type = SubMonitorChartType.values[idx];
-                      final nextDiff = type == SubMonitorChartType.utage
-                          ? SubMonitorChartDifficulty.utage
-                          : (m.difficulty == SubMonitorChartDifficulty.utage
-                              ? SubMonitorChartDifficulty.master
-                              : m.difficulty);
-                      final nextLv = type == SubMonitorChartType.utage &&
-                              !m.levelLabel.contains('?')
-                          ? '12?'
-                          : (type != SubMonitorChartType.utage &&
-                                  m.levelLabel.contains('?')
-                              ? '14+'
-                              : m.levelLabel);
-                      _syncController(_levelCtrl, nextLv);
-                      _updateConfig(
-                        _config.copyWith(
-                          music: m.copyWith(
-                            chartType: type,
-                            difficulty: nextDiff,
-                            levelLabel: nextLv,
-                          ),
-                        ),
-                      );
+                      _selectChart(type: SubMonitorChartType.values[idx]);
                     },
                   ),
                 ),
@@ -2259,10 +2242,7 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
                       ],
                       selectedIndex: m.difficulty.levelIndex.clamp(0, 4),
                       onChanged: (idx) {
-                        final diff = SubMonitorChartDifficulty.values[idx];
-                        _updateConfig(
-                          _config.copyWith(music: m.copyWith(difficulty: diff)),
-                        );
+                        _selectChart(difficulty: SubMonitorChartDifficulty.values[idx]);
                       },
                     ),
                   ),
@@ -2686,17 +2666,9 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
                                   ),
                                 () {
                                   final s = visibleSongs[idx];
-                                  final isUtageSong = _looksLikeUtageSong(s);
-                                  final previewIdx = m.difficulty.levelIndex;
-                                  final levelText = isUtageSong
-                                      ? (s.level.isNotEmpty
-                                          ? s.level.first
-                                          : '12?')
-                                      : (previewIdx < s.level.length
-                                          ? s.level[previewIdx]
-                                          : (s.level.isNotEmpty
-                                              ? s.level.last
-                                              : '13+'));
+                                  final preview = PreviewChart(s, m.difficulty);
+                                  final isUtageSong = preview.type == SubMonitorChartType.utage;
+                                  final levelText = preview.level;
                                   return _songEntrance.wrap(
                                     songToken,
                                     idx,
@@ -2727,7 +2699,7 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
                                       subtitle: Text(
                                         '${isUtageSong ? '宴会场' : StringUtil.getTypeDisplay(s.type)} · $levelText · #${s.id}',
                                       ),
-                                      onTap: () => _applySongSelection(s),
+                                      onTap: () => _selectChart(song: s),
                                     ),
                                   );
                                 }(),
@@ -2742,70 +2714,55 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
     );
   }
 
-  bool _looksLikeUtageSong(Song s) {
-    final upperType = s.type.toUpperCase();
-    if (upperType == 'UTG' || upperType == 'UTAGE') return true;
-    return s.id.length >= 6 &&
-        s.id.startsWith('1') &&
-        s.level.length == 1 &&
-        s.level.first.contains('?');
-  }
-
-  void _applySongSelection(Song s) {
+  Future<void> _selectChart({
+    Song? song,
+    SubMonitorChartDifficulty? difficulty,
+    SubMonitorChartType? type,
+  }) async {
+    final current = _config.music;
+    final request = ++_selectionGen;
+    if (difficulty == current.difficulty || type == current.chartType) return;
     FocusManager.instance.primaryFocus?.unfocus();
-    final m = _config.music;
-    final isUtage = _looksLikeUtageSong(s);
-
-    if (isUtage) {
-      final kanjiMatch = RegExp(r'^【([^】]{1,2})】').firstMatch(
-        s.basicInfo.title,
+    final sid = current.songId;
+    final targetType = type ?? current.chartType;
+    final targetDiff = difficulty ?? current.difficulty;
+    final resolved = song ??
+        (sid == null || sid.isEmpty
+            ? null
+            : await PreviewChart.findSong(sid, type: targetType));
+    if (!mounted || request != _selectionGen) return;
+    if (resolved == null) {
+      // 没有关联曲库谱面时保留自由编辑，避免沿用其他谱面的成绩。
+      final utage = targetType == SubMonitorChartType.utage;
+      final next = current.copyWith(
+        chartType: targetType,
+        difficulty: utage
+            ? SubMonitorChartDifficulty.utage
+            : targetDiff == SubMonitorChartDifficulty.utage
+                ? SubMonitorChartDifficulty.master
+                : targetDiff,
+        levelLabel: type == null ? null : (utage ? '12?' : '14+'),
+        achievement: sid == null ? null : 0,
       );
-      final kanji = kanjiMatch?.group(1) ?? m.utageKanji;
-      final lv = s.level.isNotEmpty ? s.level.first : '12?';
-      final isBuddy = kanji == '協' || s.basicInfo.title.contains('2P');
-      _updateConfig(
-        _config.copyWith(
-          music: m.copyWith(
-            songId: s.id,
-            songTitle: s.basicInfo.title,
-            chartType: SubMonitorChartType.utage,
-            difficulty: SubMonitorChartDifficulty.utage,
-            utageKanji: kanji,
-            isUtageBuddy: isBuddy,
-            levelLabel: lv,
-          ),
-        ),
-        syncControllers: true,
-      );
+      _updateConfig(_config.copyWith(music: next), syncControllers: true);
+      if (sid != null) AppToast.show(context.l10n.flowNoScoresYet);
       return;
     }
 
-    final nextChartType = s.type.toUpperCase() == 'DX'
-        ? SubMonitorChartType.deluxe
-        : SubMonitorChartType.standard;
-    var nextDiff = m.difficulty == SubMonitorChartDifficulty.utage
-        ? SubMonitorChartDifficulty.master
-        : m.difficulty;
-    if (nextDiff == SubMonitorChartDifficulty.remaster && s.level.length < 5) {
-      nextDiff = SubMonitorChartDifficulty.master;
-    }
-    final idxUse = nextDiff.levelIndex < s.level.length
-        ? nextDiff.levelIndex
-        : s.level.length - 1;
-    final resolvedLv = idxUse >= 0 ? s.level[idxUse] : m.levelLabel;
-
-    _updateConfig(
-      _config.copyWith(
-        music: m.copyWith(
-          songId: s.id,
-          songTitle: s.basicInfo.title,
-          chartType: nextChartType,
-          difficulty: nextDiff,
-          levelLabel: resolvedLv,
-        ),
-      ),
-      syncControllers: true,
+    final selected = PreviewChart(resolved, targetDiff);
+    final record = await selected.lookup();
+    if (!mounted || request != _selectionGen) return;
+    final next = selected.applyToMusic(
+      current,
+      record,
+      keepTitle: difficulty != null,
     );
+    _updateConfig(_config.copyWith(music: next), syncControllers: true);
+    if (record == null) {
+      AppToast.show(PreviewChart.hasLocalScores
+          ? context.l10n.flowNoScoresYet
+          : context.l10n.cabinetNoMine);
+    }
   }
 
   /// 分组小标题，统一留白与字重。

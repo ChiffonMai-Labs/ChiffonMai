@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../entity/DivingFish/Song.dart';
-import '../../manager/DivingFish/UserPlayDataManager.dart';
+import '../../l10n/LocalizationsExtension.dart';
+import '../../service/Collection/PreviewChart.dart';
 import '../../service/Collection/SubMonitorFontService.dart';
 import '../../service/Collection/SubMonitorPresetStore.dart';
 import '../../service/Collection/TrackStartPresetStore.dart';
@@ -30,12 +31,14 @@ class TrackStartPreviewPage extends StatefulWidget {
     super.key,
     this.initialSongId,
     this.initialDifficulty,
+    this.initialLevelIndex,
     this.initialSong,
     this.initialRecord,
   });
 
   final String? initialSongId;
   final SubMonitorChartDifficulty? initialDifficulty;
+  final int? initialLevelIndex;
   final Song? initialSong;
   final Map<String, dynamic>? initialRecord;
 
@@ -69,6 +72,7 @@ class _TrackStartPreviewPageState extends State<TrackStartPreviewPage> {
   List<Song> _songResults = const [];
   bool _loadingSongs = false;
   int _songRequestGen = 0;
+  int _selectionGen = 0;
   int _songResultRev = 0;
   Timer? _songSearchTimer;
   String _songQuery = '';
@@ -124,47 +128,24 @@ class _TrackStartPreviewPageState extends State<TrackStartPreviewPage> {
     var initial = await TrackStartPresetStore.instance.loadDraft();
     if (!mounted) return;
 
-    if (widget.initialSong != null) {
-      var rec = widget.initialRecord;
-      if (rec == null) {
-        final diffIdx = (widget.initialDifficulty ?? initial.difficulty).levelIndex;
-        rec = await _lookupCachedRecord(widget.initialSong!.id, diffIdx);
-      }
+    final sid = widget.initialSongId?.trim();
+    if (widget.initialSong != null || (sid != null && sid.isNotEmpty)) {
+      final song = widget.initialSong ?? await PreviewChart.findSong(sid!);
       if (!mounted) return;
-      initial = initial.applySongAndRecord(
-        song: widget.initialSong!,
-        preferredDifficulty: widget.initialDifficulty,
-        record: rec,
-      );
-    } else if (widget.initialSongId != null &&
-        widget.initialSongId!.trim().isNotEmpty) {
-      final sid = widget.initialSongId!.trim();
-      final songs = await SongSearchService.loadAllSongs();
-      if (!mounted) return;
-      Song? found;
-      if (songs != null) {
-        for (final s in songs) {
-          if (s.id == sid) {
-            found = s;
-            break;
-          }
-        }
-      }
-      if (found != null) {
-        final targetDiff = widget.initialDifficulty ?? initial.difficulty;
-        final rec = widget.initialRecord ??
-            await _lookupCachedRecord(found.id, targetDiff.levelIndex);
+      if (song != null) {
+        final selected = PreviewChart(
+          song,
+          widget.initialDifficulty ?? initial.difficulty,
+          utageIndex: widget.initialLevelIndex ?? 0,
+        );
+        final record = await selected.lookup(initial: widget.initialRecord);
         if (!mounted) return;
-        initial = initial.applySongAndRecord(
-          song: found,
-          preferredDifficulty: widget.initialDifficulty,
-          record: rec,
-        );
-      } else if (widget.initialDifficulty != null) {
-        initial = initial.copyWith(
-          songId: sid,
-          difficulty: widget.initialDifficulty,
-        );
+        initial = initial.applySongAndRecord(selected, record);
+      } else {
+        initial = initial.copyWith(songId: sid, difficulty: widget.initialDifficulty)
+            .withRecord(null);
+        AppToast.show(context.l10n.svcTheSongLibraryHasNotLoadedYet,
+            tone: AppToastTone.warning);
       }
     }
 
@@ -193,25 +174,6 @@ class _TrackStartPreviewPageState extends State<TrackStartPreviewPage> {
         }
       });
     }
-  }
-
-  Future<Map<String, dynamic>?> _lookupCachedRecord(
-    String songId,
-    int levelIndex,
-  ) async {
-    try {
-      final data = await UserPlayDataManager().getCachedUserPlayData();
-      final records = data?['records'];
-      if (records is! List) return null;
-      for (final r in records) {
-        if (r is! Map) continue;
-        if (r['song_id']?.toString() == songId &&
-            r['level_index']?.toString() == levelIndex.toString()) {
-          return Map<String, dynamic>.from(r);
-        }
-      }
-    } catch (_) {}
-    return null;
   }
 
   Future<void> _maybePromptFontDownload() async {
@@ -264,6 +226,8 @@ class _TrackStartPreviewPageState extends State<TrackStartPreviewPage> {
     bool recordUndo = true,
     bool coalesce = false,
   }) {
+    // 手动编辑、撤销和恢复预设后，旧选曲请求都不得再写回。
+    _selectionGen++;
     if (next == _config) return;
     if (recordUndo) {
       final now = DateTime.now();
@@ -357,64 +321,84 @@ class _TrackStartPreviewPageState extends State<TrackStartPreviewPage> {
     }
   }
 
-  bool _looksLikeUtageSong(Song s) {
-    final upper = s.type.toUpperCase();
-    if (upper == 'UTG' || upper == 'UTAGE') return true;
-    return s.id.length >= 6 &&
-        s.id.startsWith('1') &&
-        s.level.length == 1 &&
-        s.level.first.contains('?');
-  }
-
-  Future<void> _applySongSelection(Song s) async {
+  Future<void> _selectChart({
+    Song? song,
+    SubMonitorChartDifficulty? difficulty,
+    SubMonitorChartType? type,
+    bool refreshOnly = false,
+  }) async {
+    final current = _config;
+    final request = ++_selectionGen;
+    if (difficulty == current.difficulty || type == current.chartType) return;
     FocusManager.instance.primaryFocus?.unfocus();
-    final isUtage = _looksLikeUtageSong(s);
-    final diffIdx = isUtage ? 0 : _config.difficulty.levelIndex;
-    final rec = await _lookupCachedRecord(s.id, diffIdx);
-    if (!mounted) return;
-    final next = _config.applySongAndRecord(
-      song: s,
-      preferredDifficulty: _config.difficulty,
-      record: rec,
+    final sid = current.songId;
+    final targetType = type ?? current.chartType;
+    final targetDiff = difficulty ?? current.difficulty;
+    final resolved = song ??
+        (sid == null || sid.isEmpty
+            ? null
+            : await PreviewChart.findSong(sid, type: targetType));
+    if (!mounted || request != _selectionGen) return;
+    if (resolved == null) {
+      if (refreshOnly) {
+        AppToast.show(sid == null || sid.isEmpty
+            ? context.l10n.flowSelectASongFirst
+            : context.l10n.svcTheSongLibraryHasNotLoadedYet,
+            tone: AppToastTone.warning);
+        return;
+      }
+      // 没有关联曲库谱面时保留自由编辑，避免沿用其他谱面的成绩。
+      final utage = targetType == SubMonitorChartType.utage;
+      final next = current.copyWith(
+        chartType: targetType,
+        difficulty: utage
+            ? SubMonitorChartDifficulty.utage
+            : targetDiff == SubMonitorChartDifficulty.utage
+                ? SubMonitorChartDifficulty.master
+                : targetDiff,
+        levelLabel: type == null ? null : (utage ? '12?' : '14+'),
+        utageIndex: 0,
+      );
+      _updateConfig(sid == null ? next : next.withRecord(null), syncControllers: true);
+      if (sid != null) AppToast.show(context.l10n.flowNoScoresYet);
+      return;
+    }
+
+    final selected = PreviewChart(
+      resolved,
+      targetDiff,
+      utageIndex: refreshOnly ? current.utageIndex : 0,
+    );
+    final record = await selected.lookup();
+    if (!mounted || request != _selectionGen) return;
+    if (refreshOnly) {
+      if (record == null) {
+        AppToast.show(
+          PreviewChart.hasLocalScores
+              ? context.l10n.flowNoScoresYet
+              : context.l10n.cabinetNoMine,
+          tone: AppToastTone.warning,
+        );
+        return;
+      }
+      _updateConfig(current.withRecord(record), syncControllers: true);
+      AppToast.show('已同步本地真实成绩', tone: AppToastTone.success);
+      return;
+    }
+    final next = current.applySongAndRecord(
+      selected,
+      record,
+      keepSongText: difficulty != null,
     );
     _updateConfig(next, syncControllers: true);
-    if (rec != null) {
+    if (song != null && record != null) {
       AppToast.show('已带入乐曲元数据与本地成绩', tone: AppToastTone.success);
-    } else {
-      AppToast.show('已带入乐曲元数据（本地暂无该难度成绩）');
     }
-  }
-
-  Future<void> _pullCurrentSongRecord() async {
-    final sid = _config.songId;
-    if (sid == null || sid.isEmpty) {
-      AppToast.show('请先从下方曲库选择一首乐曲', tone: AppToastTone.warning);
-      return;
+    if (record == null) {
+      AppToast.show(PreviewChart.hasLocalScores
+          ? context.l10n.flowNoScoresYet
+          : context.l10n.cabinetNoMine);
     }
-    final rec = await _lookupCachedRecord(sid, _config.difficulty.levelIndex);
-    if (!mounted) return;
-    if (rec == null) {
-      AppToast.show('本地暂无该谱面的成绩缓存', tone: AppToastTone.warning);
-      return;
-    }
-    final parsedAch = rec['achievements'] is num
-        ? (rec['achievements'] as num).toDouble()
-        : double.tryParse(rec['achievements']?.toString() ?? '');
-    final parsedDx = rec['dxScore'] is num
-        ? (rec['dxScore'] as num).toInt()
-        : int.tryParse(rec['dxScore']?.toString() ?? '');
-    _updateConfig(
-      _config.copyWith(
-        showScore: true,
-        achievement: parsedAch ?? _config.achievement,
-        dxScore: parsedDx ?? _config.dxScore,
-        clearDxStarOverride: true,
-        clearBadge: TrackStartClearBadge.fromCode(rec['fc']?.toString()),
-        syncBadge: TrackStartSyncBadge.fromCode(rec['fs']?.toString()),
-      ),
-      syncControllers: true,
-    );
-    AppToast.show('已同步本地真实成绩', tone: AppToastTone.success);
   }
 
   Future<void> _exportWithQualitySheet() async {
@@ -635,7 +619,7 @@ class _TrackStartPreviewPageState extends State<TrackStartPreviewPage> {
                             FilterPill(
                               label: '同步本地成绩',
                               selected: false,
-                              onTap: _pullCurrentSongRecord,
+                              onTap: () => _selectChart(refreshOnly: true),
                             ),
                             const SizedBox(width: 10),
                             FilterPill(
@@ -743,27 +727,7 @@ class _TrackStartPreviewPageState extends State<TrackStartPreviewPage> {
                     ],
                     selectedIndex: _config.chartType.index,
                     onChanged: (idx) {
-                      final type = SubMonitorChartType.values[idx];
-                      final nextDiff = type == SubMonitorChartType.utage
-                          ? SubMonitorChartDifficulty.utage
-                          : (_config.difficulty == SubMonitorChartDifficulty.utage
-                              ? SubMonitorChartDifficulty.master
-                              : _config.difficulty);
-                      final nextLv = type == SubMonitorChartType.utage &&
-                              !_config.levelLabel.contains('?')
-                          ? '12?'
-                          : (type != SubMonitorChartType.utage &&
-                                  _config.levelLabel.contains('?')
-                              ? '14+'
-                              : _config.levelLabel);
-                      _syncController(_levelCtrl, nextLv);
-                      _updateConfig(
-                        _config.copyWith(
-                          chartType: type,
-                          difficulty: nextDiff,
-                          levelLabel: nextLv,
-                        ),
-                      );
+                      _selectChart(type: SubMonitorChartType.values[idx]);
                     },
                   ),
                 ),
@@ -791,9 +755,7 @@ class _TrackStartPreviewPageState extends State<TrackStartPreviewPage> {
                                     ? diffColors[diff]!
                                     : cs.outlineVariant,
                               ),
-                              onSelected: (_) => _updateConfig(
-                                _config.copyWith(difficulty: diff),
-                              ),
+                              onSelected: (_) => _selectChart(difficulty: diff),
                             ),
                             const SizedBox(width: 8),
                           ],
@@ -1134,17 +1096,9 @@ class _TrackStartPreviewPageState extends State<TrackStartPreviewPage> {
                                   ),
                                 () {
                                   final s = visibleSongs[i];
-                                  final isUtg = _looksLikeUtageSong(s);
-                                  final idx = _config.difficulty.levelIndex;
-                                  final lvText = isUtg
-                                      ? (s.level.isNotEmpty
-                                          ? s.level.first
-                                          : '12?')
-                                      : (idx < s.level.length
-                                          ? s.level[idx]
-                                          : (s.level.isNotEmpty
-                                              ? s.level.last
-                                              : '13+'));
+                                  final preview = PreviewChart(s, _config.difficulty);
+                                  final isUtg = preview.type == SubMonitorChartType.utage;
+                                  final lvText = preview.level;
                                   return _songEntrance.wrap(
                                     token,
                                     i,
@@ -1176,7 +1130,7 @@ class _TrackStartPreviewPageState extends State<TrackStartPreviewPage> {
                                         '${isUtg ? '宴会场' : StringUtil.getTypeDisplay(s.type)} · $lvText · #${s.id}',
                                       ),
                                       onTap: () => unawaited(
-                                        _applySongSelection(s),
+                                        _selectChart(song: s),
                                       ),
                                     ),
                                   );

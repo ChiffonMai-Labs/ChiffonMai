@@ -177,6 +177,7 @@ extension _SongInfoLayout on _SongInfoPageState {
                     builder: (_) => TrackStartPreviewPage(
                       initialSongId: widget.songId,
                       initialDifficulty: diff,
+                      initialLevelIndex: _currentDiffIndex,
                       initialRecord: userRecord,
                     ),
                   ),

@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../entity/DivingFish/Song.dart';
+import 'PreviewChart.dart';
 import 'SubMonitorPresetStore.dart';
 
 enum TrackStartTheme {
@@ -129,6 +129,7 @@ class TrackStartConfig {
     this.levelLabel = '14+',
     this.utageKanji = '協',
     this.isUtageBuddy = false,
+    this.utageIndex = 0,
     this.isLong = false,
     this.trackMode = SubMonitorTrackDisplayMode.free,
     this.trackNumber = 2,
@@ -156,6 +157,7 @@ class TrackStartConfig {
   final String levelLabel;
   final String utageKanji;
   final bool isUtageBuddy;
+  final int utageIndex;
   final bool isLong;
   final SubMonitorTrackDisplayMode trackMode;
   final int trackNumber;
@@ -215,6 +217,7 @@ class TrackStartConfig {
     String? levelLabel,
     String? utageKanji,
     bool? isUtageBuddy,
+    int? utageIndex,
     bool? isLong,
     SubMonitorTrackDisplayMode? trackMode,
     int? trackNumber,
@@ -252,6 +255,7 @@ class TrackStartConfig {
       levelLabel: levelLabel ?? this.levelLabel,
       utageKanji: utageKanji ?? this.utageKanji,
       isUtageBuddy: isUtageBuddy ?? this.isUtageBuddy,
+      utageIndex: utageIndex ?? this.utageIndex,
       isLong: isLong ?? this.isLong,
       trackMode: nextMode,
       trackNumber: nextTrack,
@@ -267,118 +271,44 @@ class TrackStartConfig {
     );
   }
 
-  /// 将曲库条目及可选用户成绩记录合并为新配置，保留视觉外观偏好。
-  TrackStartConfig applySongAndRecord({
-    required Song song,
-    SubMonitorChartDifficulty? preferredDifficulty,
-    Map<String, dynamic>? record,
+  // 选曲时整组替换成绩，缺项不能继承上一张谱面的徽章、分数或手动星级。
+  TrackStartConfig withRecord(Map<String, dynamic>? record) {
+    final ach = PreviewChart.achievement(record);
+    final dx = record?['dxScore'];
+    return copyWith(
+      showScore: ach != null,
+      achievement: ach ?? 0,
+      dxScore: ach == null ? 0 : (dx is num ? dx.toInt() : int.tryParse('$dx') ?? 0),
+      clearDxStarOverride: true,
+      clearBadge: TrackStartClearBadge.fromCode(record?['fc']?.toString()),
+      syncBadge: TrackStartSyncBadge.fromCode(record?['fs']?.toString()),
+    );
+  }
+
+  TrackStartConfig applySongAndRecord(
+    PreviewChart selected,
+    Map<String, dynamic>? record, {
+    bool keepSongText = false,
   }) {
-    final upperType = song.type.toUpperCase();
-    final isUtage = upperType == 'UTG' ||
-        upperType == 'UTAGE' ||
-        (song.id.length >= 6 &&
-            song.id.startsWith('1') &&
-            song.level.length == 1 &&
-            song.level.first.contains('?'));
-
-    SubMonitorChartType nextType;
-    SubMonitorChartDifficulty nextDiff;
-    String nextLv;
-    String nextKanji = utageKanji;
-    bool nextBuddy = isUtageBuddy;
-    int chartIdx;
-
-    if (isUtage) {
-      nextType = SubMonitorChartType.utage;
-      nextDiff = SubMonitorChartDifficulty.utage;
-      nextLv = song.level.isNotEmpty ? song.level.first : '12?';
-      final m = RegExp(r'^【([^】]{1,2})】').firstMatch(song.basicInfo.title);
-      nextKanji = m?.group(1) ?? '宴';
-      nextBuddy = nextKanji == '協' || song.basicInfo.title.contains('2P');
-      chartIdx = 0;
-    } else {
-      nextType = upperType == 'DX'
-          ? SubMonitorChartType.deluxe
-          : SubMonitorChartType.standard;
-      var target = preferredDifficulty ?? difficulty;
-      if (target == SubMonitorChartDifficulty.utage) {
-        target = SubMonitorChartDifficulty.master;
-      }
-      if (target == SubMonitorChartDifficulty.remaster && song.level.length < 5) {
-        target = SubMonitorChartDifficulty.master;
-      }
-      chartIdx = target.levelIndex.clamp(
-        0,
-        (song.level.length - 1).clamp(0, 4),
-      );
-      nextDiff = SubMonitorChartDifficulty.values[chartIdx];
-      nextLv = song.level.isNotEmpty ? song.level[chartIdx] : levelLabel;
-    }
-
-    String resolvedCharter = '-';
-    int resolvedMaxDx = maxDxScore;
-    if (chartIdx >= 0 && chartIdx < song.charts.length) {
-      final chart = song.charts[chartIdx];
-      if (chart.charter.trim().isNotEmpty && chart.charter.trim() != '-') {
-        resolvedCharter = chart.charter.trim();
-      }
-      final noteSum = chart.notes.fold<int>(0, (s, n) => s + n);
-      if (noteSum > 0) {
-        resolvedMaxDx = noteSum * 3;
-      }
-    }
-
-    final resolvedBpm = song.basicInfo.bpm > 0
-        ? song.basicInfo.bpm.toString()
-        : bpmText;
-
-    var nextShowScore = showScore;
-    var nextAch = achievement;
-    var nextDx = dxScore;
-    var nextClear = clearBadge;
-    var nextSync = syncBadge;
-    var clearStarOverride = false;
-
-    if (record != null) {
-      final achRaw = record['achievements'];
-      final parsedAch = achRaw is num
-          ? achRaw.toDouble()
-          : double.tryParse(achRaw?.toString() ?? '');
-      if (parsedAch != null) {
-        nextShowScore = true;
-        nextAch = parsedAch.clamp(0.0, 999.9999);
-        clearStarOverride = true;
-      }
-      final dxRaw = record['dxScore'];
-      final parsedDx = dxRaw is num
-          ? dxRaw.toInt()
-          : int.tryParse(dxRaw?.toString() ?? '');
-      if (parsedDx != null) {
-        nextDx = parsedDx.clamp(0, 99999);
-      }
-      nextClear = TrackStartClearBadge.fromCode(record['fc']?.toString());
-      nextSync = TrackStartSyncBadge.fromCode(record['fs']?.toString());
-    }
-
+    final song = selected.song;
+    final chart = song.charts.elementAtOrNull(selected.index);
+    final noteSum = chart?.notes.fold<int>(0, (sum, n) => sum + n) ?? 0;
+    final designer = chart?.charter.trim() ?? '';
+    final artist = song.basicInfo.artist;
     return copyWith(
       songId: song.id,
-      songTitle: song.basicInfo.title.isNotEmpty ? song.basicInfo.title : song.title,
-      artist: song.basicInfo.artist.isNotEmpty ? song.basicInfo.artist : '-',
-      charter: resolvedCharter,
-      bpmText: resolvedBpm,
-      chartType: nextType,
-      difficulty: nextDiff,
-      levelLabel: nextLv,
-      utageKanji: nextKanji,
-      isUtageBuddy: nextBuddy,
-      showScore: nextShowScore,
-      achievement: nextAch,
-      dxScore: nextDx,
-      maxDxScore: resolvedMaxDx,
-      clearDxStarOverride: clearStarOverride,
-      clearBadge: nextClear,
-      syncBadge: nextSync,
-    );
+      songTitle: keepSongText ? null : selected.title,
+      artist: keepSongText ? null : (artist.isEmpty ? '-' : artist),
+      charter: designer.isEmpty ? '-' : designer,
+      bpmText: keepSongText ? null : (song.basicInfo.bpm > 0 ? '${song.basicInfo.bpm}' : '-'),
+      chartType: selected.type,
+      difficulty: selected.difficulty,
+      levelLabel: selected.level,
+      utageKanji: selected.type == SubMonitorChartType.utage ? selected.kanji : null,
+      isUtageBuddy: selected.buddy,
+      utageIndex: selected.type == SubMonitorChartType.utage ? selected.index : 0,
+      maxDxScore: noteSum * 3,
+    ).withRecord(record);
   }
 
   Map<String, dynamic> toJson() => {
@@ -396,6 +326,7 @@ class TrackStartConfig {
         'levelLabel': levelLabel,
         'utageKanji': utageKanji,
         'isUtageBuddy': isUtageBuddy,
+        'utageIndex': utageIndex,
         'isLong': isLong,
         'trackMode': trackMode.code,
         'trackNumber': trackNumber,
@@ -435,6 +366,7 @@ class TrackStartConfig {
       levelLabel: (json['levelLabel'] as String?) ?? '14+',
       utageKanji: (json['utageKanji'] as String?) ?? '協',
       isUtageBuddy: json['isUtageBuddy'] as bool? ?? false,
+      utageIndex: (json['utageIndex'] as num?)?.toInt() ?? 0,
       isLong: json['isLong'] as bool? ?? false,
       trackMode: SubMonitorTrackDisplayMode.fromCode(
         json['trackMode'] as String?,
