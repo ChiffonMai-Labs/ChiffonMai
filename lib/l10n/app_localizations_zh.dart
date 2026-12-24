@@ -12170,7 +12170,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get flowChiffonMaiIsAnAllInOneMobile =>
-      'ChiffonMai 是一款专为 舞萌DX 2026（maimai DX 2026）玩家打造的一站式移动端工具类应用，聚合了曲库查询、成绩统计、Rating 计算、曲目推荐等多种实用功能，助力玩家提升游玩体验。';
+      'ChiffonMai 是一款专为 舞萌DX（maimai DX）玩家打造的一站式移动端工具类应用，聚合了曲库查询、成绩统计、Rating 计算、曲目推荐等多种实用功能，助力玩家提升游玩体验。';
 
   @override
   String get flowProvidedTheBackgroundArtworkAndTheLovely =>
@@ -30855,7 +30855,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flowChiffonMaiIsAnAllInOneMobile =>
-      'ChiffonMai 是一款專爲 舞萌DX 2026（maimai DX 2026）玩家打造的一站式移動端工具類應用，聚合了曲庫查詢、成績統計、Rating 計算、曲目推薦等多種實用功能，助力玩家提升遊玩體驗。';
+      'ChiffonMai 是一款專爲 舞萌DX（maimai DX）玩家打造的一站式移動端工具類應用，聚合了曲庫查詢、成績統計、Rating 計算、曲目推薦等多種實用功能，助力玩家提升遊玩體驗。';
 
   @override
   String get flowProvidedTheBackgroundArtworkAndTheLovely =>

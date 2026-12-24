@@ -12338,7 +12338,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get flowChiffonMaiIsAnAllInOneMobile =>
-      'ChiffonMaiはmaimai DX 2026のプレイヤー向け総合モバイルツールです。楽曲検索・成績集計・Rating計算・楽曲のおすすめなどをまとめ、プレイをサポートします。';
+      'ChiffonMaiはmaimai DXのプレイヤー向け総合モバイルツールです。楽曲検索・成績集計・Rating計算・楽曲のおすすめなどをまとめ、プレイをサポートします。';
 
   @override
   String get flowProvidedTheBackgroundArtworkAndTheLovely =>

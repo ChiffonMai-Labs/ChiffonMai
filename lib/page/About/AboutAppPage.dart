@@ -51,7 +51,7 @@ class _AboutAppPageState extends State<AboutAppPage> {
   static const String _githubUrl = 'https://github.com/ChiffonOwO';
 
   static const String _intro =
-      'ChiffonMai 是一款专为 舞萌DX 2026（maimai DX 2026）玩家打造的一站式移动端工具类应用，'
+      'ChiffonMai 是一款专为 舞萌DX（maimai DX）玩家打造的一站式移动端工具类应用，'
       '聚合了曲库查询、成绩统计、Rating 计算、曲目推荐等多种实用功能，助力玩家提升游玩体验。';
 
   /// 创作与支持（排名不分先后）。

@@ -12740,7 +12740,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowChiffonMaiIsAnAllInOneMobile =>
-      'ChiffonMai is an all-in-one mobile tool for maimai DX 2026 players, bringing together song lookup, score statistics, Rating calculators and chart recommendations to support your play.';
+      'ChiffonMai is an all-in-one mobile tool for maimai DX players, bringing together song lookup, score statistics, Rating calculators and chart recommendations to support your play.';
 
   @override
   String get flowProvidedTheBackgroundArtworkAndTheLovely =>
