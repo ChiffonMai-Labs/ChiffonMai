@@ -1037,6 +1037,21 @@ class AppColors {
     return list[index.clamp(0, list.length - 1)];
   }
 
+  /// Best50 卡片（双列 / 单列）深色模式下的定数小标签配色（低饱和深底配亮字，无描边），
+  /// 与 [difficultyBadge] / [rankBadge] / [starBadge] 保持同一套深色徽章语义。
+  static ({Color background, Color foreground}) best50ConstantBadgeDark(
+    int levelIndex, {
+    bool isUtage = false,
+  }) {
+    if (isUtage) {
+      return (
+        background: const Color(0xFF4A2238),
+        foreground: const Color(0xFFFFA6CE),
+      );
+    }
+    return difficultyBadge(levelIndex, Brightness.dark);
+  }
+
   /// 物量分布条的色块，顺序：TAP / HOLD / SLIDE / BREAK / TOUCH。
   static const List<Color> noteDistribution = [
     Color(0xFF4A8FE0),

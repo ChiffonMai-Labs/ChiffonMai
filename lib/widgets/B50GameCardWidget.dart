@@ -200,6 +200,9 @@ class B50GameCardWidget extends StatelessWidget {
   /// 配色。页面传 [B50CardPalette.of]；导出图片不传，取 [ExportThemeScope] 的主题。
   final B50CardPalette? palette;
 
+  /// 定数小标签自定义配色（深色屏幕态使用）；为 null 时沿用 [cardColor]。
+  final ({Color background, Color foreground})? constantBadge;
+
   const B50GameCardWidget({
     super.key,
     required this.cardColor,
@@ -222,6 +225,7 @@ class B50GameCardWidget extends StatelessWidget {
     this.isFitDiff = false,
     this.forExport = false,
     this.palette,
+    this.constantBadge,
   });
 
   // ---- 尺寸常量（基于 refCardWidth=335，与导出图片同源）----
@@ -408,11 +412,12 @@ class B50GameCardWidget extends StatelessWidget {
       return _buildExportCard(context, cover, diffText, radius, scale);
     }
 
-    final Color pillForeground =
-        ThemeData.estimateBrightnessForColor(cardColor) == Brightness.dark
+    final Color pillBackground = constantBadge?.background ?? cardColor;
+    final Color pillForeground = constantBadge?.foreground ??
+        (ThemeData.estimateBrightnessForColor(cardColor) == Brightness.dark
             ? Colors.white
             // 底色是浅色难度色，深色卡片上也要用深色字。
-            : B50CardPalette.light.ink;
+            : B50CardPalette.light.ink);
 
     // 三个数字按同一条基线对齐，字号不同也不会错位。
     final Widget ratingRow = Row(
@@ -423,7 +428,7 @@ class B50GameCardWidget extends StatelessWidget {
           padding:
               EdgeInsets.symmetric(horizontal: 7 * scale, vertical: 2 * scale),
           decoration: BoxDecoration(
-            color: cardColor,
+            color: pillBackground,
             borderRadius: BorderRadius.circular(6 * scale),
           ),
           child: Text(

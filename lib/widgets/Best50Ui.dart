@@ -80,6 +80,22 @@ class Best50CardData {
   Color get difficultyColor =>
       isUtage ? AppColors.utageCard() : ColorUtil.getCardColor(levelIndex);
 
+  /// 卡片定数小标签配色：浅色沿用鲜明难度色块，深色改用低饱和深底配亮字。
+  ({Color background, Color foreground}) constantBadgeColors(
+      Brightness brightness) {
+    if (brightness == Brightness.dark) {
+      return AppColors.best50ConstantBadgeDark(
+        levelIndex,
+        isUtage: isUtage,
+      );
+    }
+    final bg = difficultyColor;
+    final fg = ThemeData.estimateBrightnessForColor(bg) == Brightness.dark
+        ? Colors.white
+        : B50CardPalette.light.ink;
+    return (background: bg, foreground: fg);
+  }
+
   String get difficultyLabel {
     if (isUtage) return ChartDifficulty.utageLabel;
     final labels = ChartDifficulty.labels;
@@ -1230,11 +1246,9 @@ class Best50StripCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final songId = data.songId.toString();
-    final pillColor = data.difficultyColor;
-    final pillForeground =
-        ThemeData.estimateBrightnessForColor(pillColor) == Brightness.dark
-            ? Colors.white
-            : Colors.black87;
+    final coverBorderColor = data.difficultyColor;
+    final constantBadge =
+        data.constantBadgeColors(Theme.of(context).brightness);
     final pressable = PressScale(
       scale: 0.98,
       child: Semantics(
@@ -1272,7 +1286,7 @@ class Best50StripCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(
                               AppDesignTokens.radiusSmall),
-                          border: Border.all(color: pillColor, width: 2),
+                          border: Border.all(color: coverBorderColor, width: 2),
                         ),
                       ),
                       Positioned(
@@ -1392,7 +1406,7 @@ class Best50StripCard extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 6, vertical: 1),
                         decoration: BoxDecoration(
-                          color: pillColor,
+                          color: constantBadge.background,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -1401,7 +1415,7 @@ class Best50StripCard extends StatelessWidget {
                           style: AppTheme.number(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
-                            color: pillForeground,
+                            color: constantBadge.foreground,
                           ),
                         ),
                       ),
@@ -1468,6 +1482,7 @@ class Best50ScoreCard extends StatelessWidget {
       maxIdLength: maxIdLength,
       isFitDiff: data.isFitDiff,
       palette: B50CardPalette.of(context),
+      constantBadge: data.constantBadgeColors(Theme.of(context).brightness),
     );
     final badge = data.badge;
     final pressable = PressScale(
