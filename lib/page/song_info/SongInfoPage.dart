@@ -392,6 +392,7 @@ class _SongInfoPageState extends State<_SongInfoView> {
 
   // 评论相关状态
   List<CommentItem> _comments = [];
+  int _commentRequest = 0;
   bool _commentsLoading = false;
   int _commentPage = 0;
   final GlobalKey _commentsSectionKey = GlobalKey();

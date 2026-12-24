@@ -1096,21 +1096,47 @@ extension _SongInfoCommunity on _SongInfoPageState {
   // ============== 评论相关方法 ==============
 
   // 加载评论列表
-  Future<void> _loadComments({bool serverRefresh = false}) async {
+  Future<void> _loadComments({
+    bool serverRefresh = false,
+    CommentItem? published,
+  }) async {
     if (!mounted) return;
+    final generation = Zone.current[_songLoadZoneKey];
+    if (generation != null && generation != _songGeneration) return;
+    final request = ++_commentRequest;
+    final songId = widget.songId;
+    final levelIndex = _currentDiffIndex;
+    bool isCurrent() =>
+        mounted &&
+        request == _commentRequest &&
+        widget.songId == songId &&
+        _currentDiffIndex == levelIndex;
     _update(() {
-      _commentsLoading = true;
+      _commentsLoading = published == null;
+      if (published != null) {
+        // 服务端已确认发布，先显示回执，避免等待读取列表和同步屏蔽名单。
+        _comments = [
+          published,
+          ..._comments.where((c) => c.id != published.id),
+        ];
+        _commentPage = 0;
+      }
     });
 
     try {
       final results = await Future.wait([
-        SongInfoService.getCommentsForSong(widget.songId,
-            levelIndex: _currentDiffIndex,
+        SongInfoService.getCommentsForSong(songId,
+            levelIndex: levelIndex,
             forceRefresh: true,
             serverRefresh: serverRefresh),
         CommentBlockStore.syncWithServer(),
       ]);
       final comments = results[0] as List<CommentItem>;
+      if (!isCurrent()) return;
+      // 读取失败可能返回空列表或旧缓存，保留已确认的评论及原列表。
+      if (published != null && !comments.any((c) => c.id == published.id)) {
+        return;
+      }
       final blocked = results[1] as List<BlockedCommentUser>;
       final blockedKeys =
           blocked.map((e) => '${e.dataSource}:${e.originalId}').toSet();
@@ -1130,7 +1156,7 @@ extension _SongInfoCommunity on _SongInfoPageState {
           'SongInfoPage: 评论加载完成，数量=${visible.length}，levelIndex=$_currentDiffIndex');
     } catch (e) {
       debugPrint('SongInfoPage: 评论加载失败: $e');
-      if (!mounted) return;
+      if (!isCurrent()) return;
       _update(() {
         _commentsLoading = false;
       });
@@ -1143,6 +1169,7 @@ extension _SongInfoCommunity on _SongInfoPageState {
     _update(() => _commentSubmitting = true);
 
     final content = _commentInputController.text.trim();
+    final songId = widget.songId;
     final levelIndex = _currentDiffIndex;
     DialogRoute<void>? sendingDialog;
     final navigator = Navigator.of(context, rootNavigator: true);
@@ -1194,7 +1221,7 @@ extension _SongInfoCommunity on _SongInfoPageState {
       }
 
       final result = await SongInfoService.createComment(
-        songId: widget.songId,
+        songId: songId,
         levelIndex: levelIndex,
         dataSource: _commentDataSource!,
         originalId: _commentOriginalId!,
@@ -1204,12 +1231,21 @@ extension _SongInfoCommunity on _SongInfoPageState {
       if (!mounted) return;
 
       if (result['success'] == true) {
+        if (widget.songId != songId || _currentDiffIndex != levelIndex) return;
         _commentInputController.clear();
         _update(() => _commentError = null);
         AppToast.show(context.l10n.flowCommentPosted,
             tone: AppToastTone.success);
-        // 重新加载评论
-        _loadComments();
+        final created = result['comment'];
+        unawaited(_loadComments(
+          serverRefresh: true,
+          published: created is CommentItem &&
+                  created.id > 0 &&
+                  created.songId == songId &&
+                  created.levelIndex == levelIndex
+              ? created
+              : null,
+        ));
       } else {
         final err = result['appError'];
         AppToast.showError(
