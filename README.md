@@ -14,13 +14,13 @@
 <a href="https://apps.apple.com/cn/app/chiffonmai/id6832199686"><img src="https://img.shields.io/badge/App%20Store-下载-0D96F6.svg?logo=appstore&logoColor=white" alt="App Store"></a>
 <img src="https://img.shields.io/badge/Platform-Android%20%7C%20iOS-blue.svg" alt="Platform">
 <img src="https://img.shields.io/badge/Flutter-3.41%2B-02569B.svg?logo=flutter&logoColor=white" alt="Flutter">
-<img src="https://img.shields.io/badge/Version-3.1.0%2B62-6C63FF.svg" alt="Version">
+<img src="https://img.shields.io/badge/Version-3.2.0%2B65-6C63FF.svg" alt="Version">
 <img src="https://img.shields.io/badge/License-MPL--2.0-brightgreen.svg" alt="License">
 <a href="https://github.com/ChiffonMai-Labs/ChiffonMai/actions/workflows/build_ios.yml"><img src="https://github.com/ChiffonMai-Labs/ChiffonMai/actions/workflows/build_ios.yml/badge.svg" alt="Build iOS"></a>
 
 <br/><br/>
 
-[English](README.en.md) · [v3.1.0 发布说明](docs/release-notes-3.1.0.md) · [官方网站](https://chiffonmai.cloud) · [QQ 交流群 291826702](https://qm.qq.com/q/bNUUN3aiaI)
+[English](README.en.md) · [v3.2.0 发布说明](docs/release-notes-3.2.0.md) · [官方网站](https://chiffonmai.cloud) · [QQ 交流群 291826702](https://qm.qq.com/q/bNUUN3aiaI)
 
 [下载安装](#下载和安装) · [功能一览](#功能一览) · [账号与同步](#账号绑定与成绩同步) · [常见问题](#常见问题) · [从源码构建](#从源码构建) · [开源与致谢](#开源和参与)
 
@@ -192,7 +192,7 @@ flutter build apk --release --dart-define="CLIENT_API_KEY=<客户端网关 Key>"
 - **黑屏 / 布局 / 性能问题**：先复现问题并尽快回到全屏，在「我的 → 运行诊断 → 打印日志」导出日志，附带手机型号、系统版本、复现步骤、发生时间和截图 / 录屏；小窗、Surface 或 Vulkan 类问题请一并附原始 `adb logcat -v threadtime -b main -b system -b crash`，请勿用 AI 摘要替代原始日志，提交前检查并剔除个人敏感信息。
 - **参与开发**：请先通过 Issue 对齐改动范围，再从分支提交 PR；验证范围与客户端构建规范见 [AGENTS.md](AGENTS.md)。
 - **安全披露**：发现安全漏洞或怀疑令牌、二维码泄露时，请直接发邮件至 [chiffonowo@foxmail.com](mailto:chiffonowo@foxmail.com)（标题注明 `[Security]`），确认前请勿提交公开 Issue。
-- **更新记录**：见 [v3.1.0 发布说明](docs/release-notes-3.1.0.md) 与 [v3.0.3 更新说明](docs/release-notes-3.0.3.md)。
+- **更新记录**：见 [v3.2.0 发布说明](docs/release-notes-3.2.0.md) 与 [v3.1.0 发布说明](docs/release-notes-3.1.0.md)。
 
 <div align="center">
 
