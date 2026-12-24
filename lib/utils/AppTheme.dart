@@ -1612,16 +1612,26 @@ class AppColors {
     final dark = brightness == Brightness.dark;
     final r = (rank ?? '').toUpperCase().trim();
     if (r == 'SSS+') {
-      return (
-        background: const Color(0xFFF5C542),
-        foreground: const Color(0xFF2B2100)
-      );
+      return dark
+          ? (
+              background: const Color(0xFF5C4308),
+              foreground: const Color(0xFFFFD866),
+            )
+          : (
+              background: const Color(0xFFF5C542),
+              foreground: const Color(0xFF2B2100),
+            );
     }
     if (r == 'SSS') {
-      return (
-        background: const Color(0xFFF7DE8C),
-        foreground: const Color(0xFF2B2100)
-      );
+      return dark
+          ? (
+              background: const Color(0xFF473912),
+              foreground: const Color(0xFFF3D98B),
+            )
+          : (
+              background: const Color(0xFFF7DE8C),
+              foreground: const Color(0xFF2B2100),
+            );
     }
     if (r.startsWith('SS')) {
       return dark
@@ -1706,6 +1716,61 @@ class AppColors {
             background: const Color(0xFFDCE8FA),
             foreground: const Color(0xFF1F4F8F)
           );
+  }
+
+  /// DX 分数星级徽章（✦1 ~ ✦6）的底色与字色，无星级时返回 null（调用方使用凹槽中性色）。
+  ///
+  /// 浅色模式保持游戏内星级底色配深字；深色模式采用低饱和深底配亮字，避免在暗色卡片上过亮刺眼。
+  static ({Color background, Color foreground})? starBadge(
+      String stars, Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    switch (stars) {
+      case '✦6':
+      case '✦5.5':
+        return dark
+            ? (
+                background: const Color(0xFF59420A),
+                foreground: const Color(0xFFFFD866),
+              )
+            : (
+                background: const Color(0xFFFFD700),
+                foreground: const Color(0xFF1F1A10),
+              );
+      case '✦5':
+        return dark
+            ? (
+                background: const Color(0xFF4A3F12),
+                foreground: const Color(0xFFF5E17A),
+              )
+            : (
+                background: Colors.yellow,
+                foreground: const Color(0xFF1F1A10),
+              );
+      case '✦4':
+      case '✦3':
+        return dark
+            ? (
+                background: const Color(0xFF4F2E14),
+                foreground: const Color(0xFFFFB870),
+              )
+            : (
+                background: Colors.orange,
+                foreground: const Color(0xFF1F1A10),
+              );
+      case '✦2':
+      case '✦1':
+        return dark
+            ? (
+                background: const Color(0xFF1E3A28),
+                foreground: const Color(0xFF9BE0B0),
+              )
+            : (
+                background: Colors.green.shade300,
+                foreground: const Color(0xFF1F1A10),
+              );
+      default:
+        return null;
+    }
   }
 
   /// 问题反馈状态色（参考 GitHub Issues 状态语义，自适应明暗主题）。

@@ -7,7 +7,6 @@ import '../utils/AppDesignTokens.dart';
 import '../utils/AppModePreferences.dart';
 import '../utils/AppTheme.dart';
 import '../utils/ChartDifficulty.dart';
-import '../utils/ColorUtil.dart';
 import 'MarqueeText.dart';
 
 /// 2026-11 UI 重构（B 方案）的公共组件。
@@ -1102,10 +1101,8 @@ class RatingTierChip extends StatelessWidget {
   }
 }
 
-/// 星级徽章（`✦5` 这类）：底色取游戏内的星级配色（[ColorUtil.getStarsColor]），
-/// 字固定深色。
-///
-/// 不直接把星级色当字色：黄 / 金 / 浅绿放在白卡片上几乎看不见。
+/// 星级徽章（`✦5` 这类）：配色见 [AppColors.starBadge]，浅色保留游戏内星级配色，
+/// 深色采用低饱和深底浅字；无星级时回落至凹槽中性色。
 class StarBadge extends StatelessWidget {
   final String stars;
   final double fontSize;
@@ -1114,13 +1111,11 @@ class StarBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = ColorUtil.getStarsColor(stars);
-    // 没有星级（getStarsColor 回落到白色）时用凹槽色，免得白底上一块白
-    final isEmpty = bg == Colors.white;
+    final c = AppColors.starBadge(stars, Theme.of(context).brightness);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
       decoration: BoxDecoration(
-        color: isEmpty ? AppSurfaces.inset(context) : bg,
+        color: c?.background ?? AppSurfaces.inset(context),
         borderRadius: BorderRadius.circular(AppDesignTokens.radiusPill),
       ),
       child: Text(
@@ -1128,9 +1123,7 @@ class StarBadge extends StatelessWidget {
         style: AppTheme.number(
           fontSize: fontSize,
           fontWeight: FontWeight.w800,
-          color: isEmpty
-              ? Theme.of(context).colorScheme.onSurfaceVariant
-              : const Color(0xFF1F1A10),
+          color: c?.foreground ?? Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
     );
