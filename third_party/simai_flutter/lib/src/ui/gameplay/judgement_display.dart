@@ -388,7 +388,7 @@ class SimaiJudgementSpriteSpec {
 
   static const SimaiJudgementSpriteSpec empty = SimaiJudgementSpriteSpec();
 
-  /// 主判定贴图相对路径（位于 `assets/judgements/` 下，如 `tap/UI_GAM_Perfect.png`）。
+  /// 主判定贴图相对路径（位于 `assets/judgements/` 下，如 `tap/UI_GAM_Perfect.webp`）。
   final String? primaryAsset;
 
   /// `x-B` / `x-E` 分行显示的 Fast/Late 副徽章相对路径。
@@ -411,8 +411,8 @@ class SimaiJudgementSpriteSpec {
   ) {
     if (!SimaiJudgementPresentation._allowsTiming(record, mode)) return null;
     return switch (record.timing) {
-      SimaiJudgeTiming.fast => 'tap/UI_GAM_Fast.png',
-      SimaiJudgeTiming.late => 'tap/UI_GAM_Late.png',
+      SimaiJudgeTiming.fast => 'tap/UI_GAM_Fast.webp',
+      SimaiJudgeTiming.late => 'tap/UI_GAM_Late.webp',
       SimaiJudgeTiming.none => null,
     };
   }
@@ -433,7 +433,7 @@ class SimaiJudgementSpriteSpec {
     if (variant == 'C' && timingBadge != null) {
       final prefix = timing == SimaiJudgeTiming.fast ? 'Fast' : 'Late';
       return SimaiJudgementSpriteSpec(
-        primaryAsset: 'tap/UI_GAM_$prefix$baseWord.png',
+        primaryAsset: 'tap/UI_GAM_$prefix$baseWord.webp',
         isBreakEmphasis: isBreakEmphasis,
       );
     }
@@ -462,8 +462,8 @@ class SimaiJudgementSpriteSpec {
         (record.grade == SimaiJudgeGrade.criticalPerfect ||
             record.grade == SimaiJudgeGrade.perfect)) {
       return SimaiJudgementSpriteSpec(
-        primaryAsset: 'tap/UI_GAM_Perfect.png',
-        flashAsset: 'tap/UI_GAM_Perfect_Break.png',
+        primaryAsset: 'tap/UI_GAM_Perfect.webp',
+        flashAsset: 'tap/UI_GAM_Perfect_Break.webp',
         subBadgeAsset: timingBadge,
         isBreakEmphasis: true,
       );
@@ -473,19 +473,19 @@ class SimaiJudgementSpriteSpec {
         if (mode.variant == 'D') return empty;
         if (mode.category == 1) {
           return const SimaiJudgementSpriteSpec(
-            primaryAsset: 'tap/UI_GAM_Perfect.png',
+            primaryAsset: 'tap/UI_GAM_Perfect.webp',
           );
         }
         return SimaiJudgementSpriteSpec(
-          primaryAsset: 'tap/UI_GAM_Critical.png',
-          flashAsset: isBreak ? 'tap/UI_GAM_Critical_Break.png' : null,
+          primaryAsset: 'tap/UI_GAM_Critical.webp',
+          flashAsset: isBreak ? 'tap/UI_GAM_Critical_Break.webp' : null,
           isBreakEmphasis: isBreak,
         );
       case SimaiJudgeGrade.perfect:
         // 粒度 1 的绝赞 P 已在上方提前返回；走到这里的粒度 2/3 绝赞 P 与普通 NOTE P 共用贴图、无闪烁红边与额外放大。
         return _resolveNonSlideTimed(
           baseWord: 'Perfect',
-          normalAsset: 'tap/UI_GAM_Perfect.png',
+          normalAsset: 'tap/UI_GAM_Perfect.webp',
           timingBadge: timingBadge,
           timing: record.timing,
           variant: mode.variant,
@@ -493,7 +493,7 @@ class SimaiJudgementSpriteSpec {
       case SimaiJudgeGrade.great:
         return _resolveNonSlideTimed(
           baseWord: 'Great',
-          normalAsset: 'tap/UI_GAM_Great.png',
+          normalAsset: 'tap/UI_GAM_Great.webp',
           timingBadge: timingBadge,
           timing: record.timing,
           variant: mode.variant,
@@ -501,14 +501,14 @@ class SimaiJudgementSpriteSpec {
       case SimaiJudgeGrade.good:
         return _resolveNonSlideTimed(
           baseWord: 'Good',
-          normalAsset: 'tap/UI_GAM_Good.png',
+          normalAsset: 'tap/UI_GAM_Good.webp',
           timingBadge: timingBadge,
           timing: record.timing,
           variant: mode.variant,
         );
       case SimaiJudgeGrade.miss:
         return const SimaiJudgementSpriteSpec(
-          primaryAsset: 'tap/UI_GAM_Miss.png',
+          primaryAsset: 'tap/UI_GAM_Miss.webp',
         );
     }
   }
@@ -525,7 +525,7 @@ class SimaiJudgementSpriteSpec {
         if (mode.variant == 'D') return empty;
         final suffix = (isBreak || mode.category >= 2) ? 'Critical' : 'Perfect';
         return SimaiJudgementSpriteSpec(
-          primaryAsset: 'slide/$shapePrefix$suffix.png',
+          primaryAsset: 'slide/$shapePrefix$suffix.webp',
           isSlideRibbon: true,
           isBreakEmphasis: isBreak,
         );
@@ -540,12 +540,12 @@ class SimaiJudgementSpriteSpec {
               ? 'Fast'
               : 'Late';
           return SimaiJudgementSpriteSpec(
-            primaryAsset: 'slide/$shapePrefix${prefix}Perfect_02.png',
+            primaryAsset: 'slide/$shapePrefix${prefix}Perfect_02.webp',
             isSlideRibbon: true,
             isBreakEmphasis: isBreak && mode.category == 1,
           );
         }
-        final baseRibbon = 'slide/${shapePrefix}Perfect.png';
+        final baseRibbon = 'slide/${shapePrefix}Perfect.webp';
         if ((mode.variant == 'B' || mode.variant == 'E') &&
             timingBadge != null) {
           return SimaiJudgementSpriteSpec(
@@ -573,19 +573,19 @@ class SimaiJudgementSpriteSpec {
               ? 'Fast'
               : 'Late';
           return SimaiJudgementSpriteSpec(
-            primaryAsset: 'slide/$shapePrefix$prefix${word}_02.png',
+            primaryAsset: 'slide/$shapePrefix$prefix${word}_02.webp',
             isSlideRibbon: true,
           );
         }
         final prefix = record.timing == SimaiJudgeTiming.late ? 'Late' : 'Fast';
         return SimaiJudgementSpriteSpec(
-          primaryAsset: 'slide/$shapePrefix$prefix${word}_01.png',
+          primaryAsset: 'slide/$shapePrefix$prefix${word}_01.webp',
           isSlideRibbon: true,
         );
       case SimaiJudgeGrade.miss:
         final suffix = record.timing == SimaiJudgeTiming.fast ? 'Fast' : 'Late';
         return SimaiJudgementSpriteSpec(
-          primaryAsset: 'slide/$shapePrefix$suffix.png',
+          primaryAsset: 'slide/$shapePrefix$suffix.webp',
           isSlideRibbon: true,
         );
     }

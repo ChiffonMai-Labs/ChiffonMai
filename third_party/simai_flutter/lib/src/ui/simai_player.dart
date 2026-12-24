@@ -43,46 +43,46 @@ enum SimaiBackgroundMode {
   judgeZone('判定区', '区', null),
 
   /// maimai（初代）
-  maimai('maimai', 'maimai', 'Outline_04.png'),
+  maimai('maimai', 'maimai', 'Outline_04.webp'),
 
   /// maimai GreeN
-  green('GreeN', 'GreeN', 'Outline_05.png'),
+  green('GreeN', 'GreeN', 'Outline_05.webp'),
 
   /// maimai ORANGE
-  orange('ORANGE', 'ORANGE', 'Outline_06.png'),
+  orange('ORANGE', 'ORANGE', 'Outline_06.webp'),
 
   /// maimai PiNK
-  pink('PiNK', 'PiNK', 'Outline_07.png'),
+  pink('PiNK', 'PiNK', 'Outline_07.webp'),
 
   /// maimai MURASAKi
-  murasaki('MURASAKi', 'MURASAKi', 'Outline_08.png'),
+  murasaki('MURASAKi', 'MURASAKi', 'Outline_08.webp'),
 
   /// maimai MiLK
-  milk('MiLK', 'MiLK', 'Outline_09.png'),
+  milk('MiLK', 'MiLK', 'Outline_09.webp'),
 
   /// maimai FiNALE
-  finale('FiNALE', 'FiNALE', 'Outline_10.png'),
+  finale('FiNALE', 'FiNALE', 'Outline_10.webp'),
 
   /// maimai DX
-  dx('DX', 'DX', 'Outline_11.png'),
+  dx('DX', 'DX', 'Outline_11.webp'),
 
   /// maimai DX Splash
-  splash('Splash', 'Splash', 'Outline_12.png'),
+  splash('Splash', 'Splash', 'Outline_12.webp'),
 
   /// maimai DX UNiVERSE
-  universe('UNiVERSE', 'UNiVERSE', 'Outline_13.png'),
+  universe('UNiVERSE', 'UNiVERSE', 'Outline_13.webp'),
 
   /// maimai DX FESTiVAL
-  festival('FESTiVAL', 'FESTiVAL', 'Outline_14.png'),
+  festival('FESTiVAL', 'FESTiVAL', 'Outline_14.webp'),
 
   /// maimai DX BUDDiES
-  buddies('BUDDiES', 'BUDDiES', 'Outline_15.png'),
+  buddies('BUDDiES', 'BUDDiES', 'Outline_15.webp'),
 
   /// maimai DX PRiSM
-  prism('PRiSM', 'PRiSM', 'Outline_16.png'),
+  prism('PRiSM', 'PRiSM', 'Outline_16.webp'),
 
   /// maimai DX CiRCLE
-  circle('CiRCLE', 'CiRCLE', 'Outline_17.png');
+  circle('CiRCLE', 'CiRCLE', 'Outline_17.webp');
 
   const SimaiBackgroundMode(this.label, this.shortLabel, this.outlineAssetFile);
 

@@ -1128,35 +1128,35 @@ class _SimaiJudgementModePreviewState extends State<SimaiJudgementModePreview> {
     final String? cpFile = hideMain
         ? null
         : (cat == 1
-              ? 'UI_GAM_Perfect.png'
+              ? 'UI_GAM_Perfect.webp'
               : (_flashOn
-                    ? 'UI_GAM_Critical_Break.png'
-                    : 'UI_GAM_Critical.png'));
+                    ? 'UI_GAM_Critical_Break.webp'
+                    : 'UI_GAM_Critical.webp'));
     final bool cpHighlight = !hideMain && cat != 1 && _flashOn;
     final String cpLabel = cat == 1 ? 'CP/P' : '绝赞CP(闪)';
 
     // 2) 快 Great
-    String? greatMain = 'UI_GAM_Great.png';
+    String? greatMain = 'UI_GAM_Great.webp';
     String? greatSub;
     if (variant == 'B' || variant == 'E') {
-      greatSub = 'UI_GAM_Fast.png';
+      greatSub = 'UI_GAM_Fast.webp';
     } else if (variant == 'C') {
-      greatMain = 'UI_GAM_FastGreat.png';
+      greatMain = 'UI_GAM_FastGreat.webp';
     } else if (variant == 'D') {
       greatMain = null;
-      greatSub = 'UI_GAM_Fast.png';
+      greatSub = 'UI_GAM_Fast.webp';
     }
 
     // 3) 慢 Good
-    String? goodMain = 'UI_GAM_Good.png';
+    String? goodMain = 'UI_GAM_Good.webp';
     String? goodSub;
     if (variant == 'B' || variant == 'E') {
-      goodSub = 'UI_GAM_Late.png';
+      goodSub = 'UI_GAM_Late.webp';
     } else if (variant == 'C') {
-      goodMain = 'UI_GAM_LateGood.png';
+      goodMain = 'UI_GAM_LateGood.webp';
     } else if (variant == 'D') {
       goodMain = null;
-      goodSub = 'UI_GAM_Late.png';
+      goodSub = 'UI_GAM_Late.webp';
     }
 
     // 4) 绝赞 P（仅粒度 1 合并 CP/P 时闪烁红边；粒度 2/3 与普通 NOTE P 共用贴图且无闪烁、无红边）
@@ -1167,19 +1167,19 @@ class _SimaiJudgementModePreviewState extends State<SimaiJudgementModePreview> {
     if (cat == 1) {
       if (!hideMain) {
         breakMain = _flashOn
-            ? 'UI_GAM_Perfect_Break.png'
-            : 'UI_GAM_Perfect.png';
+            ? 'UI_GAM_Perfect_Break.webp'
+            : 'UI_GAM_Perfect.webp';
         breakHighlight = _flashOn;
-        if (variant == 'E') breakSub = 'UI_GAM_Late.png';
+        if (variant == 'E') breakSub = 'UI_GAM_Late.webp';
       }
     } else {
       if (!hideMain) {
         breakMain = (cat == 3 && variant == 'C')
-            ? 'UI_GAM_LatePerfect.png'
-            : 'UI_GAM_Perfect.png';
+            ? 'UI_GAM_LatePerfect.webp'
+            : 'UI_GAM_Perfect.webp';
       }
       if (variant == 'E' || (cat == 3 && (variant == 'B' || variant == 'D'))) {
-        breakSub = 'UI_GAM_Late.png';
+        breakSub = 'UI_GAM_Late.webp';
       }
     }
 
