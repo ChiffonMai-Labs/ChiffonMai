@@ -1,8 +1,8 @@
 # ChiffonMai Privacy Policy
 
-Updated: October 25, 2026
+Updated: December 24, 2026
 
-Effective: October 25, 2026
+Effective: December 24, 2026
 
 This Policy explains how ChiffonMai processes personal information when providing the application and associated online services. The developer and maintainer is ChiffonOwO, contactable at [chiffonowo@foxmail.com](mailto:chiffonowo@foxmail.com).
 
@@ -35,6 +35,12 @@ When brief profile display is off, that drawer's content is not provided. Anonym
 Community avatars, titles, nameplates and backgrounds you choose and sync are associated with your account on the server for identity display in community features, rankings and multiplayer. After identity verification, automatic check-in on the first launch each day submits identifiers and credentials to record check-in dates, consecutive days, experience and app level.
 
 For comments and ratings, the server processes account identifiers, nickname, submitted content and time for display, updating, deletion and necessary content management. Other users can view public content.
+
+Issues, feature requests, proposals, attachments and replies may be public alongside your nickname and avatar. Posts may also show your app version and platform. We store content, timestamps and hashed client identifiers to follow up, identify authors, prevent duplicates and address abuse. Redact personal details from screenshots before posting. Only administrators receive the email, QQ number or service account in the private contact field for follow-up and appeals. Check any prefilled account before requesting a review of participation restrictions. We use your explanation, related records and the outcome to investigate and reply.
+
+Surveys are optional. We store answers, timestamps, app version, platform and hashed client identifiers. We may link these to a player ID, nickname and avatar to prevent duplicate responses, analyze feedback, improve features and issue rewards. iOS widgets and Live Activities use local shared storage or system interfaces to show selected scores, favorites or sync progress. Others may see information on the Lock Screen.
+
+When deleting an account in Me, check the scope and results shown. Feedback, attachments, replies, survey responses and appeals may remain. During operation of the service, we keep these records for follow-up, analysis, rewards and dispute resolution. There is no single automatic deletion period. To request access, correction or deletion, email us at the address below with the relevant title, date and necessary account identifier. Do not send passwords or tokens.
 
 ### 5. Multiplayer song guessing
 
@@ -72,7 +78,7 @@ Recent diagnostic logs are kept locally. If you export them, the file includes a
 
 Manage permissions in onboarding, relevant features or OS settings. Refusing an optional permission does not affect other features.
 
-- **Photos, media or storage:** choose backgrounds, cover art and images for recognition, and save or access exports. Scope depends on your OS and authorization choice.
+- **Photos, media or storage:** choose backgrounds, cover art, feedback attachments and images for recognition, and save or access exports. Scope depends on your OS and authorization choice.
 - **Camera:** take recognition images or scan QR codes for sign-in or authorization, only after you enter the relevant feature.
 - **Location:** locate yourself on arcade maps and calculate distances. You can still browse maps manually without permission.
 - **Notifications:** background music notifications and playback controls, not reading your notification content.

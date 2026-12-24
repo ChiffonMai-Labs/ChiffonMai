@@ -22,7 +22,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>使用相机拍摄曲绘或成绩画面以进行识别。</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>需要访问您的相册以保存导出的图片</string>
+	<string>选择反馈附图、用于识别的曲绘或成绩图片，以及自定义背景。</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>将导出的图片和视频保存到相册。</string>
 
