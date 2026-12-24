@@ -9,6 +9,7 @@ import '../../utils/AppTheme.dart';
 import '../../utils/ChartDifficulty.dart';
 import '../../utils/CharterCatalog.dart';
 import '../../utils/CoverUtil.dart';
+import '../../utils/StringUtil.dart';
 import '../../widgets/AnimatedChoiceBar.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
@@ -113,7 +114,11 @@ class _CharterProfilePageState extends State<CharterProfilePage> {
                       final works =
                           raw == null ? data.all : data.signatures[raw]!;
                       final versions = works
-                          .map((w) => w.song.basicInfo.from)
+                          .where((w) => w.song.basicInfo.from.trim().isNotEmpty)
+                          .map((w) => StringUtil.formatVersion2WithFlag(
+                                w.song.basicInfo.from,
+                                w.song.isExtra,
+                              ))
                           .where((v) => v.isNotEmpty)
                           .toSet();
                       final selected = raw == _signature;
