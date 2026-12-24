@@ -2248,6 +2248,46 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rankingUploadIncompleteLead => '成绩已刷新并保存。本次排行榜上传未全部完成。';
 
   @override
+  String get participationTitle => '账号参与权限';
+
+  @override
+  String get participationNormal => '当前账号没有参与限制。';
+
+  @override
+  String get participationLogin => '请先登录当前数据源账号，再试一次。';
+
+  @override
+  String get participationUnknown => '暂时无法核实账号状态，请稍后重新打开。';
+
+  @override
+  String get participationAppeal => '反馈或申请复核';
+
+  @override
+  String get participationHelp => '如有疑问，请前往系统设置的「账号参与权限」申请复核。';
+
+  @override
+  String get participationPrivacy =>
+      '标题、正文和图片会公开。账号已填入仅开发者可见的联系方式，请勿在公开内容中附上账号、登录凭证或二维码。';
+
+  @override
+  String get participationFrozen =>
+      '账号正在审核，暂时隐藏排名与公开资料，暂停上榜、经验和奖励。仍可同步成绩、评论、评分和联机。';
+
+  @override
+  String get participationBlocked =>
+      '管理员已停用该账号的上榜、公开资料、评论、评分、装扮修改、经验与奖励、联机、自动同步和功能许愿。仍可手动同步、查分、浏览和反馈。';
+
+  @override
+  String get participationDenied =>
+      '管理员已限制该账号的公共参与和自动同步。仍可手动查分，可在系统设置的「账号参与权限」申请复核。';
+
+  @override
+  String get participationSince => '限制开始时间';
+
+  @override
+  String get participationUntil => '解除时间由管理员复核决定。';
+
+  @override
   String get rankingGuardFrozen => '排行榜上传资格已暂停，正在人工审核。审核期间你在排行榜上的数据会暂时隐藏。';
 
   @override
@@ -20891,6 +20931,46 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get rankingUploadIncompleteLead => '成績已重新整理並儲存。本次排行榜上傳未全部完成。';
+
+  @override
+  String get participationTitle => '帳號參與權限';
+
+  @override
+  String get participationNormal => '目前帳號沒有參與限制。';
+
+  @override
+  String get participationLogin => '請先登入目前的資料來源帳號，再試一次。';
+
+  @override
+  String get participationUnknown => '暫時無法確認帳號狀態，請稍後重新開啟。';
+
+  @override
+  String get participationAppeal => '回報或申請複查';
+
+  @override
+  String get participationHelp => '如有疑問，請前往系統設定的「帳號參與權限」申請複查。';
+
+  @override
+  String get participationPrivacy =>
+      '標題、內文和圖片會公開。帳號已填入僅開發者可見的聯絡方式，請勿在公開內容中附上帳號、登入憑證或 QR Code。';
+
+  @override
+  String get participationFrozen =>
+      '帳號正在審核，暫時隱藏排名與公開資料，暫停上榜、經驗和獎勵。仍可同步成績、留言、評分和連線遊玩。';
+
+  @override
+  String get participationBlocked =>
+      '管理員已停用此帳號的上榜、公開資料、留言、評分、裝扮修改、經驗與獎勵、連線遊玩、自動同步和功能許願。仍可手動同步、查分、瀏覽和回報。';
+
+  @override
+  String get participationDenied =>
+      '管理員已限制此帳號的公開參與和自動同步。仍可手動查分，可在系統設定的「帳號參與權限」申請複查。';
+
+  @override
+  String get participationSince => '限制開始時間';
+
+  @override
+  String get participationUntil => '解除時間由管理員複查決定。';
 
   @override
   String get rankingGuardFrozen => '排行榜上傳資格已暫停，正在人工審核。審核期間你在排行榜上的資料會暫時隱藏。';

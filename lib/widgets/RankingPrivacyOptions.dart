@@ -38,12 +38,15 @@ class _RankingPrivacyOptionsState extends State<RankingPrivacyOptions> {
   void initState() {
     super.initState();
     if (widget.divingFishSource) _mask.refresh();
-    RankingUploadGuard.load();
+    RankingUploadGuard.refreshSource(widget.dataSourceKey);
   }
 
   @override
   void didUpdateWidget(covariant RankingPrivacyOptions oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.dataSourceKey != oldWidget.dataSourceKey) {
+      RankingUploadGuard.refreshSource(widget.dataSourceKey);
+    }
     // 对话框里切到水鱼时再确认一次最新设置
     if (widget.divingFishSource && !oldWidget.divingFishSource) {
       _mask.refresh();
@@ -69,9 +72,10 @@ class _RankingPrivacyOptionsState extends State<RankingPrivacyOptions> {
               context.l10n.flowRankingDivingFishMasked,
           };
           if (blocked && widget.participate) {
+            final source = widget.dataSourceKey;
             // 不能在 build 里改父级状态，下一帧再把勾选取消
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted && widget.participate) {
+              if (mounted && widget.participate && widget.dataSourceKey == source) {
                 widget.onChanged(false, false, false);
               }
             });

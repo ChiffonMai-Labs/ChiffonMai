@@ -1,3 +1,4 @@
+import '../RankingList/RankingUploadGuard.dart';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -8,6 +9,7 @@ import '../../entity/LuoXue/Collection.dart';
 import '../../manager/DivingFish/DivingFishOAuthManager.dart';
 import '../../utils/ApiClient.dart';
 import '../../utils/AppError.dart';
+import '../../widgets/AppToast.dart';
 import '../../utils/CurrentDataSourceNotifier.dart';
 import '../../utils/SecureCredentialStore.dart';
 import '../Account/AccountStore.dart';
@@ -374,16 +376,26 @@ class CommunityAvatarStore extends ValueNotifier<AvatarSyncState> {
       if (members != null)
         'travelTeam': members.map((member) => member.toJson()).toList(),
       if (partner != null) 'travelPartner': _item(partner),
-    });
+    }, reportFailure: true);
     await sync(player);
     final entry = _entry(prefs, player);
     return entry['pending'] != true;
   }
 
-  Future<void> _selectFields(Map<String, dynamic> choices) {
-    if (choices.isEmpty) return Future.value();
-    final player = value.playerId,
-        optimistic = {
+  Future<void> _selectFields(Map<String, dynamic> choices, {bool reportFailure = false}) async {
+    if (choices.isEmpty) return;
+    final player = value.playerId;
+    if (player != null) {
+      try {
+        await RankingUploadGuard.check(player);
+      } on AppError catch (e) {
+        if (reportFailure) rethrow;
+        if (value.playerId == player) AppToast.showError(e);
+        return;
+      }
+      if (value.playerId != player) return;
+    }
+    final optimistic = {
           ...value.appearance,
           ...choices,
           'pending': true,
@@ -560,6 +572,12 @@ class CommunityAvatarStore extends ValueNotifier<AvatarSyncState> {
         });
         if (!applied) rerun = true;
       } else {
+        try {
+          await RankingUploadGuard.check(player);
+        } on AppError catch (e) {
+          _publish(player, entry, e.userMessage, AvatarSyncLevel.error);
+          return;
+        }
         for (var attempt = 0; attempt < 3; attempt++) {
           final generation = entry['generation'], dirty = _dirty(entry);
           final result = await ApiClient.put(Uri.parse(_endpoint),

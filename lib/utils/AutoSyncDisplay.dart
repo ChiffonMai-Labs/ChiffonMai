@@ -99,6 +99,7 @@ class AutoSyncDisplay {
 
   /// 失败原因短标签，用于 Hub 摘要这种一行宽度有限的场景。
   static String errorBrief(String? code) => switch (code) {
+        'account_blacklisted' => appL10n.participationDenied,
         'run_timeout' => appL10n.flowProcessingTimedOut,
         'quota_unavailable' || 'quota_wait' => appL10n.flowQuotaInsufficient,
         'upstream_wait' ||

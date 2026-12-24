@@ -33,6 +33,8 @@ import 'WallpaperCropPage.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/AppDialogs.dart';
+import '../../service/RankingList/RankingUploadGuard.dart';
+import '../Community/IssueCreatePage.dart';
 import '../../service/Community/CommentBlockStore.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/AppSwitch.dart';
@@ -812,6 +814,12 @@ class _SettingsPageState extends State<SettingsPage> {
         title: context.l10n.blockedUsersSection,
         icon: Icons.block_outlined,
         children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(context.l10n.participationTitle),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: _showParticipation,
+          ),
           ValueListenableBuilder<int>(
             valueListenable: CommentBlockStore.revision,
             builder: (context, _, __) => FutureBuilder<List<BlockedCommentUser>>(
@@ -834,6 +842,54 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ],
       );
+
+  Future<void> _showParticipation() async {
+    final player = await RankingUploadGuard.currentPlayer();
+    if (!mounted) return;
+    if (player == null) {
+      AppToast.showError(RankingUploadGuard.loginError());
+      return;
+    }
+    final request = RankingUploadGuard.refreshStatus(player);
+    final appeal = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AppAlertDialog(
+        title: Text(dialog.l10n.participationTitle),
+        content: SingleChildScrollView(
+          child: FutureBuilder<RankingGuardState?>(
+            future: request,
+            builder: (context, snapshot) {
+              final l = context.l10n;
+              final state = snapshot.data;
+              final since = RankingUploadGuard.since(player);
+              final restricted = state != null && state != RankingGuardState.normal;
+              final description = switch (state) {
+                RankingGuardState.normal => l.participationNormal,
+                RankingGuardState.frozen => l.participationFrozen,
+                RankingGuardState.blacklisted => l.participationBlocked,
+                null => snapshot.connectionState == ConnectionState.done
+                    ? l.participationUnknown : l.flowLoading2,
+              };
+              return Text([
+                player,
+                description,
+                if (restricted && since != null)
+                  '${l.participationSince}  ${MaterialLocalizations.of(context).formatMediumDate(since)} ${TimeOfDay.fromDateTime(since).format(context)}',
+                if (restricted) l.participationUntil,
+              ].join('\n\n'));
+            },
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog), child: Text(dialog.l10n.featureClose)),
+          TextButton(onPressed: () => Navigator.pop(dialog, true), child: Text(dialog.l10n.participationAppeal)),
+        ],
+      ),
+    );
+    if (!mounted || appeal != true) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => IssueCreatePage(reviewAccount: player)));
+  }
 
   Future<void> _showBlockedUsers() => showDialog<void>(
         context: context,

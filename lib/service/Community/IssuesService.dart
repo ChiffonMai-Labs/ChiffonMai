@@ -1,3 +1,4 @@
+import '../RankingList/RankingUploadGuard.dart';
 import 'dart:convert';
 import 'dart:io' show Platform;
 import 'dart:typed_data';
@@ -14,6 +15,7 @@ import '../../utils/SecureCredentialStore.dart';
 import '../../utils/UserProfileNotifier.dart';
 import '../SongInfo/SongInfoService.dart';
 import 'CommunityAvatarStore.dart';
+import 'CommunityProfileAuthorization.dart';
 
 class IssueReporterIdentity {
   final String? playerId;
@@ -254,10 +256,16 @@ class IssuesService {
     String? nickname,
     String? contact,
     bool includeEnvironment = true,
+    bool accountReview = false,
   }) async {
-    final identity = await resolveReporterIdentity();
+    final identity = accountReview
+        ? const IssueReporterIdentity()
+        : await resolveReporterIdentity();
     final env = includeEnvironment ? await collectEnvironmentInfo() : null;
     final headers = await _buildHeaders(includeJsonContentType: true);
+    if (type == IssueType.feature) {
+      headers.addAll(await RankingUploadGuard.participationHeaders(identity.playerId));
+    }
     final effectiveNick = (nickname?.trim().isNotEmpty ?? false)
         ? nickname!.trim()
         : identity.nickname;
@@ -296,9 +304,18 @@ class IssuesService {
     int issueId,
     String body, {
     List<String> images = const [],
+    bool ownIssue = false,
+    bool anonymousAuthor = false,
   }) async {
-    final identity = await resolveReporterIdentity();
+    final identity = anonymousAuthor
+        ? const IssueReporterIdentity()
+        : await resolveReporterIdentity();
     final headers = await _buildHeaders(includeJsonContentType: true);
+    if (!ownIssue) {
+      headers.addAll(await RankingUploadGuard.participationHeaders(identity.playerId));
+    } else if (identity.playerId != null) {
+      headers.addAll(await CommunityProfileAuthorization.ownerHeaders(identity.playerId!));
+    }
     final response = await ApiClient.post(
       Uri.parse('${ApiUrls.IssuesBaseUrl}/$issueId/comments'),
       headers: headers,
@@ -327,6 +344,7 @@ class IssuesService {
   Future<({bool hasUpvoted, int upvoteCount})> toggleUpvote(int issueId) async {
     final identity = await resolveReporterIdentity();
     final headers = await _buildHeaders(includeJsonContentType: true);
+    headers.addAll(await RankingUploadGuard.participationHeaders(identity.playerId));
     final response = await ApiClient.post(
       Uri.parse('${ApiUrls.IssuesBaseUrl}/$issueId/upvote'),
       headers: headers,

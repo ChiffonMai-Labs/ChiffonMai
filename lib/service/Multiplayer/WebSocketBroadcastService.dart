@@ -1,3 +1,4 @@
+import '../RankingList/RankingUploadGuard.dart';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -7,6 +8,8 @@ import 'package:flutter/foundation.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:web_socket_channel/status.dart' as status;
 import '../../utils/AppError.dart';
+import '../../api/ApiUrls.dart';
+import '../../utils/ApiClient.dart';
 
 // 消息回调类型
 typedef MessageCallback = void Function(Map<String, dynamic> message);
@@ -317,17 +320,32 @@ class WebSocketBroadcastService {
     }
 
     try {
+      final channel = _channel;
+      final player = await RankingUploadGuard.currentPlayer();
+      final response = await ApiClient.post(
+        Uri.parse('${ApiUrls.BackendBaseUrl}/api/multiplayer/ticket'),
+        headers: await RankingUploadGuard.participationHeaders(player),
+        body: jsonEncode({'playerId': player}),
+      );
+      if (response.statusCode == 401) throw RankingUploadGuard.loginError();
+      if (response.statusCode != 200) throw ApiClient.parseError(response, stage: '验证联机账号');
+      final ticket = (jsonDecode(response.body) as Map)['ticket'];
+      if (player != await RankingUploadGuard.currentPlayer() || channel != _channel ||
+          ticket is! String || ticket.isEmpty) {
+        throw RankingUploadGuard.loginError();
+      }
       final data = json.encode({
         'action': 'initialize',
         'payload': {
+          'account': player,
+          'ticket': ticket,
           'nickname': nickname,
           'avatarId': _avatarId,
           'coverPreparationVersion': 1,
           if (_resumePlayerId != null) 'resumePlayerId': _resumePlayerId,
         },
       });
-      debugPrint('[WebSocket] 准备发送初始化消息: $data');
-      _channel!.sink.add(data);
+      channel!.sink.add(data);
       debugPrint('[WebSocket] 初始化消息已发送');
     } catch (e) {
       debugPrint('[WebSocket] 发送初始化消息失败: $e');

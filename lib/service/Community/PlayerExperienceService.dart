@@ -1,3 +1,4 @@
+import '../RankingList/RankingUploadGuard.dart';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import '../../utils/UserProfileNotifier.dart';
 import 'dart:async';
@@ -180,6 +181,7 @@ class PlayerExperienceService extends ValueNotifier<Map<String, dynamic>?> {
           notifyListeners();
         }
       }
+      await RankingUploadGuard.check(player, experience: true);
       final request = activity ?? {'kind': 'daily'};
       final clientToken = prefs.getString(CacheKeyConstant.issueClientToken);
       final response = await ApiClient.post(
@@ -229,6 +231,14 @@ class PlayerExperienceService extends ValueNotifier<Map<String, dynamic>?> {
       }
       value = data;
     } catch (e) {
+      if (e is AppError && e.code.startsWith('ACCOUNT-')) {
+        if (player == await _currentPlayer()) {
+          message = e.userMessage;
+          notifyListeners();
+        }
+        if (activity?['kind'] == 'center') rethrow;
+        return;
+      }
       if (activity != null) {
         if (player == await _currentPlayer()) {
           message = appL10n.xpFailed;

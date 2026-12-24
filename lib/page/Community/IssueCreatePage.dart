@@ -16,7 +16,9 @@ import 'IssueUiWidgets.dart';
 
 /// 提交新问题反馈或功能许愿页面。
 class IssueCreatePage extends StatefulWidget {
-  const IssueCreatePage({super.key, this.charterProposal = false});
+  const IssueCreatePage({super.key, this.charterProposal = false, this.reviewAccount});
+
+  final String? reviewAccount;
 
   final bool charterProposal;
   static const charterPrefix = '[Charter]';
@@ -44,7 +46,10 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
   @override
   void initState() {
     super.initState();
-    if (widget.charterProposal) {
+    if (widget.reviewAccount != null) {
+      _contactController.text = widget.reviewAccount!;
+    }
+    if (widget.charterProposal || widget.reviewAccount != null) {
       _type = IssueType.other;
       _includeEnvironment = false;
     }
@@ -52,7 +57,9 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
   }
 
   Future<void> _loadContextInfo() async {
-    final identityFuture = IssuesService.instance.resolveReporterIdentity();
+    final identityFuture = widget.reviewAccount == null
+        ? IssuesService.instance.resolveReporterIdentity()
+        : Future.value(const IssueReporterIdentity());
     final envFuture = IssuesService.instance.collectEnvironmentInfo();
     final identity = await identityFuture;
     final env = await envFuture;
@@ -169,6 +176,7 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
         nickname: nick.isEmpty ? null : nick,
         contact: _contactController.text.trim(),
         includeEnvironment: _includeEnvironment,
+        accountReview: widget.reviewAccount != null,
       );
       if (!mounted) return;
       AppToast.show(
@@ -187,7 +195,9 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
                 stage: '提交反馈',
                 source: 'chiffonmai',
               ),
-        title: widget.charterProposal ? l10n.charterNew : l10n.issueCreateTitle,
+        title: widget.reviewAccount != null
+          ? l10n.participationAppeal
+          : widget.charterProposal ? l10n.charterNew : l10n.issueCreateTitle,
       );
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -208,7 +218,9 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
     };
 
     return BackgroundPageScaffold(
-      title: widget.charterProposal ? l10n.charterNew : l10n.issueCreateTitle,
+      title: widget.reviewAccount != null
+          ? l10n.participationAppeal
+          : widget.charterProposal ? l10n.charterNew : l10n.issueCreateTitle,
       resizeToAvoidBottomInset: false,
       child: Padding(
         padding: EdgeInsets.only(bottom: bottomInset),
@@ -223,7 +235,9 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (widget.charterProposal)
+              if (widget.reviewAccount != null)
+                Text(l10n.participationPrivacy)
+              else if (widget.charterProposal)
                 CharterProposalNoticeCard(message: l10n.charterReview)
               else
                 AnimatedChoiceBar<IssueType>(

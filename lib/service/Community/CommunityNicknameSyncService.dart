@@ -1,3 +1,4 @@
+import '../RankingList/RankingUploadGuard.dart';
 import 'dart:convert';
 
 import '../../utils/ApiClient.dart';
@@ -28,6 +29,7 @@ class CommunityNicknameSyncService {
       final operation = _writes.then((_) async {
         final headers = await captured;
         if (headers == null) return false;
+        await RankingUploadGuard.check(playerId);
         return _sync(playerId, name, headers);
       });
       _writes =

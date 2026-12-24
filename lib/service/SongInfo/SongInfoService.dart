@@ -1,3 +1,4 @@
+import '../RankingList/RankingUploadGuard.dart';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import '../AWMC/AwmcChartMetadata.dart';
 import '../../manager/AWMC/AwmcForumOAuthManager.dart';
@@ -1033,11 +1034,8 @@ class SongInfoService {
     try {
       final response = await ApiClient.post(
         Uri.parse(ApiUrls.CommentsCreateUrl),
-        headers: {
-          'Content-Type': 'application/json',
-          if (dataSource == 'awmc')
-            ...await AwmcForumOAuthManager.authHeaders(originalId),
-        },
+        headers: await RankingUploadGuard.participationHeaders(
+            '$dataSource:$originalId'),
         body: json.encode({
           'songId': songId,
           'levelIndex': levelIndex,
@@ -1530,11 +1528,8 @@ class SongInfoService {
       final url = Uri.parse(ApiUrls.RatingsCreateUrl);
       final response = await ApiClient.post(
         url,
-        headers: {
-          'Content-Type': 'application/json',
-          if (identity.dataSource == 'awmc')
-            ...await AwmcForumOAuthManager.authHeaders(identity.originalId),
-        },
+        headers: await RankingUploadGuard.participationHeaders(
+            '${identity.dataSource}:${identity.originalId}'),
         body: json.encode({
           'songId': songId,
           'levelIndex': levelIndex,

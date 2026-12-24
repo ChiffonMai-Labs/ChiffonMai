@@ -1,3 +1,4 @@
+import '../RankingList/RankingUploadGuard.dart';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'dart:convert';
 import 'dart:async';
@@ -504,10 +505,21 @@ class AutoSyncService {
     return parsed;
   }
 
+  Future<void> _checkAccess(String account) async {
+    try {
+      await RankingUploadGuard.check(account);
+    } on AppError catch (e) {
+      throw AutoSyncException(e.userMessage, code: 'account_blacklisted', httpStatus: 403);
+    }
+  }
+
   Future<AutoSyncTask> _request(
       String method, AutoSyncRegistration registration,
       {Map<String, dynamic>? body, String? action}) async {
     try {
+      if (method == 'PUT' || method == 'POST') {
+        await _checkAccess(registration.accountKey);
+      }
       final suffix = method == 'POST' ? '/${action ?? 'credential'}' : '';
       final uri = Uri.parse('${ApiUrls.AutoSyncTaskUrl}$suffix');
       final headers = {
@@ -754,6 +766,7 @@ class AutoSyncService {
     String? credential,
     required int userId,
   }) async {
+    await _checkAccess('$source:$accountId');
     final trimmedCredential = credential?.trim();
     final response = await ApiClient.post(
       Uri.parse('${ApiUrls.AutoSyncTaskUrl}/recover'),
@@ -960,6 +973,7 @@ class AutoSyncService {
   }
 
   static String errorMessage(String? code) => switch (code) {
+        'account_blacklisted' => appL10n.participationDenied,
         'target_records_failed' => appL10n.svcCouldNotVerifyTheTargetAccountScores,
         'already_registered' => appL10n.svcAnAutoSyncTaskAlreadyExistsTrying,
         'task_not_found' => appL10n.svcNoMatchingAutoSyncTaskWasFound,

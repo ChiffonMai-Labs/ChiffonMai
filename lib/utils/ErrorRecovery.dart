@@ -79,6 +79,8 @@ class ErrorRecovery {
   // 优先处理服务端的业务错误。相同的 403、409 或 429 可能需要完全不同的操作。
   static String? _businessSteps(String code, AppLocalizations l) =>
       switch (code) {
+        'ACCOUNT-FROZEN' || 'ACCOUNT-BLACKLISTED' => l.participationHelp,
+        'ACCOUNT-REQUIRED' => l.participationLogin,
         'SYNC-QR-GATEWAY' ||
         'SYNC-QUICK-GATEWAY' ||
         'SRV-GATEWAY-FAILED' =>

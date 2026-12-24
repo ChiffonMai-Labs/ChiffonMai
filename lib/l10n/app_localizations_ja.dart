@@ -2279,6 +2279,46 @@ class AppLocalizationsJa extends AppLocalizations {
       'スコアは更新・保存されました。ランキングへのアップロードはすべて完了していません。';
 
   @override
+  String get participationTitle => 'アカウントの利用制限';
+
+  @override
+  String get participationNormal => '現在のアカウントに利用制限はありません。';
+
+  @override
+  String get participationLogin => '現在のデータソースにログインしてから、もう一度お試しください。';
+
+  @override
+  String get participationUnknown => 'アカウントの状態を確認できません。しばらくしてから再度開いてください。';
+
+  @override
+  String get participationAppeal => '報告・再審査の申請';
+
+  @override
+  String get participationHelp => '再審査は設定の「アカウントの利用制限」から申請してください。';
+
+  @override
+  String get participationPrivacy =>
+      'タイトル、本文、画像は公開されます。アカウントは開発者のみが閲覧できる連絡先に入力済みです。公開内容にアカウント、認証情報、QR コードを含めないでください。';
+
+  @override
+  String get participationFrozen =>
+      '審査中のため、ランキングと公開プロフィールは非表示となり、順位の登録、経験値と報酬の付与は停止中です。同期、コメント、評価、マルチプレイは利用できます。';
+
+  @override
+  String get participationBlocked =>
+      '管理者によりランキング参加、プロフィール公開、コメント、評価、着せ替え変更、経験値・報酬の獲得、マルチプレイ、自動同期、機能リクエストが制限されています。手動同期、スコア確認、閲覧、報告は利用できます。';
+
+  @override
+  String get participationDenied =>
+      '公開機能への参加と自動同期が制限されています。手動でスコアを確認できます。再審査は設定の「アカウントの利用制限」から申請してください。';
+
+  @override
+  String get participationSince => '制限開始日時';
+
+  @override
+  String get participationUntil => '解除時期は管理者の審査で決まります。';
+
+  @override
   String get rankingGuardFrozen =>
       'ランキングへのアップロード資格を一時停止し、手動で審査しています。審査中はランキング上のデータが非表示になります。';
 

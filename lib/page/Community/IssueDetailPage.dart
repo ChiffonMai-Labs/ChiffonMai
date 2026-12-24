@@ -283,6 +283,8 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
         final created = await IssuesService.instance.postComment(
           issue.id,
           text,
+          ownIssue: issue.isMine,
+          anonymousAuthor: issue.isMine && issue.authorPlayerId == null,
           images: uploadedUrls,
         );
         if (!mounted) return;

@@ -1,4 +1,5 @@
 import '../../utils/AppError.dart';
+import '../../service/RankingList/RankingUploadGuard.dart';
 import 'package:flutter/material.dart';
 
 import '../../entity/AWMC/AwmcCabinetAppearance.dart';
@@ -32,6 +33,13 @@ abstract final class AwmcCabinetAppearanceFlow {
       AppToast.show(l10n.cabinetAppearanceSignIn, tone: AppToastTone.warning);
       return;
     }
+    try {
+      await RankingUploadGuard.check(player);
+    } on AppError catch (e) {
+      if (context.mounted) AppToast.showError(e);
+      return;
+    }
+    if (!context.mounted || store.value.playerId != player) return;
     // 立即弹出二维码输入框，同时并发同步云端装扮状态，避免先等网络请求再弹框。
     final syncFuture = store.sync(player);
     final qr = await showDialog<String>(

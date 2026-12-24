@@ -4295,6 +4295,78 @@ abstract class AppLocalizations {
   /// **'成绩已刷新并保存。本次排行榜上传未全部完成。'**
   String get rankingUploadIncompleteLead;
 
+  /// No description provided for @participationTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'账号参与权限'**
+  String get participationTitle;
+
+  /// No description provided for @participationNormal.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前账号没有参与限制。'**
+  String get participationNormal;
+
+  /// No description provided for @participationLogin.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先登录当前数据源账号，再试一次。'**
+  String get participationLogin;
+
+  /// No description provided for @participationUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法核实账号状态，请稍后重新打开。'**
+  String get participationUnknown;
+
+  /// No description provided for @participationAppeal.
+  ///
+  /// In zh, this message translates to:
+  /// **'反馈或申请复核'**
+  String get participationAppeal;
+
+  /// No description provided for @participationHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'如有疑问，请前往系统设置的「账号参与权限」申请复核。'**
+  String get participationHelp;
+
+  /// No description provided for @participationPrivacy.
+  ///
+  /// In zh, this message translates to:
+  /// **'标题、正文和图片会公开。账号已填入仅开发者可见的联系方式，请勿在公开内容中附上账号、登录凭证或二维码。'**
+  String get participationPrivacy;
+
+  /// No description provided for @participationFrozen.
+  ///
+  /// In zh, this message translates to:
+  /// **'账号正在审核，暂时隐藏排名与公开资料，暂停上榜、经验和奖励。仍可同步成绩、评论、评分和联机。'**
+  String get participationFrozen;
+
+  /// No description provided for @participationBlocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'管理员已停用该账号的上榜、公开资料、评论、评分、装扮修改、经验与奖励、联机、自动同步和功能许愿。仍可手动同步、查分、浏览和反馈。'**
+  String get participationBlocked;
+
+  /// No description provided for @participationDenied.
+  ///
+  /// In zh, this message translates to:
+  /// **'管理员已限制该账号的公共参与和自动同步。仍可手动查分，可在系统设置的「账号参与权限」申请复核。'**
+  String get participationDenied;
+
+  /// No description provided for @participationSince.
+  ///
+  /// In zh, this message translates to:
+  /// **'限制开始时间'**
+  String get participationSince;
+
+  /// No description provided for @participationUntil.
+  ///
+  /// In zh, this message translates to:
+  /// **'解除时间由管理员复核决定。'**
+  String get participationUntil;
+
   /// No description provided for @rankingGuardFrozen.
   ///
   /// In zh, this message translates to:

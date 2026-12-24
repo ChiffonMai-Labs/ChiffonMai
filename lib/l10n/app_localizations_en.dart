@@ -2421,6 +2421,51 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your scores were refreshed and saved. Some or all leaderboard uploads did not complete.';
 
   @override
+  String get participationTitle => 'Account permissions';
+
+  @override
+  String get participationNormal =>
+      'This account has no participation restrictions.';
+
+  @override
+  String get participationLogin =>
+      'Sign in to the current data source and try again.';
+
+  @override
+  String get participationUnknown =>
+      'Account status is unavailable. Reopen this panel later.';
+
+  @override
+  String get participationAppeal => 'Send feedback or appeal';
+
+  @override
+  String get participationHelp =>
+      'Request a review under Account permissions in Settings.';
+
+  @override
+  String get participationPrivacy =>
+      'The title, body and images are public. Your account is in the developer-only contact field. Keep account details, credentials and QR codes out of public content.';
+
+  @override
+  String get participationFrozen =>
+      'Under review. Rankings and public profiles are hidden. Ranking uploads, XP and rewards are paused. Sync, comments, ratings and multiplayer remain available.';
+
+  @override
+  String get participationBlocked =>
+      'An administrator disabled rankings, public profiles, comments, ratings, appearance changes, XP, rewards, multiplayer, automatic sync and feature requests. Manual sync, score lookup, browsing and feedback remain available.';
+
+  @override
+  String get participationDenied =>
+      'Public participation and auto sync are disabled. Manual score lookup remains available. Appeal under Account permissions in Settings.';
+
+  @override
+  String get participationSince => 'Restricted since';
+
+  @override
+  String get participationUntil =>
+      'Restrictions remain until an administrator lifts them.';
+
+  @override
   String get rankingGuardFrozen =>
       'Your leaderboard uploads are paused pending a manual review. Your leaderboard entries are hidden during the review.';
 

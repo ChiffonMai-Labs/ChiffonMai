@@ -9,6 +9,9 @@ import '../../entity/DivingFish/Song.dart';
 import '../../l10n/AppMessages.dart';
 import '../../manager/AWMC/AwmcForumOAuthManager.dart';
 import '../../utils/ApiClient.dart';
+import '../../utils/AppError.dart';
+import '../../utils/CurrentDataSourceNotifier.dart';
+import '../Community/CommunityProfileAuthorization.dart';
 import '../../utils/ChartDifficulty.dart';
 import '../../utils/SongFilterUtil.dart';
 
@@ -73,7 +76,7 @@ class RankingPrecheckResult {
 /// 上传前先把本次的 Rating 与全部成绩交给服务端一次性校验，通过后拿到
 /// 10 分钟有效的凭证，Rating 榜与单曲榜上传都带上它：任何一处不合法就整次都不写入。
 ///
-/// 冻结 / 黑名单状态按数据源记在本地，「参与排行榜」勾选框据此禁用并说明原因。
+/// 冻结 / 黑名单状态按完整账号记在本地，「参与排行榜」勾选框据此禁用并说明原因。
 class RankingUploadGuard {
   RankingUploadGuard._();
 
@@ -92,45 +95,66 @@ class RankingUploadGuard {
   static final ValueNotifier<Map<String, RankingGuardState>> states =
       ValueNotifier(const {});
 
-  static bool _loaded = false;
+  static final _queries = <String, Future<RankingGuardState?>>{};
+  static final _since = <String, DateTime?>{};
+  static DateTime? since(String player) => _since[player];
   static String? _appVersion;
 
   /// 最近一次被守卫拒绝的原因代码（本轮预检开始时清空），用来区分拒绝 / 冻结 / 拉黑。
   static String? lastBlockedCode;
 
+  static Future<String?> currentPlayer([String? key]) async {
+    final source = key == null
+        ? CurrentDataSourceNotifier.instance.value
+        : RefreshDataSource.tryFromKey(key);
+    if (source == null) return null;
+    final marker = (await SharedPreferences.getInstance()).getString(source.userIdCacheKey);
+    return marker != null && marker.startsWith('${source.key}:') &&
+        RefreshDataSource.parseUserIdMarker(marker) != null ? marker : null;
+  }
+
   static Future<void> load() async {
-    if (_loaded) return;
-    _loaded = true;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final next = <String, RankingGuardState>{};
-      for (final source in const ['shuiyu', 'luoxue', 'awmc']) {
-        final name = prefs.getString('$_stateKeyPrefix$source');
-        final state = RankingGuardState.values
-            .where((value) => value.name == name)
-            .firstOrNull;
-        if (state != null && state != RankingGuardState.normal) {
-          next[source] = state;
-        }
-      }
-      states.value = next;
-    } catch (e) {
-      debugPrint('[RankingGuard] 读取状态失败: $e');
+    for (final source in RefreshDataSource.values) {
+      final player = await currentPlayer(source.key);
+      _publish(source.key, player == null ? RankingGuardState.normal : await _cached(player));
     }
   }
 
-  static Future<void> _setState(String source, RankingGuardState state) async {
-    await load();
+  static Future<RankingGuardState> _cached(String player) async {
+    final prefs = await SharedPreferences.getInstance();
+    return _parseState(prefs.getString('$_stateKeyPrefix$player'));
+  }
+
+  static void _publish(String source, RankingGuardState state) {
     if ((states.value[source] ?? RankingGuardState.normal) == state) return;
     states.value = {...states.value, source: state}
       ..removeWhere((_, value) => value == RankingGuardState.normal);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('$_stateKeyPrefix$source', state.name);
-    } catch (_) {}
   }
 
-  static String _sourceOf(String playerId) => playerId.split(':').first;
+  static Future<void> _setState(String player, RankingGuardState state) async {
+    final source = player.split(':').first;
+    final prefs = await SharedPreferences.getInstance();
+    final key = '$_stateKeyPrefix$player';
+    if (state == RankingGuardState.normal) {
+      if (prefs.containsKey(key)) await prefs.remove(key);
+    } else if (prefs.getString(key) != state.name) {
+      await prefs.setString(key, state.name);
+    }
+    if (await currentPlayer(source) == player) _publish(source, state);
+  }
+
+  static Future<void> refreshSource(String? source) async {
+    if (source == null) return;
+    final id = await currentPlayer(source);
+    if (id == null) {
+      _publish(source, RankingGuardState.normal);
+      return;
+    }
+    final cached = await _cached(id);
+    if (await currentPlayer(source) != id) return;
+    _publish(source, cached);
+    await refreshStatus(id);
+  }
 
   static Future<Map<String, String>> _headers() async {
     try {
@@ -142,22 +166,57 @@ class RankingUploadGuard {
     };
   }
 
-  /// 从服务端查一次当前资格（打开带「参与排行榜」的对话框时调用）。
-  static Future<void> refreshStatus(String playerId) async {
-    if (playerId.isEmpty) return;
+  // 同一账号并发检查共享请求，失败时仅使用该账号的本地状态。服务端仍逐笔核对。
+  static Future<RankingGuardState?> refreshStatus(String playerId) =>
+      _queries.putIfAbsent(playerId, () => _fetch(playerId).whenComplete(() {
+        _queries.remove(playerId);
+      }));
+
+  static Future<RankingGuardState?> _fetch(String playerId) async {
     try {
       final response = await ApiClient.get(
-        Uri.parse(
-            '${ApiUrls.UploadGuardStatusUrl}/${Uri.encodeComponent(playerId)}'),
-        headers: await _headers(),
-      );
-      if (response.statusCode != 200) return;
+        Uri.parse('${ApiUrls.UploadGuardStatusUrl}/${Uri.encodeComponent(playerId)}'),
+        headers: await _headers(), timeout: const Duration(seconds: 5));
+      if (response.statusCode != 200) return null;
       final body = json.decode(response.body);
-      if (body is! Map || body['success'] != true) return;
-      await _setState(_sourceOf(playerId), _parseState(body['status']));
+      if (body is! Map || body['success'] != true ||
+          !RankingGuardState.values.any((s) => s.name == body['status'])) {
+        return null;
+      }
+      final state = _parseState(body['status']);
+      final date = body[state == RankingGuardState.blacklisted ? 'blacklistedAt' : 'frozenAt'];
+      _since[playerId] = DateTime.tryParse('$date')?.toLocal();
+      await _setState(playerId, state);
+      return state;
     } catch (e) {
       debugPrint('[RankingGuard] 查询资格失败: $e');
+      return null;
     }
+  }
+
+  static Future<void> check(String? player, {bool experience = false}) async {
+    if (player == null || player.isEmpty) throw loginError();
+    final status = await refreshStatus(player) ?? await _cached(player);
+    if (status == RankingGuardState.blacklisted ||
+        (experience && status == RankingGuardState.frozen)) {
+      final frozen = status == RankingGuardState.frozen;
+      throw AppError(code: frozen ? 'ACCOUNT-FROZEN' : 'ACCOUNT-BLACKLISTED',
+        userMessage: frozen ? appL10n.participationFrozen : appL10n.participationDenied,
+        retryable: false);
+    }
+  }
+
+  static AppError loginError() => AppError(code: 'ACCOUNT-REQUIRED',
+      userMessage: appL10n.participationLogin, retryable: false);
+
+  static Future<Map<String,String>> participationHeaders(String? player) async {
+    if (player == null) throw loginError();
+    await check(player);
+    final headers = await CommunityProfileAuthorization.ownerHeaders(player);
+    if (!headers.containsKey('Authorization') && !headers.containsKey('X-Auto-Sync-Token')) {
+      throw loginError();
+    }
+    return headers;
   }
 
   static RankingGuardState _parseState(Object? raw) =>
@@ -201,7 +260,7 @@ class RankingUploadGuard {
       );
       final body = _decode(response.body);
       if (response.statusCode == 200 && body?['success'] == true) {
-        await _setState(_sourceOf(playerId), RankingGuardState.normal);
+        await _setState(playerId, RankingGuardState.normal);
         return RankingPrecheckResult.passed(body?['ticket'] as String?);
       }
       final blocked = blockedFromResponse(
@@ -232,7 +291,6 @@ class RankingUploadGuard {
     Map<String, String> titles = const {},
   }) {
     final code = body?['code'] as String?;
-    final source = _sourceOf(playerId);
     if (const {
       'RANKING_FROZEN',
       'RANKING_BLACKLISTED',
@@ -248,11 +306,11 @@ class RankingUploadGuard {
         return RankingPrecheckResult.blocked(
             code, body?['userMessage']?.toString() ?? '排行榜暂未开放上传，请关注 App 公告。');
       case 'RANKING_FROZEN':
-        _setState(source, RankingGuardState.frozen);
+        _setState(playerId, RankingGuardState.frozen);
         return RankingPrecheckResult.blocked(
             code, appL10n.rankingGuardFrozen);
       case 'RANKING_BLACKLISTED':
-        _setState(source, RankingGuardState.blacklisted);
+        _setState(playerId, RankingGuardState.blacklisted);
         return RankingPrecheckResult.blocked(
             code, appL10n.rankingGuardBlacklisted);
       case 'CLIENT_UPGRADE_REQUIRED':
