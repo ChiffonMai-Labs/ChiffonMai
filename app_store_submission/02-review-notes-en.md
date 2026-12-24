@@ -1,19 +1,32 @@
-<!-- Paste into App Review Information → Notes. Fill placeholders first. -->
+# ChiffonMai 3.2.0 App Review notes
 
-**Contact**: ChiffonOwO, chiffonowo@foxmail.com
+Copy only the text inside the block. Check the labels on the submitted build, fill in the device and build details, and omit the video line if no recording is attached. Use the dedicated sign-in fields for credentials.
 
-**Screen recording**: {{DEVICE}}, iOS {{IOS_VERSION}}, TestFlight build {{BUILD}} — {{RECORDING_URL}}. It starts at app launch and shows onboarding and agreement confirmation, browsing without an account, song detail, chart preview, the account-registration guide, posting/deleting a comment, the sensitive-word filter, reporting a comment, blocking its author, demo-account login, score refresh, Best50, rating calculator, the support page and the Delete Account flow (including server-cleanup results and the email fallback).
+```text
+ChiffonMai is a free, unofficial companion for maimai DX players. It helps them find songs, analyze scores and plan practice. It is independent of SEGA. There are no ads, in-app purchases or subscriptions. Contact ChiffonOwO at chiffonowo@foxmail.com.
 
-**Purpose & audience**: ChiffonMai is an unofficial companion app for the arcade rhythm game *maimai DX*. It gives players the song library, score analysis, Rating calculation, practice planning, chart preview & video export, mini-games and arcade maps that the official client lacks. Audience: maimai DX players aged 12+, mostly the Chinese rhythm-game community. Free, no ads, no IAP.
+Test device and OS    {{DEVICE}}, iOS {{IOS_VERSION}}, version 3.2.0 (65)
 
-**Access**: Most features need no account. For personalized features use the demo account `{{DEMO_ACCOUNT}}` / `{{DEMO_PASSWORD}}`: Profile → Accounts & Authorization → Bindings & Authorization → Diving Fish → sign in → Profile → Pull scores and refresh data → confirm. Then open any song → Community to rate/comment. Accounts are free third-party score trackers; in-app "Account registration guide" walks through sign-up. Score sync for Diving Fish, LXNS and AWMC NET requires no manual personal import token in this version.
+Changes in this version
+Multiple accounts and OAuth sign-in, Home Screen and Lock Screen widgets, a Live Activity for multi-service sync, a public feedback board, surveys and section practice. Chart package export now includes an option to add a background video (pv.mp4).
 
-**External services**: chiffonmai.cloud (own backend: OAuth proxy for Diving Fish / LXNS / AWMC, public chart proxy, self-hosted Noto Sans SC variable font, comments, rankings, announcements, auto-sync, translation proxy); Diving Fish; LXNS; AWMC Forum (bbs.wmc.pub OAuth) & AWMC NET; maimai Score Hub (includes score-photo OCR); DXRating.net; Union; YuzuChaN fallback aliases; NearCade; AMap tiles; Baidu Translate (via backend); Bilibili; isMaiDown/status.awmc.cc; GitHub Releases / App Store / TestFlight. Details and data types: B4.
+Explore without signing in
+After onboarding, open Library, search for a song and open its details to switch difficulties and preview a chart. Cabinet screen previews simulate the display on the phone. No physical cabinet or arcade QR code is needed to browse songs or retrieve the demo account's existing scores.
 
-**Regional differences**: UI in Simplified/Traditional Chinese, English and Japanese, following the system language. No region lock. Data keeps separate CN/JP releases and dates; accounts are mainly CN-side; AMap tiles may be slower abroad. iOS updates via App Store / TestFlight.
+Review account
+1. Use the Diving-Fish account in the review sign-in fields. Go to Me → Accounts and authorization → Links & authorization → Diving-Fish. Select the OAuth sign-in option.
+2. Sign in at auth.diving-fish.com in the browser, approve access, then return to the app and wait for confirmation. Check which account is selected if the browser already has a session.
+3. In Me, choose Pull scores & update data, select Diving-Fish and confirm. Check Rating on the home screen and Best50 in the scores tab. Switch account lists saved accounts.
+4. Open a played chart from the score list and select Community. Users can rate charts, delete their own comments, report a comment or block its author. Reports go to the service, with email as a fallback. System settings → Other includes blocked users and account permissions.
+5. Me → Report an issue opens a public board with requests and developer replies. Titles, descriptions and images are public. The private contact field is visible to the developer. The More menu on other users' posts and replies lets you report them by email or block the author. Anonymous content can be hidden. Please keep credentials out of posts. For multiplayer, open Play and select the multiplayer song quiz. A signed-in reviewer can view or create a room. A full match requires other players.
 
-**Third-party rights**: unofficial, MPL-2.0-licensed fan tool (`https://github.com/ChiffonMai-Labs/ChiffonMai`), not affiliated with SEGA. Game names, art and audio belong to their owners and are read from public data services for personal reference only. See the in-app Profile → About App → User Agreement §6, Open Source License (MPL-2.0, including SEGA non-affiliation notice, `simai_flutter` MIT/third-party notices and Outfit OFL), and Credits.
+iOS features
+On iOS 16.2 or later, retrieve scores and add the ChiffonMai Rating widget from the system widget gallery. Rating also supports the Lock Screen. Multi-service sync can show a Live Activity on supported devices when enabled. Sync and scheduled sync are optional.
 
-**Accounts/deletion/UGC**: ChiffonMai does not create accounts. Identities come from third-party trackers (Diving Fish username/password used only to obtain a token; LXNS OAuth; AWMC Forum OAuth; Score Hub QR). Profile → Accounts & Authorization → Delete Account lists the saved accounts; confirming deletes their comments, ratings and ranking records (best-effort via the server), revokes auto-sync and clears the local profile, tokens and score cache. Third-party accounts stay on their platforms (links shown); anything not deleted automatically is listed with a pre-filled email request (15 business days per the Privacy Policy). Bindings & Authorization can unlink each source. Comments are limited to 500 chars and pre-filtered; users can delete their own comments and ratings, report any comment (reason → email to the maintainer) and block its author (unblock under Settings → Blocked users).
+Data removal
+Test this last. Me → Accounts and authorization → Delete account shows the scope before confirmation. It removes the local profile, credentials and score cache and requests cancellation of scheduled sync and removal of associated comments, ratings and leaderboard entries. The result lists incomplete items and offers email assistance. Third-party accounts remain with their providers.
 
-**Payment**: fully free; voluntary donations via a WeChat QR image and an Ài Fā Diàn link, no feature gating; no IAP configured.
+External services and availability
+Diving-Fish, LXNS and AWMC provide sign-in, catalogs or scores. ChiffonMai handles authorization callbacks, community features, feedback, rankings and optional scheduled sync. Score Hub handles optional score image recognition. AWMC, DXRating and Union supply chart data, tags or media. Song versions and score availability vary by regional catalog and provider. Arcade maps use NearCade and map services. Voluntary support unlocks no features.
+Privacy policy https://chiffonmai.cloud/privacy/
+```

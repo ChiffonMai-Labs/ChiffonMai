@@ -1,40 +1,40 @@
-# 提交清单（v3.1.0 · 构建 61）
+# 3.2.0 提审清单
 
-## 仓库内已完成
+## 送审前优先确认
 
-- [x] `ios/Runner/PrivacyInfo.xcprivacy`：已补齐 Apple Required-Reason API 声明并注册到 `project.pbxproj`
-- [x] `ios/Runner/Info.plist`：已修正 `$(DEVELOPMENT_LANGUAGE)` 变量拼写
-- [x] `01-review-notes-zh.md` / `02-review-notes-en.md`：已按 v3.1.0 更新并清除内部备忘
-- [x] `03-listing-zh.md` / `03-listing-en.md`：名称、副标题、推广文本、描述、关键词、URL、仓库链接与版本号已同步为 3.1.0 (61)
-- [x] `04-app-privacy.md`：App 隐私问卷答案
-- [x] `05-age-rating.md`：年龄分级答案（13+）
-- [x] `06-recording-and-demo.md`：录屏分镜与演示账号准备
-- [x] `07-release-notes.md`：v3.1.0 中英版本说明
-- [x] `screenshots/` 与 `promo/3.0.0/appstore/`：已有商店截图与宣传图素材（6.9" / 6.5" / iPad 13"）
+- [ ] **正式归档**　当前无签名工作流指定 Xcode 16.4。按 [Apple SDK 最低要求](https://developer.apple.com/support/upcoming-requirements/requirement-20260428a/)使用 Xcode 26 或更高版本和 iOS 26 或更高版本 SDK 重新归档、签名、验证并上传。仅给旧 SDK 的 IPA 补签无法改变 SDK 版本。
+- [ ] **扩展与签名**　为 `cloud.chiffonmai.app` 和 `cloud.chiffonmai.app.widgets` 各配置描述文件，均启用 `group.cloud.chiffonmai.app`。核对归档里的 `PlugIns/ChiffonWidgets.appex`、两组签名权限和版本。检查桌面与锁屏数据、退出账号、切换账号以及实时活动结束后的显示。[项目说明](../docs/development/ios-widgets.md)
+- [ ] **第三方素材**　逐项核对曲绘、音源、谱面及 PV 的获取、缓存、展示与导出授权。最后一笔提交在谱面代码页导出 ZIP 或 ADX 时默认勾选附带 PV。无法确认允许保存和再分发的资源应在提交前处理。保留授权范围及可供审核的材料。[审核指南 5.2](https://developer.apple.com/app-store/review/guidelines/#intellectual-property)
+- [ ] **公开内容**　用普通账号分别检查歌曲评论、Issues、附图和回复的过滤、举报、屏蔽与处置。核对开发者联系方式。若发现缺少必要能力，先补齐再送审。[审核指南 1.2](https://developer.apple.com/app-store/review/guidelines/#user-generated-content)
+- [ ] **隐私与年龄**　按 [04](04-app-privacy.md) 和 [05](05-age-rating.md) 核对反馈、联系方式、问卷、公开回复和数据删除范围。复核各语言政策、最终隐私报告、年龄问卷及支持开发者页的实际呈现。
 
-## 仍需由你完成（提审前）
+## 审核资料与真机检查
 
-- [ ] 在 macOS + Xcode 完成 `3.1.0 (61)` 正式签名归档并上传 App Store Connect / TestFlight（无隐私清单警告）。
-- [ ] 在真机（最新 iOS）安装 `3.1.0 (61)` 构建，走通引导、登录、拉取成绩、评论、举报、屏蔽、删除账号。
-- [ ] 准备演示用水鱼小号并填入 App Store Connect「需要登录 / 演示账号」字段及备注 `{{DEMO_ACCOUNT}}` / `{{DEMO_PASSWORD}}`。
-- [ ] 若本轮需回复 2.1「需要更多信息」，用真机录制走查视频并将链接与设备信息填入备注 `{{DEVICE}}` / `{{IOS_VERSION}}` / `{{BUILD}}` / `{{RECORDING_URL}}`。
-- [ ] 填写 App Store Connect 的审核联系人姓名、邮箱与**可接通电话**。
-- [ ] 核对商店截图（采用 `promo/3.0.0/appstore/` 或真机重拍）与 `04-app-privacy.md` 隐私问卷，并确认 ICP App 备案号（如上架中国大陆区）。
+- [ ] 版本名填 3.2.0。候选构建 65，若正式归档另用构建号，审核资料和录屏统一使用实际上传的号码。
+- [ ] 用审核专用账号从浏览器 OAuth 登录水鱼，返回 App 拉取成绩并打开 Best50。检查多账号隔离、评论评分、联机、账号参与权限及删除流程。确认账号在整个审核期间可用。
+- [ ] 在 App Store Connect 填写审核联系人、可接通电话、邮箱和专用登录凭据。不要把凭据放进 Git、商店描述或视频。
+- [ ] 按 [分镜](06-recording-and-demo.md) 准备演示材料。正式备注选中英文之一，填入设备、系统、构建号，按需附视频。提交前搜索 `{{`，确保无占位符。
+- [ ] 用正式包复核 iPhone 和 iPad 截图。语言、曲库及成绩展示与上架版本一致，去掉真实用户标识与登录二维码。
+- [ ] 将 [更新说明](07-release-notes.md) 填入「此版本的新增内容」。核对 [中文](03-listing-zh.md) 和 [英文](03-listing-en.md) 字段、支持页、隐私链接、版权、出口合规、分发地区及中国大陆备案信息。
+- [ ] 上传并等待处理完成，选择正确构建再提交审核。单独留存正式构建的 dSYM 和 Dart 符号，避免与无签名测试包混用。
 
-## App Store Connect 字段速查
+## 无签名包核验记录
 
-| 字段 | 值 |
+[工作流 #27](https://github.com/ChiffonMai-Labs/ChiffonMai/actions/runs/51510125210) 已成功。下载的 IPA 共 59,808,631 字节，压缩包完整，SHA-256 与工作流输出一致。
+
+`27d2fcc7477552165e267dcaa5567c5c41022e499ca5f36655313aa3ecc63f35`
+
+核对包内主应用与扩展均为 3.2.0（65），两个可执行文件均未签名，使用 Xcode 16.4 和 iPhoneOS 18.5 SDK。包内有隐私清单和小组件扩展，主应用声明支持实时活动。Dart 符号、主应用及扩展的 dSYM 已下载。未进行签名安装、真机验证或商店上传。
+
+## 已核对的参考信息
+
+| 字段 | 参考值 |
 |---|---|
-| 名称 | ChiffonMai |
-| 副标题 | 舞萌 DX 曲库与成绩工具箱 |
-| 版本 | 3.1.0（构建 61） |
-| 类别 | 工具，次要：音乐 |
-| 价格 | 免费 |
-| 地区 | 所有地区 |
-| 年龄分级 | 13+ |
-| 隐私政策 | https://chiffonmai.cloud/privacy |
-| 技术支持 | https://chiffonmai.cloud/ |
-| 营销 URL | https://chiffonmai.cloud/ |
-| 版权 | © 2026 ChiffonOwO |
-| 需要登录 | 是 |
-| 演示账号 | 见 `06-recording-and-demo.md` |
+| App 名称与 ID | [ChiffonMai · 6832199686](https://apps.apple.com/cn/app/chiffonmai/id6832199686) |
+| 代码与工作流 | [25992087](https://github.com/ChiffonMai-Labs/ChiffonMai/commit/25992087b99c7a107cac83fea21bcb35c35f2359) · [无签名构建 #27](https://github.com/ChiffonMai-Labs/ChiffonMai/actions/runs/51510125210) |
+| 最低部署版本 | 主应用 iOS 15，小组件扩展 iOS 16.2 |
+| 支持和营销 | [chiffonmai.cloud](https://chiffonmai.cloud/) |
+| 隐私政策 | [chiffonmai.cloud/privacy/](https://chiffonmai.cloud/privacy/) |
+| 公开联系邮箱 | chiffonowo@foxmail.com |
+
+[Apple 版本字段限制](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/)包括审核备注最多 4,000 字节、每个语言的关键词最多 100 字节。替换视频链接后复核备注长度。

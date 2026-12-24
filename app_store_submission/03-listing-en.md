@@ -1,45 +1,42 @@
-# App Store listing (English)
+# App Store listing · English
 
-## Name (30 chars)
+## Name
 
 ChiffonMai
 
-## Subtitle (30 chars)
+## Subtitle
 
-maimai DX song & score toolkit
+maimai DX scores and practice
 
-## Promotional text (170 chars)
+## Promotional text
 
-A free, ad-free companion for maimai DX: songs, scores, Best50, Rating math, chart preview & export, recommendations, quiz games, arcade maps and sync — mostly account-free.
+Check your Best50, set a target and save a chart for your next visit. Keep your Rating, recent improvements and practice list on your Home Screen.
 
-## Keywords (100 chars)
+## Keywords
 
-maimai,maimai DX,rhythm game,arcade,score tracker,Best50,Rating,chart,song,quiz,arcade map
+rhythm,arcade,score tracker,Best50,Rating,chart,practice,song quiz,widgets,progress
 
 ## Description
 
-ChiffonMai is an unofficial companion toolkit for the arcade rhythm game maimai DX. It brings tools that players normally scatter across several websites into one app.
+ChiffonMai is an unofficial companion for maimai DX players. Pick songs for your next arcade visit, practice a tricky passage and look back at the scores you improved.
 
-**Songs and charts**
-Search by title, alias, artist, charter, version, type, difficulty and tags; view jacket art, constants, chart code and chart preview with custom skins, judge SFX and video export; import and play local charts; recognize jacket art with the camera or photo library; draw random songs by filters. Favorites keep practice lists with custom ordering and cross-device import/export.
+Track your progress
+Connect Diving-Fish, LXNS or AWMC NET to see your Best50, Rating history and personal bests. Switch between saved accounts to review separate score histories. Automatic sync and public leaderboard participation are optional.
 
-**Scores and Rating**
-Supports the maimai DX 2027 Rating rule with AP bonus; browse full play records, Best50 (with tie-breaking and co-op Best50), score insights, Rating history and leaderboards; calculate single-chart Rating and achievement, or reverse-calculate target judgments; get recommendations by target Rating, constant range or tags; compare with friends; export score and progress posters.
+Find a chart and practice
+Search by title, alias, chart designer, difficulty or tag. Explore chart designer profiles and see how chart difficulty has changed. Preview a section and add a note at the moment you want to revisit. Use the Rating calculator to plan a target and save it with a chart for your next session.
 
-**Arcade and casual**
-Arcade map and maimai server status; an attendance wheel; background music player; offline song-quiz and multiplayer quiz; update calendar and CN/JP version comparison.
+Keep scores in sight
+Add Rating, recent improvements, your practice list or favorite tools to the Home Screen. Check Rating and service status on the Lock Screen. A Live Activity can show progress while syncing to multiple services. Widgets require iOS 16.2 or later. Some widget actions require iOS 17 or later.
 
-**Sync and accounts**
-Choose Diving Fish, LXNS or AWMC NET, featuring AWMC Forum OAuth, token-free score sync and server-side scheduled sync; manage bindings, play counts and account deletion in one place.
+Explore and share
+Try daily picks, draw a random song or find an arcade on the map. Play solo quizzes or sign in to play with friends. Read chart comments, share practice tips and follow developer replies on the feedback board.
 
-**Other**
-Four UI languages (Simplified/Traditional Chinese, English, Japanese); light/dark/pure-black themes, UI scaling, custom wallpaper and seed color; local backup; home widgets and in-app update (Android only).
+Browse the library, preview charts and use calculators without signing in. Personal scores and some community features require a third-party account. The app supports English, Japanese, Simplified Chinese and Traditional Chinese.
 
-**Notes**
-- Third-party open-source tool, not affiliated with SEGA. Game names, art, audio and charts belong to their owners.
-- Most features need no account; personal scores, comments and sync use free third-party score trackers.
-- MPL-2.0 licensed source: https://github.com/ChiffonMai-Labs/ChiffonMai
-- Privacy policy: https://chiffonmai.cloud/privacy
+ChiffonMai is independent of SEGA. Game names, trademarks, artwork, audio and charts belong to their respective owners.
+Source code https://github.com/ChiffonMai-Labs/ChiffonMai
+Privacy policy https://chiffonmai.cloud/privacy/
 
 ## Support URL
 
@@ -51,20 +48,8 @@ https://chiffonmai.cloud/
 
 ## Privacy policy URL
 
-https://chiffonmai.cloud/privacy
-
-## Category
-
-Utilities (secondary: Music)
+https://chiffonmai.cloud/privacy/
 
 ## Copyright
 
 © 2026 ChiffonOwO
-
-## Version
-
-3.1.0 (build 61)
-
-## Availability
-
-All countries and regions; free; no IAP.
