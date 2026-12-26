@@ -57,7 +57,7 @@ class FriendLinksService {
     FriendLinkRecord(
       name: 'BeatRail',
       description: '融合铁路元素的创新音游',
-      url: 'https://beatrail-suguang.rth1.xyz/',
+      url: 'https://beatrail-eso.rth1.xyz/',
       iconType: 'web',
       iconColor: '#5C6BC0',
     ),
