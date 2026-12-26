@@ -1193,7 +1193,11 @@ extension _SongInfoCommunity on _SongInfoPageState {
       final validationError = await CommentTextValidator.validate(content);
       if (!mounted) return;
       if (validationError != null) {
-        _update(() => _commentError = validationError);
+        final l10n = context.l10n;
+        _update(() => _commentError = validationError.isEmpty
+            ? l10n.flowContentCannotBeEmpty
+            : l10n.flowContentContainsDisallowedWordingEditItAnd);
+        showBlockedContentToast(context, {l10n.flowComments: validationError});
         return;
       }
 

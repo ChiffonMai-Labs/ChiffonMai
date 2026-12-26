@@ -13962,6 +13962,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'APK manifest data out of bounds';
 
   @override
+  String get blockedContentTitle => 'Edit the following content';
+
+  @override
+  String get blockedContentWords => 'Disallowed wording';
+
+  @override
+  String get blockedContentPhones => 'Possible phone numbers';
+
+  @override
+  String get blockedContentDescription => 'Description';
+
+  @override
+  String get blockedContentSummary =>
+      'Some content needs editing. See details.';
+
+  @override
   String get flowContentContainsDisallowedWordingEditItAnd =>
       'Content contains disallowed wording. Edit it and retry.';
 

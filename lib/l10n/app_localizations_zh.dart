@@ -13305,6 +13305,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get flowAPKManifestDataOutOfBounds => 'APK 清单数据越界';
 
   @override
+  String get blockedContentTitle => '请修改以下内容';
+
+  @override
+  String get blockedContentWords => '不合规词句';
+
+  @override
+  String get blockedContentPhones => '疑似电话号码';
+
+  @override
+  String get blockedContentDescription => '详细描述';
+
+  @override
+  String get blockedContentSummary => '部分内容需要修改，请查看详情';
+
+  @override
   String get flowContentContainsDisallowedWordingEditItAnd =>
       '内容包含不合规词句，请修改后重试';
 
@@ -32066,6 +32081,21 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get flowAPKManifestDataOutOfBounds => 'APK 清單數據越界';
+
+  @override
+  String get blockedContentTitle => '請修改以下內容';
+
+  @override
+  String get blockedContentWords => '不合規詞句';
+
+  @override
+  String get blockedContentPhones => '疑似電話號碼';
+
+  @override
+  String get blockedContentDescription => '詳細描述';
+
+  @override
+  String get blockedContentSummary => '部分內容需要修改，請查看詳情';
 
   @override
   String get flowContentContainsDisallowedWordingEditItAnd =>

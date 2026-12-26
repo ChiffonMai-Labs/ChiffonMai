@@ -8,6 +8,7 @@ import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppError.dart';
 import '../../utils/CommentTextValidator.dart';
 import '../../widgets/AnimatedChoiceBar.dart';
+import '../../widgets/BlockedContentToast.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
@@ -159,26 +160,24 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
 
     setState(() => _submitting = true);
     try {
-      final titleErr =
-          await CommentTextValidator.validate(title, allowWhereQuestion: true);
-      if (titleErr != null) {
-        if (mounted) AppToast.show(titleErr, tone: AppToastTone.warning);
-        return;
-      }
-      final bodyErr =
-          await CommentTextValidator.validate(body, allowWhereQuestion: true);
-      if (bodyErr != null) {
-        if (mounted) AppToast.show(bodyErr, tone: AppToastTone.warning);
-        return;
-      }
       final nick = _nicknameController.text.trim();
-      if (nick.isNotEmpty) {
-        final nickErr =
-            await CommentTextValidator.validate(nick, allowWhereQuestion: true);
-        if (nickErr != null) {
-          if (mounted) AppToast.show(nickErr, tone: AppToastTone.warning);
-          return;
-        }
+      final fields = {
+        l10n.flowTitle: title,
+        l10n.blockedContentDescription: body,
+        if (nick.isNotEmpty) l10n.flowNickname: nick,
+      };
+      final blocked = <String, BlockedContent>{};
+      for (final field in fields.entries) {
+        final result = await CommentTextValidator.validate(
+          field.value,
+          allowWhereQuestion: true,
+        );
+        if (!mounted) return;
+        if (result != null) blocked[field.key] = result;
+      }
+      if (blocked.isNotEmpty) {
+        showBlockedContentToast(context, blocked);
+        return;
       }
 
       final uploadedUrls = <String>[];

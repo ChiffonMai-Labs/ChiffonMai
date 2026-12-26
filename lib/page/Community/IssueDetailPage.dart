@@ -11,6 +11,7 @@ import '../../utils/AppError.dart';
 import '../../utils/AppTheme.dart';
 import '../../utils/CommentTextValidator.dart';
 import '../../widgets/AppDialogs.dart';
+import '../../widgets/BlockedContentToast.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
@@ -383,7 +384,9 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
         final err =
             await CommentTextValidator.validate(text, allowWhereQuestion: true);
         if (err != null) {
-          if (mounted) AppToast.show(err, tone: AppToastTone.warning);
+          if (mounted) {
+            showBlockedContentToast(context, {context.l10n.flowComments: err});
+          }
           return;
         }
       }

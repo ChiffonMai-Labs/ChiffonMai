@@ -13496,6 +13496,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get flowAPKManifestDataOutOfBounds => 'APKマニフェストのデータが範囲外です';
 
   @override
+  String get blockedContentTitle => '以下の内容を修正してください';
+
+  @override
+  String get blockedContentWords => '使用できない表現';
+
+  @override
+  String get blockedContentPhones => '電話番号と思われる内容';
+
+  @override
+  String get blockedContentDescription => '詳細説明';
+
+  @override
+  String get blockedContentSummary => '修正が必要な箇所があります。詳細をご確認ください。';
+
+  @override
   String get flowContentContainsDisallowedWordingEditItAnd =>
       '使用できない表現が含まれています。修正して再試行してください。';
 

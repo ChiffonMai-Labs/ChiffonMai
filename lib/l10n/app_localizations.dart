@@ -23310,6 +23310,36 @@ abstract class AppLocalizations {
   /// **'APK 清单数据越界'**
   String get flowAPKManifestDataOutOfBounds;
 
+  /// No description provided for @blockedContentTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'请修改以下内容'**
+  String get blockedContentTitle;
+
+  /// No description provided for @blockedContentWords.
+  ///
+  /// In zh, this message translates to:
+  /// **'不合规词句'**
+  String get blockedContentWords;
+
+  /// No description provided for @blockedContentPhones.
+  ///
+  /// In zh, this message translates to:
+  /// **'疑似电话号码'**
+  String get blockedContentPhones;
+
+  /// No description provided for @blockedContentDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'详细描述'**
+  String get blockedContentDescription;
+
+  /// No description provided for @blockedContentSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'部分内容需要修改，请查看详情'**
+  String get blockedContentSummary;
+
   /// No description provided for @flowContentContainsDisallowedWordingEditItAnd.
   ///
   /// In zh, this message translates to:
