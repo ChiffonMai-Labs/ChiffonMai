@@ -1,8 +1,8 @@
 import '../RankingList/RankingUploadGuard.dart';
 import 'dart:convert';
 import 'dart:io' show Platform;
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
@@ -47,6 +47,8 @@ class IssuesService {
 
   static final IssuesService instance = IssuesService._();
   static const Uuid _uuid = Uuid();
+  static const MethodChannel _deviceInfoChannel =
+      MethodChannel('com.example.app/device_info');
   static const int maxImageBytes = 4 * 1024 * 1024;
   static const int maxImagesPerItem = 3;
 
@@ -108,6 +110,15 @@ class IssuesService {
     );
   }
 
+  String _sanitizePlatformText(String raw) {
+    final cleaned = raw
+        .replaceAll(RegExp(r'[\u0000-\u001f\u007f]'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (cleaned.length <= 64) return cleaned;
+    return cleaned.substring(0, 64).trim();
+  }
+
   Future<IssueEnvironmentInfo> collectEnvironmentInfo() async {
     String version = 'unknown';
     try {
@@ -116,7 +127,7 @@ class IssuesService {
           ? 'v${info.version}'
           : 'v${info.version}+${info.buildNumber}';
     } catch (_) {}
-    final platform = switch (Platform.operatingSystem) {
+    final basePlatform = switch (Platform.operatingSystem) {
       'android' => 'Android',
       'ios' => 'iOS',
       'windows' => 'Windows',
@@ -124,6 +135,37 @@ class IssuesService {
       'linux' => 'Linux',
       _ => Platform.operatingSystem,
     };
+    String platform = basePlatform;
+    if (Platform.isAndroid || Platform.isIOS) {
+      try {
+        final raw = await _deviceInfoChannel
+            .invokeMethod<Map<Object?, Object?>>('getDeviceInfo');
+        if (raw != null) {
+          final osVersion = '${raw['osVersion'] ?? ''}'.trim();
+          final brand = '${raw['brand'] ?? ''}'.trim();
+          final model = '${raw['model'] ?? ''}'.trim();
+          final osPart =
+              osVersion.isEmpty ? basePlatform : '$basePlatform $osVersion';
+          String devicePart = '';
+          if (Platform.isIOS) {
+            devicePart = model;
+          } else if (model.isNotEmpty) {
+            final lowerBrand = brand.toLowerCase();
+            final lowerModel = model.toLowerCase();
+            devicePart = brand.isNotEmpty && !lowerModel.startsWith(lowerBrand)
+                ? '$brand $model'
+                : model;
+          } else if (brand.isNotEmpty) {
+            devicePart = brand;
+          }
+          final combined = devicePart.isEmpty ? osPart : '$osPart · $devicePart';
+          final sanitized = _sanitizePlatformText(combined);
+          if (sanitized.isNotEmpty) platform = sanitized;
+        }
+      } catch (_) {
+        // 原生通道不可用时回退基础平台名，不阻塞提交反馈。
+      }
+    }
     return IssueEnvironmentInfo(appVersion: version, platform: platform);
   }
 
@@ -306,6 +348,7 @@ class IssuesService {
     List<String> images = const [],
     bool ownIssue = false,
     bool anonymousAuthor = false,
+    int? replyToCommentId,
   }) async {
     final identity = anonymousAuthor
         ? const IssueReporterIdentity()
@@ -322,6 +365,7 @@ class IssuesService {
       body: jsonEncode({
         'body': body.trim(),
         if (images.isNotEmpty) 'images': images,
+        if (replyToCommentId != null) 'replyToCommentId': replyToCommentId,
         if (identity.playerId != null) 'playerId': identity.playerId,
         if (identity.nickname != null) 'nickname': identity.nickname,
         if (identity.avatarId != null) 'avatarId': identity.avatarId,
@@ -386,6 +430,85 @@ class IssuesService {
     return AppIssueDetail.fromJson(decoded);
   }
 
+  /// 作者本人修改反馈（类型、标题、正文、标签与附图）。
+  Future<AppIssueDetail> updateMyIssue(
+    int issueId, {
+    required IssueType type,
+    required String title,
+    required String body,
+    List<String> labels = const [],
+    List<String> images = const [],
+    IssueType? previousType,
+    bool anonymousAuthor = false,
+  }) async {
+    final identity = anonymousAuthor
+        ? const IssueReporterIdentity()
+        : await resolveReporterIdentity();
+    final headers = await _buildHeaders(includeJsonContentType: true);
+    if (identity.playerId != null) {
+      headers.addAll(
+        await CommunityProfileAuthorization.ownerHeaders(identity.playerId!),
+      );
+    }
+    if (type == IssueType.feature && previousType != IssueType.feature) {
+      headers.addAll(
+        await RankingUploadGuard.participationHeaders(identity.playerId),
+      );
+    }
+    final response = await ApiClient.patch(
+      Uri.parse('${ApiUrls.IssuesBaseUrl}/$issueId'),
+      headers: headers,
+      body: jsonEncode({
+        'type': type.apiValue,
+        'title': title.trim(),
+        'body': body.trim(),
+        'labels': labels,
+        'images': images,
+        if (identity.playerId != null) 'playerId': identity.playerId,
+      }),
+    );
+    if (response.statusCode != 200) {
+      throw ApiClient.parseError(
+        response,
+        title: '编辑反馈',
+        stage: 'author_update_issue',
+        source: 'chiffonmai',
+      );
+    }
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+    return AppIssueDetail.fromJson(decoded);
+  }
+
+  /// 作者本人删除已提交反馈。
+  Future<void> deleteMyIssue(
+    int issueId, {
+    bool anonymousAuthor = false,
+  }) async {
+    final identity = anonymousAuthor
+        ? const IssueReporterIdentity()
+        : await resolveReporterIdentity();
+    final headers = await _buildHeaders();
+    if (identity.playerId != null) {
+      headers.addAll(
+        await CommunityProfileAuthorization.ownerHeaders(identity.playerId!),
+      );
+    }
+    final uri = Uri.parse('${ApiUrls.IssuesBaseUrl}/$issueId').replace(
+      queryParameters: {
+        if (identity.playerId != null) 'playerId': identity.playerId!,
+      },
+    );
+    final response = await ApiClient.delete(uri, headers: headers);
+    if (response.statusCode != 200) {
+      throw ApiClient.parseError(
+        response,
+        title: '删除反馈',
+        stage: 'author_delete_issue',
+        source: 'chiffonmai',
+      );
+    }
+  }
+
   Future<AppIssueDetail> adminUpdateIssue(
     int issueId, {
     IssueStatus? status,
@@ -429,6 +552,7 @@ class IssuesService {
     List<String> images = const [],
     IssueStatus? status,
     String? targetVersion,
+    int? replyToCommentId,
   }) async {
     final headers = await _buildHeaders(includeJsonContentType: true);
     final response = await ApiClient.post(
@@ -437,6 +561,7 @@ class IssuesService {
       body: jsonEncode({
         'body': body.trim(),
         if (images.isNotEmpty) 'images': images,
+        if (replyToCommentId != null) 'replyToCommentId': replyToCommentId,
         if (status != null) 'status': status.apiValue,
         if (targetVersion != null) 'targetVersion': targetVersion,
       }),

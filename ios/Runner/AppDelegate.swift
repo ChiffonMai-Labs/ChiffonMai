@@ -221,6 +221,29 @@ private let chiffonCrashSignalHandler: @convention(c) (Int32) -> Void = { sig in
         result(FlutterMethodNotImplemented)
       }
     }
+
+    let deviceInfoChannel = FlutterMethodChannel(
+      name: "com.example.app/device_info",
+      binaryMessenger: messenger
+    )
+    deviceInfoChannel.setMethodCallHandler { call, result in
+      guard call.method == "getDeviceInfo" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      var systemInfo = utsname()
+      uname(&systemInfo)
+      let machine = withUnsafePointer(to: &systemInfo.machine) {
+        $0.withMemoryRebound(to: CChar.self, capacity: 1) {
+          String(cString: $0)
+        }
+      }
+      result([
+        "osVersion": UIDevice.current.systemVersion,
+        "brand": "Apple",
+        "model": machine,
+      ])
+    }
   }
 
   /// 将「文件」App 或系统分享传来的 `.cmf` 收藏夹文件拷贝到临时目录后转发给 Dart。

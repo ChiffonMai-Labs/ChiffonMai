@@ -217,6 +217,29 @@ class AppIssueSummary {
   }
 }
 
+class AppIssueCommentQuote {
+  final int id;
+  final String authorNickname;
+  final bool isOfficial;
+  final String body;
+
+  const AppIssueCommentQuote({
+    required this.id,
+    this.authorNickname = '匿名玩家',
+    this.isOfficial = false,
+    this.body = '',
+  });
+
+  factory AppIssueCommentQuote.fromJson(Map<String, dynamic> json) {
+    return AppIssueCommentQuote(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      authorNickname: _nonEmpty(json['authorNickname']) ?? '匿名玩家',
+      isOfficial: json['isOfficial'] == true,
+      body: (json['body'] ?? '').toString(),
+    );
+  }
+}
+
 class AppIssueComment {
   final int id;
   final int issueId;
@@ -227,6 +250,8 @@ class AppIssueComment {
   final bool isAuthor;
   final String body;
   final List<String> images;
+  final int? replyToCommentId;
+  final AppIssueCommentQuote? replyTo;
   final DateTime? createdAt;
 
   const AppIssueComment({
@@ -239,6 +264,8 @@ class AppIssueComment {
     this.isAuthor = false,
     required this.body,
     this.images = const [],
+    this.replyToCommentId,
+    this.replyTo,
     this.createdAt,
   });
 
@@ -247,6 +274,7 @@ class AppIssueComment {
     final images = rawImages is List
         ? rawImages.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList()
         : const <String>[];
+    final rawReplyTo = json['replyTo'];
     return AppIssueComment(
       id: (json['id'] as num).toInt(),
       issueId: (json['issueId'] as num?)?.toInt() ?? 0,
@@ -257,6 +285,10 @@ class AppIssueComment {
       isAuthor: json['isAuthor'] == true,
       body: (json['body'] ?? '').toString(),
       images: images,
+      replyToCommentId: (json['replyToCommentId'] as num?)?.toInt(),
+      replyTo: rawReplyTo is Map
+          ? AppIssueCommentQuote.fromJson(Map<String, dynamic>.from(rawReplyTo))
+          : null,
       createdAt: _parseDate(json['createdAt']),
     );
   }

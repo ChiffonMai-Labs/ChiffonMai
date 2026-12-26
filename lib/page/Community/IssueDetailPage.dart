@@ -17,6 +17,7 @@ import '../../widgets/BackgroundPageScaffold.dart';
 import '../../widgets/EmptyState.dart';
 import '../../widgets/ExpressiveLoadingIndicator.dart';
 import 'IssueContentMenu.dart';
+import 'IssueCreatePage.dart';
 import 'IssueUiWidgets.dart';
 
 /// 问题反馈 / 功能许愿详情页：展示实时处理进度时间线、讨论区与官方回复。
@@ -38,9 +39,12 @@ class IssueDetailPage extends StatefulWidget {
 
 class _IssueDetailPageState extends State<IssueDetailPage> {
   final _commentController = TextEditingController();
+  final _commentFocusNode = FocusNode();
   final _scrollController = ScrollController();
+  final Map<int, GlobalKey> _commentKeys = <int, GlobalKey>{};
 
   AppIssueDetail? _detail;
+  AppIssueComment? _replyingTo;
   IssueContentFilter _filter = const IssueContentFilter();
   String? _myPlayerId;
   bool _loading = true;
@@ -109,6 +113,7 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
   @override
   void dispose() {
     _commentController.dispose();
+    _commentFocusNode.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -277,11 +282,98 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
     }
   }
 
+  Future<void> _editMyIssue() async {
+    final issue = _detail?.issue;
+    if (issue == null || _updatingState) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    final updated = await Navigator.of(context).push<AppIssueDetail?>(
+      MaterialPageRoute(
+        builder: (_) => IssueCreatePage(editingIssue: issue),
+      ),
+    );
+    if (!mounted || updated == null) return;
+    setState(() => _detail = updated);
+  }
+
+  Future<void> _deleteMyIssue() async {
+    final issue = _detail?.issue;
+    if (issue == null || _updatingState) return;
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AppAlertDialog(
+        title: Text(l10n.issueAuthorDeleteConfirmTitle),
+        content: Text(l10n.issueAuthorDeleteConfirmBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.featureCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
+            child: Text(l10n.issueAuthorDelete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _updatingState = true);
+    try {
+      await IssuesService.instance.deleteMyIssue(
+        issue.id,
+        anonymousAuthor: issue.isMine && issue.authorPlayerId == null,
+      );
+      if (!mounted) return;
+      AppToast.show(l10n.issueAuthorDeletedToast, tone: AppToastTone.success);
+      _popWithResult(true);
+    } catch (e, stack) {
+      if (!mounted) return;
+      AppToast.showError(
+        e is AppError
+            ? e
+            : AppErrorMapper.from(
+                e,
+                stack: stack,
+                stage: '删除反馈',
+                source: 'chiffonmai',
+              ),
+      );
+    } finally {
+      if (mounted) setState(() => _updatingState = false);
+    }
+  }
+
+  void _startReply(AppIssueComment comment) {
+    setState(() => _replyingTo = comment);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _commentFocusNode.canRequestFocus) {
+        _commentFocusNode.requestFocus();
+      }
+    });
+  }
+
+  Future<void> _jumpToComment(int commentId) async {
+    final key = _commentKeys[commentId];
+    final targetContext = key?.currentContext;
+    if (targetContext == null) return;
+    await Scrollable.ensureVisible(
+      targetContext,
+      duration: AppDesignTokens.motion(context, AppDesignTokens.mediumMotion),
+      curve: Curves.easeOutCubic,
+      alignment: 0.25,
+    );
+  }
+
   Future<void> _sendComment() async {
     final issue = _detail?.issue;
     if (issue == null || _sendingComment) return;
     final text = _commentController.text.trim();
     final imagesSnapshot = List<PickedIssueImage>.of(_pendingImages);
+    final replyToId = _replyingTo?.id;
     if (text.isEmpty && imagesSnapshot.isEmpty) return;
 
     FocusManager.instance.primaryFocus?.unfocus();
@@ -307,11 +399,13 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
           issue.id,
           body: text,
           images: uploadedUrls,
+          replyToCommentId: replyToId,
         );
         if (!mounted) return;
         _commentController.clear();
         setState(() {
           _pendingImages.clear();
+          _replyingTo = null;
           _detail = updated;
         });
       } else {
@@ -321,11 +415,13 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
           ownIssue: issue.isMine,
           anonymousAuthor: issue.isMine && issue.authorPlayerId == null,
           images: uploadedUrls,
+          replyToCommentId: replyToId,
         );
         if (!mounted) return;
         _commentController.clear();
         setState(() {
           _pendingImages.clear();
+          _replyingTo = null;
           final current = _detail!;
           _detail = AppIssueDetail(
             issue: current.issue.copyWith(
@@ -722,6 +818,99 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
                             ),
                           ),
                         ),
+                      AnimatedSize(
+                        duration: AppDesignTokens.motion(
+                          context,
+                          AppDesignTokens.fastMotion,
+                        ),
+                        curve: AppDesignTokens.emphasizedCurve,
+                        alignment: Alignment.topCenter,
+                        child: AnimatedSwitcher(
+                          duration: AppDesignTokens.motion(
+                            context,
+                            AppDesignTokens.fastMotion,
+                          ),
+                          child: _replyingTo == null
+                              ? const SizedBox.shrink()
+                              : Padding(
+                                  key: ValueKey('reply-${_replyingTo!.id}'),
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: Container(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      10,
+                                      6,
+                                      4,
+                                      6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppSurfaces.inset(context),
+                                      borderRadius: BorderRadius.circular(
+                                        AppDesignTokens.radiusSmall,
+                                      ),
+                                      border: Border(
+                                        left: BorderSide(
+                                          color: scheme.primary,
+                                          width: 3,
+                                        ),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                l10n.issueCommentReplyBanner(
+                                                  _replyingTo!.authorNickname,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: scheme.primary,
+                                                ),
+                                              ),
+                                              Text(
+                                                _replyingTo!.body
+                                                        .trim()
+                                                        .isNotEmpty
+                                                    ? _replyingTo!.body
+                                                        .replaceAll('\n', ' ')
+                                                        .trim()
+                                                    : l10n
+                                                        .issueCommentReplyImageFallback,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  color:
+                                                      scheme.onSurfaceVariant,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        IconButton(
+                                          tooltip: l10n.featureCancel,
+                                          visualDensity: VisualDensity.compact,
+                                          iconSize: 17,
+                                          onPressed: _sendingComment
+                                              ? null
+                                              : () => setState(
+                                                    () => _replyingTo = null,
+                                                  ),
+                                          icon: const Icon(Icons.close_rounded),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                        ),
+                      ),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
@@ -743,10 +932,13 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
                           Expanded(
                             child: TextField(
                               controller: _commentController,
+                              focusNode: _commentFocusNode,
                               enabled: !_sendingComment,
                               minLines: 1,
                               maxLines: 4,
                               maxLength: _replyAsOfficial ? 2000 : 1000,
+                              keyboardType: TextInputType.multiline,
+                              textInputAction: TextInputAction.newline,
                               decoration: InputDecoration(
                                 hintText: l10n.issueCommentHint,
                                 hintMaxLines: 1,
@@ -895,14 +1087,16 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
                   Icon(Icons.devices_outlined,
                       size: 14, color: scheme.onSurfaceVariant),
                   const SizedBox(width: 6),
-                  Text(
-                    [
-                      if (issue.appVersion != null) issue.appVersion!,
-                      if (issue.platform != null) issue.platform!,
-                    ].join(' · '),
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: scheme.onSurfaceVariant,
+                  Flexible(
+                    child: Text(
+                      [
+                        if (issue.appVersion != null) issue.appVersion!,
+                        if (issue.platform != null) issue.platform!,
+                      ].join(' · '),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ],
@@ -980,7 +1174,19 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                if (issue.isMine)
+                if (issue.isMine) ...[
+                  OutlinedButton.icon(
+                    onPressed: _updatingState ? null : _editMyIssue,
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      side: BorderSide(color: scheme.outlineVariant),
+                    ),
+                    icon: const Icon(Icons.edit_outlined, size: 16),
+                    label: Text(
+                      l10n.issueEditAction,
+                      style: const TextStyle(fontSize: 12.5),
+                    ),
+                  ),
                   OutlinedButton.icon(
                     onPressed: _updatingState ? null : _toggleAuthorState,
                     style: OutlinedButton.styleFrom(
@@ -1000,6 +1206,22 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
                       style: const TextStyle(fontSize: 12.5),
                     ),
                   ),
+                  OutlinedButton.icon(
+                    onPressed: _updatingState ? null : _deleteMyIssue,
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      foregroundColor: scheme.error,
+                      side: BorderSide(
+                        color: scheme.error.withValues(alpha: 0.55),
+                      ),
+                    ),
+                    icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                    label: Text(
+                      l10n.issueAuthorDelete,
+                      style: const TextStyle(fontSize: 12.5),
+                    ),
+                  ),
+                ],
                 if (_isAdmin)
                   FilledButton.tonalIcon(
                     onPressed: _openAdminSheet,
@@ -1158,99 +1380,187 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
   Widget _buildCommentCard(BuildContext context, AppIssueComment cmt) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    return AppCard(
-      outlined: cmt.isOfficial,
-      color: cmt.isOfficial
-          ? Color.alphaBlend(
-              scheme.primaryContainer.withValues(alpha: 0.25),
-              AppSurfaces.card(context),
-            )
-          : null,
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              // 左侧整体用 Expanded 承接剩余空间，保证右侧时间始终贴齐卡片右缘。
-              Expanded(
-                child: Row(
-                  children: [
-                    IssueAuthorAvatar(
-                      avatarId: cmt.authorAvatarId,
-                      isOfficial: cmt.isOfficial,
-                      size: 26,
+    final quote = cmt.replyTo;
+    return KeyedSubtree(
+      key: _commentKeys.putIfAbsent(cmt.id, GlobalKey.new),
+      child: AppCard(
+        outlined: cmt.isOfficial,
+        color: cmt.isOfficial
+            ? Color.alphaBlend(
+                scheme.primaryContainer.withValues(alpha: 0.25),
+                AppSurfaces.card(context),
+              )
+            : null,
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                // 左侧整体用 Expanded 承接剩余空间，保证右侧时间始终贴齐卡片右缘。
+                Expanded(
+                  child: Row(
+                    children: [
+                      IssueAuthorAvatar(
+                        avatarId: cmt.authorAvatarId,
+                        isOfficial: cmt.isOfficial,
+                        size: 26,
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          cmt.authorNickname,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                      ),
+                      if (cmt.isOfficial) ...[
+                        const SizedBox(width: 6),
+                        AppBadge(
+                          text: l10n.issueOfficialBadge,
+                          background: scheme.primaryContainer,
+                          foreground: scheme.onPrimaryContainer,
+                          numeric: false,
+                          fontSize: 10.5,
+                        ),
+                      ] else if (cmt.isAuthor) ...[
+                        const SizedBox(width: 6),
+                        AppBadge(
+                          text: l10n.issueAuthorBadge,
+                          background: scheme.secondaryContainer,
+                          foreground: scheme.onSecondaryContainer,
+                          numeric: false,
+                          fontSize: 10.5,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  formatIssueRelativeTime(context, cmt.createdAt),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                if (!cmt.isOfficial &&
+                    (cmt.authorPlayerId == null ||
+                        cmt.authorPlayerId != _myPlayerId)) ...[
+                  const SizedBox(width: 4),
+                  IssueContentMenu.comment(cmt, onModerated: _onModerated),
+                ],
+              ],
+            ),
+            if (quote != null) ...[
+              const SizedBox(height: 8),
+              Material(
+                color: AppSurfaces.inset(context),
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusSmall),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  splashFactory: NoSplash.splashFactory,
+                  highlightColor: Colors.transparent,
+                  onTap: () => _jumpToComment(quote.id),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
                     ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        cmt.authorNickname,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: scheme.onSurface,
+                    decoration: BoxDecoration(
+                      border: Border(
+                        left: BorderSide(
+                          color: scheme.primary.withValues(alpha: 0.75),
+                          width: 3,
                         ),
                       ),
                     ),
-                    if (cmt.isOfficial) ...[
-                      const SizedBox(width: 6),
-                      AppBadge(
-                        text: l10n.issueOfficialBadge,
-                        background: scheme.primaryContainer,
-                        foreground: scheme.onPrimaryContainer,
-                        numeric: false,
-                        fontSize: 10.5,
-                      ),
-                    ] else if (cmt.isAuthor) ...[
-                      const SizedBox(width: 6),
-                      AppBadge(
-                        text: l10n.issueAuthorBadge,
-                        background: scheme.secondaryContainer,
-                        foreground: scheme.onSecondaryContainer,
-                        numeric: false,
-                        fontSize: 10.5,
-                      ),
-                    ],
-                  ],
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.issueCommentReplyingTo(quote.authorNickname),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.primary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          quote.body.trim().isNotEmpty
+                              ? quote.body
+                              : l10n.issueCommentReplyImageFallback,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: scheme.onSurfaceVariant,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(width: 8),
-              Text(
-                formatIssueRelativeTime(context, cmt.createdAt),
-                style: TextStyle(
-                  fontSize: 11.5,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-              if (!cmt.isOfficial &&
-                  (cmt.authorPlayerId == null ||
-                      cmt.authorPlayerId != _myPlayerId)) ...[
-                const SizedBox(width: 4),
-                IssueContentMenu.comment(cmt, onModerated: _onModerated),
-              ],
             ],
-          ),
-          if (cmt.body.trim().isNotEmpty) ...[
-            const SizedBox(height: 8),
-            SelectableText(
-              cmt.body,
-              style: TextStyle(
-                fontSize: 13.5,
-                height: 1.5,
-                color: scheme.onSurface,
+            if (cmt.body.trim().isNotEmpty) ...[
+              const SizedBox(height: 8),
+              SelectableText(
+                cmt.body,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  height: 1.5,
+                  color: scheme.onSurface,
+                ),
+              ),
+            ],
+            if (cmt.images.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              IssueAttachmentStrip(
+                images: cmt.images,
+                sourceLabel: l10n.issueImagesFromComment,
+              ),
+            ],
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: _sendingComment ? null : () => _startReply(cmt),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  minimumSize: Size.zero,
+                  foregroundColor: scheme.onSurfaceVariant,
+                  splashFactory: NoSplash.splashFactory,
+                  overlayColor: Colors.transparent,
+                ),
+                icon: const Icon(Icons.reply_rounded, size: 15),
+                label: Text(
+                  l10n.issueCommentReplyAction,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ),
           ],
-          if (cmt.images.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            IssueAttachmentStrip(
-              images: cmt.images,
-              sourceLabel: l10n.issueImagesFromComment,
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }
@@ -1436,6 +1746,8 @@ class _AdminManageSheetState extends State<_AdminManageSheet> {
               maxLength: 240,
               minLines: 2,
               maxLines: 3,
+              keyboardType: TextInputType.multiline,
+              textInputAction: TextInputAction.newline,
               scrollPadding: const EdgeInsets.only(bottom: 80),
               decoration: const InputDecoration()
                   .insetLabel(context)

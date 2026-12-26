@@ -94,6 +94,9 @@ class MainActivity : AudioServiceActivity() {
 
         /** 点击谱面视频导出通知时携带的跳转标记。 */
         const val EXTRA_OPEN_VIDEO_EXPORT = "open_video_export"
+
+        /** 问题反馈可选附带的系统版本与设备型号通道。 */
+        const val DEVICE_INFO_CHANNEL = "com.example.app/device_info"
     }
 
     private val CHANNEL = "com.example.app/media_store"
@@ -459,6 +462,21 @@ class MainActivity : AudioServiceActivity() {
                     pvFullscreen = call.argument<Boolean>("fullscreen") ?: false
                     applyStatusBarVisibility()
                     result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DEVICE_INFO_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method == "getDeviceInfo") {
+                    result.success(
+                        mapOf(
+                            "osVersion" to (Build.VERSION.RELEASE ?: ""),
+                            "brand" to (Build.MANUFACTURER ?: ""),
+                            "model" to (Build.MODEL ?: "")
+                        )
+                    )
                 } else {
                     result.notImplemented()
                 }

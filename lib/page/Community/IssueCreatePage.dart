@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../entity/Community/AppIssue.dart';
@@ -14,13 +15,18 @@ import '../../widgets/CharterWidgets.dart';
 import '../../widgets/ExpressiveLoadingIndicator.dart';
 import 'IssueUiWidgets.dart';
 
-/// 提交新问题反馈或功能许愿页面。
+/// 提交新问题反馈或功能许愿页面；传入 [editingIssue] 时进入编辑模式。
 class IssueCreatePage extends StatefulWidget {
-  const IssueCreatePage({super.key, this.charterProposal = false, this.reviewAccount});
+  const IssueCreatePage({
+    super.key,
+    this.charterProposal = false,
+    this.reviewAccount,
+    this.editingIssue,
+  });
 
   final String? reviewAccount;
-
   final bool charterProposal;
+  final AppIssueSummary? editingIssue;
   static const charterPrefix = '[Charter]';
 
   @override
@@ -38,14 +44,28 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
   bool _includeEnvironment = true;
   bool _submitting = false;
   bool _pickingImages = false;
+  final List<String> _existingImages = <String>[];
   final List<PickedIssueImage> _pendingImages = <PickedIssueImage>[];
 
   IssueReporterIdentity _identity = const IssueReporterIdentity();
   IssueEnvironmentInfo? _envInfo;
 
+  bool get _isEditing => widget.editingIssue != null;
+  int get _totalImageCount => _existingImages.length + _pendingImages.length;
+
   @override
   void initState() {
     super.initState();
+    final editing = widget.editingIssue;
+    if (editing != null) {
+      _type = editing.type;
+      _titleController.text = editing.title;
+      _bodyController.text = editing.body;
+      _selectedLabels.addAll(editing.labels);
+      _existingImages.addAll(editing.images);
+      _includeEnvironment = false;
+      return;
+    }
     if (widget.reviewAccount != null) {
       _contactController.text = widget.reviewAccount!;
     }
@@ -99,7 +119,7 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
     try {
       final added = await pickIssueImages(
         context,
-        currentCount: _pendingImages.length,
+        currentCount: _totalImageCount,
       );
       if (!mounted || added.isEmpty) return;
       setState(() => _pendingImages.addAll(added));
@@ -167,6 +187,24 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
         uploadedUrls.add(url);
       }
 
+      if (_isEditing) {
+        final editing = widget.editingIssue!;
+        final updated = await IssuesService.instance.updateMyIssue(
+          editing.id,
+          type: _type,
+          title: title,
+          body: body,
+          labels: _selectedLabels.toList(growable: false),
+          images: [..._existingImages, ...uploadedUrls],
+          previousType: editing.type,
+          anonymousAuthor: editing.isMine && editing.authorPlayerId == null,
+        );
+        if (!mounted) return;
+        AppToast.show(l10n.issueEditSuccess, tone: AppToastTone.success);
+        Navigator.of(context).pop(updated);
+        return;
+      }
+
       final detail = await IssuesService.instance.createIssue(
         type: _type,
         title: title,
@@ -192,12 +230,16 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
             : AppErrorMapper.from(
                 e,
                 stack: stack,
-                stage: '提交反馈',
+                stage: _isEditing ? '编辑反馈' : '提交反馈',
                 source: 'chiffonmai',
               ),
-        title: widget.reviewAccount != null
-          ? l10n.participationAppeal
-          : widget.charterProposal ? l10n.charterNew : l10n.issueCreateTitle,
+        title: _isEditing
+            ? l10n.issueEditTitle
+            : widget.reviewAccount != null
+                ? l10n.participationAppeal
+                : widget.charterProposal
+                    ? l10n.charterNew
+                    : l10n.issueCreateTitle,
       );
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -218,9 +260,13 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
     };
 
     return BackgroundPageScaffold(
-      title: widget.reviewAccount != null
-          ? l10n.participationAppeal
-          : widget.charterProposal ? l10n.charterNew : l10n.issueCreateTitle,
+      title: _isEditing
+          ? l10n.issueEditTitle
+          : widget.reviewAccount != null
+              ? l10n.participationAppeal
+              : widget.charterProposal
+                  ? l10n.charterNew
+                  : l10n.issueCreateTitle,
       resizeToAvoidBottomInset: false,
       child: Padding(
         padding: EdgeInsets.only(bottom: bottomInset),
@@ -276,6 +322,7 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
                       maxLines: 10,
                       scrollPadding: const EdgeInsets.only(bottom: 96),
                       keyboardType: TextInputType.multiline,
+                      textInputAction: TextInputAction.newline,
                       decoration: const InputDecoration()
                           .insetLabel(context)
                           .copyWith(
@@ -335,8 +382,7 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
                             ),
                           ),
                         ),
-                        if (_pendingImages.length <
-                            IssuesService.maxImagesPerItem)
+                        if (_totalImageCount < IssuesService.maxImagesPerItem)
                           OutlinedButton.icon(
                             onPressed: (_submitting || _pickingImages)
                                 ? null
@@ -358,12 +404,100 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
                           ),
                       ],
                     ),
-                    if (_pendingImages.isNotEmpty) ...[
+                    if (_existingImages.isNotEmpty ||
+                        _pendingImages.isNotEmpty) ...[
                       const SizedBox(height: 10),
                       Wrap(
                         spacing: 10,
                         runSpacing: 10,
                         children: [
+                          for (var i = 0; i < _existingImages.length; i++)
+                            Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                PressScale(
+                                  scale: 0.95,
+                                  child: GestureDetector(
+                                    onTap: () {
+                                      FocusManager.instance.primaryFocus
+                                          ?.unfocus();
+                                      showIssueImageGallery(
+                                        context,
+                                        providers: [
+                                          for (final url in _existingImages)
+                                            CachedNetworkImageProvider(url),
+                                          for (final item in _pendingImages)
+                                            MemoryImage(item.bytes),
+                                        ],
+                                        initialIndex: i,
+                                        sourceLabel: l10n.issueImagesFromIssue,
+                                      );
+                                    },
+                                    child: Container(
+                                      width: 76,
+                                      height: 76,
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(
+                                          AppDesignTokens.radiusSmall,
+                                        ),
+                                        border: Border.all(
+                                          color: scheme.outlineVariant,
+                                        ),
+                                      ),
+                                      clipBehavior: Clip.antiAlias,
+                                      child: CachedNetworkImage(
+                                        imageUrl: _existingImages[i],
+                                        fit: BoxFit.cover,
+                                        placeholder: (_, __) => Container(
+                                          color: AppSurfaces.inset(context),
+                                          child: const Center(
+                                            child: ExpressiveLoadingIndicator(
+                                              size: 16,
+                                            ),
+                                          ),
+                                        ),
+                                        errorWidget: (_, __, ___) => Container(
+                                          color: AppSurfaces.inset(context),
+                                          child: Icon(
+                                            Icons.broken_image_outlined,
+                                            size: 18,
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  top: -6,
+                                  right: -6,
+                                  child: GestureDetector(
+                                    onTap: _submitting
+                                        ? null
+                                        : () => setState(
+                                              () => _existingImages.removeAt(i),
+                                            ),
+                                    child: Container(
+                                      width: 22,
+                                      height: 22,
+                                      decoration: BoxDecoration(
+                                        color: scheme.errorContainer,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: AppSurfaces.card(context),
+                                          width: 1.5,
+                                        ),
+                                      ),
+                                      child: Icon(
+                                        Icons.close_rounded,
+                                        size: 13,
+                                        color: scheme.onErrorContainer,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           for (var i = 0; i < _pendingImages.length; i++)
                             Stack(
                               clipBehavior: Clip.none,
@@ -377,10 +511,13 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
                                       showIssueImageGallery(
                                         context,
                                         providers: [
+                                          for (final url in _existingImages)
+                                            CachedNetworkImageProvider(url),
                                           for (final item in _pendingImages)
                                             MemoryImage(item.bytes),
                                         ],
-                                        initialIndex: i,
+                                        initialIndex:
+                                            _existingImages.length + i,
                                         sourceLabel: l10n.issueImagesFromIssue,
                                       );
                                     },
@@ -439,105 +576,107 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
                   ],
                 ),
               ),
-              const SizedBox(height: AppDesignTokens.cardGap),
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.issueIdentityTitle,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: scheme.onSurface,
+              if (!_isEditing) ...[
+                const SizedBox(height: AppDesignTokens.cardGap),
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.issueIdentityTitle,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: scheme.onSurface,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    if (_identity.nickname != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Row(
-                          children: [
-                            IssueAuthorAvatar(
-                              avatarId: _identity.avatarId,
-                              size: 26,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                l10n.issueIdentityLoggedIn(_identity.nickname!),
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: scheme.onSurface,
+                      const SizedBox(height: 10),
+                      if (_identity.nickname != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Row(
+                            children: [
+                              IssueAuthorAvatar(
+                                avatarId: _identity.avatarId,
+                                size: 26,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  l10n.issueIdentityLoggedIn(_identity.nickname!),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: scheme.onSurface,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      )
-                    else
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: TextField(
-                          controller: _nicknameController,
-                          enabled: !_submitting,
-                          maxLines: 1,
-                          maxLength: 40,
-                          scrollPadding: const EdgeInsets.only(bottom: 96),
-                          textInputAction: TextInputAction.next,
-                          decoration: const InputDecoration()
-                              .insetLabel(context)
-                              .copyWith(
-                                labelText: l10n.issueIdentityAnonymousHint,
-                                hintMaxLines: 1,
-                                counterText: '',
-                              ),
-                        ),
-                      ),
-                    TextField(
-                      controller: _contactController,
-                      enabled: !_submitting,
-                      maxLines: 1,
-                      maxLength: 120,
-                      scrollPadding: const EdgeInsets.only(bottom: 96),
-                      textInputAction: TextInputAction.done,
-                      decoration: const InputDecoration()
-                          .insetLabel(context)
-                          .copyWith(
-                            labelText: l10n.issueContactLabel,
-                            hintText: l10n.issueContactHint,
-                            hintMaxLines: 1,
-                            counterText: '',
+                            ],
                           ),
-                    ),
-                    const SizedBox(height: 6),
-                    SwitchListTile.adaptive(
-                      contentPadding: EdgeInsets.zero,
-                      value: _includeEnvironment,
-                      onChanged: _submitting
-                          ? null
-                          : (v) => setState(() => _includeEnvironment = v),
-                      title: Text(
-                        l10n.issueEnvToggleTitle,
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
+                        )
+                      else
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: TextField(
+                            controller: _nicknameController,
+                            enabled: !_submitting,
+                            maxLines: 1,
+                            maxLength: 40,
+                            scrollPadding: const EdgeInsets.only(bottom: 96),
+                            textInputAction: TextInputAction.next,
+                            decoration: const InputDecoration()
+                                .insetLabel(context)
+                                .copyWith(
+                                  labelText: l10n.issueIdentityAnonymousHint,
+                                  hintMaxLines: 1,
+                                  counterText: '',
+                                ),
+                          ),
                         ),
-                      ),
-                      subtitle: _envInfo == null
-                          ? null
-                          : Text(
-                              _envInfo!.displayText,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: scheme.onSurfaceVariant,
-                              ),
+                      TextField(
+                        controller: _contactController,
+                        enabled: !_submitting,
+                        maxLines: 1,
+                        maxLength: 120,
+                        scrollPadding: const EdgeInsets.only(bottom: 96),
+                        textInputAction: TextInputAction.done,
+                        decoration: const InputDecoration()
+                            .insetLabel(context)
+                            .copyWith(
+                              labelText: l10n.issueContactLabel,
+                              hintText: l10n.issueContactHint,
+                              hintMaxLines: 1,
+                              counterText: '',
                             ),
-                    ),
-                  ],
+                      ),
+                      const SizedBox(height: 6),
+                      SwitchListTile.adaptive(
+                        contentPadding: EdgeInsets.zero,
+                        value: _includeEnvironment,
+                        onChanged: _submitting
+                            ? null
+                            : (v) => setState(() => _includeEnvironment = v),
+                        title: Text(
+                          l10n.issueEnvToggleTitle,
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: _envInfo == null
+                            ? null
+                            : Text(
+                                _envInfo!.displayText,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+              ],
               const SizedBox(height: 16),
               PressScale(
                 scale: 0.98,
@@ -555,9 +694,12 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
                           size: 18,
                           color: scheme.onPrimary,
                         )
-                      : const Icon(Icons.send_rounded, size: 18),
+                      : Icon(
+                          _isEditing ? Icons.check_rounded : Icons.send_rounded,
+                          size: 18,
+                        ),
                   label: Text(
-                    l10n.issueSubmitButton,
+                    _isEditing ? l10n.issueSaveChanges : l10n.issueSubmitButton,
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),

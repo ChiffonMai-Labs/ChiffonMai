@@ -29,6 +29,7 @@ android:launchMode="singleTask"   <!-- 全局单实例，后续启动走 onNewIn
 | `com.example.app/home_widget` | 桌面小组件（`update` 推数据，`takePendingAction` / `onAction` 传点击，`getNextPlayDone` / `clearNextPlayDone` 处理「打完」勾选）；iOS 同名通道见 [ios-widgets.md](ios-widgets.md)。安卓见 `HomeWidgets.kt` 与 `lib/service/Home/HomeWidgetService.dart` |
 | `com.example.app/app_update` | App 内更新（发布信息、后台下载状态与安装），见 `AppUpdateInstaller.kt`、`AppUpdateDownloads.kt` 和 `lib/service/AppUpdate/BackgroundAppUpdateService.dart`；只允许更新私有目录中的同包名、同签名、指定版本 APK |
 | `com.example.app/app_integrity` | 包名与签名证书 SHA-256 指纹校验（`verifyIntegrity`），见 `AppIntegrityVerifier.kt` 与 `lib/service/System/AppIntegrityService.dart`；Debug 构建放行，Release 不通过时启动页弹硬控风险警告 |
+| `com.example.app/device_info` | 问题反馈可选附带的系统版本与设备型号读取（`getDeviceInfo`），无新增权限，见 `lib/service/Community/IssuesService.dart` |
 
 #### 应用更新与安装
 
