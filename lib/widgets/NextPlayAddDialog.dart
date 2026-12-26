@@ -99,12 +99,44 @@ Future<bool> showNextPlayAddDialog(
   return true;
 }
 
+/// 在「下次想玩」队列页编辑已有条目的难度、目标达成率与备注，保留原加入时的基准成绩。
+Future<bool> showNextPlayEditDialog(
+  BuildContext context, {
+  required NextPlayEntry entry,
+  List<NextPlayDifficultyOption>? difficulties,
+  double maxAchievement = 101.0,
+}) async {
+  final options = difficulties ?? NextPlayDifficultyOption.standard();
+  final result = await showDialog<_NextPlayAddResult>(
+    context: context,
+    builder: (_) => _NextPlayAddForm(
+      songId: entry.songId,
+      title: entry.title,
+      difficulties: options,
+      maxAchievement: maxAchievement,
+      editingEntry: entry,
+    ),
+  );
+  if (result == null) return false;
+
+  await NextPlayQueueStore.instance.update(
+    entry.occurrenceId,
+    difficultyIndices: result.difficultyIndices,
+    note: result.note,
+    targetAchievement: result.targetAchievement,
+    initialAchievement: result.initialAchievement,
+    initialAchievements: result.initialAchievements,
+  );
+  return true;
+}
+
 class _NextPlayAddForm extends StatefulWidget {
   final String songId;
   final String title;
   final List<NextPlayDifficultyOption> difficulties;
   final double maxAchievement;
   final int? initialSelectedDifficulty;
+  final NextPlayEntry? editingEntry;
 
   const _NextPlayAddForm({
     required this.songId,
@@ -112,6 +144,7 @@ class _NextPlayAddForm extends StatefulWidget {
     required this.difficulties,
     this.maxAchievement = 101.0,
     this.initialSelectedDifficulty,
+    this.editingEntry,
   });
 
   @override
@@ -125,13 +158,24 @@ class _NextPlayAddFormState extends State<_NextPlayAddForm> {
   final Map<int, double> _cachedAchievements = <int, double>{};
   int _count = 1;
 
+  bool get _isEditing => widget.editingEntry != null;
   bool get _isUtageSong =>
       widget.songId.length >= 6 || widget.difficulties.any((d) => d.index == 5);
 
   @override
   void initState() {
     super.initState();
-    if (widget.initialSelectedDifficulty != null &&
+    final editing = widget.editingEntry;
+    if (editing != null) {
+      final validIndices = widget.difficulties.map((d) => d.index).toSet();
+      _selected.addAll(
+        editing.difficultyIndices.where(validIndices.contains),
+      );
+      _noteController.text = editing.note;
+      if (editing.targetAchievement != null) {
+        _targetController.text = editing.targetAchievement!.toStringAsFixed(4);
+      }
+    } else if (widget.initialSelectedDifficulty != null &&
         widget.difficulties
             .any((option) => option.index == widget.initialSelectedDifficulty)) {
       _selected.add(widget.initialSelectedDifficulty!);
@@ -175,7 +219,31 @@ class _NextPlayAddFormState extends State<_NextPlayAddForm> {
     return null;
   }
 
-  double _initialAchievementForSelection() {
+  int? _trackedDifficulty() {
+    if (_selected.isNotEmpty) {
+      int tracked = _selected.first;
+      double? best;
+      for (final idx in _selected) {
+        final s = _achievementForOption(idx);
+        if (s != null && (best == null || s > best)) {
+          best = s;
+          tracked = idx;
+        }
+      }
+      return tracked;
+    }
+    int? tracked;
+    double? best;
+    for (final entry in _cachedAchievements.entries) {
+      if (best == null || entry.value > best) {
+        best = entry.value;
+        tracked = entry.key;
+      }
+    }
+    return tracked;
+  }
+
+  double _currentAchievementForSelection() {
     final candidates = <double>[];
     if (_selected.isNotEmpty) {
       for (final index in _selected) {
@@ -187,6 +255,15 @@ class _NextPlayAddFormState extends State<_NextPlayAddForm> {
     }
     if (candidates.isEmpty) return 0.0;
     return candidates.reduce((a, b) => a >= b ? a : b);
+  }
+
+  double _initialAchievementForSelection() {
+    final editing = widget.editingEntry;
+    if (editing != null && editing.targetAchievement != null) {
+      final saved = editing.initialAchievementFor(_trackedDifficulty());
+      if (saved != null) return saved;
+    }
+    return _currentAchievementForSelection();
   }
 
   String _formatCap(double cap) =>
@@ -215,20 +292,30 @@ class _NextPlayAddFormState extends State<_NextPlayAddForm> {
   void _submit() {
     final parsedTarget = _parseTargetInput(context);
     if (parsedTarget.error != null) return;
+    final editing = widget.editingEntry;
+    final hadTarget = editing != null && editing.targetAchievement != null;
     final initialMap = <int, double>{};
     for (final index in _selected) {
-      final score = _achievementForOption(index);
-      if (score != null) initialMap[index] = score;
+      if (hadTarget && editing.initialAchievements.containsKey(index)) {
+        initialMap[index] = editing.initialAchievements[index]!;
+      } else {
+        final score = _achievementForOption(index);
+        if (score != null) initialMap[index] = score;
+      }
     }
     final target = parsedTarget.value;
+    final resolvedInitial = target == null
+        ? null
+        : (hadTarget && editing.initialAchievement != null
+            ? editing.initialAchievement!
+            : _currentAchievementForSelection());
     Navigator.of(context).pop(
       _NextPlayAddResult(
         difficultyIndices: _selected.toList()..sort(),
         count: _count,
         note: _noteController.text.trim(),
         targetAchievement: target,
-        initialAchievement:
-            target == null ? null : _initialAchievementForSelection(),
+        initialAchievement: resolvedInitial,
         initialAchievements: target == null ? const {} : initialMap,
       ),
     );
@@ -238,7 +325,11 @@ class _NextPlayAddFormState extends State<_NextPlayAddForm> {
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
     return AppAlertDialog(
-      title: Text(context.l10n.flowAddToPlayNext),
+      title: Text(
+        _isEditing
+            ? context.l10n.nextPlayEditTitle
+            : context.l10n.flowAddToPlayNext,
+      ),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -336,33 +427,35 @@ class _NextPlayAddFormState extends State<_NextPlayAddForm> {
                 ),
               );
             }),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Expanded(child: Text(context.l10n.flowNumberOfEntries)),
-                IconButton(
-                  tooltip: context.l10n.flowDecreaseCount,
-                  onPressed:
-                      _count <= 1 ? null : () => setState(() => _count--),
-                  icon: const Icon(Icons.remove_circle_outline),
-                ),
-                SizedBox(
-                  width: 36,
-                  child: Center(
-                    child: Text(
-                      '$_count',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+            if (!_isEditing) ...[
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Expanded(child: Text(context.l10n.flowNumberOfEntries)),
+                  IconButton(
+                    tooltip: context.l10n.flowDecreaseCount,
+                    onPressed:
+                        _count <= 1 ? null : () => setState(() => _count--),
+                    icon: const Icon(Icons.remove_circle_outline),
+                  ),
+                  SizedBox(
+                    width: 36,
+                    child: Center(
+                      child: Text(
+                        '$_count',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ),
-                ),
-                IconButton(
-                  tooltip: context.l10n.flowIncreaseCount,
-                  onPressed:
-                      _count >= 99 ? null : () => setState(() => _count++),
-                  icon: const Icon(Icons.add_circle_outline),
-                ),
-              ],
-            ),
+                  IconButton(
+                    tooltip: context.l10n.flowIncreaseCount,
+                    onPressed:
+                        _count >= 99 ? null : () => setState(() => _count++),
+                    icon: const Icon(Icons.add_circle_outline),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 6),
             ..._buildTargetSection(context),
             const SizedBox(height: 10),
@@ -385,7 +478,7 @@ class _NextPlayAddFormState extends State<_NextPlayAddForm> {
         ),
         FilledButton(
           onPressed: _parseTargetInput(context).error != null ? null : _submit,
-          child: Text(context.l10n.flowAdd),
+          child: Text(_isEditing ? context.l10n.save : context.l10n.flowAdd),
         ),
       ],
     );
@@ -397,6 +490,11 @@ class _NextPlayAddFormState extends State<_NextPlayAddForm> {
     final parsed = _parseTargetInput(context);
     final target = parsed.value;
     final initialAchv = _initialAchievementForSelection();
+    final currentAchv = _isEditing
+        ? (_cachedAchievements.isEmpty
+            ? initialAchv
+            : _currentAchievementForSelection())
+        : initialAchv;
     final presets = <double>[
       97.0,
       99.0,
@@ -409,8 +507,13 @@ class _NextPlayAddFormState extends State<_NextPlayAddForm> {
     double progress = 0.0;
     double remaining = 0.0;
     if (target != null) {
-      remaining = target - initialAchv;
-      progress = remaining <= 0 ? 1.0 : 0.0;
+      remaining = target - currentAchv;
+      progress = remaining <= 0
+          ? 1.0
+          : (target <= initialAchv
+              ? 0.0
+              : ((currentAchv - initialAchv) / (target - initialAchv))
+                  .clamp(0.0, 1.0));
     }
 
     return [
@@ -493,26 +596,37 @@ class _NextPlayAddFormState extends State<_NextPlayAddForm> {
               SmoothLinearProgressIndicator(
                 value: progress,
                 minHeight: 7,
+                allowWavy: true,
                 color: remaining <= 0 ? scheme.tertiary : scheme.primary,
                 backgroundColor:
                     scheme.surfaceContainerHighest.withValues(alpha: 0.9),
                 borderRadius: BorderRadius.circular(999),
               ),
               const SizedBox(height: 6),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Text(
-                  remaining <= 0
-                      ? l10n.nextPlayTargetReached
-                      : l10n.nextPlayRemainingScore(
-                          remaining.toStringAsFixed(4),
-                        ),
-                  style: AppTheme.number(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: remaining <= 0 ? scheme.tertiary : scheme.primary,
+              Row(
+                children: [
+                  if (_isEditing)
+                    Text(
+                      l10n.nextPlayCurrentScore(currentAchv.toStringAsFixed(4)),
+                      style: AppTheme.number(
+                        fontSize: 11.5,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  const Spacer(),
+                  Text(
+                    remaining <= 0
+                        ? l10n.nextPlayTargetReached
+                        : l10n.nextPlayRemainingScore(
+                            remaining.toStringAsFixed(4),
+                          ),
+                    style: AppTheme.number(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: remaining <= 0 ? scheme.tertiary : scheme.primary,
+                    ),
                   ),
-                ),
+                ],
               ),
             ],
           ),

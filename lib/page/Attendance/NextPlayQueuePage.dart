@@ -8,16 +8,20 @@ import '../../manager/DivingFish/UserPlayDataManager.dart';
 import '../../service/Attendance/NextPlayQueueStore.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppTheme.dart';
+import '../../utils/ChartDifficulty.dart';
 import '../../utils/CoverUtil.dart';
 import '../../utils/CurrentDataSourceNotifier.dart';
 import '../../utils/ListSwipePreferences.dart';
+import '../../utils/ScoreInputValidator.dart';
 import '../../utils/SongDetailPreferences.dart';
+import '../../utils/WavyProgressPreferences.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 import '../../widgets/BookmarkFolderSelectorDialog.dart';
 import '../../widgets/EmptyState.dart';
 import '../../widgets/MarqueeText.dart';
+import '../../widgets/NextPlayAddDialog.dart';
 import '../../widgets/SmoothLinearProgressIndicator.dart';
 import '../../widgets/SwipeActionRow.dart';
 import '../song_info/SongInfoPage.dart';
@@ -40,6 +44,7 @@ class _NextPlayQueuePageState extends State<NextPlayQueuePage> {
     super.initState();
     _store.ensureLoaded();
     ListSwipePreferences.instance.load();
+    WavyProgressPreferences.instance.load();
     _store.addListener(_changed);
     UserBest50Manager.dataRevision.addListener(_loadCachedScores);
     CurrentDataSourceNotifier.instance.addListener(_loadCachedScores);
@@ -187,6 +192,68 @@ class _NextPlayQueuePageState extends State<NextPlayQueuePage> {
     return null;
   }
 
+  Future<void> _editEntry(NextPlayEntry entry) async {
+    final isUtage =
+        ChartDifficulty.isUtageSong(entry.songId, type: entry.type);
+    final cachedSong =
+        await MaimaiMusicDataManager().getCachedSongById(entry.songId);
+    if (!mounted) return;
+
+    List<NextPlayDifficultyOption> difficulties;
+    double maxAchievement = 101.0;
+    if (cachedSong != null) {
+      final chartCount = cachedSong.charts.isNotEmpty
+          ? cachedSong.charts.length
+          : cachedSong.level.length;
+      final isBuddy = isUtage && chartCount >= 2;
+      maxAchievement = maxAchievementFor(
+        isUtage: isUtage,
+        chartCount: isBuddy ? 2 : chartCount,
+      );
+      if (isUtage) {
+        difficulties = [
+          NextPlayDifficultyOption(
+            index: 5,
+            name: ChartDifficulty.labelOf(5, isUtage: true),
+            constant: cachedSong.level.isNotEmpty
+                ? cachedSong.level.first
+                : null,
+          ),
+        ];
+      } else {
+        final effectiveCount = chartCount > 0 ? chartCount : 5;
+        difficulties = NextPlayDifficultyOption.standard(
+          count: effectiveCount,
+          constants: [
+            for (var i = 0; i < effectiveCount; i++)
+              i < cachedSong.ds.length && cachedSong.ds[i] > 0
+                  ? cachedSong.ds[i].toStringAsFixed(1)
+                  : (i < cachedSong.level.length ? cachedSong.level[i] : null),
+          ],
+        );
+      }
+    } else if (isUtage) {
+      difficulties = [
+        NextPlayDifficultyOption(
+          index: 5,
+          name: ChartDifficulty.labelOf(5, isUtage: true),
+        ),
+      ];
+    } else {
+      difficulties = NextPlayDifficultyOption.standard();
+    }
+
+    final saved = await showNextPlayEditDialog(
+      context,
+      entry: entry,
+      difficulties: difficulties,
+      maxAchievement: maxAchievement,
+    );
+    if (mounted && saved) {
+      AppToast.show(context.l10n.nextPlayUpdated, tone: AppToastTone.success);
+    }
+  }
+
   Widget _buildTargetProgress(BuildContext context, NextPlayEntry entry) {
     final target = entry.targetAchievement!;
     final scheme = Theme.of(context).colorScheme;
@@ -227,72 +294,82 @@ class _NextPlayQueuePageState extends State<NextPlayQueuePage> {
 
     return Padding(
       padding: const EdgeInsets.only(top: 7),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-        decoration: BoxDecoration(
-          color: AppSurfaces.inset(context),
+      child: Material(
+        color: AppSurfaces.inset(context),
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
-          border: Border.all(
+          side: BorderSide(
             color: scheme.outlineVariant.withValues(alpha: 0.5),
           ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          splashFactory: NoSplash.splashFactory,
+          highlightColor: Colors.transparent,
+          onTap: () => _editEntry(entry),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  l10n.nextPlayInitialScore(minAchv.toStringAsFixed(4)),
-                  style: AppTheme.number(
-                    fontSize: 11,
-                    color: scheme.onSurfaceVariant,
-                  ),
+                Row(
+                  children: [
+                    Text(
+                      l10n.nextPlayInitialScore(minAchv.toStringAsFixed(4)),
+                      style: AppTheme.number(
+                        fontSize: 11,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      l10n.nextPlayTargetScore(target.toStringAsFixed(4)),
+                      style: AppTheme.number(
+                        fontSize: 11,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
-                const Spacer(),
-                Text(
-                  l10n.nextPlayTargetScore(target.toStringAsFixed(4)),
-                  style: AppTheme.number(
-                    fontSize: 11,
-                    color: scheme.onSurfaceVariant,
-                  ),
+                const SizedBox(height: 5),
+                SmoothLinearProgressIndicator(
+                  value: progress,
+                  minHeight: 6,
+                  allowWavy: true,
+                  color: remaining <= 0 ? scheme.tertiary : scheme.primary,
+                  backgroundColor:
+                      scheme.surfaceContainerHighest.withValues(alpha: 0.9),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                const SizedBox(height: 5),
+                Row(
+                  children: [
+                    Text(
+                      l10n.nextPlayCurrentScore(currentAchv.toStringAsFixed(4)),
+                      style: AppTheme.number(
+                        fontSize: 11.5,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      remaining <= 0
+                          ? l10n.nextPlayTargetReached
+                          : l10n.nextPlayRemainingScore(
+                              remaining.toStringAsFixed(4),
+                            ),
+                      style: AppTheme.number(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color:
+                            remaining <= 0 ? scheme.tertiary : scheme.primary,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-            const SizedBox(height: 5),
-            SmoothLinearProgressIndicator(
-              value: progress,
-              minHeight: 6,
-              color: remaining <= 0 ? scheme.tertiary : scheme.primary,
-              backgroundColor:
-                  scheme.surfaceContainerHighest.withValues(alpha: 0.9),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            const SizedBox(height: 5),
-            Row(
-              children: [
-                Text(
-                  l10n.nextPlayCurrentScore(currentAchv.toStringAsFixed(4)),
-                  style: AppTheme.number(
-                    fontSize: 11.5,
-                    color: scheme.onSurface,
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  remaining <= 0
-                      ? l10n.nextPlayTargetReached
-                      : l10n.nextPlayRemainingScore(
-                          remaining.toStringAsFixed(4),
-                        ),
-                  style: AppTheme.number(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: remaining <= 0 ? scheme.tertiary : scheme.primary,
-                  ),
-                ),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -633,6 +710,16 @@ class _NextPlayQueuePageState extends State<NextPlayQueuePage> {
                           color: scheme.onSurfaceVariant,
                         ),
                         onPressed: () => _store.remove(entry.occurrenceId),
+                      ),
+                      IconButton(
+                        tooltip: context.l10n.nextPlayEditEntry,
+                        visualDensity: VisualDensity.compact,
+                        iconSize: 18,
+                        icon: Icon(
+                          Icons.edit_outlined,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        onPressed: () => _editEntry(entry),
                       ),
                       ReorderableDragStartListener(
                         index: index,

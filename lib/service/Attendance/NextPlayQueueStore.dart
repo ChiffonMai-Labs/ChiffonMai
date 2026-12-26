@@ -139,6 +139,38 @@ class NextPlayQueueStore extends ChangeNotifier {
     await _saveEdit(next);
   }
 
+  /// 更新指定条目的难度、目标达成率、初始基准成绩与备注，保留原队列顺序和曲目信息。
+  Future<void> update(
+    String occurrenceId, {
+    required List<int> difficultyIndices,
+    required String note,
+    required double? targetAchievement,
+    double? initialAchievement,
+    Map<int, double>? initialAchievements,
+  }) async {
+    await ensureLoaded();
+    final idx = _entries.indexWhere((e) => e.occurrenceId == occurrenceId);
+    if (idx < 0) return;
+    final old = _entries[idx];
+    final next = [..._entries];
+    next[idx] = NextPlayEntry(
+      occurrenceId: old.occurrenceId,
+      songId: old.songId,
+      title: old.title,
+      artist: old.artist,
+      type: old.type,
+      coverId: old.coverId,
+      difficultyIndices: difficultyIndices,
+      note: note,
+      targetAchievement: targetAchievement,
+      initialAchievement: targetAchievement == null ? null : initialAchievement,
+      initialAchievements: targetAchievement == null
+          ? const {}
+          : (initialAchievements ?? const {}),
+    );
+    await _saveEdit(next);
+  }
+
   /// 按指定位置插回条目（用于左滑移出后的撤销恢复，按 occurrenceId 去重）。
   Future<void> insertAt(int index, NextPlayEntry entry) async {
     await ensureLoaded();
