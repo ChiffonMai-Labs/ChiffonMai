@@ -217,12 +217,14 @@ class ChartPlayMetronome extends StatefulWidget {
 }
 
 class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
-    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+    with WidgetsBindingObserver, TickerProviderStateMixin {
   late _RhythmTimeline _timeline;
   late final _frames = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 1),
   );
+  late final AnimationController _expandController;
+  late final CurvedAnimation _expandCurve;
   final _clock = Stopwatch()..start();
   ModalRoute<dynamic>? _route;
   late ColorScheme _scheme;
@@ -256,10 +258,28 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _expandController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 240),
+      value: widget.enabled ? 1.0 : 0.0,
+    )..addStatusListener(_onExpandStatusChanged);
+    _expandCurve = CurvedAnimation(
+      parent: _expandController,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
     _timeline = _RhythmTimeline(widget.controller.chart);
     if (widget.enabled) _listen(widget.controller);
+  }
+
+  void _onExpandStatusChanged(AnimationStatus status) {
+    if (!mounted) return;
+    if (status == AnimationStatus.dismissed ||
+        status == AnimationStatus.forward) {
+      setState(() {});
+    }
   }
 
   @override
@@ -286,6 +306,26 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
       }
       if (widget.enabled) _listen(widget.controller);
       _syncFrames();
+      if (oldWidget.enabled != widget.enabled) {
+        final duration = AppDesignTokens.motion(
+          context,
+          const Duration(milliseconds: 240),
+        );
+        if (duration == Duration.zero) {
+          _expandController.value = widget.enabled ? 1.0 : 0.0;
+        } else {
+          _expandController.duration = duration;
+          _expandController.reverseDuration = AppDesignTokens.motion(
+            context,
+            const Duration(milliseconds: 220),
+          );
+          if (widget.enabled) {
+            _expandController.forward();
+          } else {
+            _expandController.reverse();
+          }
+        }
+      }
     }
     if (widget.enabled &&
         widget.soundEnabled &&
@@ -429,6 +469,8 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
     WidgetsBinding.instance.removeObserver(this);
     _clock.stop();
     _frames.dispose();
+    _expandCurve.dispose();
+    _expandController.dispose();
     _clearLabels();
     _clearBpmLabels();
     unawaited(_soundLoad?.then<void>((_) async {
@@ -552,6 +594,16 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
       widget.controller.playbackRate,
       labelScaler,
     );
+    final buttonMotion = AppDesignTokens.motion(
+      context,
+      const Duration(milliseconds: 200),
+    );
+    final showExpanded = enabled || !_expandController.isDismissed;
+    final rightControlsSlide = Tween<Offset>(
+      begin: const Offset(0.08, 0),
+      end: Offset.zero,
+    ).animate(_expandCurve);
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -563,91 +615,142 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
               alignment: AlignmentDirectional.centerStart,
               child: Semantics(
                 selected: enabled,
-                child: TextButton.icon(
-                  onPressed: available
-                      ? () => widget.onEnabledChanged(!enabled)
-                      : null,
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    backgroundColor: enabled
+                child: AnimatedContainer(
+                  duration: buttonMotion,
+                  curve: Curves.easeOutCubic,
+                  decoration: BoxDecoration(
+                    color: enabled
                         ? scheme.primary.withValues(alpha: 0.11)
                         : Colors.transparent,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    foregroundColor:
-                        enabled ? scheme.primary : scheme.onSurfaceVariant,
-                    splashFactory: NoSplash.splashFactory,
-                    overlayColor: Colors.transparent,
+                    borderRadius:
+                        BorderRadius.circular(AppDesignTokens.radiusPill),
                   ),
-                  icon: Icon(
-                      enabled
-                          ? Icons.graphic_eq_rounded
-                          : Icons.timer_outlined,
-                      size: 19),
-                  label: Text(l10n.chartMetronome),
+                  child: TextButton.icon(
+                    onPressed: available
+                        ? () => widget.onEnabledChanged(!enabled)
+                        : null,
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      backgroundColor: Colors.transparent,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      foregroundColor:
+                          enabled ? scheme.primary : scheme.onSurfaceVariant,
+                      splashFactory: NoSplash.splashFactory,
+                      overlayColor: Colors.transparent,
+                    ),
+                    icon: AnimatedSwitcher(
+                      duration: buttonMotion,
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (child, animation) =>
+                          FadeTransition(
+                        opacity: animation,
+                        child: ScaleTransition(
+                          scale: Tween<double>(begin: 0.78, end: 1.0)
+                              .animate(animation),
+                          child: child,
+                        ),
+                      ),
+                      child: Icon(
+                        enabled
+                            ? Icons.graphic_eq_rounded
+                            : Icons.timer_outlined,
+                        key: ValueKey<bool>(enabled),
+                        size: 19,
+                      ),
+                    ),
+                    label: Text(l10n.chartMetronome),
+                  ),
                 ),
               ),
             ),
-            if (enabled) ...[
+            if (showExpanded) ...[
               const SizedBox(width: 8),
               Expanded(
-                child: bpm == null
-                    ? const SizedBox.shrink()
-                    : FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            Text('BPM',
-                                style: TextStyle(
-                                  letterSpacing: 1.2,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  color: scheme.onSurfaceVariant,
-                                )),
-                            const SizedBox(width: 6),
-                            Text(_formatDisplayBpm(bpm),
-                                style: AppTheme.number(
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.w700,
-                                  color: scheme.onSurface,
-                                )),
-                          ],
-                        ),
+                child: IgnorePointer(
+                  ignoring: !enabled,
+                  child: FadeTransition(
+                    opacity: _expandCurve,
+                    child: SlideTransition(
+                      position: rightControlsSlide,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: bpm == null
+                                ? const SizedBox.shrink()
+                                : FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: AlignmentDirectional.centerEnd,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.baseline,
+                                      textBaseline: TextBaseline.alphabetic,
+                                      children: [
+                                        Text('BPM',
+                                            style: TextStyle(
+                                              letterSpacing: 1.2,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w700,
+                                              color: scheme.onSurfaceVariant,
+                                            )),
+                                        const SizedBox(width: 6),
+                                        Text(_formatDisplayBpm(bpm),
+                                            style: AppTheme.number(
+                                              fontSize: 19,
+                                              fontWeight: FontWeight.w700,
+                                              color: scheme.onSurface,
+                                            )),
+                                      ],
+                                    ),
+                                  ),
+                          ),
+                          IconButton(
+                            tooltip: _soundUnavailable
+                                ? l10n.chartMetronomeSoundUnavailable
+                                : l10n.chartMetronomeSound,
+                            isSelected: sound,
+                            onPressed: _soundUnavailable
+                                ? null
+                                : () =>
+                                    widget.onSoundChanged(!widget.soundEnabled),
+                            icon: Icon(Icons.volume_off_outlined,
+                                size: 19, color: scheme.onSurfaceVariant),
+                            selectedIcon: Icon(Icons.volume_up_outlined,
+                                size: 19, color: scheme.primary),
+                          ),
+                        ],
                       ),
-              ),
-              IconButton(
-                tooltip: _soundUnavailable
-                    ? l10n.chartMetronomeSoundUnavailable
-                    : l10n.chartMetronomeSound,
-                isSelected: sound,
-                onPressed: _soundUnavailable
-                    ? null
-                    : () => widget.onSoundChanged(!widget.soundEnabled),
-                icon: Icon(Icons.volume_off_outlined,
-                    size: 19, color: scheme.onSurfaceVariant),
-                selectedIcon: Icon(Icons.volume_up_outlined,
-                    size: 19, color: scheme.primary),
+                    ),
+                  ),
+                ),
               ),
             ],
           ]),
         ),
-        if (enabled)
-          SizedBox(
-            width: double.infinity,
-            height: 58 + labelScaler.scale(10) - 10,
-            child: RepaintBoundary(
-              child: CustomPaint(
-                painter: _RhythmTrackPainter(
-                  timeline: _timeline,
-                  controller: widget.controller,
-                  frames: _frames,
-                  scheme: scheme,
-                  layoutLabels: _layoutLabels,
-                  bpmLabels: bpmLabels,
-                  speed: widget.speed,
+        if (showExpanded)
+          ClipRect(
+            child: SizeTransition(
+              sizeFactor: _expandCurve,
+              axisAlignment: -1.0,
+              child: FadeTransition(
+                opacity: _expandCurve,
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 58 + labelScaler.scale(10) - 10,
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      painter: _RhythmTrackPainter(
+                        timeline: _timeline,
+                        controller: widget.controller,
+                        frames: _frames,
+                        scheme: scheme,
+                        layoutLabels: _layoutLabels,
+                        bpmLabels: bpmLabels,
+                        speed: widget.speed,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),

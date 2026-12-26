@@ -1081,6 +1081,11 @@ class HomePageState extends State<HomePage> {
     final radius = BorderRadius.circular(
       isIos ? 9 : AppDesignTokens.radiusMedium,
     );
+    final motionDuration = AppDesignTokens.motion(
+      context,
+      const Duration(milliseconds: 220),
+    );
+    final reduceMotion = motionDuration == Duration.zero;
     return Tooltip(
       message: context.l10n.homeSearchScope,
       child: PressScale(
@@ -1102,25 +1107,67 @@ class HomePageState extends State<HomePage> {
                 maxHeight: height,
                 maxWidth: 112,
               ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(icon, size: 16, color: scheme.primary),
-                      const SizedBox(width: 4),
-                      Text(
-                        label,
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: scheme.onSurface,
+              child: AnimatedSize(
+                duration: motionDuration,
+                curve: AppDesignTokens.emphasizedCurve,
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: ClipRect(
+                      child: AnimatedSwitcher(
+                        duration: AppDesignTokens.motion(
+                          context,
+                          const Duration(milliseconds: 200),
+                        ),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        layoutBuilder: (currentChild, previousChildren) =>
+                            Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            ...previousChildren,
+                            if (currentChild != null) currentChild,
+                          ],
+                        ),
+                        transitionBuilder: (child, animation) {
+                          if (reduceMotion) return child;
+                          final isIncoming =
+                              child.key == ValueKey<HomeSearchScope>(scope);
+                          final slideTween = Tween<Offset>(
+                            begin: isIncoming
+                                ? const Offset(0, 0.35)
+                                : const Offset(0, -0.35),
+                            end: Offset.zero,
+                          );
+                          return FadeTransition(
+                            opacity: animation,
+                            child: SlideTransition(
+                              position: slideTween.animate(animation),
+                              child: child,
+                            ),
+                          );
+                        },
+                        child: Row(
+                          key: ValueKey<HomeSearchScope>(scope),
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(icon, size: 16, color: scheme.primary),
+                            const SizedBox(width: 4),
+                            Text(
+                              label,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
