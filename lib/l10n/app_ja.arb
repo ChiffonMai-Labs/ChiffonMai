@@ -5283,7 +5283,7 @@
   "wavyProgressBar": "波型プログレスバー",
   "wavyProgressBarToggleHint": "Material 3 スタイルの波型アニメーション進行バーを使用します",
   "wavyProgressBarScopeTitle": "適用範囲",
-  "wavyProgressBarScopeHint": "アプリ更新のダウンロード、スコア同期・自動同期、タスク進行、キャッシュ削除、譜面・PV読み込み、ポータブルプレイヤーのシークバー（再生中は波型、一時停止時は直線）にのみ適用されます。評価分布・書き出し画像・極細読み込みバーは直線のまま維持され、「視覚効果を減らす」が有効な場合は静止します。",
+  "wavyProgressBarScopeHint": "アプリ更新のダウンロード、スコア同期・自動同期、タスク進行、キャッシュ削除、譜面・PV読み込み、次に遊ぶの目標進捗、ポータブルプレイヤーのシークバー（再生中は波型、一時停止時は直線）にのみ適用されます。評価分布・書き出し画像・極細読み込みバーは直線のまま維持され、「視覚効果を減らす」が有効な場合は静止します。",
   "songFilterByVersion": "バージョンで絞り込む",
   "songFilterByArtist": "アーティストで絞り込む",
   "songFilterByCharter": "譜面制作者で絞り込む",
@@ -5651,5 +5651,34 @@
   "issueReasonInappropriate": "性的・違法、その他の不適切な内容",
   "issueHideContent": "この内容を非表示",
   "issueContentHiddenToast": "非表示にしました",
-  "issueContentActions": "その他の操作"
+  "issueContentActions": "その他の操作",
+  "issueEditTitle": "フィードバックを編集",
+  "issueEditAction": "編集",
+  "issueSaveChanges": "変更を保存",
+  "issueEditSuccess": "変更を保存しました",
+  "issueAuthorDelete": "削除",
+  "issueAuthorDeleteConfirmTitle": "このフィードバックを削除しますか？",
+  "issueAuthorDeleteConfirmBody": "本文・添付画像・コメント・投票記録が完全に削除され、元に戻せません。",
+  "issueAuthorDeletedToast": "フィードバックを削除しました",
+  "issueCommentReplyAction": "返信",
+  "issueCommentReplyingTo": "{p0} への返信",
+  "@issueCommentReplyingTo": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "issueCommentReplyBanner": "{p0} に返信中",
+  "@issueCommentReplyBanner": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "issueCommentReplyImageFallback": "[画像]",
+  "nextPlayEditTitle": "次に遊ぶを編集",
+  "nextPlayEditEntry": "目標やメモを編集",
+  "nextPlayUpdated": "次に遊ぶを更新しました"
 }

@@ -17457,7 +17457,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get wavyProgressBarScopeHint =>
-      '仅作用于更新下载、成绩同步、自动同步、任务入口、缓存清理、谱面与 PV 加载进度，以及随身听播放进度条（播放时波动、暂停时自动拉直）。评分/数据分布条、静态导出图片与极细顶部加载线仍保持圆角直线；系统开启「减少动态效果」时自动静止。';
+      '仅作用于更新下载、成绩同步、自动同步、任务入口、缓存清理、谱面与 PV 加载进度、下次想玩目标进度，以及随身听播放进度条（播放时波动、暂停时自动拉直）。评分/数据分布条、静态导出图片与极细顶部加载线仍保持圆角直线；系统开启「减少动态效果」时自动静止。';
 
   @override
   String get songFilterByVersion => '按版本筛选';
@@ -18715,6 +18715,55 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get issueContentActions => '更多操作';
+
+  @override
+  String get issueEditTitle => '编辑反馈';
+
+  @override
+  String get issueEditAction => '编辑';
+
+  @override
+  String get issueSaveChanges => '保存修改';
+
+  @override
+  String get issueEditSuccess => '已保存修改';
+
+  @override
+  String get issueAuthorDelete => '删除';
+
+  @override
+  String get issueAuthorDeleteConfirmTitle => '确认删除此反馈？';
+
+  @override
+  String get issueAuthorDeleteConfirmBody => '删除后将移除正文、附图、评论与投票记录，且无法恢复。';
+
+  @override
+  String get issueAuthorDeletedToast => '已删除该反馈';
+
+  @override
+  String get issueCommentReplyAction => '回复';
+
+  @override
+  String issueCommentReplyingTo(String p0) {
+    return '回复 $p0';
+  }
+
+  @override
+  String issueCommentReplyBanner(String p0) {
+    return '正在回复 $p0';
+  }
+
+  @override
+  String get issueCommentReplyImageFallback => '[图片]';
+
+  @override
+  String get nextPlayEditTitle => '编辑下次想玩';
+
+  @override
+  String get nextPlayEditEntry => '编辑目标或备注';
+
+  @override
+  String get nextPlayUpdated => '已更新下次想玩';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -36175,7 +36224,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get wavyProgressBarScopeHint =>
-      '僅作用於更新下載、成績同步、自動同步、任務入口、快取清理、譜面與 PV 載入進度，以及隨身聽播放進度條（播放時波動、暫停時自動拉直）。評分/資料分佈條、靜態匯出圖片與極細頂部載入線仍保持圓角直線；系統開啟「減少動態效果」時自動靜止。';
+      '僅作用於更新下載、成績同步、自動同步、任務入口、快取清理、譜面與 PV 載入進度、下次想玩目標進度，以及隨身聽播放進度條（播放時波動、暫停時自動拉直）。評分/資料分佈條、靜態匯出圖片與極細頂部載入線仍保持圓角直線；系統開啟「減少動態效果」時自動靜止。';
 
   @override
   String get songFilterByVersion => '按版本篩選';
@@ -37433,4 +37482,53 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get issueContentActions => '更多操作';
+
+  @override
+  String get issueEditTitle => '編輯回饋';
+
+  @override
+  String get issueEditAction => '編輯';
+
+  @override
+  String get issueSaveChanges => '儲存修改';
+
+  @override
+  String get issueEditSuccess => '已儲存修改';
+
+  @override
+  String get issueAuthorDelete => '刪除';
+
+  @override
+  String get issueAuthorDeleteConfirmTitle => '確認刪除此回饋？';
+
+  @override
+  String get issueAuthorDeleteConfirmBody => '刪除後將移除內文、附圖、留言與投票紀錄，且無法復原。';
+
+  @override
+  String get issueAuthorDeletedToast => '已刪除該回饋';
+
+  @override
+  String get issueCommentReplyAction => '回覆';
+
+  @override
+  String issueCommentReplyingTo(String p0) {
+    return '回覆 $p0';
+  }
+
+  @override
+  String issueCommentReplyBanner(String p0) {
+    return '正在回覆 $p0';
+  }
+
+  @override
+  String get issueCommentReplyImageFallback => '[圖片]';
+
+  @override
+  String get nextPlayEditTitle => '編輯下次想玩';
+
+  @override
+  String get nextPlayEditEntry => '編輯目標或備註';
+
+  @override
+  String get nextPlayUpdated => '已更新下次想玩';
 }

@@ -30680,7 +30680,7 @@ abstract class AppLocalizations {
   /// No description provided for @wavyProgressBarScopeHint.
   ///
   /// In zh, this message translates to:
-  /// **'仅作用于更新下载、成绩同步、自动同步、任务入口、缓存清理、谱面与 PV 加载进度，以及随身听播放进度条（播放时波动、暂停时自动拉直）。评分/数据分布条、静态导出图片与极细顶部加载线仍保持圆角直线；系统开启「减少动态效果」时自动静止。'**
+  /// **'仅作用于更新下载、成绩同步、自动同步、任务入口、缓存清理、谱面与 PV 加载进度、下次想玩目标进度，以及随身听播放进度条（播放时波动、暂停时自动拉直）。评分/数据分布条、静态导出图片与极细顶部加载线仍保持圆角直线；系统开启「减少动态效果」时自动静止。'**
   String get wavyProgressBarScopeHint;
 
   /// No description provided for @songFilterByVersion.
@@ -32892,6 +32892,96 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'更多操作'**
   String get issueContentActions;
+
+  /// No description provided for @issueEditTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑反馈'**
+  String get issueEditTitle;
+
+  /// No description provided for @issueEditAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑'**
+  String get issueEditAction;
+
+  /// No description provided for @issueSaveChanges.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存修改'**
+  String get issueSaveChanges;
+
+  /// No description provided for @issueEditSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存修改'**
+  String get issueEditSuccess;
+
+  /// No description provided for @issueAuthorDelete.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除'**
+  String get issueAuthorDelete;
+
+  /// No description provided for @issueAuthorDeleteConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认删除此反馈？'**
+  String get issueAuthorDeleteConfirmTitle;
+
+  /// No description provided for @issueAuthorDeleteConfirmBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除后将移除正文、附图、评论与投票记录，且无法恢复。'**
+  String get issueAuthorDeleteConfirmBody;
+
+  /// No description provided for @issueAuthorDeletedToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已删除该反馈'**
+  String get issueAuthorDeletedToast;
+
+  /// No description provided for @issueCommentReplyAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'回复'**
+  String get issueCommentReplyAction;
+
+  /// No description provided for @issueCommentReplyingTo.
+  ///
+  /// In zh, this message translates to:
+  /// **'回复 {p0}'**
+  String issueCommentReplyingTo(String p0);
+
+  /// No description provided for @issueCommentReplyBanner.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在回复 {p0}'**
+  String issueCommentReplyBanner(String p0);
+
+  /// No description provided for @issueCommentReplyImageFallback.
+  ///
+  /// In zh, this message translates to:
+  /// **'[图片]'**
+  String get issueCommentReplyImageFallback;
+
+  /// No description provided for @nextPlayEditTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑下次想玩'**
+  String get nextPlayEditTitle;
+
+  /// No description provided for @nextPlayEditEntry.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑目标或备注'**
+  String get nextPlayEditEntry;
+
+  /// No description provided for @nextPlayUpdated.
+  ///
+  /// In zh, this message translates to:
+  /// **'已更新下次想玩'**
+  String get nextPlayUpdated;
 }
 
 class _AppLocalizationsDelegate

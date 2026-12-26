@@ -11984,7 +11984,7 @@
   "wavyProgressBar": "波浪进度条",
   "wavyProgressBarToggleHint": "启用 Material 3 风格的动态波浪线进度条",
   "wavyProgressBarScopeTitle": "作用域说明",
-  "wavyProgressBarScopeHint": "仅作用于更新下载、成绩同步、自动同步、任务入口、缓存清理、谱面与 PV 加载进度，以及随身听播放进度条（播放时波动、暂停时自动拉直）。评分/数据分布条、静态导出图片与极细顶部加载线仍保持圆角直线；系统开启「减少动态效果」时自动静止。",
+  "wavyProgressBarScopeHint": "仅作用于更新下载、成绩同步、自动同步、任务入口、缓存清理、谱面与 PV 加载进度、下次想玩目标进度，以及随身听播放进度条（播放时波动、暂停时自动拉直）。评分/数据分布条、静态导出图片与极细顶部加载线仍保持圆角直线；系统开启「减少动态效果」时自动静止。",
   "songFilterByVersion": "按版本筛选",
   "songFilterByArtist": "按曲师筛选",
   "songFilterByCharter": "按谱师筛选",
@@ -12663,5 +12663,34 @@
   "issueReasonInappropriate": "色情、违法或其他不当内容",
   "issueHideContent": "隐藏此内容",
   "issueContentHiddenToast": "已隐藏该内容",
-  "issueContentActions": "更多操作"
+  "issueContentActions": "更多操作",
+  "issueEditTitle": "编辑反馈",
+  "issueEditAction": "编辑",
+  "issueSaveChanges": "保存修改",
+  "issueEditSuccess": "已保存修改",
+  "issueAuthorDelete": "删除",
+  "issueAuthorDeleteConfirmTitle": "确认删除此反馈？",
+  "issueAuthorDeleteConfirmBody": "删除后将移除正文、附图、评论与投票记录，且无法恢复。",
+  "issueAuthorDeletedToast": "已删除该反馈",
+  "issueCommentReplyAction": "回复",
+  "issueCommentReplyingTo": "回复 {p0}",
+  "@issueCommentReplyingTo": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "issueCommentReplyBanner": "正在回复 {p0}",
+  "@issueCommentReplyBanner": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "issueCommentReplyImageFallback": "[图片]",
+  "nextPlayEditTitle": "编辑下次想玩",
+  "nextPlayEditEntry": "编辑目标或备注",
+  "nextPlayUpdated": "已更新下次想玩"
 }

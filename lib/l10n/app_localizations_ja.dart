@@ -17798,7 +17798,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get wavyProgressBarScopeHint =>
-      'アプリ更新のダウンロード、スコア同期・自動同期、タスク進行、キャッシュ削除、譜面・PV読み込み、ポータブルプレイヤーのシークバー（再生中は波型、一時停止時は直線）にのみ適用されます。評価分布・書き出し画像・極細読み込みバーは直線のまま維持され、「視覚効果を減らす」が有効な場合は静止します。';
+      'アプリ更新のダウンロード、スコア同期・自動同期、タスク進行、キャッシュ削除、譜面・PV読み込み、次に遊ぶの目標進捗、ポータブルプレイヤーのシークバー（再生中は波型、一時停止時は直線）にのみ適用されます。評価分布・書き出し画像・極細読み込みバーは直線のまま維持され、「視覚効果を減らす」が有効な場合は静止します。';
 
   @override
   String get songFilterByVersion => 'バージョンで絞り込む';
@@ -19088,4 +19088,54 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get issueContentActions => 'その他の操作';
+
+  @override
+  String get issueEditTitle => 'フィードバックを編集';
+
+  @override
+  String get issueEditAction => '編集';
+
+  @override
+  String get issueSaveChanges => '変更を保存';
+
+  @override
+  String get issueEditSuccess => '変更を保存しました';
+
+  @override
+  String get issueAuthorDelete => '削除';
+
+  @override
+  String get issueAuthorDeleteConfirmTitle => 'このフィードバックを削除しますか？';
+
+  @override
+  String get issueAuthorDeleteConfirmBody =>
+      '本文・添付画像・コメント・投票記録が完全に削除され、元に戻せません。';
+
+  @override
+  String get issueAuthorDeletedToast => 'フィードバックを削除しました';
+
+  @override
+  String get issueCommentReplyAction => '返信';
+
+  @override
+  String issueCommentReplyingTo(String p0) {
+    return '$p0 への返信';
+  }
+
+  @override
+  String issueCommentReplyBanner(String p0) {
+    return '$p0 に返信中';
+  }
+
+  @override
+  String get issueCommentReplyImageFallback => '[画像]';
+
+  @override
+  String get nextPlayEditTitle => '次に遊ぶを編集';
+
+  @override
+  String get nextPlayEditEntry => '目標やメモを編集';
+
+  @override
+  String get nextPlayUpdated => '次に遊ぶを更新しました';
 }

@@ -18470,7 +18470,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wavyProgressBarScopeHint =>
-      'Applies only to update downloads, score & auto sync, task entry progress, cache clearing, chart/PV loading, and the portable player seekbar (waves while playing, flattens when paused). Rating distributions, exported images, and ultra-thin top loaders stay straight; motion pauses when Reduce Motion is enabled.';
+      'Applies only to update downloads, score & auto sync, task entry progress, cache clearing, chart/PV loading, Play Next target progress, and the portable player seekbar (waves while playing, flattens when paused). Rating distributions, exported images, and ultra-thin top loaders stay straight; motion pauses when Reduce Motion is enabled.';
 
   @override
   String get songFilterByVersion => 'Filter by version';
@@ -19806,4 +19806,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get issueContentActions => 'More actions';
+
+  @override
+  String get issueEditTitle => 'Edit feedback';
+
+  @override
+  String get issueEditAction => 'Edit';
+
+  @override
+  String get issueSaveChanges => 'Save changes';
+
+  @override
+  String get issueEditSuccess => 'Changes saved';
+
+  @override
+  String get issueAuthorDelete => 'Delete';
+
+  @override
+  String get issueAuthorDeleteConfirmTitle => 'Delete this feedback?';
+
+  @override
+  String get issueAuthorDeleteConfirmBody =>
+      'This removes the post, attachments, comments, and votes permanently and cannot be undone.';
+
+  @override
+  String get issueAuthorDeletedToast => 'Feedback deleted';
+
+  @override
+  String get issueCommentReplyAction => 'Reply';
+
+  @override
+  String issueCommentReplyingTo(String p0) {
+    return 'Replying to $p0';
+  }
+
+  @override
+  String issueCommentReplyBanner(String p0) {
+    return 'Replying to $p0';
+  }
+
+  @override
+  String get issueCommentReplyImageFallback => '[Image]';
+
+  @override
+  String get nextPlayEditTitle => 'Edit Play Next';
+
+  @override
+  String get nextPlayEditEntry => 'Edit target or note';
+
+  @override
+  String get nextPlayUpdated => 'Play Next updated';
 }

@@ -5283,7 +5283,7 @@
   "wavyProgressBar": "Wavy progress bar",
   "wavyProgressBarToggleHint": "Use Material 3 animated wavy progress bars",
   "wavyProgressBarScopeTitle": "Where this applies",
-  "wavyProgressBarScopeHint": "Applies only to update downloads, score & auto sync, task entry progress, cache clearing, chart/PV loading, and the portable player seekbar (waves while playing, flattens when paused). Rating distributions, exported images, and ultra-thin top loaders stay straight; motion pauses when Reduce Motion is enabled.",
+  "wavyProgressBarScopeHint": "Applies only to update downloads, score & auto sync, task entry progress, cache clearing, chart/PV loading, Play Next target progress, and the portable player seekbar (waves while playing, flattens when paused). Rating distributions, exported images, and ultra-thin top loaders stay straight; motion pauses when Reduce Motion is enabled.",
   "songFilterByVersion": "Filter by version",
   "songFilterByArtist": "Filter by artist",
   "songFilterByCharter": "Filter by charter",
@@ -5651,5 +5651,34 @@
   "issueReasonInappropriate": "Sexual, illegal or otherwise inappropriate",
   "issueHideContent": "Hide this content",
   "issueContentHiddenToast": "Content hidden",
-  "issueContentActions": "More actions"
+  "issueContentActions": "More actions",
+  "issueEditTitle": "Edit feedback",
+  "issueEditAction": "Edit",
+  "issueSaveChanges": "Save changes",
+  "issueEditSuccess": "Changes saved",
+  "issueAuthorDelete": "Delete",
+  "issueAuthorDeleteConfirmTitle": "Delete this feedback?",
+  "issueAuthorDeleteConfirmBody": "This removes the post, attachments, comments, and votes permanently and cannot be undone.",
+  "issueAuthorDeletedToast": "Feedback deleted",
+  "issueCommentReplyAction": "Reply",
+  "issueCommentReplyingTo": "Replying to {p0}",
+  "@issueCommentReplyingTo": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "issueCommentReplyBanner": "Replying to {p0}",
+  "@issueCommentReplyBanner": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "issueCommentReplyImageFallback": "[Image]",
+  "nextPlayEditTitle": "Edit Play Next",
+  "nextPlayEditEntry": "Edit target or note",
+  "nextPlayUpdated": "Play Next updated"
 }

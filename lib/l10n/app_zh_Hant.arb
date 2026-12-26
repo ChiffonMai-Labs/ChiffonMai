@@ -5283,7 +5283,7 @@
   "wavyProgressBar": "波浪進度條",
   "wavyProgressBarToggleHint": "啟用 Material 3 風格的動態波浪線進度條",
   "wavyProgressBarScopeTitle": "作用範圍說明",
-  "wavyProgressBarScopeHint": "僅作用於更新下載、成績同步、自動同步、任務入口、快取清理、譜面與 PV 載入進度，以及隨身聽播放進度條（播放時波動、暫停時自動拉直）。評分/資料分佈條、靜態匯出圖片與極細頂部載入線仍保持圓角直線；系統開啟「減少動態效果」時自動靜止。",
+  "wavyProgressBarScopeHint": "僅作用於更新下載、成績同步、自動同步、任務入口、快取清理、譜面與 PV 載入進度、下次想玩目標進度，以及隨身聽播放進度條（播放時波動、暫停時自動拉直）。評分/資料分佈條、靜態匯出圖片與極細頂部載入線仍保持圓角直線；系統開啟「減少動態效果」時自動靜止。",
   "songFilterByVersion": "按版本篩選",
   "songFilterByArtist": "按曲師篩選",
   "songFilterByCharter": "按譜師篩選",
@@ -5651,5 +5651,34 @@
   "issueReasonInappropriate": "色情、違法或其他不當內容",
   "issueHideContent": "隱藏此內容",
   "issueContentHiddenToast": "已隱藏該內容",
-  "issueContentActions": "更多操作"
+  "issueContentActions": "更多操作",
+  "issueEditTitle": "編輯回饋",
+  "issueEditAction": "編輯",
+  "issueSaveChanges": "儲存修改",
+  "issueEditSuccess": "已儲存修改",
+  "issueAuthorDelete": "刪除",
+  "issueAuthorDeleteConfirmTitle": "確認刪除此回饋？",
+  "issueAuthorDeleteConfirmBody": "刪除後將移除內文、附圖、留言與投票紀錄，且無法復原。",
+  "issueAuthorDeletedToast": "已刪除該回饋",
+  "issueCommentReplyAction": "回覆",
+  "issueCommentReplyingTo": "回覆 {p0}",
+  "@issueCommentReplyingTo": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "issueCommentReplyBanner": "正在回覆 {p0}",
+  "@issueCommentReplyBanner": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "issueCommentReplyImageFallback": "[圖片]",
+  "nextPlayEditTitle": "編輯下次想玩",
+  "nextPlayEditEntry": "編輯目標或備註",
+  "nextPlayUpdated": "已更新下次想玩"
 }
