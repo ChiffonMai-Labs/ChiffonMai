@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 6,
   "people": [
     {
       "id": 10001,
@@ -10,7 +10,8 @@
       ],
       "keywords": [
         "Happy",
-        "哈皮"
+        "哈皮",
+        "绿风犬三郎"
       ],
       "nicknames": [
         "哈皮"
@@ -22,18 +23,36 @@
       "aliases": [
         "JAQ"
       ],
-      "keywords": []
+      "keywords": [
+        "杰克"
+      ],
+      "nicknames": [
+        "杰克"
+      ]
     },
     {
       "id": 10003,
       "name": "サファ太",
       "aliases": [
         "-ZONE- SaFaRi",
-        "さふぁた"
+        "さふぁた",
+        "Safari",
+        "翠楼屋",
+        "翡翠マナ",
+        "作譜：翠楼屋",
+        "翡翠マナ -Memoir-"
       ],
       "keywords": [
         "Safata",
-        "Safari"
+        "沙发太",
+        "Suirouya",
+        "Hisui Mana",
+        "翠翠",
+        "翡翠玛娜"
+      ],
+      "nicknames": [
+        "沙发太",
+        "翠翠"
       ]
     },
     {
@@ -43,7 +62,14 @@
         "ロシアンブラック"
       ],
       "keywords": [
-        "Pichi Neko"
+        "Pichi Neko",
+        "Pichineko",
+        "桃子猫",
+        "皮奇猫"
+      ],
+      "nicknames": [
+        "桃子猫",
+        "皮奇猫"
       ]
     },
     {
@@ -52,6 +78,12 @@
       "aliases": [],
       "keywords": [
         "谱面-100号",
+        "谱面100号",
+        "100号",
+        "百号"
+      ],
+      "nicknames": [
+        "100号",
         "谱面100号"
       ]
     },
@@ -59,13 +91,21 @@
       "id": 10006,
       "name": "某S氏",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "某S"
+      ],
+      "nicknames": [
+        "某S"
+      ]
     },
     {
       "id": 10007,
       "name": "mai-Star",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "maistar",
+        "麦星"
+      ]
     },
     {
       "id": 10008,
@@ -73,7 +113,15 @@
       "aliases": [
         "Phoenix"
       ],
-      "keywords": []
+      "keywords": [
+        "Takanashi",
+        "小鸟游",
+        "小鸟游桑",
+        "凤凰"
+      ],
+      "nicknames": [
+        "小鸟游"
+      ]
     },
     {
       "id": 10009,
@@ -82,7 +130,17 @@
         "The Dove",
         "7sRef -DOVE-"
       ],
-      "keywords": []
+      "keywords": [
+        "Hato Holder",
+        "鸠",
+        "鸽子",
+        "鸽子架",
+        "鸠架"
+      ],
+      "nicknames": [
+        "鸠",
+        "鸽子"
+      ]
     },
     {
       "id": 10010,
@@ -90,31 +148,34 @@
       "aliases": [
         "BELiZHEL"
       ],
-      "keywords": []
-    },
-    {
-      "id": 10011,
-      "name": "翠楼屋",
-      "aliases": [
-        "翡翠マナ",
-        "作譜：翠楼屋",
-        "翡翠マナ -Memoir-"
-      ],
-      "keywords": []
+      "keywords": [
+        "路西"
+      ]
     },
     {
       "id": 10012,
       "name": "ロシェ@ペンギン",
       "aliases": [],
       "keywords": [
-        "ロシェ＠ペンギン"
+        "ロシェ＠ペンギン",
+        "Roche",
+        "Penguin",
+        "企鹅",
+        "罗谢企鹅"
+      ],
+      "nicknames": [
+        "企鹅",
+        "罗谢企鹅"
       ]
     },
     {
       "id": 10013,
       "name": "ニャイン",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "Nyain",
+        "喵因"
+      ]
     },
     {
       "id": 10014,
@@ -124,7 +185,16 @@
         "7.3Hz",
         "7.3GHz -Før The Legends-"
       ],
-      "keywords": []
+      "keywords": [
+        "Shichimi Hertz",
+        "七味",
+        "七味赫兹",
+        "7.3"
+      ],
+      "nicknames": [
+        "七味",
+        "七味赫兹"
+      ]
     },
     {
       "id": 10015,
@@ -132,7 +202,16 @@
       "aliases": [
         "The ALiEN"
       ],
-      "keywords": []
+      "keywords": [
+        "Sumidagawa Seijin",
+        "隅田川",
+        "星人",
+        "外星人"
+      ],
+      "nicknames": [
+        "隅田川",
+        "星人"
+      ]
     },
     {
       "id": 10016,
@@ -146,19 +225,46 @@
       "aliases": [
         "“Carpe diem” ＊ HAN∀BI"
       ],
-      "keywords": []
+      "keywords": [
+        "Hanabi",
+        "Hanabi Shokunin",
+        "华火",
+        "华火职人",
+        "烟花",
+        "烟花职人"
+      ],
+      "nicknames": [
+        "华火",
+        "烟花职人"
+      ]
     },
     {
       "id": 10018,
       "name": "アマリリス",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "Amaryllis",
+        "孤挺花",
+        "朱顶红"
+      ],
+      "nicknames": [
+        "孤挺花"
+      ]
     },
     {
       "id": 10019,
       "name": "玉子豆腐",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "Tamago Tofu",
+        "蛋豆腐",
+        "鸡蛋豆腐",
+        "豆腐"
+      ],
+      "nicknames": [
+        "蛋豆腐",
+        "豆腐"
+      ]
     },
     {
       "id": 10020,
@@ -166,14 +272,29 @@
       "aliases": [
         "僕の檸檬本当上手"
       ],
-      "keywords": []
+      "keywords": [
+        "Jako Lemon",
+        "柠檬",
+        "小鱼干柠檬",
+        "我的柠檬本当上手"
+      ],
+      "nicknames": [
+        "柠檬",
+        "小鱼干柠檬"
+      ]
     },
     {
       "id": 10021,
       "name": "チャン@DP皆伝",
       "aliases": [],
       "keywords": [
-        "チャン＠DP皆伝"
+        "チャン＠DP皆伝",
+        "Chan",
+        "DP皆传",
+        "皆传"
+      ],
+      "nicknames": [
+        "DP皆传"
       ]
     },
     {
@@ -186,55 +307,106 @@
       "id": 10023,
       "name": "みそかつ侍",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "Misokatsu Zamurai",
+        "味噌猪排武士",
+        "猪排武士"
+      ],
+      "nicknames": [
+        "猪排武士"
+      ]
     },
     {
       "id": 10024,
       "name": "Techno Kitchen",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "科技厨房"
+      ],
+      "nicknames": [
+        "科技厨房"
+      ]
     },
     {
       "id": 10025,
       "name": "Revo@LC",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "Revo＠LC"
+      ]
     },
     {
       "id": 10026,
       "name": "カマボコ君",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "Kamaboko",
+        "鱼板",
+        "鱼板君"
+      ],
+      "nicknames": [
+        "鱼板",
+        "鱼板君"
+      ]
     },
     {
       "id": 10027,
       "name": "すきやき奉行",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "Sukiyaki Bugyo",
+        "寿喜烧",
+        "寿喜烧奉行"
+      ],
+      "nicknames": [
+        "寿喜烧"
+      ]
     },
     {
       "id": 10028,
       "name": "Moon Strix",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "月枭",
+        "猫头鹰"
+      ]
     },
     {
       "id": 10029,
       "name": "畳返し",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "Tatamigaeshi",
+        "掀榻榻米",
+        "榻榻米"
+      ],
+      "nicknames": [
+        "榻榻米"
+      ]
     },
     {
       "id": 10030,
       "name": "しろいろ",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "Shiroiro",
+        "白色"
+      ],
+      "nicknames": [
+        "白色"
+      ]
     },
     {
       "id": 10031,
       "name": "Redarrow",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "红箭",
+        "红箭头"
+      ],
+      "nicknames": [
+        "红箭"
+      ]
     },
     {
       "id": 10032,
@@ -242,13 +414,27 @@
       "aliases": [
         "一ノ瀬 リズ"
       ],
-      "keywords": []
+      "keywords": [
+        "Monoclock",
+        "黑白钟",
+        "一之濑"
+      ],
+      "nicknames": [
+        "黑白钟"
+      ]
     },
     {
       "id": 10033,
       "name": "きょむりん",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "Kyomurin",
+        "虚无凛",
+        "虚无"
+      ],
+      "nicknames": [
+        "虚无"
+      ]
     },
     {
       "id": 10034,
@@ -256,25 +442,51 @@
       "aliases": [
         "EL DiABLO"
       ],
-      "keywords": []
+      "keywords": [
+        "Amakuchi Ginger",
+        "甜口姜汁",
+        "甜姜",
+        "姜汁"
+      ],
+      "nicknames": [
+        "甜姜",
+        "姜汁"
+      ]
     },
     {
       "id": 10035,
       "name": "まぐランド",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "Maguland"
+      ]
     },
     {
       "id": 10036,
       "name": "うさぎランドリー",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "Usagi Laundry",
+        "兔子洗衣店",
+        "兔洗",
+        "兔子"
+      ],
+      "nicknames": [
+        "兔子洗衣店",
+        "兔子"
+      ]
     },
     {
       "id": 10037,
       "name": "アミノハバキリ",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "Aminohabakiri",
+        "天羽羽斩"
+      ],
+      "nicknames": [
+        "天羽羽斩"
+      ]
     },
     {
       "id": 10038,
@@ -282,19 +494,39 @@
       "aliases": [
         "ずんだポップ"
       ],
-      "keywords": []
+      "keywords": [
+        "Melon Pop",
+        "蜜瓜",
+        "蜜瓜汽水",
+        "哈密瓜",
+        "毛豆汽水"
+      ],
+      "nicknames": [
+        "蜜瓜"
+      ]
     },
     {
       "id": 10039,
       "name": "りんご Full Set",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "Ringo Full Set",
+        "苹果",
+        "苹果全套"
+      ],
+      "nicknames": [
+        "苹果"
+      ]
     },
     {
       "id": 10040,
       "name": "如月 ゆかり",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "Kisaragi Yukari",
+        "如月由香里",
+        "如月"
+      ]
     },
     {
       "id": 10041,
@@ -308,57 +540,87 @@
       "aliases": [
         "Twinrook"
       ],
-      "keywords": []
+      "keywords": [
+        "Minimilight",
+        "迷你微光",
+        "双车"
+      ]
     },
     {
       "id": 10043,
       "name": "群青リコリス",
       "aliases": [],
       "keywords": [
-        "Licorice Gunjyo"
+        "Licorice Gunjyo",
+        "群青彼岸花",
+        "群青",
+        "彼岸花"
+      ],
+      "nicknames": [
+        "群青",
+        "彼岸花"
       ]
     },
     {
       "id": 10044,
       "name": "みぞれヤナギ",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "Mizore Yanagi",
+        "霰柳"
+      ],
+      "nicknames": [
+        "霰柳"
+      ]
     },
     {
       "id": 10045,
       "name": "PG-NAKAGAWA",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "中川"
+      ]
     },
     {
       "id": 10046,
       "name": "rintaro soma",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "Soma"
+      ]
     },
     {
       "id": 10047,
       "name": "Ruby",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "红宝石"
+      ]
     },
     {
       "id": 10048,
       "name": "三枝明那",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "Saegusa Akina"
+      ]
     },
     {
       "id": 10049,
       "name": "からめる",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "Karameru",
+        "焦糖"
+      ]
     },
     {
       "id": 10050,
       "name": "ぐるん",
       "aliases": [],
-      "keywords": []
+      "keywords": [
+        "Gurun"
+      ]
     },
     {
       "id": 10051,
@@ -377,8 +639,7 @@
       10002
     ],
     "サファ太 vs 翠楼屋": [
-      10003,
-      10011
+      10003
     ],
     "ニャインとはっぴー": [
       10013,
@@ -396,7 +657,7 @@
       10003
     ],
     "翠楼屋 vs あまくちジンジャー": [
-      10011,
+      10003,
       10034
     ],
     "はぴネコ(はっぴー&ぴちネコ)": [
@@ -487,7 +748,7 @@
     ],
     "Redarrow VS 翠楼屋": [
       10031,
-      10011
+      10003
     ],
     "サファ太 vs じゃこレモン": [
       10003,
@@ -793,7 +1054,7 @@
       10008
     ],
     "11374:DX:3": [
-      10011
+      10003
     ]
   },
   "sources": {
@@ -1137,6 +1398,21 @@
     "カマボコホルダー": [
       "jp942456",
       "kr0"
+    ],
+    "翠楼屋": [
+      "jp534017",
+      "kr3"
+    ],
+    "サファ太 vs 翠楼屋": [
+      "jp534017",
+      "kr3"
+    ],
+    "Safari": [
+      "jp534017",
+      "kr3"
     ]
+  },
+  "mergedIds": {
+    "10011": 10003
   }
 }

@@ -21,6 +21,7 @@ class CharterCatalog {
   static CharterCatalog current = CharterCatalog._(0);
   final int version;
   final _names = <int, String>{};
+  final _mergedNames = <int, String>{};
   final _ids = <String, int>{};
   final _credits = <String, List<String>>{};
   final _overrides = <String, List<String>>{};
@@ -69,6 +70,17 @@ class CharterCatalog {
           {name, ...aliases, ...terms, ...nicknames}.join('\n').toLowerCase();
     }
     if (catalog._names.isEmpty) throw const FormatException();
+    (data['mergedIds'] as Map<String, dynamic>? ?? {}).forEach((rawOld, target) {
+      final oldId = int.tryParse(rawOld);
+      final targetName = target is int ? catalog._names[target] : null;
+      if (oldId == null ||
+          oldId <= 0 ||
+          catalog._names.containsKey(oldId) ||
+          targetName == null) {
+        throw const FormatException();
+      }
+      catalog._mergedNames[oldId] = targetName;
+    });
     List<String> members(dynamic ids) {
       final names = <String>{};
       for (final id in ids as List) {
@@ -136,7 +148,8 @@ class CharterCatalog {
   String savedKey(String name) => _ids[name] == null ? name : '#${_ids[name]}';
   String restore(String value) {
     if (value.startsWith('#')) {
-      return _names[int.tryParse(value.substring(1))] ?? value;
+      final id = int.tryParse(value.substring(1));
+      return _names[id] ?? _mergedNames[id] ?? value;
     }
     final names = _credits[_key(value)];
     return names != null && names.length == 1 ? names.first : value;
