@@ -88,6 +88,7 @@ class ErrorRecovery {
         'SRV-SURVEY-CLOSED' || 'SRV-SURVEY-EXPIRED' => l.helpSurveyClosed,
         'SRV-SURVEY-NOT-FOUND' => l.helpMissing,
         'SRV-MISSING-CLIENT-TOKEN' => l.helpDevice,
+        'SRV-ISSUES-CREATE' => l.helpIssueSubmitUncertain,
         'SRV-ISSUES-ERROR' || 'SRV-SURVEYS-ERROR' => l.helpServer,
         'SRV-RANKING-REMOVAL' => l.helpRankingRemove,
         'AUTH-ISSUES-FORBIDDEN' ||
@@ -269,6 +270,13 @@ class ErrorRecovery {
       return guide(l.helpFriendConsent, l.helpFriendTitle);
     if (error.stage == '验证开发者密钥' || error.stage == 'verify_admin_key') {
       if (status == 401 || status == 403) return guide(l.helpAdminKey);
+    }
+    if ((error.stage == 'create_issue' || error.stage == '提交反馈') &&
+        (code == 'NET-TIMEOUT' ||
+            code == 'NET-CLIENT' ||
+            code == 'NET-OFFLINE' ||
+            code == 'SRV-ISSUES-CREATE')) {
+      return guide(l.helpIssueSubmitUncertain);
     }
     final business = _businessSteps(code, l);
     if (business != null) return guide(business);

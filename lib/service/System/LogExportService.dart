@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -15,6 +16,20 @@ class LogExportService {
   LogExportService._();
   static final instance = LogExportService._();
   static const _maxLines = 2000;
+  static const int maxDiagnosticSnippetLines = 100;
+  static const int maxDiagnosticSnippetUtf8Bytes = 16384;
+  static final RegExp _controlCharsMultiline =
+      RegExp(r'[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]');
+  static final RegExp _sensitiveLineRegex = RegExp(
+    r'(?:cookie|authorization|password|passwd|token|secret|api[-_]?key|x-[-\w]*key|player_?id|openid)["\x27]?\s*[:=]',
+    caseSensitive: false,
+  );
+  static final RegExp _phoneRegex =
+      RegExp(r'(?:\+?86[- ]?)?1[3-9](?:[ -]?\d){9}');
+  static final RegExp _diagnosticPriorityRegex = RegExp(
+    r'\[FlutterError\]|\[UnhandledError\]|Error|Exception|失败|超时|HTTP\s|cm-|status|sync|oauth|warn',
+    caseSensitive: false,
+  );
   final List<String> _lines = [];
   bool _installed = false;
   final _startedAt = DateTime.now();
@@ -43,6 +58,113 @@ class LogExportService {
     if (_lines.isEmpty || maxLines <= 0) return const [];
     final start = _lines.length > maxLines ? _lines.length - maxLines : 0;
     return List<String>.unmodifiable(_lines.sublist(start));
+  }
+
+  /// 提取最近具有排查价值的已脱敏日志片段，供问题上报预览与提交共用。
+  /// 严格保证纯文本无非法控制字符、不超过 [maxLines] 行且 UTF-8 编码不超过 [maxUtf8Bytes] 字节。
+  /// 本方法禁止调用 `debugPrint`，避免再次把待上传片段写入调试日志。
+  Future<String> buildRecentDiagnosticSnippet({
+    int maxLines = maxDiagnosticSnippetLines,
+    int maxUtf8Bytes = maxDiagnosticSnippetUtf8Bytes,
+  }) async {
+    if (maxLines <= 0 || maxUtf8Bytes <= 0) return '';
+    await _ready;
+
+    final rawCandidates = <String>[];
+    if (_lines.length < 20 && _previousSession.trim().isNotEmpty) {
+      rawCandidates.addAll(
+        _previousSession.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n'),
+      );
+      if (_lines.isNotEmpty) {
+        rawCandidates.add('--- 当前会话 ---');
+      }
+    }
+    rawCandidates.addAll(_lines);
+    if (rawCandidates.isEmpty) return '';
+
+    final sanitized = <String>[];
+    for (final entry in rawCandidates) {
+      final splitLines =
+          entry.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
+      for (final rawLine in splitLines) {
+        final cleaned = rawLine.replaceAll(_controlCharsMultiline, '').trim();
+        if (cleaned.isEmpty) continue;
+        String safeLine;
+        if (_sensitiveLineRegex.hasMatch(cleaned) || cleaned.contains('@')) {
+          safeLine = '[敏感行已隐藏]';
+        } else {
+          safeLine = SensitiveRedactor.redact(cleaned)
+              .replaceAll(_phoneRegex, '[手机号已隐藏]');
+        }
+        if (safeLine.length > 500) {
+          safeLine = '${safeLine.substring(0, 500)}…';
+        }
+        sanitized.add(safeLine);
+      }
+    }
+    if (sanitized.isEmpty) return '';
+
+    List<String> selected;
+    if (sanitized.length <= maxLines) {
+      selected = sanitized;
+    } else {
+      final tailCount = (maxLines * 0.8).floor().clamp(1, maxLines);
+      final priorityBudget = maxLines - tailCount;
+      final splitIndex = sanitized.length - tailCount;
+      final priorityIndices = <int>[];
+      if (priorityBudget > 0) {
+        for (var i = splitIndex - 1;
+            i >= 0 && priorityIndices.length < priorityBudget;
+            i--) {
+          if (_diagnosticPriorityRegex.hasMatch(sanitized[i])) {
+            priorityIndices.add(i);
+          }
+        }
+        priorityIndices.sort();
+      }
+      selected = [
+        for (final idx in priorityIndices) sanitized[idx],
+        ...sanitized.sublist(splitIndex),
+      ];
+    }
+
+    // 从末尾倒序累积，保证优先保留最新日志且总字节数严格不超过上限。
+    final keptReversed = <String>[];
+    var totalBytes = 0;
+    for (var i = selected.length - 1;
+        i >= 0 && keptReversed.length < maxLines;
+        i--) {
+      final line = selected[i];
+      final lineBytes = utf8.encode(line).length;
+      final extraSep = keptReversed.isEmpty ? 0 : 1;
+      if (totalBytes + extraSep + lineBytes <= maxUtf8Bytes) {
+        keptReversed.add(line);
+        totalBytes += extraSep + lineBytes;
+      } else if (keptReversed.isEmpty) {
+        keptReversed.add(_truncateUtf8(line, maxUtf8Bytes));
+        break;
+      } else {
+        break;
+      }
+    }
+    return keptReversed.reversed.join('\n').trim();
+  }
+
+  static String _truncateUtf8(String text, int maxBytes) {
+    if (utf8.encode(text).length <= maxBytes) return text;
+    final runes = text.runes.toList(growable: false);
+    var low = 0;
+    var high = runes.length;
+    while (low < high) {
+      final mid = (low + high + 1) >> 1;
+      final candidate = String.fromCharCodes(runes.take(mid));
+      if (utf8.encode(candidate).length <= maxBytes) {
+        low = mid;
+      } else {
+        high = mid - 1;
+      }
+    }
+    return String.fromCharCodes(runes.take(low));
   }
 
   @visibleForTesting

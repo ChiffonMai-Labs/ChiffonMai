@@ -298,6 +298,8 @@ class IssuesService {
     String? nickname,
     String? contact,
     bool includeEnvironment = true,
+    bool includeDiagnostics = false,
+    String? diagnosticLog,
     bool accountReview = false,
   }) async {
     final identity = accountReview
@@ -311,6 +313,11 @@ class IssuesService {
     final effectiveNick = (nickname?.trim().isNotEmpty ?? false)
         ? nickname!.trim()
         : identity.nickname;
+    // 仅在问题上报且用户明确勾选时附带私密日志，关闭时绝对不传这两个字段。
+    final attachDiagnostics = type == IssueType.bug &&
+        includeDiagnostics &&
+        diagnosticLog != null &&
+        diagnosticLog.trim().isNotEmpty;
 
     final response = await ApiClient.post(
       Uri.parse(ApiUrls.IssuesBaseUrl),
@@ -328,6 +335,8 @@ class IssuesService {
           'contact': contact.trim(),
         if (env != null) 'appVersion': env.appVersion,
         if (env != null) 'platform': env.platform,
+        if (attachDiagnostics) 'includeDiagnostics': true,
+        if (attachDiagnostics) 'diagnosticLog': diagnosticLog,
       }),
     );
     if (response.statusCode != 201 && response.statusCode != 200) {

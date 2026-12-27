@@ -1,13 +1,18 @@
+import 'dart:convert';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../entity/Community/AppIssue.dart';
 import '../../l10n/LocalizationsExtension.dart';
 import '../../service/Community/IssuesService.dart';
+import '../../service/System/LogExportService.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppError.dart';
+import '../../utils/AppTheme.dart';
 import '../../utils/CommentTextValidator.dart';
 import '../../widgets/AnimatedChoiceBar.dart';
+import '../../widgets/AppDialogs.dart';
 import '../../widgets/BlockedContentToast.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/AppUi.dart';
@@ -43,6 +48,12 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
   IssueType _type = IssueType.bug;
   final Set<String> _selectedLabels = <String>{};
   bool _includeEnvironment = true;
+  // 私密排查日志仅在内存持有且默认关闭，不持久化、不进入公开正文。
+  bool _includeDiagnostics = false;
+  bool _loadingDiagnostics = false;
+  String? _diagnosticLogSnapshot;
+  String? _diagnosticInlineError;
+  int _diagnosticsLoadGen = 0;
   bool _submitting = false;
   bool _pickingImages = false;
   final List<String> _existingImages = <String>[];
@@ -52,6 +63,11 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
   IssueEnvironmentInfo? _envInfo;
 
   bool get _isEditing => widget.editingIssue != null;
+  bool get _canAttachDiagnostics =>
+      !_isEditing &&
+      _type == IssueType.bug &&
+      widget.reviewAccount == null &&
+      !widget.charterProposal;
   int get _totalImageCount => _existingImages.length + _pendingImages.length;
 
   @override
@@ -97,11 +113,158 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
 
   @override
   void dispose() {
+    _diagnosticsLoadGen++;
+    _diagnosticLogSnapshot = null;
     _titleController.dispose();
     _bodyController.dispose();
     _nicknameController.dispose();
     _contactController.dispose();
     super.dispose();
+  }
+
+  void _clearDiagnostics() {
+    _diagnosticsLoadGen++;
+    setState(() {
+      _includeDiagnostics = false;
+      _loadingDiagnostics = false;
+      _diagnosticLogSnapshot = null;
+      _diagnosticInlineError = null;
+    });
+  }
+
+  void _onTypeChanged(IssueType next) {
+    if (_submitting || _type == next) return;
+    setState(() => _type = next);
+    if (next != IssueType.bug) {
+      _clearDiagnostics();
+    }
+  }
+
+  Future<void> _toggleDiagnostics(bool enabled) async {
+    if (_submitting || !_canAttachDiagnostics) return;
+    if (!enabled) {
+      _clearDiagnostics();
+      return;
+    }
+    final gen = ++_diagnosticsLoadGen;
+    setState(() {
+      _includeDiagnostics = true;
+      _loadingDiagnostics = true;
+      _diagnosticLogSnapshot = null;
+      _diagnosticInlineError = null;
+    });
+    try {
+      final snippet =
+          await LogExportService.instance.buildRecentDiagnosticSnippet();
+      if (!mounted ||
+          gen != _diagnosticsLoadGen ||
+          !_canAttachDiagnostics ||
+          !_includeDiagnostics) {
+        return;
+      }
+      if (snippet.isEmpty) {
+        setState(() {
+          _includeDiagnostics = false;
+          _loadingDiagnostics = false;
+          _diagnosticLogSnapshot = null;
+          _diagnosticInlineError = context.l10n.issueDiagnosticsEmpty;
+        });
+        return;
+      }
+      setState(() {
+        _loadingDiagnostics = false;
+        _diagnosticLogSnapshot = snippet;
+        _diagnosticInlineError = null;
+      });
+    } catch (_) {
+      if (!mounted || gen != _diagnosticsLoadGen) return;
+      setState(() {
+        _includeDiagnostics = false;
+        _loadingDiagnostics = false;
+        _diagnosticLogSnapshot = null;
+        _diagnosticInlineError = context.l10n.issueDiagnosticsLoadFailed;
+      });
+    }
+  }
+
+  Future<void> _showDiagnosticsPreview() async {
+    final snapshot = _diagnosticLogSnapshot;
+    if (snapshot == null || snapshot.isEmpty) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    final l10n = context.l10n;
+    final lineCount = snapshot.split('\n').length;
+    final kb = (utf8.encode(snapshot).length / 1024).toStringAsFixed(1);
+    final keep = await showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        final scheme = Theme.of(ctx).colorScheme;
+        return AppAlertDialog(
+          title: Text(l10n.issueDiagnosticsPreviewTitle),
+          subtitle: l10n.issueDiagnosticsSummary('$lineCount', kb),
+          content: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(ctx).height * 0.52,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: scheme.secondaryContainer.withValues(alpha: 0.45),
+                    borderRadius:
+                        BorderRadius.circular(AppDesignTokens.radiusSmall),
+                  ),
+                  child: Text(
+                    l10n.issueDiagnosticsPreviewNotice,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.45,
+                      color: scheme.onSecondaryContainer,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppSurfaces.inset(ctx),
+                      borderRadius:
+                          BorderRadius.circular(AppDesignTokens.radiusSmall),
+                      border: Border.all(color: scheme.outlineVariant),
+                    ),
+                    child: SingleChildScrollView(
+                      child: SelectableText(
+                        snapshot,
+                        style: AppTheme.number(
+                          fontSize: 11.5,
+                          height: 1.45,
+                          color: scheme.onSurface,
+                        ).copyWith(fontFamily: 'monospace'),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(l10n.issueDiagnosticsRemoveButton),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(l10n.issueDiagnosticsKeepButton),
+            ),
+          ],
+        );
+      },
+    );
+    if (!mounted || keep != false) return;
+    _clearDiagnostics();
   }
 
   void _toggleLabel(String key) {
@@ -155,6 +318,16 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
     }
     if (body.characters.length < 5) {
       AppToast.show(l10n.issueBodyTooShort, tone: AppToastTone.warning);
+      return;
+    }
+
+    final attachingDiagnostics = _canAttachDiagnostics &&
+        _includeDiagnostics &&
+        (_diagnosticLogSnapshot?.trim().isNotEmpty ?? false);
+    final diagnosticsSnapshot =
+        attachingDiagnostics ? _diagnosticLogSnapshot : null;
+    if (_loadingDiagnostics) {
+      AppToast.show(l10n.issueDiagnosticsLoading, tone: AppToastTone.info);
       return;
     }
 
@@ -213,9 +386,12 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
         nickname: nick.isEmpty ? null : nick,
         contact: _contactController.text.trim(),
         includeEnvironment: _includeEnvironment,
+        includeDiagnostics: attachingDiagnostics,
+        diagnosticLog: diagnosticsSnapshot,
         accountReview: widget.reviewAccount != null,
       );
       if (!mounted) return;
+      _diagnosticLogSnapshot = null;
       AppToast.show(
         l10n.issueSubmitSuccess('${detail.issue.id}'),
         tone: AppToastTone.success,
@@ -223,15 +399,23 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
       Navigator.of(context).pop(detail);
     } catch (e, stack) {
       if (!mounted) return;
+      final appError = e is AppError
+          ? e
+          : AppErrorMapper.from(
+              e,
+              stack: stack,
+              stage: _isEditing ? '编辑反馈' : '提交反馈',
+              source: 'chiffonmai',
+            );
+      if (!_isEditing && attachingDiagnostics && appError.httpStatus == 400) {
+        setState(() {
+          _diagnosticInlineError = appError.userMessage.isNotEmpty
+              ? appError.userMessage
+              : l10n.issueDiagnosticsLoadFailed;
+        });
+      }
       AppToast.showError(
-        e is AppError
-            ? e
-            : AppErrorMapper.from(
-                e,
-                stack: stack,
-                stage: _isEditing ? '编辑反馈' : '提交反馈',
-                source: 'chiffonmai',
-              ),
+        appError,
         title: _isEditing
             ? l10n.issueEditTitle
             : widget.reviewAccount != null
@@ -289,8 +473,7 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
                   values: IssueType.values,
                   value: _type,
                   label: (t) => issueTypeLabel(context, t),
-                  onChanged:
-                      _submitting ? null : (t) => setState(() => _type = t),
+                  onChanged: _submitting ? null : _onTypeChanged,
                 ),
               const SizedBox(height: AppDesignTokens.cardGap),
               AppCard(
@@ -675,6 +858,13 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
                     ],
                   ),
                 ),
+                AnimatedReveal(
+                  visible: _canAttachDiagnostics,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: AppDesignTokens.cardGap),
+                    child: _buildDiagnosticsCard(context),
+                  ),
+                ),
               ],
               const SizedBox(height: 16),
               PressScale(
@@ -706,6 +896,170 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildDiagnosticsCard(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final snapshot = _diagnosticLogSnapshot;
+    final lineCount = snapshot == null ? 0 : snapshot.split('\n').length;
+    final kb = snapshot == null
+        ? '0.0'
+        : (utf8.encode(snapshot).length / 1024).toStringAsFixed(1);
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            value: _includeDiagnostics,
+            onChanged: _submitting ? null : _toggleDiagnostics,
+            title: Text(
+              l10n.issueDiagnosticsToggleTitle,
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                l10n.issueDiagnosticsToggleSubtitle,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.4,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+          Text(
+            l10n.issueDiagnosticsPrivacyNote,
+            style: TextStyle(
+              fontSize: 11.5,
+              height: 1.4,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          if (_loadingDiagnostics) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const ExpressiveLoadingIndicator(size: 16),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l10n.issueDiagnosticsLoading,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (snapshot != null && !_loadingDiagnostics) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppSurfaces.inset(context),
+                borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+                border: Border.all(color: scheme.outlineVariant),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.lock_outline_rounded,
+                        size: 15,
+                        color: scheme.primary,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          l10n.issueDiagnosticsSummary('$lineCount', kb),
+                          style: AppTheme.number(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: _submitting ? null : _showDiagnosticsPreview,
+                        style: OutlinedButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          side: BorderSide(color: scheme.outlineVariant),
+                        ),
+                        icon: const Icon(Icons.visibility_outlined, size: 15),
+                        label: Text(
+                          l10n.issueDiagnosticsPreviewButton,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _submitting ? null : _clearDiagnostics,
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          foregroundColor: scheme.error,
+                        ),
+                        child: Text(
+                          l10n.issueDiagnosticsRemoveButton,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (_diagnosticInlineError != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: scheme.errorContainer.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.info_outline_rounded,
+                    size: 16,
+                    color: scheme.error,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _diagnosticInlineError!,
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.4,
+                        color: scheme.onErrorContainer,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
