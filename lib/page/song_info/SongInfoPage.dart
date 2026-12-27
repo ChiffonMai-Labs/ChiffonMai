@@ -1,5 +1,6 @@
 import 'package:my_first_flutter_app/utils/CharterCatalog.dart';
 import 'package:my_first_flutter_app/service/Library/CharterCatalogService.dart';
+import '../../widgets/ArtistWidgets.dart';
 import '../../widgets/CharterWidgets.dart';
 import '../Awmc/AwmcComparisonPage.dart';
 import 'package:my_first_flutter_app/l10n/FeatureLocalizations.dart';

@@ -1,5 +1,6 @@
 import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
 import 'package:my_first_flutter_app/utils/CharterCatalog.dart';
+import '../../widgets/ArtistWidgets.dart';
 import '../../widgets/CharterWidgets.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:my_first_flutter_app/service/Library/CustomTagStore.dart';
@@ -2784,23 +2785,85 @@ class _SongSearchPageState extends State<SongSearchPage> {
 
   // 构建曲师筛选组件（点击弹出对话框，单选，支持搜索）
   Widget _buildArtistFilter(double screenWidth, double screenHeight) {
-    return _buildDialogFilterRow(
-      screenWidth: screenWidth,
-      label: context.l10n.flowArtistFilter,
-      displayValue: _selectedArtist,
-      placeholder: context.l10n.flowChooseAnArtist,
-      dialogTitle: context.l10n.flowSelectArtist,
-      searchHint: context.l10n.flowSearchArtists,
-      dialogSearchHint: context.l10n.flowFilterByArtistName,
-      optionsListenable: _artistOptions,
-      onSelected: (value) {
-        setState(() => _selectedArtist = value);
-        _debouncedFilter();
-      },
-      onClear: () {
-        setState(() => _selectedArtist = null);
-        _debouncedFilter();
-      },
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildDialogFilterRow(
+          screenWidth: screenWidth,
+          label: l10n.flowArtistFilter,
+          displayValue: _selectedArtist,
+          placeholder: l10n.flowChooseAnArtist,
+          dialogTitle: l10n.flowSelectArtist,
+          searchHint: l10n.flowSearchArtists,
+          dialogSearchHint: l10n.flowFilterByArtistName,
+          optionsListenable: _artistOptions,
+          onSelected: (value) {
+            setState(() => _selectedArtist = value);
+            _debouncedFilter();
+          },
+          onClear: () {
+            setState(() => _selectedArtist = null);
+            _debouncedFilter();
+          },
+        ),
+        if (_selectedArtist != null) ...[
+          const SizedBox(height: 8),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: PressScale(
+              scale: 0.96,
+              child: Material(
+                color: AppSurfaces.inset(context),
+                shape: StadiumBorder(
+                  side: BorderSide(
+                    color: scheme.outlineVariant.withValues(alpha: 0.45),
+                  ),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => openArtistProfile(context, _selectedArtist!),
+                  splashFactory: NoSplash.splashFactory,
+                  highlightColor: Colors.transparent,
+                  hoverColor: Colors.transparent,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.person_outline_rounded,
+                          size: 14.5,
+                          color: scheme.primary,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          l10n.artistEntry,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: scheme.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 15,
+                          color: scheme.primary,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -2892,6 +2955,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
       context: context,
       builder: (_) => _SingleSelectSearchDialog(
         isCharter: identical(optionsListenable, _charterOptions),
+        isArtist: identical(optionsListenable, _artistOptions),
         title: title,
         searchHint: searchHint,
         selectedValue: selectedValue,
@@ -4544,9 +4608,11 @@ class _SingleSelectSearchDialog extends StatefulWidget {
   final VoidCallback onClear;
 
   final bool isCharter;
+  final bool isArtist;
 
   const _SingleSelectSearchDialog({
     required this.isCharter,
+    required this.isArtist,
     required this.title,
     required this.searchHint,
     required this.selectedValue,
@@ -4635,6 +4701,16 @@ class _SingleSelectSearchDialogState extends State<_SingleSelectSearchDialog> {
                             profile: profile,
                             selected: isSelected,
                             highlightQuery: query,
+                            onTap: () {
+                              widget.onSelected(item);
+                              Navigator.pop(context);
+                            },
+                          );
+                        }
+                        if (widget.isArtist) {
+                          return ArtistPickerOptionTile(
+                            name: item,
+                            selected: isSelected,
                             onTap: () {
                               widget.onSelected(item);
                               Navigator.pop(context);

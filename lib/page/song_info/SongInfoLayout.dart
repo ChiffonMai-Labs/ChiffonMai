@@ -390,22 +390,41 @@ extension _SongInfoLayout on _SongInfoPageState {
                   if (artist.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     GestureDetector(
-                      onTap: () => _showStatDialog(
+                      onTap: () => openArtistProfile(
+                        context,
+                        artist.trim(),
+                        searchOriginRoute: widget.searchOriginRoute,
+                      ),
+                      onLongPress: () => _showStatDialog(
                         context.l10n.flowArtist,
                         artist,
                         quickFilters: [
                           (
                             label: context.l10n.songFilterByArtist,
-                            filter: SongSearchInitialFilter(artist: artist.trim()),
+                            filter:
+                                SongSearchInitialFilter(artist: artist.trim()),
                           ),
                         ],
                       ),
-                      child: MarqueeText(
-                        text: artist,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Colors.white.withValues(alpha: 0.85),
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: MarqueeText(
+                              text: artist,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Colors.white.withValues(alpha: 0.85),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 14,
+                            color: Colors.white.withValues(alpha: 0.72),
+                          ),
+                        ],
                       ),
                     ),
                   ],

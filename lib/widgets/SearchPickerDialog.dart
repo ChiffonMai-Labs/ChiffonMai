@@ -1,4 +1,5 @@
 import 'CharterWidgets.dart';
+import 'ArtistWidgets.dart';
 import 'package:my_first_flutter_app/utils/CharterCatalog.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:flutter/material.dart';
@@ -29,6 +30,7 @@ Future<String?> showSearchPickerDialog(
   required String countSuffix,
   String? selected,
   bool isCharter = false,
+  bool isArtist = false,
 }) {
   return showDialog<String>(
     context: context,
@@ -40,6 +42,7 @@ Future<String?> showSearchPickerDialog(
       countSuffix: countSuffix,
       selected: selected,
       isCharter: isCharter,
+      isArtist: isArtist,
     ),
   );
 }
@@ -53,6 +56,7 @@ class _SearchPickerDialog extends StatefulWidget {
     required this.countSuffix,
     required this.selected,
     required this.isCharter,
+    required this.isArtist,
   });
 
   final String title;
@@ -68,6 +72,7 @@ class _SearchPickerDialog extends StatefulWidget {
   /// 当前选中项（用于高亮），可为 null。
   final String? selected;
   final bool isCharter;
+  final bool isArtist;
 
   @override
   State<_SearchPickerDialog> createState() => _SearchPickerDialogState();
@@ -173,6 +178,14 @@ class _SearchPickerDialogState extends State<_SearchPickerDialog> {
                     countLabel: '${entry.value}${widget.countSuffix}',
                     selected: widget.selected == entry.key,
                     highlightQuery: _keyword,
+                    onTap: () => Navigator.of(context).pop(entry.key),
+                  );
+                }
+                if (widget.isArtist) {
+                  return ArtistPickerOptionTile(
+                    name: entry.key,
+                    countLabel: '${entry.value}${widget.countSuffix}',
+                    selected: widget.selected == entry.key,
                     onTap: () => Navigator.of(context).pop(entry.key),
                   );
                 }

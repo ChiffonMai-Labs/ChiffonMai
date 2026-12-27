@@ -899,6 +899,7 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
       entries: sortedArtists,
       countSuffix: context.l10n.flowSongs2,
       selected: _selectedArtist,
+      isArtist: true,
     );
     if (picked == null || !mounted) return;
     setState(() {
