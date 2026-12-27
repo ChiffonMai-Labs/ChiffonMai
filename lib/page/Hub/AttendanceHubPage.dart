@@ -14,6 +14,7 @@ import '../../utils/ExternalLaunchUtil.dart';
 import '../Recommend/DailyRecommendPage.dart';
 import '../Recommend/RandomChartPage.dart';
 import '../Attendance/AttendanceWheelPage.dart';
+import '../Community/SongBottlePage.dart';
 import '../Recommend/GainRecommendPage.dart';
 import '../Recommend/RecommendByTagsPage.dart';
 import '../Recommend/RatingRecommendPage.dart';
@@ -92,6 +93,8 @@ void _showRecommendSheet(BuildContext context) {
           const RandomChartPage()),
       tile(sheetContext, '出勤转盘', '等分转盘决定本次出勤选项', Icons.casino_outlined,
           const AttendanceWheelPage()),
+      tile(sheetContext, '乐曲漂流瓶', '投递喜欢的谱面与心情，打捞陌生玩家的推荐',
+          Icons.sailing_rounded, const SongBottlePage()),
       tile(sheetContext, '基于标签推荐', '基于你的游玩谱面标签推荐曲目',
           Icons.label_outline_rounded, const RecommendByTags()),
       tile(sheetContext, '基于目标 Rating 推荐', '寻找适合上分的谱面',
@@ -168,6 +171,15 @@ void _openMorePicksPage(BuildContext context) {
                 onToggleFavorite: () => _toggleAttendanceFavorite('出勤转盘'),
                 onTap: () => _openAttendancePage(
                     pageContext, const AttendanceWheelPage()),
+              ),
+              HubActionTile(
+                title: '乐曲漂流瓶',
+                subtitle: '投递喜欢的谱面与心情，打捞陌生玩家的推荐',
+                icon: Icons.sailing_rounded,
+                isFavorited: _isAttendanceFavorited('乐曲漂流瓶'),
+                onToggleFavorite: () => _toggleAttendanceFavorite('乐曲漂流瓶'),
+                onTap: () =>
+                    _openAttendancePage(pageContext, const SongBottlePage()),
               ),
             ],
           ),
@@ -468,6 +480,12 @@ Widget buildAttendanceDailyRecommendCard(BuildContext context) {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               onTap: () =>
                   _openAttendancePage(context, const AttendanceWheelPage()),
+            ),
+            LinkPill(
+              label: context.featureText('乐曲漂流瓶'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              onTap: () =>
+                  _openAttendancePage(context, const SongBottlePage()),
             ),
             LinkPill(
               label: context.featureText('基于标签'),

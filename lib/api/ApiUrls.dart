@@ -357,6 +357,9 @@ class ApiUrls {
   static const String IssuesBaseUrl = '$BackendBaseUrl/api/issues';
   static const String AdminIssuesBaseUrl = '$BackendBaseUrl/api/admin/issues';
 
+  // 乐曲漂流瓶 API 地址（自家后端）
+  static const String SongBottlesBaseUrl = '$BackendBaseUrl/api/bottles';
+
   // 自建问卷调查（Surveys）API 地址（自家后端）
   static const String SurveysBaseUrl = '$BackendBaseUrl/api/surveys';
   static const String AdminSurveysBaseUrl = '$BackendBaseUrl/api/admin/surveys';

@@ -126,6 +126,7 @@ class FeatureRegistry {
             '吃分推荐',
             '随机乐曲',
             '出勤转盘',
+            '乐曲漂流瓶',
             '基于标签推荐',
             '基于目标 Rating 推荐',
             '基于定数区间推荐',
@@ -391,6 +392,10 @@ class FeatureRegistry {
           icon: Icons.shuffle, title: '随机乐曲', subtitle: '自定义数量随机抽取歌曲'),
       '出勤转盘': const ButtonItem(
           icon: Icons.casino_outlined, title: '出勤转盘', subtitle: '等分转盘决定本次出勤选项'),
+      '乐曲漂流瓶': const ButtonItem(
+          icon: Icons.sailing_rounded,
+          title: '乐曲漂流瓶',
+          subtitle: '投递喜欢的谱面与心情，打捞陌生玩家的推荐'),
       '吃分推荐': const ButtonItem(
           icon: Icons.rocket_launch_rounded,
           title: '吃分推荐',

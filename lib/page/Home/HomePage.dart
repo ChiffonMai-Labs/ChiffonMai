@@ -87,6 +87,7 @@ import '../Score/PersonalizedScorePage.dart';
 import '../RankTable/RankTablePage.dart';
 import '../Recommend/RandomChartPage.dart';
 import '../Attendance/AttendanceWheelPage.dart';
+import '../Community/SongBottlePage.dart';
 import '../Recommend/RatingRecommendPage.dart';
 import '../Recommend/GainRecommendPage.dart';
 import '../Recommend/DsRangeRecommendPage.dart';
@@ -1898,6 +1899,11 @@ class HomePageState extends State<HomePage> {
     if (item.title == '出勤转盘') {
       Navigator.push(context,
           MaterialPageRoute(builder: (_) => const AttendanceWheelPage()));
+      return;
+    }
+    if (item.title == '乐曲漂流瓶') {
+      Navigator.push(
+          context, MaterialPageRoute(builder: (_) => const SongBottlePage()));
       return;
     }
     if (item.title == '随机乐曲') {
