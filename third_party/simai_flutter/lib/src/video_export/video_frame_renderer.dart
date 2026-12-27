@@ -215,14 +215,38 @@ class SimaiVideoFrameRenderer {
       await prepareFonts!();
       checkCancelled();
     }
-    if (showHeader) {
-      _coverImage = await _resolveImage(
-        metadata.coverImageProvider,
-        layout.coverRect.size,
-      );
+    var background = controller.backgroundImageProvider;
+    final fallback = metadata.fallbackCoverImageProvider;
+    final sharedCover = background == metadata.coverImageProvider;
+    // 关闭顶部信息时，谱面背景仍可能使用同一张曲绘。
+    if (showHeader || (sharedCover && fallback != null)) {
+      try {
+        final image = await _resolveImage(
+          metadata.coverImageProvider,
+          showHeader ? layout.coverRect.size : layout.contentRect.size,
+        );
+        if (showHeader) {
+          _coverImage = image;
+        } else {
+          image.dispose();
+        }
+      } catch (error) {
+        checkCancelled();
+        debugPrint('[VideoExport] 曲绘加载失败: $error');
+        if (fallback != null && fallback != metadata.coverImageProvider) {
+          if (sharedCover) background = fallback;
+          if (showHeader) {
+            try {
+              _coverImage = await _resolveImage(fallback, layout.coverRect.size);
+            } catch (fallbackError) {
+              debugPrint('[VideoExport] 默认曲绘加载失败，继续导出: $fallbackError');
+            }
+          }
+        }
+      }
       checkCancelled();
-      _headerPicture = _buildHeaderPicture();
     }
+    if (showHeader) _headerPicture = _buildHeaderPicture();
 
     _game = SimaiGame(
       chart: controller.chart,
@@ -273,7 +297,7 @@ class SimaiVideoFrameRenderer {
       hasVideoBackground: transparentContentBackground,
       initialChartTime: 0,
       offset: controller.effectiveMusicOffsetSeconds,
-      backgroundImageProvider: controller.backgroundImageProvider,
+      backgroundImageProvider: background,
     );
     _game.hideSlideHead =
         controller.hideSlideHead && !controller.hideSlideTrack;
@@ -568,6 +592,7 @@ class SimaiVideoFrameRenderer {
     listener = ImageStreamListener(
       (info, _) {
         if (!completer.isCompleted) completer.complete(info.image.clone());
+        info.dispose();
         stream.removeListener(listener);
       },
       onError: (Object error, StackTrace? stackTrace) {

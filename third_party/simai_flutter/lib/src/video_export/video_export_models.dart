@@ -228,6 +228,7 @@ enum SimaiVideoExportPhase {
 
 class SimaiVideoMetadata {
   final ImageProvider coverImageProvider;
+  final ImageProvider? fallbackCoverImageProvider;
   final String title;
   final String artist;
   final SimaiChartDifficulty difficulty;
@@ -235,6 +236,7 @@ class SimaiVideoMetadata {
 
   const SimaiVideoMetadata({
     required this.coverImageProvider,
+    this.fallbackCoverImageProvider,
     required this.title,
     required this.artist,
     required this.difficulty,
@@ -244,6 +246,7 @@ class SimaiVideoMetadata {
   factory SimaiVideoMetadata.fromSimaiFile(
     SimaiFile file, {
     required ImageProvider coverImageProvider,
+    ImageProvider? fallbackCoverImageProvider,
     required SimaiChartDifficulty difficulty,
     String? inoteKey,
     String? fallbackTitle,
@@ -280,6 +283,7 @@ class SimaiVideoMetadata {
     }
     return SimaiVideoMetadata(
       coverImageProvider: coverImageProvider,
+      fallbackCoverImageProvider: fallbackCoverImageProvider,
       title: title,
       artist: artist,
       difficulty: difficulty,

@@ -33,6 +33,7 @@ import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppSwitch.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/ChartPlayCustomizationSheets.dart';
+import '../../widgets/DxRatingCoverImage.dart';
 import '../../widgets/ChartPlayMetronome.dart';
 import '../../widgets/ChartTimedNotes.dart';
 import '../../widgets/ChartPracticeSheet.dart';
@@ -143,6 +144,7 @@ class _ChartPlayPageState extends State<ChartPlayPage>
   String? _audioUrl;
   List<String> _audioUrls = const <String>[];
   bool _audioLoadFailed = false;
+  static const _defaultCover = AssetImage(DxRatingCoverImage.defaultCoverAsset);
   ImageProvider? _bgImageProvider;
   bool _isLeaving = false;
   bool _hasLoggedPlayerBuild = false;
@@ -1670,11 +1672,12 @@ class _ChartPlayPageState extends State<ChartPlayPage>
     SimaiChartDifficulty? difficulty, {
     String? inoteNum,
   }) {
-    if (difficulty == null || _bgImageProvider == null) return null;
+    if (difficulty == null) return null;
     try {
       return SimaiVideoMetadata.fromSimaiFile(
         simaiFile,
-        coverImageProvider: _bgImageProvider!,
+        coverImageProvider: _bgImageProvider ?? _defaultCover,
+        fallbackCoverImageProvider: _defaultCover,
         difficulty: difficulty,
         inoteKey: inoteNum,
         fallbackTitle: widget.songTitle,
@@ -1858,13 +1861,20 @@ class _ChartPlayPageState extends State<ChartPlayPage>
       return;
     }
 
+    // 自制谱没有官方歌曲 ID，未附曲绘时直接使用随包默认图。
+    if (_trimmedSongId == 'custom') {
+      _bgImageProvider = _defaultCover;
+      debugPrint('[ChartPlay] 自制谱未附曲绘，使用默认图');
+      return;
+    }
+
     try {
       _bgImageProvider = await CoverUtil.resolveCoverProvider(_trimmedSongId);
       debugPrint(
           '[ChartPlay] 已解析歌曲曲绘背景 songId=$_trimmedSongId');
     } catch (e) {
       debugPrint('[ChartPlay] 加载曲绘背景失败: $e');
-      _bgImageProvider = null;
+      _bgImageProvider = _defaultCover;
     }
   }
 
