@@ -282,6 +282,7 @@ class HubActionTile extends StatelessWidget {
 
   /// 可选：标题颜色。默认跟随主题（未禁用时用 `onSurface`）。
   final Color? titleColor;
+  final int badgeCount;
 
   /// 可选：单独调整标题字号。
   ///
@@ -331,6 +332,7 @@ class HubActionTile extends StatelessWidget {
     this.leading,
     this.titleColor,
     this.titleFontSize,
+    this.badgeCount = 0,
   }) : assert(footerLift >= 0 && footerLift <= 10,
             'footerLift 只能是 0~10：底部内边距一共就 10，再多就贴死了');
 
@@ -410,7 +412,7 @@ class HubActionTile extends StatelessWidget {
               ),
             );
           });
-    final tileTitle = Text(
+    final titleText = Text(
       context.featureText(displayTitle ?? title),
       softWrap: true,
       overflow: TextOverflow.visible,
@@ -422,6 +424,34 @@ class HubActionTile extends StatelessWidget {
             : (awaitingConfirm ? scheme.error : titleColor),
       ),
     );
+    final Widget tileTitle = badgeCount > 0 && !loading
+        ? Row(
+            children: [
+              Flexible(child: titleText),
+              const SizedBox(width: 6),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                decoration: BoxDecoration(
+                  color: scheme.error,
+                  borderRadius:
+                      BorderRadius.circular(AppDesignTokens.radiusPill),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  badgeCount > 99 ? '99+' : '$badgeCount',
+                  style: AppTheme.number(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onError,
+                    height: 1.0,
+                  ),
+                ),
+              ),
+            ],
+          )
+        : titleText;
     final Widget? tileSubtitle = !showSubtitle
         ? null
         : hasProgressBar

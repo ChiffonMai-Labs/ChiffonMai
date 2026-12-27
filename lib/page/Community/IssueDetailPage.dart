@@ -6,6 +6,7 @@ import '../../entity/Community/AppIssue.dart';
 import '../../l10n/LocalizationsExtension.dart';
 import '../../service/Community/IssueModerationStore.dart';
 import '../../service/Community/IssuesService.dart';
+import '../../service/Community/IssueUnreadService.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppError.dart';
 import '../../utils/AppTheme.dart';
@@ -47,6 +48,7 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
   AppIssueDetail? _detail;
   AppIssueComment? _replyingTo;
   IssueContentFilter _filter = const IssueContentFilter();
+  IssueReadCursor? _initialReadCursor;
   String? _myPlayerId;
   bool _loading = true;
   AppError? _loadError;
@@ -78,6 +80,8 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
       });
     }
     final filter = await IssueModerationStore.load();
+    final readCursor =
+        await IssueUnreadService.instance.cursorFor(widget.issueId);
     String? myPlayerId;
     try {
       myPlayerId =
@@ -88,6 +92,7 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
     if (!mounted) return;
     setState(() {
       _filter = filter;
+      _initialReadCursor = readCursor;
       _myPlayerId = myPlayerId;
     });
     await _loadDetail();
@@ -130,6 +135,11 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
       setState(() {
         _detail = detail;
         _loading = false;
+      });
+      // 仅在详情成功加载并完成首帧展示后再推进本地已读游标。
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(IssueUnreadService.instance.markDetailRead(detail));
       });
     } catch (e, stack) {
       if (!mounted) return;
@@ -1317,6 +1327,11 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
         description = '${ev.actorName} · ${ev.eventType}';
     }
 
+    final isNewProgress = _initialReadCursor != null &&
+        ev.isOfficial &&
+        AppIssueDetail.isOfficialProgressEventType(ev.eventType) &&
+        ev.id > _initialReadCursor!.readProgressEventId;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       child: Row(
@@ -1336,13 +1351,28 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  description,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: scheme.onSurface,
-                  ),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      description,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    if (isNewProgress)
+                      AppBadge(
+                        text: l10n.issueUnreadNewTag,
+                        background: scheme.errorContainer,
+                        foreground: scheme.onErrorContainer,
+                        numeric: false,
+                        fontSize: 10,
+                      ),
+                  ],
                 ),
                 if (ev.note != null && ev.note!.isNotEmpty) ...[
                   const SizedBox(height: 4),
@@ -1431,6 +1461,17 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
                           numeric: false,
                           fontSize: 10.5,
                         ),
+                        if (_initialReadCursor != null &&
+                            cmt.id > _initialReadCursor!.readReplyId) ...[
+                          const SizedBox(width: 4),
+                          AppBadge(
+                            text: l10n.issueUnreadNewTag,
+                            background: scheme.errorContainer,
+                            foreground: scheme.onErrorContainer,
+                            numeric: false,
+                            fontSize: 10,
+                          ),
+                        ],
                       ] else if (cmt.isAuthor) ...[
                         const SizedBox(width: 6),
                         AppBadge(

@@ -22,6 +22,7 @@ import '../History/ChartHistoryStore.dart';
 import '../Collection/CollectionProgressService.dart';
 import '../Score/PaiziProgressService.dart';
 import '../Score/PersonalizedScoreService.dart';
+import '../Community/IssueUnreadService.dart';
 import '../Community/PlayerExperienceService.dart';
 import '../../utils/AppTaskActivity.dart';
 import '../../utils/AppError.dart';
@@ -96,6 +97,7 @@ class AccountSwitchService {
     await _syncCredentialNotifiers(source);
     await CommunityAvatarStore.instance.activate();
     await UserProfileNotifier.load();
+    unawaited(IssueUnreadService.instance.onAccountChanged());
   }
 
   static Future<void> _activate(

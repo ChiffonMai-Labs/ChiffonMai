@@ -18,6 +18,7 @@ class FavoriteEditItem {
   final double? progress;
   final bool blocked;
   final String? blockedReason;
+  final int badgeCount;
 
   const FavoriteEditItem({
     required this.title,
@@ -29,6 +30,7 @@ class FavoriteEditItem {
     this.progress,
     this.blocked = false,
     this.blockedReason,
+    this.badgeCount = 0,
   });
 }
 
@@ -190,6 +192,7 @@ class _FavoriteEditGridState extends State<FavoriteEditGrid> {
           titleColor: item.titleColor,
           blocked: !editing && item.blocked,
           blockedReason: editing ? null : item.blockedReason,
+          badgeCount: editing ? 0 : item.badgeCount,
           // 编辑态点击不打开功能，也不显示成禁用。
           onTap: editing ? () {} : item.onTap,
         );

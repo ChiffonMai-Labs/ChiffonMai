@@ -110,6 +110,8 @@ class AppIssueSummary {
   final int commentCount;
   final bool hasUpvoted;
   final bool isMine;
+  final int? lastOfficialReplyId;
+  final int? lastProgressEventId;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -134,6 +136,8 @@ class AppIssueSummary {
     this.commentCount = 0,
     this.hasUpvoted = false,
     this.isMine = false,
+    this.lastOfficialReplyId,
+    this.lastProgressEventId,
     this.createdAt,
     this.updatedAt,
   });
@@ -168,6 +172,12 @@ class AppIssueSummary {
       commentCount: (json['commentCount'] as num?)?.toInt() ?? 0,
       hasUpvoted: json['hasUpvoted'] == true,
       isMine: json['isMine'] == true,
+      lastOfficialReplyId: json.containsKey('lastOfficialReplyId')
+          ? (json['lastOfficialReplyId'] as num?)?.toInt()
+          : null,
+      lastProgressEventId: json.containsKey('lastProgressEventId')
+          ? (json['lastProgressEventId'] as num?)?.toInt()
+          : null,
       createdAt: _parseDate(json['createdAt']),
       updatedAt: _parseDate(json['updatedAt']),
     );
@@ -187,6 +197,8 @@ class AppIssueSummary {
     int? upvoteCount,
     int? commentCount,
     bool? hasUpvoted,
+    int? lastOfficialReplyId,
+    int? lastProgressEventId,
     DateTime? updatedAt,
   }) {
     return AppIssueSummary(
@@ -211,6 +223,8 @@ class AppIssueSummary {
       commentCount: commentCount ?? this.commentCount,
       hasUpvoted: hasUpvoted ?? this.hasUpvoted,
       isMine: isMine,
+      lastOfficialReplyId: lastOfficialReplyId ?? this.lastOfficialReplyId,
+      lastProgressEventId: lastProgressEventId ?? this.lastProgressEventId,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -371,6 +385,32 @@ class AppIssueDetail {
           .map((e) => AppIssueEvent.fromJson(Map<String, dynamic>.from(e)))
           .toList(),
     );
+  }
+
+  /// 判断是否为官方处理进度变化事件（与服务端 lastProgressEventId 统计口径一致）。
+  static bool isOfficialProgressEventType(String eventType) =>
+      eventType == 'status_change' ||
+      eventType == 'reopened' ||
+      eventType == 'version_set';
+
+  /// 当前详情中官方回复的最大编号（无记录返回 0）。
+  int get maxOfficialReplyId {
+    var maxId = 0;
+    for (final c in comments) {
+      if (c.isOfficial && c.id > maxId) maxId = c.id;
+    }
+    return maxId;
+  }
+
+  /// 当前详情中官方进度变化事件的最大编号（无记录返回 0）。
+  int get maxProgressEventId {
+    var maxId = 0;
+    for (final e in events) {
+      if (e.isOfficial && isOfficialProgressEventType(e.eventType) && e.id > maxId) {
+        maxId = e.id;
+      }
+    }
+    return maxId;
   }
 
   /// 将状态变更事件与讨论评论按时间顺序混排展示。

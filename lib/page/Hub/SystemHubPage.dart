@@ -24,6 +24,7 @@ import '../System/DataBackupPage.dart';
 import '../Account/AutoSyncPage.dart';
 import '../System/MaimaiServerStatusPage.dart';
 import '../Community/IssuesBoardPage.dart';
+import '../../service/Community/IssueUnreadService.dart';
 import '../Community/SurveysHubPage.dart';
 import '../Community/RecentCommentsPage.dart';
 import '../Community/RecentRatingsPage.dart';
@@ -256,6 +257,7 @@ class SystemHubPageState extends State<SystemHubPage>
     CommunityAvatarStore.instance.addListener(_onAvatarChanged);
     LoginStateNotifier.instance.addListener(_onAvatarLoginChanged);
     unawaited(CommunityAvatarStore.instance.activate());
+    unawaited(IssueUnreadService.instance.refresh());
     _collectionsReady = Future.wait(
         [_fetchAvatarIcons(), _fetchExtraAppearance(), _fetchAvatarPlates()]);
     // 线路 + 统计（与首页收藏区共享同一份状态；重复调用幂等）
@@ -1566,16 +1568,28 @@ class SystemHubPageState extends State<SystemHubPage>
         },
       );
 
-  Widget _buildFeedbackTile(BuildContext ctx) => HubActionTile(
-        title: '问题反馈',
-        subtitle: '上报问题、功能许愿与查看实时处理进度',
-        icon: Icons.feedback_outlined,
-        isFavorited: _isFavorited('问题反馈'),
-        onToggleFavorite: () => _toggleFavorite('问题反馈'),
-        onTap: () {
-          FocusManager.instance.primaryFocus?.unfocus();
-          _open(ctx, const IssuesBoardPage());
-        },
+  Widget _buildFeedbackTile(BuildContext ctx) =>
+      ValueListenableBuilder<IssueUnreadSnapshot>(
+        valueListenable: IssueUnreadService.instance.notifier,
+        builder: (context, unreadSnapshot, _) => HubActionTile(
+          title: '问题反馈',
+          subtitle: '上报问题、功能许愿与查看实时处理进度',
+          icon: Icons.feedback_outlined,
+          isFavorited: _isFavorited('问题反馈'),
+          badgeCount: unreadSnapshot.unreadCount,
+          onToggleFavorite: () => _toggleFavorite('问题反馈'),
+          onTap: () {
+            FocusManager.instance.primaryFocus?.unfocus();
+            Navigator.push(
+              ctx,
+              MaterialPageRoute(builder: (_) => const IssuesBoardPage()),
+            ).then((_) {
+              if (mounted) {
+                unawaited(IssueUnreadService.instance.refresh(force: true));
+              }
+            });
+          },
+        ),
       );
 
   Widget _buildCheckUpdateTile() => ValueListenableBuilder<UpdateAvailability?>(
@@ -2157,13 +2171,26 @@ class SystemHubPageState extends State<SystemHubPage>
             spacing: 6,
             runSpacing: 6,
             children: [
-              LinkPill(
-                label: context.featureText('问题反馈'),
-                emphasized: true,
-                onTap: () {
-                  FocusManager.instance.primaryFocus?.unfocus();
-                  _open(context, const IssuesBoardPage());
-                },
+              ValueListenableBuilder<IssueUnreadSnapshot>(
+                valueListenable: IssueUnreadService.instance.notifier,
+                builder: (ctx, unreadSnapshot, _) => LinkPill(
+                  label: ctx.featureText('问题反馈'),
+                  emphasized: true,
+                  badgeCount: unreadSnapshot.unreadCount,
+                  onTap: () {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    Navigator.push(
+                      ctx,
+                      MaterialPageRoute(
+                          builder: (_) => const IssuesBoardPage()),
+                    ).then((_) {
+                      if (mounted) {
+                        unawaited(
+                            IssueUnreadService.instance.refresh(force: true));
+                      }
+                    });
+                  },
+                ),
               ),
               LinkPill(
                 label: context.featureText('关于 APP'),

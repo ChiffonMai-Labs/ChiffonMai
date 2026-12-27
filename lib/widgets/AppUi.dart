@@ -1151,6 +1151,7 @@ class FeatureIconTile extends StatelessWidget {
   final Color? titleColor;
   final bool blocked;
   final String? blockedReason;
+  final int badgeCount;
 
   const FeatureIconTile({
     super.key,
@@ -1163,6 +1164,7 @@ class FeatureIconTile extends StatelessWidget {
     this.titleColor,
     this.blocked = false,
     this.blockedReason,
+    this.badgeCount = 0,
   });
 
   @override
@@ -1189,26 +1191,63 @@ class FeatureIconTile extends StatelessWidget {
               children: [
                 PressScale(
                   scale: 0.9,
-                  child: Container(
-                    width: 60,
-                    height: 60,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: tint.background,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: loading
-                        ? SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(
-                              value: progress,
-                              strokeWidth: 2.5,
-                              color: tint.foreground,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Container(
+                        width: 60,
+                        height: 60,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: tint.background,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: loading
+                            ? SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  value: progress,
+                                  strokeWidth: 2.5,
+                                  color: tint.foreground,
+                                ),
+                              )
+                            : Icon(blocked ? Icons.lock_outline_rounded : icon,
+                                size: 26, color: tint.foreground),
+                      ),
+                      if (badgeCount > 0 && !loading)
+                        Positioned(
+                          top: -4,
+                          right: -4,
+                          child: IgnorePointer(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 5, vertical: 1.5),
+                              constraints: const BoxConstraints(
+                                  minWidth: 18, minHeight: 18),
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.error,
+                                borderRadius: BorderRadius.circular(
+                                    AppDesignTokens.radiusPill),
+                                border: Border.all(
+                                  color: AppSurfaces.card(context),
+                                  width: 1.5,
+                                ),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                badgeCount > 99 ? '99+' : '$badgeCount',
+                                style: AppTheme.number(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: theme.colorScheme.onError,
+                                  height: 1.0,
+                                ),
+                              ),
                             ),
-                          )
-                        : Icon(blocked ? Icons.lock_outline_rounded : icon,
-                            size: 26, color: tint.foreground),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -1760,6 +1799,7 @@ class FilterPill extends StatelessWidget {
   /// 选中时的底色和文字色，不传时用次级容器色。
   final Color? selectedColor;
   final Color? selectedForeground;
+  final int badgeCount;
 
   const FilterPill({
     super.key,
@@ -1770,6 +1810,7 @@ class FilterPill extends StatelessWidget {
     this.expanded = false,
     this.selectedColor,
     this.selectedForeground,
+    this.badgeCount = 0,
   });
 
   @override
@@ -1831,6 +1872,30 @@ class FilterPill extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (badgeCount > 0) ...[
+                      const SizedBox(width: 5),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 5, vertical: 1),
+                        constraints:
+                            const BoxConstraints(minWidth: 16, minHeight: 16),
+                        decoration: BoxDecoration(
+                          color: scheme.error,
+                          borderRadius:
+                              BorderRadius.circular(AppDesignTokens.radiusPill),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          badgeCount > 99 ? '99+' : '$badgeCount',
+                          style: AppTheme.number(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onError,
+                            height: 1.0,
+                          ),
+                        ),
+                      ),
+                    ],
                     if (selected == null) ...[
                       const SizedBox(width: 4),
                       AnimatedRotation(
@@ -1858,6 +1923,7 @@ class LinkPill extends StatelessWidget {
   final VoidCallback? onTap;
   final bool emphasized;
   final EdgeInsetsGeometry? padding;
+  final int badgeCount;
 
   const LinkPill({
     super.key,
@@ -1865,6 +1931,7 @@ class LinkPill extends StatelessWidget {
     required this.onTap,
     this.emphasized = false,
     this.padding,
+    this.badgeCount = 0,
   });
 
   @override
@@ -1890,12 +1957,41 @@ class LinkPill extends StatelessWidget {
           child: Padding(
             padding:
                 padding ?? const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: Text(label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: labelColor,
-                )),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: labelColor,
+                    )),
+                if (badgeCount > 0) ...[
+                  const SizedBox(width: 5),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 5, vertical: 1),
+                    constraints:
+                        const BoxConstraints(minWidth: 16, minHeight: 16),
+                    decoration: BoxDecoration(
+                      color: scheme.error,
+                      borderRadius:
+                          BorderRadius.circular(AppDesignTokens.radiusPill),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      badgeCount > 99 ? '99+' : '$badgeCount',
+                      style: AppTheme.number(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onError,
+                        height: 1.0,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ),

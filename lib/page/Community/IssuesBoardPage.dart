@@ -7,6 +7,7 @@ import '../../entity/Community/AppIssue.dart';
 import '../../l10n/LocalizationsExtension.dart';
 import '../../service/Community/IssueModerationStore.dart';
 import '../../service/Community/IssuesService.dart';
+import '../../service/Community/IssueUnreadService.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppError.dart';
 import '../../utils/AppTheme.dart';
@@ -67,6 +68,9 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
     if (mounted) {
       setState(() => _isAdmin = key != null);
     }
+    if (!widget.charterProposals) {
+      unawaited(IssueUnreadService.instance.refresh(force: true));
+    }
     await _load(append: false);
   }
 
@@ -120,6 +124,8 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
         if (visible.isNotEmpty || next == null || next <= offset) break;
         offset = next;
       }
+      final revMatches = mounted && rev == _queryRevision;
+      final mineSnapshot = _mineOnly;
       setState(() {
         _stats = page.stats;
         if (!append) _items.clear();
@@ -129,6 +135,19 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
         _loading = false;
         _loadingMore = false;
       });
+      if (revMatches &&
+          mineSnapshot &&
+          !widget.charterProposals &&
+          _statusFilter == 'all' &&
+          _typeFilter == 'all' &&
+          _searchController.text.trim().isEmpty) {
+        unawaited(
+          IssueUnreadService.instance.syncFromMineIssues(
+            List<AppIssueSummary>.of(_items),
+            isCompleteList: page.nextOffset == null,
+          ),
+        );
+      }
     } catch (e, stack) {
       if (!mounted || rev != _queryRevision) return;
       setState(() {
@@ -271,6 +290,9 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
       ),
     );
     if (!mounted || created == null) return;
+    if (!widget.charterProposals) {
+      unawaited(IssueUnreadService.instance.seedCreatedIssue(created));
+    }
     await _load(append: false);
     if (!mounted) return;
     await _openDetail(created.issue);
@@ -405,8 +427,24 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
                   children: [
                     if (widget.charterProposals)
                       CharterProposalNoticeCard(message: l10n.charterReview)
-                    else
+                    else ...[
                       _buildProgressOverviewCard(context),
+                      ValueListenableBuilder<IssueUnreadSnapshot>(
+                        valueListenable: IssueUnreadService.instance.notifier,
+                        builder: (ctx, unreadSnapshot, _) {
+                          if (unreadSnapshot.unreadCount == 0) {
+                            return const SizedBox.shrink();
+                          }
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: _buildUnreadSummaryBanner(
+                              ctx,
+                              unreadSnapshot,
+                            ),
+                          );
+                        },
+                      ),
+                    ],
                     if (_isAdmin) ...[
                       const SizedBox(height: 8),
                       AppCard(
@@ -520,12 +558,19 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
                             onTap: () => _selectStatusChip(status: 'closed'),
                           ),
                           const SizedBox(width: 6),
-                          FilterPill(
-                            label: l10n.issueFilterMine,
-                            selected: _mineOnly,
-                            onTap: () => _selectStatusChip(
-                              status: 'all',
-                              mine: !_mineOnly,
+                          ValueListenableBuilder<IssueUnreadSnapshot>(
+                            valueListenable:
+                                IssueUnreadService.instance.notifier,
+                            builder: (ctx, unreadSnapshot, _) => FilterPill(
+                              label: l10n.issueFilterMine,
+                              selected: _mineOnly,
+                              badgeCount: widget.charterProposals
+                                  ? 0
+                                  : unreadSnapshot.unreadCount,
+                              onTap: () => _selectStatusChip(
+                                status: 'all',
+                                mine: !_mineOnly,
+                              ),
                             ),
                           ),
                         ],
@@ -802,50 +847,219 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
     );
   }
 
+  Widget _buildUnreadSummaryBanner(
+    BuildContext context,
+    IssueUnreadSnapshot snapshot,
+  ) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final items = snapshot.sortedUnreadItems;
+    final preview = items.take(3).toList(growable: false);
+    return AppCard(
+      radius: AppDesignTokens.radiusMedium,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      color: Color.alphaBlend(
+        scheme.primaryContainer.withValues(alpha: 0.28),
+        AppSurfaces.card(context),
+      ),
+      outlined: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.mark_chat_unread_outlined,
+                size: 16,
+                color: scheme.primary,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  l10n.issueUnreadBannerTitle('${snapshot.unreadCount}'),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () => _selectStatusChip(status: 'all', mine: true),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                child: Text(
+                  l10n.issueUnreadBannerViewMine,
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          for (var i = 0; i < preview.length; i++) ...[
+            if (i > 0) const SizedBox(height: 6),
+            _buildUnreadBannerRow(context, preview[i]),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUnreadBannerRow(BuildContext context, IssueUnreadItem unread) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: AppSurfaces.card(context),
+      borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        splashFactory: NoSplash.splashFactory,
+        highlightColor: Colors.transparent,
+        onTap: () => _openDetail(unread.issue),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    '#${unread.issue.id}',
+                    style: AppTheme.number(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      unread.issue.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 16,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 5,
+                runSpacing: 4,
+                children: _buildUnreadBadges(context, unread),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildUnreadBadges(
+    BuildContext context,
+    IssueUnreadItem unread,
+  ) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    return [
+      if (unread.hasNewReply)
+        AppBadge(
+          text: l10n.issueUnreadNewReply,
+          background: scheme.errorContainer,
+          foreground: scheme.onErrorContainer,
+          numeric: false,
+          fontSize: 10.5,
+        ),
+      if (unread.hasStatusChange)
+        AppBadge(
+          text: l10n.issueUnreadStatusChanged,
+          background: scheme.primaryContainer,
+          foreground: scheme.onPrimaryContainer,
+          numeric: false,
+          fontSize: 10.5,
+        ),
+      if (unread.hasVersionChange)
+        AppBadge(
+          text: l10n.issueUnreadVersionChanged,
+          background: scheme.tertiaryContainer,
+          foreground: scheme.onTertiaryContainer,
+          numeric: false,
+          fontSize: 10.5,
+        ),
+      if (unread.hasOtherProgress)
+        AppBadge(
+          text: l10n.issueUnreadProgressUpdated,
+          background: scheme.secondaryContainer,
+          foreground: scheme.onSecondaryContainer,
+          numeric: false,
+          fontSize: 10.5,
+        ),
+    ];
+  }
+
   Widget _buildIssueCard(BuildContext context, AppIssueSummary item) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    return AppCard(
-      padding: const EdgeInsets.all(14),
-      onTap: () => _openDetail(item),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
+    return ValueListenableBuilder<IssueUnreadSnapshot>(
+      valueListenable: IssueUnreadService.instance.notifier,
+      builder: (context, unreadSnapshot, _) {
+        final unread = widget.charterProposals
+            ? null
+            : unreadSnapshot.itemOf(item.id);
+        return AppCard(
+          padding: const EdgeInsets.all(14),
+          outlined: unread != null,
+          onTap: () => _openDetail(item),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              IssueStatusBadge(status: item.status),
-              Text(
-                '#${item.id}',
-                style: AppTheme.number(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: scheme.onSurfaceVariant,
-                ),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  IssueStatusBadge(status: item.status),
+                  Text(
+                    '#${item.id}',
+                    style: AppTheme.number(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  IssueTypeBadge(type: item.type),
+                  if (item.isPinned)
+                    Icon(Icons.push_pin_rounded,
+                        size: 14, color: scheme.primary),
+                  if (item.isHidden)
+                    AppBadge(
+                      text: l10n.issueHiddenTag,
+                      background: scheme.errorContainer,
+                      foreground: scheme.onErrorContainer,
+                      numeric: false,
+                      fontSize: 10.5,
+                    ),
+                  if (item.targetVersion != null)
+                    AppBadge(
+                      text: l10n.issueTargetVersionBadge(item.targetVersion!),
+                      background: scheme.secondaryContainer,
+                      foreground: scheme.onSecondaryContainer,
+                      numeric: false,
+                      fontSize: 10.5,
+                    ),
+                  if (unread != null) ..._buildUnreadBadges(context, unread),
+                ],
               ),
-              IssueTypeBadge(type: item.type),
-              if (item.isPinned)
-                Icon(Icons.push_pin_rounded, size: 14, color: scheme.primary),
-              if (item.isHidden)
-                AppBadge(
-                  text: l10n.issueHiddenTag,
-                  background: scheme.errorContainer,
-                  foreground: scheme.onErrorContainer,
-                  numeric: false,
-                  fontSize: 10.5,
-                ),
-              if (item.targetVersion != null)
-                AppBadge(
-                  text: l10n.issueTargetVersionBadge(item.targetVersion!),
-                  background: scheme.secondaryContainer,
-                  foreground: scheme.onSecondaryContainer,
-                  numeric: false,
-                  fontSize: 10.5,
-                ),
-            ],
-          ),
           const SizedBox(height: 8),
           Text(
             item.title,
@@ -954,6 +1168,8 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
           ),
         ],
       ),
+    );
+      },
     );
   }
 }

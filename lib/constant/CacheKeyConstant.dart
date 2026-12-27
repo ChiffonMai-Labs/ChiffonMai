@@ -410,6 +410,7 @@ class CacheKeyConstant {
   /// 问题反馈与功能许愿中心：本机匿名追踪令牌与开发者管理密钥。
   static const String issueClientToken = 'issue_client_token_v1';
   static const String issueAdminKey = 'issue_admin_key_v1';
+  static const String issueUnreadState = 'issue_unread_state_v1';
   static const String songBottleClientToken = 'song_bottle_client_token_v1';
   static const String songBottleHeldId = 'song_bottle_held_id_v1';
   static const String songBottleHiddenContent = 'song_bottle_hidden_content_v1';

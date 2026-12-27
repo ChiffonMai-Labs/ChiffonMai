@@ -100,6 +100,7 @@ import '../Score/UserScoreSearchPage.dart';
 import '../About/AboutAppPage.dart';
 import '../About/AnnouncementsPage.dart';
 import '../Community/IssuesBoardPage.dart';
+import '../../service/Community/IssueUnreadService.dart';
 import '../../service/About/AnnouncementService.dart';
 import '../About/SupportDeveloperPage.dart';
 import '../About/FriendLinksPage.dart';
@@ -328,6 +329,7 @@ class HomePageState extends State<HomePage> {
     CommunityAvatarStore.instance.addListener(_pushDesktopProfile);
     unawaited(CommunityAvatarStore.instance.activate());
     unawaited(AnnouncementService().refreshUnreadCount());
+    unawaited(IssueUnreadService.instance.refresh());
 
     // 在第一帧渲染完成后触发字体加载
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -799,6 +801,7 @@ class HomePageState extends State<HomePage> {
                   .then((_) {
                 if (mounted) {
                   unawaited(AnnouncementService().refreshUnreadCount());
+    unawaited(IssueUnreadService.instance.refresh());
                 }
               });
             },
@@ -2090,7 +2093,9 @@ class HomePageState extends State<HomePage> {
       Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => const IssuesBoardPage()),
-      );
+      ).then((_) {
+        if (mounted) unawaited(IssueUnreadService.instance.refresh(force: true));
+      });
       return;
     }
     if (item.title == '问卷调查') {
@@ -2416,46 +2421,55 @@ class HomePageState extends State<HomePage> {
           // 正常态和编辑态共用一棵树：切换时图标不重新入场。
           ValueListenableBuilder<UpdateAvailability?>(
             valueListenable: UpdateNotifier.available,
-            builder: (context, update, _) => ListenableBuilder(
-              listenable: AccountAuthorizationStatus.changes,
-              builder: (context, _) => FavoriteEditGrid(
-                editing: _sortingFavorites,
-                items: [
-                  for (final item in items)
-                    () {
-                      final isUpdate = UpdateNotifier.isUpdateEntry(item.title);
-                      final effective =
-                          isUpdate && update != null ? update : null;
-                      final presentation =
-                          AccountAuthorizationStatus.present(context, item);
-                      final loading = task?.title == item.title;
-                      final blocked = task != null &&
-                          !loading &&
-                          FeatureRegistry.taskRestrictedFeatures
-                              .contains(item.title);
-                      return FavoriteEditItem(
-                        title: item.title,
-                        displayTitle: isUpdate
-                            ? UpdateNotifier.titleFor(effective)
-                            : presentation.title,
-                        icon: isUpdate
-                            ? Icons.arrow_upward_rounded
-                            : presentation.icon,
-                        titleColor: effective == null
-                            ? null
-                            : UpdateAvailableIcon.green,
-                        loading: loading,
-                        progress: loading ? task?.progress : null,
-                        blocked: blocked,
-                        blockedReason: blocked ? busyReason : null,
-                        onTap: loading || blocked
-                            ? null
-                            : () => _handleFeatureTap(item),
-                      );
-                    }(),
-                ],
-                onReorder: FavoriteFeaturesNotifier.reorder,
-                onRemove: FavoriteFeaturesNotifier.remove,
+            builder: (context, update, _) =>
+                ValueListenableBuilder<IssueUnreadSnapshot>(
+              valueListenable: IssueUnreadService.instance.notifier,
+              builder: (context, unreadSnapshot, _) => ListenableBuilder(
+                listenable: AccountAuthorizationStatus.changes,
+                builder: (context, _) => FavoriteEditGrid(
+                  editing: _sortingFavorites,
+                  items: [
+                    for (final item in items)
+                      () {
+                        final isUpdate =
+                            UpdateNotifier.isUpdateEntry(item.title);
+                        final effective =
+                            isUpdate && update != null ? update : null;
+                        final presentation =
+                            AccountAuthorizationStatus.present(context, item);
+                        final loading = task?.title == item.title;
+                        final blocked = task != null &&
+                            !loading &&
+                            FeatureRegistry.taskRestrictedFeatures
+                                .contains(item.title);
+                        final badgeCount = item.title == '问题反馈'
+                            ? unreadSnapshot.unreadCount
+                            : 0;
+                        return FavoriteEditItem(
+                          title: item.title,
+                          displayTitle: isUpdate
+                              ? UpdateNotifier.titleFor(effective)
+                              : presentation.title,
+                          icon: isUpdate
+                              ? Icons.arrow_upward_rounded
+                              : presentation.icon,
+                          titleColor: effective == null
+                              ? null
+                              : UpdateAvailableIcon.green,
+                          loading: loading,
+                          progress: loading ? task?.progress : null,
+                          blocked: blocked,
+                          blockedReason: blocked ? busyReason : null,
+                          badgeCount: badgeCount,
+                          onTap: loading || blocked
+                              ? null
+                              : () => _handleFeatureTap(item),
+                        );
+                      }(),
+                  ],
+                  onReorder: FavoriteFeaturesNotifier.reorder,
+                  onRemove: FavoriteFeaturesNotifier.remove,
+                ),
               ),
             ),
           ),
