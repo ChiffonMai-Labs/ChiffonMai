@@ -1354,7 +1354,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featureDiscoverCommunityProjects => '发现同好项目';
 
   @override
-  String get featureReportAnIssue => '问题反馈';
+  String get featureReportAnIssue => '反馈中心';
 
   @override
   String get featureReportProblemsYouEncounter => '反馈使用中遇到的问题';
@@ -15117,7 +15117,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get languageTranslationDisclaimer =>
-      '除简体中文外，其他语言的界面文案为翻译文本，可能存在不准确或不自然的表达；含义不一致时以简体中文为准。歌曲资料、服务端原文和用户内容不做翻译。发现翻译问题欢迎通过「问题反馈」告诉我们。';
+      '除简体中文外，其他语言的界面文案为翻译文本，可能存在不准确或不自然的表达；含义不一致时以简体中文为准。歌曲资料、服务端原文和用户内容不做翻译。发现翻译问题欢迎通过「反馈中心」告诉我们。';
 
   @override
   String get accountSwitchSaved => '已保存账号';
@@ -18779,6 +18779,471 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get nextPlayUpdated => '已更新下次想玩';
+
+  @override
+  String get featureSongBottle => '乐曲漂流瓶';
+
+  @override
+  String get featureSongBottleSubtitle => '投递喜欢的谱面与心情，打捞陌生玩家的推荐';
+
+  @override
+  String get bottleTabSalvage => '打捞';
+
+  @override
+  String get bottleTabCompose => '投递';
+
+  @override
+  String get bottleTabMine => '我的';
+
+  @override
+  String get bottleOceanActiveTitle => '公海活跃漂流瓶';
+
+  @override
+  String get bottleOceanActiveUnit => '只待打捞';
+
+  @override
+  String get bottleDrawButton => '打捞一个';
+
+  @override
+  String get bottleLevelAll => '全部';
+
+  @override
+  String get bottleLevelLe11 => '≤11';
+
+  @override
+  String get bottleLevelUtage => '宴';
+
+  @override
+  String get bottleHeldBanner => '已留存在手边 · 去机厅打完再回来留言放回';
+
+  @override
+  String get bottleHeldCancel => '取消';
+
+  @override
+  String get bottleHoldButton => '手边留存';
+
+  @override
+  String get bottleHeldButtonActive => '已留存';
+
+  @override
+  String get bottleHoldSavedToast => '已暂存在手边，下次打开仍会保留';
+
+  @override
+  String get bottleHoldClearedToast => '已取消手边留存';
+
+  @override
+  String bottleStampMeta(String p0, String p1, String p2) {
+    return '#$p0 · 已漂流 $p1/$p2 站';
+  }
+
+  @override
+  String get bottleSenderBadge => '投瓶人';
+
+  @override
+  String get bottleAnonymousName => '匿名玩家';
+
+  @override
+  String get bottleAnonymousTag => '匿名';
+
+  @override
+  String get bottleViewChart => '查看谱面';
+
+  @override
+  String get bottleAddToNextPlay => '+ 下次想玩';
+
+  @override
+  String get bottleWriteAndRelease => '写感想并放回海洋';
+
+  @override
+  String get bottleSkipAndRelease => '不留言放回';
+
+  @override
+  String get bottleRedraw => '换一个';
+
+  @override
+  String bottleFootprintsTitle(String p0) {
+    return '漂流足迹（$p0 条感想）';
+  }
+
+  @override
+  String get bottleFootprintsEmpty => '还没有玩家留言，你可能是第一站';
+
+  @override
+  String get bottleEmptyTitle => '这片海域暂时空空的';
+
+  @override
+  String get bottleEmptySubtitle =>
+      '当前筛选等级下的漂流瓶已经看完了，或者还没有人投递。可以放宽筛选条件，或亲手投出第一只。';
+
+  @override
+  String get bottleResetFilterAndSeen => '重置筛选与已看';
+
+  @override
+  String get bottleGoCompose => '投递一只漂流瓶';
+
+  @override
+  String get bottleComposeSongSection => '选择推荐的谱面';
+
+  @override
+  String get bottleComposeChangeSong => '更换乐曲';
+
+  @override
+  String get bottleComposeSelectSongHint => '点击选择一首想推荐的乐曲与难度';
+
+  @override
+  String get bottleComposeMessageLabel => '写给陌生玩家的一句话';
+
+  @override
+  String get bottleComposeMessageHint => '为什么想推荐这张谱面？适合热身、练什么配置，或者想分享的回忆…';
+
+  @override
+  String get bottleComposeMessageHelper => '5–300 个字符，支持回车换行；请勿包含联系方式或违规词';
+
+  @override
+  String get bottleComposeAnonymousTitle => '匿名投递';
+
+  @override
+  String get bottleComposeAnonymousSubtitle => '开启后不公开你的头像与昵称';
+
+  @override
+  String get bottleComposePreviewLabel => '卡片署名预览';
+
+  @override
+  String get bottleComposeSubmit => '投入大海';
+
+  @override
+  String get bottleComposeSongRequired => '请先选择一首曲目与难度';
+
+  @override
+  String get bottleComposeMessageTooShort => '推荐语至少需要 5 个字符';
+
+  @override
+  String bottleComposeSuccess(String p0) {
+    return '已投入大海！编号 #$p0';
+  }
+
+  @override
+  String get bottlePickerTitle => '选择乐曲与难度';
+
+  @override
+  String get bottlePickerSearchHint => '搜索歌名、曲师、别名或 ID';
+
+  @override
+  String get bottlePickerChooseDifficulty => '选择要推荐的谱面难度';
+
+  @override
+  String get bottlePickerEmpty => '未找到匹配的乐曲';
+
+  @override
+  String get bottleReleaseSheetTitle => '写下游玩感想并放回';
+
+  @override
+  String get bottleReleaseHint => '打完感觉怎么样？写句手感、难段或安利给下一位玩家吧…';
+
+  @override
+  String get bottleReleaseAnonTitle => '匿名留言';
+
+  @override
+  String get bottleReleaseAnonSubtitle => '对外显示为「匿名玩家」并隐藏头像';
+
+  @override
+  String get bottleReleaseSubmitWithMsg => '留言并放回海洋';
+
+  @override
+  String get bottleReleaseSubmitPlain => '不留言直接放回';
+
+  @override
+  String get bottleReleaseMsgTooShort => '感想至少需要 2 个字符，或选择「不留言直接放回」';
+
+  @override
+  String get bottleReleasedWithMsgToast => '已附上感想，漂流瓶重新回到大海';
+
+  @override
+  String get bottleReleasedPlainToast => '已将漂流瓶放回大海';
+
+  @override
+  String get bottleArchivedToast => '这只漂流瓶已完成旅程，自动靠岸归档';
+
+  @override
+  String bottleMineSentTab(String p0) {
+    return '我投出的 ($p0)';
+  }
+
+  @override
+  String bottleMineRepliedTab(String p0) {
+    return '我留言过的 ($p0)';
+  }
+
+  @override
+  String get bottleMineSentEmpty => '你还没有投出过漂流瓶';
+
+  @override
+  String get bottleMineRepliedEmpty => '你还没有在漂流瓶里留下游玩感想';
+
+  @override
+  String bottleStatusDrifting(String p0, String p1) {
+    return '漂流中 · $p0/$p1 站';
+  }
+
+  @override
+  String get bottleStatusArchived => '已靠岸归档';
+
+  @override
+  String get bottleRecallButton => '收回';
+
+  @override
+  String get bottleRecallConfirmTitle => '收回并删除漂流瓶？';
+
+  @override
+  String bottleRecallConfirmBody(String p0) {
+    return '收回后将从公海中移除 #$p0，同时清理关联的游玩感想，无法恢复。';
+  }
+
+  @override
+  String bottleRecalledToast(String p0) {
+    return '已收回漂流瓶 #$p0';
+  }
+
+  @override
+  String bottleReceivedRepliesCount(String p0) {
+    return '收到 $p0 条游玩感想';
+  }
+
+  @override
+  String get bottleViewReplies => '查看感想';
+
+  @override
+  String get bottleCollapseReplies => '收起';
+
+  @override
+  String bottleFromBottleMeta(String p0, String p1) {
+    return '来自 #$p0 · $p1 的漂流瓶';
+  }
+
+  @override
+  String get bottleRulesTitle => '漂流规则与权重说明';
+
+  @override
+  String get bottleRulesWeightTitle => '动态权重调度';
+
+  @override
+  String get bottleRulesWeightBody =>
+      '新投入的漂流瓶会获得冷启动加权；随着被抽中次数增多，权重会自然衰减，确保大家的推荐都能被看见。';
+
+  @override
+  String get bottleRulesArchiveTitle => '自动靠岸归档';
+
+  @override
+  String get bottleRulesArchiveBody =>
+      '累计流转满 20 次、收获 10 条感想，或漂流超过 30 天后，漂流瓶会自动靠岸退出公海；投瓶人仍可在「我的」中回看纪念。';
+
+  @override
+  String get bottleRulesPrivacyTitle => '匿名与安全';
+
+  @override
+  String get bottleRulesPrivacyBody =>
+      '投瓶和留言均支持选择匿名展示（对外隐藏头像与昵称）。遇到不当内容可点卡片右上角「⋯」举报或屏蔽作者。';
+
+  @override
+  String get bottleRulesConfirm => '我知道了';
+
+  @override
+  String get bottleHeldGoneToast => '手边留存的漂流瓶已靠岸或被收回';
+
+  @override
+  String get bottleModHideToast => '已隐藏该内容';
+
+  @override
+  String get bottleReportTitle => '举报漂流瓶内容';
+
+  @override
+  String get bottleReportHint => '请选择原因。举报会直接提交给维护者审核，如需立即隐藏该作者的内容，请同时使用屏蔽功能。';
+
+  @override
+  String get bottleBlockHint => '屏蔽后，本设备将隐藏该作者的漂流瓶和感想，包括匿名内容。可在页面顶部的屏蔽名单中取消。';
+
+  @override
+  String get bottleBlockAuthor => '屏蔽作者';
+
+  @override
+  String get bottleBlocksHint =>
+      '仅在本设备的漂流瓶中生效。为保护匿名身份，名单仅显示屏蔽编号和时间。评论区的屏蔽请在系统设置中管理。';
+
+  @override
+  String bottleBlockDone(String p0) {
+    return '已屏蔽该作者，编号 #$p0';
+  }
+
+  @override
+  String get bottleDeleteNote => '删除这条游玩感想？删除后无法恢复。';
+
+  @override
+  String get bottleNoteDeleted => '游玩感想已删除';
+
+  @override
+  String get bottleSafety =>
+      '请围绕谱面分享游玩体验，禁止骚扰、色情、仇恨言论、广告和交换联系方式。匿名只隐藏公开身份，维护者可核实违规账号。如需帮助，请联系维护者。';
+
+  @override
+  String get bottleSafetyReason => '色情、仇恨或威胁';
+
+  @override
+  String get bottleReleaseConflict => '这次打捞已失效。请先到「我的」查看感想是否已发布，再重新打捞。';
+
+  @override
+  String get bottleModerationUnavailable =>
+      '漂流瓶管理服务暂不可用。请稍后重试，如需举报，可在漂流规则中查看联系邮箱。';
+
+  @override
+  String get issueDiagnosticsToggleTitle => '附带近期排查日志（可选）';
+
+  @override
+  String get issueDiagnosticsToggleSubtitle =>
+      '默认关闭。仅开发者可见，7 天后自动失效，不会出现在公开正文、评论或联系方式中。';
+
+  @override
+  String get issueDiagnosticsPrivacyNote =>
+      '自动脱敏无法保证识别全部个人信息，提交前请预览检查。关闭或切换反馈类型会立即清除临时日志。';
+
+  @override
+  String get issueDiagnosticsLoading => '正在提取并脱敏近期日志…';
+
+  @override
+  String issueDiagnosticsSummary(String p0, String p1) {
+    return '已准备 $p0 行 · $p1 KB（UTF-8）';
+  }
+
+  @override
+  String get issueDiagnosticsPreviewButton => '预览将发送的日志';
+
+  @override
+  String get issueDiagnosticsRemoveButton => '取消附带';
+
+  @override
+  String get issueDiagnosticsPreviewTitle => '将发送的排查日志';
+
+  @override
+  String get issueDiagnosticsPreviewNotice =>
+      '以下内容将随本次问题上报私密发送，仅开发者可见，7 天后失效。自动脱敏无法保证识别全部个人信息，请仔细检查。';
+
+  @override
+  String get issueDiagnosticsKeepButton => '确认保留';
+
+  @override
+  String get issueDiagnosticsEmpty => '当前没有可附带的近期日志，你仍可直接提交反馈。';
+
+  @override
+  String get issueDiagnosticsLoadFailed => '提取近期日志失败，不影响你继续提交反馈。';
+
+  @override
+  String get helpIssueSubmitUncertain =>
+      '暂时无法确认这条反馈是否已提交成功。请先到「反馈中心 → 我的提交」查看是否已出现记录，再决定是否重新提交，避免重复发送。';
+
+  @override
+  String issueUnreadBannerTitle(String p0) {
+    return '你有 $p0 条反馈有新官方动态';
+  }
+
+  @override
+  String get issueUnreadBannerViewMine => '查看我的提交';
+
+  @override
+  String get issueUnreadNewReply => '开发者新回复';
+
+  @override
+  String get issueUnreadStatusChanged => '状态已更新';
+
+  @override
+  String get issueUnreadVersionChanged => '目标版本变更';
+
+  @override
+  String get issueUnreadProgressUpdated => '处理进度更新';
+
+  @override
+  String get issueUnreadNewTag => '新';
+
+  @override
+  String get artistProfile => '曲师资料';
+
+  @override
+  String get artistWorks => '相关作品';
+
+  @override
+  String get artistCharts => '谱面数';
+
+  @override
+  String get artistPlayedCharts => '已游玩';
+
+  @override
+  String get artistEntry => '查看曲师资料';
+
+  @override
+  String get artistScoreSectionTitle => '个人游玩与成绩统计';
+
+  @override
+  String get artistScoreNotSyncedTitle => '尚未同步本地成绩';
+
+  @override
+  String get artistScoreNotSyncedHint => '前往「我的」拉取成绩后，即可在此关联并统计该曲师作品的个人表现。';
+
+  @override
+  String get artistScoreNeverPlayedTitle => '暂未游玩该曲师的谱面';
+
+  @override
+  String artistScoreNeverPlayedHint(String p0, String p1) {
+    return '已收录 $p0 首作品、$p1 张谱面，出勤后刷新成绩即可查看统计。';
+  }
+
+  @override
+  String artistPlayedProgressLabel(String p0, String p1, String p2, String p3) {
+    return '已玩 $p0/$p1 首 · $p2/$p3 张谱面';
+  }
+
+  @override
+  String get artistAvgAchievement => '平均达成率';
+
+  @override
+  String get artistBestAchievement => '最高达成率';
+
+  @override
+  String get artistSortVersion => '按版本最新';
+
+  @override
+  String get artistSortConstant => '按最高定数';
+
+  @override
+  String get artistSortAchievement => '按个人成绩';
+
+  @override
+  String get artistFilterAllTypes => '全部类型';
+
+  @override
+  String get artistCopyName => '复制曲师名';
+
+  @override
+  String artistSongPlayedRatio(String p0, String p1) {
+    return '已玩 $p0/$p1 张';
+  }
+
+  @override
+  String surveyDeadlineLabel(String p0) {
+    return '截止 $p0';
+  }
+
+  @override
+  String get surveyEndedBannerTitle => '本次活动或问卷已结束';
+
+  @override
+  String get surveyEndedBannerBody => '目前已停止收集新答卷或修改，你仍可查看公开统计结果。';
+
+  @override
+  String get surveyNotStartedBannerTitle => '本次活动或问卷尚未开始';
+
+  @override
+  String get surveyNotStartedBannerBody => '请在开放时间后再来参与。';
+
+  @override
+  String get surveyOpenSongDetail => '查看歌曲详情';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -20132,7 +20597,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get featureDiscoverCommunityProjects => '發現同好項目';
 
   @override
-  String get featureReportAnIssue => '問題反饋';
+  String get featureReportAnIssue => '回饋中心';
 
   @override
   String get featureReportProblemsYouEncounter => '反饋使用中遇到的問題';
@@ -33898,7 +34363,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get languageTranslationDisclaimer =>
-      '除簡體中文外，其他語言的介面文案為翻譯文本，可能存在不準確或不自然的表達；含義不一致時以簡體中文為準。歌曲資料、伺服器原文和使用者內容不做翻譯。發現翻譯問題歡迎透過「問題回饋」告訴我們。';
+      '除簡體中文外，其他語言的介面文案為翻譯文本，可能存在不準確或不自然的表達；含義不一致時以簡體中文為準。歌曲資料、伺服器原文和使用者內容不做翻譯。發現翻譯問題歡迎透過「回饋中心」告訴我們。';
 
   @override
   String get accountSwitchSaved => '已儲存賬號';
@@ -37561,4 +38026,469 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get nextPlayUpdated => '已更新下次想玩';
+
+  @override
+  String get featureSongBottle => '樂曲漂流瓶';
+
+  @override
+  String get featureSongBottleSubtitle => '投遞喜歡的譜面與心情，打撈陌生玩家的推薦';
+
+  @override
+  String get bottleTabSalvage => '打撈';
+
+  @override
+  String get bottleTabCompose => '投遞';
+
+  @override
+  String get bottleTabMine => '我的';
+
+  @override
+  String get bottleOceanActiveTitle => '公海活躍漂流瓶';
+
+  @override
+  String get bottleOceanActiveUnit => '只待打撈';
+
+  @override
+  String get bottleDrawButton => '打撈一個';
+
+  @override
+  String get bottleLevelAll => '全部';
+
+  @override
+  String get bottleLevelLe11 => '≤11';
+
+  @override
+  String get bottleLevelUtage => '宴';
+
+  @override
+  String get bottleHeldBanner => '已留存在手邊 · 去機廳打完再回來留言放回';
+
+  @override
+  String get bottleHeldCancel => '取消';
+
+  @override
+  String get bottleHoldButton => '手邊留存';
+
+  @override
+  String get bottleHeldButtonActive => '已留存';
+
+  @override
+  String get bottleHoldSavedToast => '已暫存在手邊，下次開啟仍會保留';
+
+  @override
+  String get bottleHoldClearedToast => '已取消手邊留存';
+
+  @override
+  String bottleStampMeta(String p0, String p1, String p2) {
+    return '#$p0 · 已漂流 $p1/$p2 站';
+  }
+
+  @override
+  String get bottleSenderBadge => '投瓶人';
+
+  @override
+  String get bottleAnonymousName => '匿名玩家';
+
+  @override
+  String get bottleAnonymousTag => '匿名';
+
+  @override
+  String get bottleViewChart => '查看譜面';
+
+  @override
+  String get bottleAddToNextPlay => '+ 下次想玩';
+
+  @override
+  String get bottleWriteAndRelease => '寫感想並放回海洋';
+
+  @override
+  String get bottleSkipAndRelease => '不留言放回';
+
+  @override
+  String get bottleRedraw => '換一個';
+
+  @override
+  String bottleFootprintsTitle(String p0) {
+    return '漂流足跡（$p0 則感想）';
+  }
+
+  @override
+  String get bottleFootprintsEmpty => '還沒有玩家留言，你可能是第一站';
+
+  @override
+  String get bottleEmptyTitle => '這片海域暫時空空的';
+
+  @override
+  String get bottleEmptySubtitle =>
+      '目前篩選等級下的漂流瓶已經看完了，或者還沒有人投遞。可以放寬篩選條件，或親手投出第一只。';
+
+  @override
+  String get bottleResetFilterAndSeen => '重設篩選與已看';
+
+  @override
+  String get bottleGoCompose => '投遞一只漂流瓶';
+
+  @override
+  String get bottleComposeSongSection => '選擇推薦的譜面';
+
+  @override
+  String get bottleComposeChangeSong => '更換樂曲';
+
+  @override
+  String get bottleComposeSelectSongHint => '點擊選擇一首想推薦的樂曲與難度';
+
+  @override
+  String get bottleComposeMessageLabel => '寫給陌生玩家的一句話';
+
+  @override
+  String get bottleComposeMessageHint => '為什麼想推薦這張譜面？適合熱身、練什麼配置，或者想分享的回憶…';
+
+  @override
+  String get bottleComposeMessageHelper => '5–300 個字元，支援換行；請勿包含聯絡方式或違規詞';
+
+  @override
+  String get bottleComposeAnonymousTitle => '匿名投遞';
+
+  @override
+  String get bottleComposeAnonymousSubtitle => '開啟後不公開你的頭像與暱稱';
+
+  @override
+  String get bottleComposePreviewLabel => '卡片署名預覽';
+
+  @override
+  String get bottleComposeSubmit => '投入大海';
+
+  @override
+  String get bottleComposeSongRequired => '請先選擇一首曲目與難度';
+
+  @override
+  String get bottleComposeMessageTooShort => '推薦語至少需要 5 個字元';
+
+  @override
+  String bottleComposeSuccess(String p0) {
+    return '已投入大海！編號 #$p0';
+  }
+
+  @override
+  String get bottlePickerTitle => '選擇樂曲與難度';
+
+  @override
+  String get bottlePickerSearchHint => '搜尋歌名、曲師、別名或 ID';
+
+  @override
+  String get bottlePickerChooseDifficulty => '選擇要推薦的譜面難度';
+
+  @override
+  String get bottlePickerEmpty => '找不到符合的樂曲';
+
+  @override
+  String get bottleReleaseSheetTitle => '寫下遊玩感想並放回';
+
+  @override
+  String get bottleReleaseHint => '打完感覺怎麼樣？寫句手感、難段或推薦給下一位玩家吧…';
+
+  @override
+  String get bottleReleaseAnonTitle => '匿名留言';
+
+  @override
+  String get bottleReleaseAnonSubtitle => '對外顯示為「匿名玩家」並隱藏頭像';
+
+  @override
+  String get bottleReleaseSubmitWithMsg => '留言並放回海洋';
+
+  @override
+  String get bottleReleaseSubmitPlain => '不留言直接放回';
+
+  @override
+  String get bottleReleaseMsgTooShort => '感想至少需要 2 個字元，或選擇「不留言直接放回」';
+
+  @override
+  String get bottleReleasedWithMsgToast => '已附上感想，漂流瓶重新回到大海';
+
+  @override
+  String get bottleReleasedPlainToast => '已將漂流瓶放回大海';
+
+  @override
+  String get bottleArchivedToast => '這只漂流瓶已完成旅程，自動靠岸歸檔';
+
+  @override
+  String bottleMineSentTab(String p0) {
+    return '我投出的 ($p0)';
+  }
+
+  @override
+  String bottleMineRepliedTab(String p0) {
+    return '我留言過的 ($p0)';
+  }
+
+  @override
+  String get bottleMineSentEmpty => '你還沒有投出過漂流瓶';
+
+  @override
+  String get bottleMineRepliedEmpty => '你還沒有在漂流瓶裡留下遊玩感想';
+
+  @override
+  String bottleStatusDrifting(String p0, String p1) {
+    return '漂流中 · $p0/$p1 站';
+  }
+
+  @override
+  String get bottleStatusArchived => '已靠岸歸檔';
+
+  @override
+  String get bottleRecallButton => '收回';
+
+  @override
+  String get bottleRecallConfirmTitle => '收回並刪除漂流瓶？';
+
+  @override
+  String bottleRecallConfirmBody(String p0) {
+    return '收回後將從公海中移除 #$p0，同時清理關聯的遊玩感想，無法復原。';
+  }
+
+  @override
+  String bottleRecalledToast(String p0) {
+    return '已收回漂流瓶 #$p0';
+  }
+
+  @override
+  String bottleReceivedRepliesCount(String p0) {
+    return '收到 $p0 則遊玩感想';
+  }
+
+  @override
+  String get bottleViewReplies => '查看感想';
+
+  @override
+  String get bottleCollapseReplies => '收起';
+
+  @override
+  String bottleFromBottleMeta(String p0, String p1) {
+    return '來自 #$p0 · $p1 的漂流瓶';
+  }
+
+  @override
+  String get bottleRulesTitle => '漂流規則與權重說明';
+
+  @override
+  String get bottleRulesWeightTitle => '動態權重調度';
+
+  @override
+  String get bottleRulesWeightBody =>
+      '新投入的漂流瓶會獲得冷啟動加權；隨著被抽中次數增多，權重會自然衰減，確保大家的推薦都能被看見。';
+
+  @override
+  String get bottleRulesArchiveTitle => '自動靠岸歸檔';
+
+  @override
+  String get bottleRulesArchiveBody =>
+      '累計流轉滿 20 次、收穫 10 則感想，或漂流超過 30 天後，漂流瓶會自動靠岸退出公海；投瓶人仍可在「我的」中回看紀念。';
+
+  @override
+  String get bottleRulesPrivacyTitle => '匿名與安全';
+
+  @override
+  String get bottleRulesPrivacyBody =>
+      '投瓶與留言均支援選擇匿名展示（對外隱藏頭像與暱稱）。遇到不當內容可點卡片右上角「⋯」檢舉或封鎖作者。';
+
+  @override
+  String get bottleRulesConfirm => '我知道了';
+
+  @override
+  String get bottleHeldGoneToast => '手邊留存的漂流瓶已靠岸或被收回';
+
+  @override
+  String get bottleModHideToast => '已隱藏該內容';
+
+  @override
+  String get bottleReportTitle => '檢舉漂流瓶內容';
+
+  @override
+  String get bottleReportHint => '請選擇原因。檢舉會直接送交維護者審核，如需立即隱藏該作者的內容，請另行封鎖。';
+
+  @override
+  String get bottleBlockHint => '封鎖後，此裝置將隱藏該作者的漂流瓶與心得，包含匿名內容。可在頁面頂端的封鎖名單中解除。';
+
+  @override
+  String get bottleBlockAuthor => '封鎖作者';
+
+  @override
+  String get bottleBlocksHint =>
+      '僅在此裝置的漂流瓶中生效。為保護匿名身分，名單僅顯示封鎖編號和時間。留言區封鎖請至系統設定管理。';
+
+  @override
+  String bottleBlockDone(String p0) {
+    return '已封鎖該作者，編號 #$p0';
+  }
+
+  @override
+  String get bottleDeleteNote => '刪除這則遊玩心得？刪除後無法復原。';
+
+  @override
+  String get bottleNoteDeleted => '遊玩心得已刪除';
+
+  @override
+  String get bottleSafety =>
+      '請圍繞譜面分享遊玩體驗，禁止騷擾、色情、仇恨言論、廣告及交換聯絡方式。匿名僅隱藏公開身分，維護者可核實違規帳號。如需協助，請聯絡維護者。';
+
+  @override
+  String get bottleSafetyReason => '色情、仇恨或威脅';
+
+  @override
+  String get bottleReleaseConflict => '這次打撈已失效。請先到「我的」查看心得是否已發布，再重新打撈。';
+
+  @override
+  String get bottleModerationUnavailable =>
+      '漂流瓶管理服務暫時無法使用。請稍後重試，如需檢舉，可在漂流規則中查看聯絡信箱。';
+
+  @override
+  String get issueDiagnosticsToggleTitle => '附帶近期排查日誌（選填）';
+
+  @override
+  String get issueDiagnosticsToggleSubtitle =>
+      '預設關閉。僅開發者可見，7 天後自動失效，不會出現在公開正文、留言或聯絡方式中。';
+
+  @override
+  String get issueDiagnosticsPrivacyNote =>
+      '自動去識別化無法保證辨識全部個人資訊，送出前請預覽檢查。關閉或切換回饋類型會立即清除暫存日誌。';
+
+  @override
+  String get issueDiagnosticsLoading => '正在擷取並去識別化近期日誌…';
+
+  @override
+  String issueDiagnosticsSummary(String p0, String p1) {
+    return '已準備 $p0 行 · $p1 KB（UTF-8）';
+  }
+
+  @override
+  String get issueDiagnosticsPreviewButton => '預覽將傳送的日誌';
+
+  @override
+  String get issueDiagnosticsRemoveButton => '取消附帶';
+
+  @override
+  String get issueDiagnosticsPreviewTitle => '將傳送的排查日誌';
+
+  @override
+  String get issueDiagnosticsPreviewNotice =>
+      '以下內容將隨本次問題回報私密傳送，僅開發者可見，7 天後失效。自動去識別化無法保證辨識全部個人資訊，請仔細檢查。';
+
+  @override
+  String get issueDiagnosticsKeepButton => '確認保留';
+
+  @override
+  String get issueDiagnosticsEmpty => '目前沒有可附帶的近期日誌，你仍可直接送出回饋。';
+
+  @override
+  String get issueDiagnosticsLoadFailed => '擷取近期日誌失敗，不影響你繼續送出回饋。';
+
+  @override
+  String get helpIssueSubmitUncertain =>
+      '暫時無法確認這則回饋是否已送出成功。請先到「回饋中心 → 我的提交」查看是否已出現紀錄，再決定是否重新送出，避免重複傳送。';
+
+  @override
+  String issueUnreadBannerTitle(String p0) {
+    return '你有 $p0 則回饋有新官方動態';
+  }
+
+  @override
+  String get issueUnreadBannerViewMine => '查看我的提交';
+
+  @override
+  String get issueUnreadNewReply => '開發者新回覆';
+
+  @override
+  String get issueUnreadStatusChanged => '狀態已更新';
+
+  @override
+  String get issueUnreadVersionChanged => '目標版本變更';
+
+  @override
+  String get issueUnreadProgressUpdated => '處理進度更新';
+
+  @override
+  String get issueUnreadNewTag => '新';
+
+  @override
+  String get artistProfile => '曲師資料';
+
+  @override
+  String get artistWorks => '相關作品';
+
+  @override
+  String get artistCharts => '譜面數';
+
+  @override
+  String get artistPlayedCharts => '已遊玩';
+
+  @override
+  String get artistEntry => '查看曲師資料';
+
+  @override
+  String get artistScoreSectionTitle => '個人遊玩與成績統計';
+
+  @override
+  String get artistScoreNotSyncedTitle => '尚未同步本機成績';
+
+  @override
+  String get artistScoreNotSyncedHint => '前往「我的」拉取成績後，即可在此關聯並統計該曲師作品的個人表現。';
+
+  @override
+  String get artistScoreNeverPlayedTitle => '暫未遊玩該曲師的譜面';
+
+  @override
+  String artistScoreNeverPlayedHint(String p0, String p1) {
+    return '已收錄 $p0 首作品、$p1 張譜面，出勤後重新整理成績即可查看統計。';
+  }
+
+  @override
+  String artistPlayedProgressLabel(String p0, String p1, String p2, String p3) {
+    return '已玩 $p0/$p1 首 · $p2/$p3 張譜面';
+  }
+
+  @override
+  String get artistAvgAchievement => '平均達成率';
+
+  @override
+  String get artistBestAchievement => '最高達成率';
+
+  @override
+  String get artistSortVersion => '依版本最新';
+
+  @override
+  String get artistSortConstant => '依最高定數';
+
+  @override
+  String get artistSortAchievement => '依個人成績';
+
+  @override
+  String get artistFilterAllTypes => '全部類型';
+
+  @override
+  String get artistCopyName => '複製曲師名';
+
+  @override
+  String artistSongPlayedRatio(String p0, String p1) {
+    return '已玩 $p0/$p1 張';
+  }
+
+  @override
+  String surveyDeadlineLabel(String p0) {
+    return '截止 $p0';
+  }
+
+  @override
+  String get surveyEndedBannerTitle => '本次活動或問卷已結束';
+
+  @override
+  String get surveyEndedBannerBody => '目前已停止收集新答卷或修改，你仍可查看公開統計結果。';
+
+  @override
+  String get surveyNotStartedBannerTitle => '本次活動或問卷尚未開始';
+
+  @override
+  String get surveyNotStartedBannerBody => '請於開放時間後再來參與。';
+
+  @override
+  String get surveyOpenSongDetail => '查看歌曲詳情';
 }

@@ -509,7 +509,7 @@
   "featureVisitTheProjectAtChiffonmaiCloud": "前往 chiffonmai.cloud 查看项目主页",
   "featureRelatedProjects": "查看友情链接",
   "featureDiscoverCommunityProjects": "发现同好项目",
-  "featureReportAnIssue": "问题反馈",
+  "featureReportAnIssue": "反馈中心",
   "featureReportProblemsYouEncounter": "反馈使用中遇到的问题",
   "featureJoinTheQQGroup": "加入 QQ 群",
   "featureOpenTheOfficialCommunityGroup": "一键跳转官方交流群",
@@ -10540,7 +10540,7 @@
   "accountBindingRecheck": "重新检查",
   "syncDialogMode": "同步方式",
   "syncDialogQrCode": "机台二维码",
-  "languageTranslationDisclaimer": "除简体中文外，其他语言的界面文案为翻译文本，可能存在不准确或不自然的表达；含义不一致时以简体中文为准。歌曲资料、服务端原文和用户内容不做翻译。发现翻译问题欢迎通过「问题反馈」告诉我们。",
+  "languageTranslationDisclaimer": "除简体中文外，其他语言的界面文案为翻译文本，可能存在不准确或不自然的表达；含义不一致时以简体中文为准。歌曲资料、服务端原文和用户内容不做翻译。发现翻译问题欢迎通过「反馈中心」告诉我们。",
   "accountSwitchSaved": "已保存账号",
   "accountSwitchNotSaved": "未保存账号",
   "accountSwitchCurrent": "当前使用中",
@@ -12697,5 +12697,242 @@
   "issueCommentReplyImageFallback": "[图片]",
   "nextPlayEditTitle": "编辑下次想玩",
   "nextPlayEditEntry": "编辑目标或备注",
-  "nextPlayUpdated": "已更新下次想玩"
+  "nextPlayUpdated": "已更新下次想玩",
+  "featureSongBottle": "乐曲漂流瓶",
+  "featureSongBottleSubtitle": "投递喜欢的谱面与心情，打捞陌生玩家的推荐",
+  "bottleTabSalvage": "打捞",
+  "bottleTabCompose": "投递",
+  "bottleTabMine": "我的",
+  "bottleOceanActiveTitle": "公海活跃漂流瓶",
+  "bottleOceanActiveUnit": "只待打捞",
+  "bottleDrawButton": "打捞一个",
+  "bottleLevelAll": "全部",
+  "bottleLevelLe11": "≤11",
+  "bottleLevelUtage": "宴",
+  "bottleHeldBanner": "已留存在手边 · 去机厅打完再回来留言放回",
+  "bottleHeldCancel": "取消",
+  "bottleHoldButton": "手边留存",
+  "bottleHeldButtonActive": "已留存",
+  "bottleHoldSavedToast": "已暂存在手边，下次打开仍会保留",
+  "bottleHoldClearedToast": "已取消手边留存",
+  "bottleStampMeta": "#{p0} · 已漂流 {p1}/{p2} 站",
+  "@bottleStampMeta": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" },
+      "p2": { "type": "String" }
+    }
+  },
+  "bottleSenderBadge": "投瓶人",
+  "bottleAnonymousName": "匿名玩家",
+  "bottleAnonymousTag": "匿名",
+  "bottleViewChart": "查看谱面",
+  "bottleAddToNextPlay": "+ 下次想玩",
+  "bottleWriteAndRelease": "写感想并放回海洋",
+  "bottleSkipAndRelease": "不留言放回",
+  "bottleRedraw": "换一个",
+  "bottleFootprintsTitle": "漂流足迹（{p0} 条感想）",
+  "@bottleFootprintsTitle": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "bottleFootprintsEmpty": "还没有玩家留言，你可能是第一站",
+  "bottleEmptyTitle": "这片海域暂时空空的",
+  "bottleEmptySubtitle": "当前筛选等级下的漂流瓶已经看完了，或者还没有人投递。可以放宽筛选条件，或亲手投出第一只。",
+  "bottleResetFilterAndSeen": "重置筛选与已看",
+  "bottleGoCompose": "投递一只漂流瓶",
+  "bottleComposeSongSection": "选择推荐的谱面",
+  "bottleComposeChangeSong": "更换乐曲",
+  "bottleComposeSelectSongHint": "点击选择一首想推荐的乐曲与难度",
+  "bottleComposeMessageLabel": "写给陌生玩家的一句话",
+  "bottleComposeMessageHint": "为什么想推荐这张谱面？适合热身、练什么配置，或者想分享的回忆…",
+  "bottleComposeMessageHelper": "5–300 个字符，支持回车换行；请勿包含联系方式或违规词",
+  "bottleComposeAnonymousTitle": "匿名投递",
+  "bottleComposeAnonymousSubtitle": "开启后不公开你的头像与昵称",
+  "bottleComposePreviewLabel": "卡片署名预览",
+  "bottleComposeSubmit": "投入大海",
+  "bottleComposeSongRequired": "请先选择一首曲目与难度",
+  "bottleComposeMessageTooShort": "推荐语至少需要 5 个字符",
+  "bottleComposeSuccess": "已投入大海！编号 #{p0}",
+  "@bottleComposeSuccess": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "bottlePickerTitle": "选择乐曲与难度",
+  "bottlePickerSearchHint": "搜索歌名、曲师、别名或 ID",
+  "bottlePickerChooseDifficulty": "选择要推荐的谱面难度",
+  "bottlePickerEmpty": "未找到匹配的乐曲",
+  "bottleReleaseSheetTitle": "写下游玩感想并放回",
+  "bottleReleaseHint": "打完感觉怎么样？写句手感、难段或安利给下一位玩家吧…",
+  "bottleReleaseAnonTitle": "匿名留言",
+  "bottleReleaseAnonSubtitle": "对外显示为「匿名玩家」并隐藏头像",
+  "bottleReleaseSubmitWithMsg": "留言并放回海洋",
+  "bottleReleaseSubmitPlain": "不留言直接放回",
+  "bottleReleaseMsgTooShort": "感想至少需要 2 个字符，或选择「不留言直接放回」",
+  "bottleReleasedWithMsgToast": "已附上感想，漂流瓶重新回到大海",
+  "bottleReleasedPlainToast": "已将漂流瓶放回大海",
+  "bottleArchivedToast": "这只漂流瓶已完成旅程，自动靠岸归档",
+  "bottleMineSentTab": "我投出的 ({p0})",
+  "@bottleMineSentTab": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "bottleMineRepliedTab": "我留言过的 ({p0})",
+  "@bottleMineRepliedTab": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "bottleMineSentEmpty": "你还没有投出过漂流瓶",
+  "bottleMineRepliedEmpty": "你还没有在漂流瓶里留下游玩感想",
+  "bottleStatusDrifting": "漂流中 · {p0}/{p1} 站",
+  "@bottleStatusDrifting": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" }
+    }
+  },
+  "bottleStatusArchived": "已靠岸归档",
+  "bottleRecallButton": "收回",
+  "bottleRecallConfirmTitle": "收回并删除漂流瓶？",
+  "bottleRecallConfirmBody": "收回后将从公海中移除 #{p0}，同时清理关联的游玩感想，无法恢复。",
+  "@bottleRecallConfirmBody": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "bottleRecalledToast": "已收回漂流瓶 #{p0}",
+  "@bottleRecalledToast": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "bottleReceivedRepliesCount": "收到 {p0} 条游玩感想",
+  "@bottleReceivedRepliesCount": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "bottleViewReplies": "查看感想",
+  "bottleCollapseReplies": "收起",
+  "bottleFromBottleMeta": "来自 #{p0} · {p1} 的漂流瓶",
+  "@bottleFromBottleMeta": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" }
+    }
+  },
+  "bottleRulesTitle": "漂流规则与权重说明",
+  "bottleRulesWeightTitle": "动态权重调度",
+  "bottleRulesWeightBody": "新投入的漂流瓶会获得冷启动加权；随着被抽中次数增多，权重会自然衰减，确保大家的推荐都能被看见。",
+  "bottleRulesArchiveTitle": "自动靠岸归档",
+  "bottleRulesArchiveBody": "累计流转满 20 次、收获 10 条感想，或漂流超过 30 天后，漂流瓶会自动靠岸退出公海；投瓶人仍可在「我的」中回看纪念。",
+  "bottleRulesPrivacyTitle": "匿名与安全",
+  "bottleRulesPrivacyBody": "投瓶和留言均支持选择匿名展示（对外隐藏头像与昵称）。遇到不当内容可点卡片右上角「⋯」举报或屏蔽作者。",
+  "bottleRulesConfirm": "我知道了",
+  "bottleHeldGoneToast": "手边留存的漂流瓶已靠岸或被收回",
+  "bottleModHideToast": "已隐藏该内容",
+  "bottleReportTitle": "举报漂流瓶内容",
+  "bottleReportHint": "请选择原因。举报会直接提交给维护者审核，如需立即隐藏该作者的内容，请同时使用屏蔽功能。",
+  "bottleBlockHint": "屏蔽后，本设备将隐藏该作者的漂流瓶和感想，包括匿名内容。可在页面顶部的屏蔽名单中取消。",
+  "bottleBlockAuthor": "屏蔽作者",
+  "bottleBlocksHint": "仅在本设备的漂流瓶中生效。为保护匿名身份，名单仅显示屏蔽编号和时间。评论区的屏蔽请在系统设置中管理。",
+  "bottleBlockDone": "已屏蔽该作者，编号 #{p0}",
+  "bottleDeleteNote": "删除这条游玩感想？删除后无法恢复。",
+  "bottleNoteDeleted": "游玩感想已删除",
+  "bottleSafety": "请围绕谱面分享游玩体验，禁止骚扰、色情、仇恨言论、广告和交换联系方式。匿名只隐藏公开身份，维护者可核实违规账号。如需帮助，请联系维护者。",
+  "bottleSafetyReason": "色情、仇恨或威胁",
+  "bottleReleaseConflict": "这次打捞已失效。请先到「我的」查看感想是否已发布，再重新打捞。",
+  "@bottleBlockDone": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "bottleModerationUnavailable": "漂流瓶管理服务暂不可用。请稍后重试，如需举报，可在漂流规则中查看联系邮箱。",
+  "issueDiagnosticsToggleTitle": "附带近期排查日志（可选）",
+  "issueDiagnosticsToggleSubtitle": "默认关闭。仅开发者可见，7 天后自动失效，不会出现在公开正文、评论或联系方式中。",
+  "issueDiagnosticsPrivacyNote": "自动脱敏无法保证识别全部个人信息，提交前请预览检查。关闭或切换反馈类型会立即清除临时日志。",
+  "issueDiagnosticsLoading": "正在提取并脱敏近期日志…",
+  "issueDiagnosticsSummary": "已准备 {p0} 行 · {p1} KB（UTF-8）",
+  "@issueDiagnosticsSummary": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" }
+    }
+  },
+  "issueDiagnosticsPreviewButton": "预览将发送的日志",
+  "issueDiagnosticsRemoveButton": "取消附带",
+  "issueDiagnosticsPreviewTitle": "将发送的排查日志",
+  "issueDiagnosticsPreviewNotice": "以下内容将随本次问题上报私密发送，仅开发者可见，7 天后失效。自动脱敏无法保证识别全部个人信息，请仔细检查。",
+  "issueDiagnosticsKeepButton": "确认保留",
+  "issueDiagnosticsEmpty": "当前没有可附带的近期日志，你仍可直接提交反馈。",
+  "issueDiagnosticsLoadFailed": "提取近期日志失败，不影响你继续提交反馈。",
+  "helpIssueSubmitUncertain": "暂时无法确认这条反馈是否已提交成功。请先到「反馈中心 → 我的提交」查看是否已出现记录，再决定是否重新提交，避免重复发送。",
+  "issueUnreadBannerTitle": "你有 {p0} 条反馈有新官方动态",
+  "@issueUnreadBannerTitle": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "issueUnreadBannerViewMine": "查看我的提交",
+  "issueUnreadNewReply": "开发者新回复",
+  "issueUnreadStatusChanged": "状态已更新",
+  "issueUnreadVersionChanged": "目标版本变更",
+  "issueUnreadProgressUpdated": "处理进度更新",
+  "issueUnreadNewTag": "新",
+  "artistProfile": "曲师资料",
+  "artistWorks": "相关作品",
+  "artistCharts": "谱面数",
+  "artistPlayedCharts": "已游玩",
+  "artistEntry": "查看曲师资料",
+  "artistScoreSectionTitle": "个人游玩与成绩统计",
+  "artistScoreNotSyncedTitle": "尚未同步本地成绩",
+  "artistScoreNotSyncedHint": "前往「我的」拉取成绩后，即可在此关联并统计该曲师作品的个人表现。",
+  "artistScoreNeverPlayedTitle": "暂未游玩该曲师的谱面",
+  "artistScoreNeverPlayedHint": "已收录 {p0} 首作品、{p1} 张谱面，出勤后刷新成绩即可查看统计。",
+  "@artistScoreNeverPlayedHint": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" }
+    }
+  },
+  "artistPlayedProgressLabel": "已玩 {p0}/{p1} 首 · {p2}/{p3} 张谱面",
+  "@artistPlayedProgressLabel": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" },
+      "p2": { "type": "String" },
+      "p3": { "type": "String" }
+    }
+  },
+  "artistAvgAchievement": "平均达成率",
+  "artistBestAchievement": "最高达成率",
+  "artistSortVersion": "按版本最新",
+  "artistSortConstant": "按最高定数",
+  "artistSortAchievement": "按个人成绩",
+  "artistFilterAllTypes": "全部类型",
+  "artistCopyName": "复制曲师名",
+  "artistSongPlayedRatio": "已玩 {p0}/{p1} 张",
+  "@artistSongPlayedRatio": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" }
+    }
+  },
+  "surveyDeadlineLabel": "截止 {p0}",
+  "@surveyDeadlineLabel": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "surveyEndedBannerTitle": "本次活动或问卷已结束",
+  "surveyEndedBannerBody": "目前已停止收集新答卷或修改，你仍可查看公开统计结果。",
+  "surveyNotStartedBannerTitle": "本次活动或问卷尚未开始",
+  "surveyNotStartedBannerBody": "请在开放时间后再来参与。",
+  "surveyOpenSongDetail": "查看歌曲详情"
 }

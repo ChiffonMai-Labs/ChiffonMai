@@ -451,7 +451,7 @@
   "featureVisitTheProjectAtChiffonmaiCloud": "Visit the project at chiffonmai.cloud",
   "featureRelatedProjects": "Related projects",
   "featureDiscoverCommunityProjects": "Discover community projects",
-  "featureReportAnIssue": "Report an issue",
+  "featureReportAnIssue": "Feedback Center",
   "featureReportProblemsYouEncounter": "Report problems you encounter",
   "featureJoinTheQQGroup": "Join the QQ group",
   "featureOpenTheOfficialCommunityGroup": "Open the official community group",
@@ -4410,7 +4410,7 @@
   "accountBindingRecheck": "Check again",
   "syncDialogMode": "Sync mode",
   "syncDialogQrCode": "Cabinet QR code",
-  "languageTranslationDisclaimer": "All languages other than Simplified Chinese are translations and may contain inaccurate or unnatural wording. If a translation differs in meaning, the Simplified Chinese text prevails. Song data, server-provided text and user content are not translated. Please report translation issues through Feedback.",
+  "languageTranslationDisclaimer": "All languages other than Simplified Chinese are translations and may contain inaccurate or unnatural wording. If a translation differs in meaning, the Simplified Chinese text prevails. Song data, server-provided text and user content are not translated. Please report translation issues through the Feedback Center.",
   "accountSwitchSaved": "Account saved",
   "accountSwitchNotSaved": "No account saved",
   "accountSwitchCurrent": "In use",
@@ -5685,5 +5685,242 @@
   "issueCommentReplyImageFallback": "[Image]",
   "nextPlayEditTitle": "Edit Play Next",
   "nextPlayEditEntry": "Edit target or note",
-  "nextPlayUpdated": "Play Next updated"
+  "nextPlayUpdated": "Play Next updated",
+  "featureSongBottle": "Drift Bottle",
+  "featureSongBottleSubtitle": "Send favorite charts into the sea and discover player picks",
+  "bottleTabSalvage": "Salvage",
+  "bottleTabCompose": "Send",
+  "bottleTabMine": "Mine",
+  "bottleOceanActiveTitle": "Active drift bottles",
+  "bottleOceanActiveUnit": "floating",
+  "bottleDrawButton": "Draw one",
+  "bottleLevelAll": "All",
+  "bottleLevelLe11": "≤11",
+  "bottleLevelUtage": "Utage",
+  "bottleHeldBanner": "Saved on hand · Play it and come back to leave a note",
+  "bottleHeldCancel": "Clear",
+  "bottleHoldButton": "Keep on hand",
+  "bottleHeldButtonActive": "Kept",
+  "bottleHoldSavedToast": "Kept on hand until you release or swap it",
+  "bottleHoldClearedToast": "Removed from kept slot",
+  "bottleStampMeta": "#{p0} · Stop {p1}/{p2}",
+  "@bottleStampMeta": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" },
+      "p2": { "type": "String" }
+    }
+  },
+  "bottleSenderBadge": "Sender",
+  "bottleAnonymousName": "Anonymous",
+  "bottleAnonymousTag": "Anon",
+  "bottleViewChart": "View chart",
+  "bottleAddToNextPlay": "+ Play Next",
+  "bottleWriteAndRelease": "Write note & release",
+  "bottleSkipAndRelease": "Release quietly",
+  "bottleRedraw": "Draw another",
+  "bottleFootprintsTitle": "Footprints ({p0})",
+  "@bottleFootprintsTitle": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "bottleFootprintsEmpty": "No notes yet — you could be the first stop",
+  "bottleEmptyTitle": "These waters are quiet",
+  "bottleEmptySubtitle": "No more bottles match your selected levels. Loosen the filter or send the very first one.",
+  "bottleResetFilterAndSeen": "Reset filters",
+  "bottleGoCompose": "Send a bottle",
+  "bottleComposeSongSection": "Chart to recommend",
+  "bottleComposeChangeSong": "Change",
+  "bottleComposeSelectSongHint": "Tap to pick a song and difficulty",
+  "bottleComposeMessageLabel": "Message for a fellow player",
+  "bottleComposeMessageHint": "Why recommend this chart? Good for warmup, specific patterns, or a fond memory…",
+  "bottleComposeMessageHelper": "5–300 characters, multiline supported; no contact info or restricted words",
+  "bottleComposeAnonymousTitle": "Post anonymously",
+  "bottleComposeAnonymousSubtitle": "Hide your avatar and nickname publicly",
+  "bottleComposePreviewLabel": "Signature preview",
+  "bottleComposeSubmit": "Cast into the sea",
+  "bottleComposeSongRequired": "Pick a song and difficulty first",
+  "bottleComposeMessageTooShort": "Please write at least 5 characters",
+  "bottleComposeSuccess": "Cast into the sea! #{p0}",
+  "@bottleComposeSuccess": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "bottlePickerTitle": "Pick song & difficulty",
+  "bottlePickerSearchHint": "Search title, artist, alias or ID",
+  "bottlePickerChooseDifficulty": "Choose a chart difficulty",
+  "bottlePickerEmpty": "No matching songs found",
+  "bottleReleaseSheetTitle": "Leave a note & release",
+  "bottleReleaseHint": "How did it play? Share tips, fun parts, or thoughts for the next player…",
+  "bottleReleaseAnonTitle": "Anonymous note",
+  "bottleReleaseAnonSubtitle": "Show as Anonymous and hide your avatar",
+  "bottleReleaseSubmitWithMsg": "Post note & release",
+  "bottleReleaseSubmitPlain": "Release without note",
+  "bottleReleaseMsgTooShort": "Write at least 2 characters, or release without a note",
+  "bottleReleasedWithMsgToast": "Note attached and bottle released back to sea",
+  "bottleReleasedPlainToast": "Bottle released back to sea",
+  "bottleArchivedToast": "This bottle finished its journey and drifted ashore",
+  "bottleMineSentTab": "Sent ({p0})",
+  "@bottleMineSentTab": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "bottleMineRepliedTab": "Notes ({p0})",
+  "@bottleMineRepliedTab": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "bottleMineSentEmpty": "You haven't sent any drift bottles yet",
+  "bottleMineRepliedEmpty": "You haven't left any notes yet",
+  "bottleStatusDrifting": "Drifting · {p0}/{p1}",
+  "@bottleStatusDrifting": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" }
+    }
+  },
+  "bottleStatusArchived": "Ashore",
+  "bottleRecallButton": "Recall",
+  "bottleRecallConfirmTitle": "Recall this drift bottle?",
+  "bottleRecallConfirmBody": "This permanently removes #{p0} and all attached notes from the sea.",
+  "@bottleRecallConfirmBody": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "bottleRecalledToast": "Recalled bottle #{p0}",
+  "@bottleRecalledToast": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "bottleReceivedRepliesCount": "{p0} notes received",
+  "@bottleReceivedRepliesCount": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "bottleViewReplies": "View notes",
+  "bottleCollapseReplies": "Hide",
+  "bottleFromBottleMeta": "From #{p0} · {p1}'s bottle",
+  "@bottleFromBottleMeta": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" }
+    }
+  },
+  "bottleRulesTitle": "Drift rules & weighting",
+  "bottleRulesWeightTitle": "Dynamic weighting",
+  "bottleRulesWeightBody": "Fresh bottles get an initial boost and gradually decay as they are drawn, so everyone's picks get noticed.",
+  "bottleRulesArchiveTitle": "Automatic archiving",
+  "bottleRulesArchiveBody": "After 20 drifts, 10 notes, or 30 days, bottles drift ashore out of the public pool while staying visible in Mine.",
+  "bottleRulesPrivacyTitle": "Anonymity & safety",
+  "bottleRulesPrivacyBody": "Both bottles and notes can be posted anonymously. Use the ⋯ menu on any card to report or block authors.",
+  "bottleRulesConfirm": "Got it",
+  "bottleHeldGoneToast": "Your kept bottle has drifted ashore or been recalled",
+  "bottleModHideToast": "Content hidden",
+  "bottleReportTitle": "Report bottle content",
+  "bottleReportHint": "Choose a reason to send your report to the moderators. To hide this author’s posts immediately, also block them.",
+  "bottleBlockHint": "This device will hide the author’s bottles and notes, including anonymous posts. You can unblock them from the list at the top of this page.",
+  "bottleBlockAuthor": "Block author",
+  "bottleBlocksHint": "Applies to bottles on this device. Only block numbers and times are shown to protect anonymity. Manage comment blocks in Settings.",
+  "bottleBlockDone": "Author blocked (#{p0})",
+  "bottleDeleteNote": "Delete this note? This cannot be undone.",
+  "bottleNoteDeleted": "Note deleted",
+  "bottleSafety": "Keep posts about playing charts. Harassment, sexual content, hate speech, ads and sharing contact details are prohibited. Anonymous posts hide your identity from other players. Moderators can identify accounts for review. For help, contact us below.",
+  "bottleSafetyReason": "Sexual content, hate or threats",
+  "bottleReleaseConflict": "This draw has expired. Check your notes in Mine before picking another bottle.",
+  "@bottleBlockDone": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "bottleModerationUnavailable": "Bottle moderation is temporarily unavailable. Try again later. To report content by email, see the bottle rules.",
+  "issueDiagnosticsToggleTitle": "Attach recent diagnostic log (optional)",
+  "issueDiagnosticsToggleSubtitle": "Off by default. Visible only to the developer, expires after 7 days, and is never shown in public text, comments, or contact fields.",
+  "issueDiagnosticsPrivacyNote": "Automatic redaction cannot guarantee removing all personal information. Please preview before submitting. Turning this off or switching types clears the temporary log.",
+  "issueDiagnosticsLoading": "Preparing and redacting recent logs…",
+  "issueDiagnosticsSummary": "Ready: {p0} lines · {p1} KB (UTF-8)",
+  "@issueDiagnosticsSummary": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" }
+    }
+  },
+  "issueDiagnosticsPreviewButton": "Preview log to send",
+  "issueDiagnosticsRemoveButton": "Remove attachment",
+  "issueDiagnosticsPreviewTitle": "Diagnostic log to send",
+  "issueDiagnosticsPreviewNotice": "This snippet will be sent privately with this bug report, visible only to the developer, and expires after 7 days. Automatic redaction cannot catch every personal detail—please review it carefully.",
+  "issueDiagnosticsKeepButton": "Keep attached",
+  "issueDiagnosticsEmpty": "No recent log entries are available to attach. You can still submit your report normally.",
+  "issueDiagnosticsLoadFailed": "Could not prepare recent logs. You can still submit your report normally.",
+  "helpIssueSubmitUncertain": "Could not confirm whether this report was submitted. Check Feedback Center → My submissions first before submitting again to avoid duplicates.",
+  "issueUnreadBannerTitle": "{p0} of your reports have new official updates",
+  "@issueUnreadBannerTitle": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "issueUnreadBannerViewMine": "View mine",
+  "issueUnreadNewReply": "New developer reply",
+  "issueUnreadStatusChanged": "Status updated",
+  "issueUnreadVersionChanged": "Target version updated",
+  "issueUnreadProgressUpdated": "Progress updated",
+  "issueUnreadNewTag": "NEW",
+  "artistProfile": "Artist profile",
+  "artistWorks": "Works",
+  "artistCharts": "Charts",
+  "artistPlayedCharts": "Played",
+  "artistEntry": "View artist profile",
+  "artistScoreSectionTitle": "Personal play & score stats",
+  "artistScoreNotSyncedTitle": "Local scores not synced yet",
+  "artistScoreNotSyncedHint": "Refresh your scores in Me to link and summarize your results for this artist.",
+  "artistScoreNeverPlayedTitle": "No plays for this artist yet",
+  "artistScoreNeverPlayedHint": "{p0} songs and {p1} charts in the library. Refresh scores after playing to see stats.",
+  "@artistScoreNeverPlayedHint": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" }
+    }
+  },
+  "artistPlayedProgressLabel": "Played {p0}/{p1} songs · {p2}/{p3} charts",
+  "@artistPlayedProgressLabel": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" },
+      "p2": { "type": "String" },
+      "p3": { "type": "String" }
+    }
+  },
+  "artistAvgAchievement": "Avg. accuracy",
+  "artistBestAchievement": "Best accuracy",
+  "artistSortVersion": "Newest version",
+  "artistSortConstant": "Highest constant",
+  "artistSortAchievement": "Best score",
+  "artistFilterAllTypes": "All types",
+  "artistCopyName": "Copy artist name",
+  "artistSongPlayedRatio": "{p0}/{p1} played",
+  "@artistSongPlayedRatio": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" }
+    }
+  },
+  "surveyDeadlineLabel": "Ends {p0}",
+  "@surveyDeadlineLabel": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "surveyEndedBannerTitle": "This poll or survey has ended",
+  "surveyEndedBannerBody": "New submissions and edits are closed. You can still view published results.",
+  "surveyNotStartedBannerTitle": "This poll or survey has not started yet",
+  "surveyNotStartedBannerBody": "Please come back after it opens.",
+  "surveyOpenSongDetail": "Open song details"
 }

@@ -2708,7 +2708,7 @@ abstract class AppLocalizations {
   /// No description provided for @featureReportAnIssue.
   ///
   /// In zh, this message translates to:
-  /// **'问题反馈'**
+  /// **'反馈中心'**
   String get featureReportAnIssue;
 
   /// No description provided for @featureReportProblemsYouEncounter.
@@ -26429,7 +26429,7 @@ abstract class AppLocalizations {
   /// No description provided for @languageTranslationDisclaimer.
   ///
   /// In zh, this message translates to:
-  /// **'除简体中文外，其他语言的界面文案为翻译文本，可能存在不准确或不自然的表达；含义不一致时以简体中文为准。歌曲资料、服务端原文和用户内容不做翻译。发现翻译问题欢迎通过「问题反馈」告诉我们。'**
+  /// **'除简体中文外，其他语言的界面文案为翻译文本，可能存在不准确或不自然的表达；含义不一致时以简体中文为准。歌曲资料、服务端原文和用户内容不做翻译。发现翻译问题欢迎通过「反馈中心」告诉我们。'**
   String get languageTranslationDisclaimer;
 
   /// No description provided for @accountSwitchSaved.
@@ -33012,6 +33012,846 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已更新下次想玩'**
   String get nextPlayUpdated;
+
+  /// No description provided for @featureSongBottle.
+  ///
+  /// In zh, this message translates to:
+  /// **'乐曲漂流瓶'**
+  String get featureSongBottle;
+
+  /// No description provided for @featureSongBottleSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'投递喜欢的谱面与心情，打捞陌生玩家的推荐'**
+  String get featureSongBottleSubtitle;
+
+  /// No description provided for @bottleTabSalvage.
+  ///
+  /// In zh, this message translates to:
+  /// **'打捞'**
+  String get bottleTabSalvage;
+
+  /// No description provided for @bottleTabCompose.
+  ///
+  /// In zh, this message translates to:
+  /// **'投递'**
+  String get bottleTabCompose;
+
+  /// No description provided for @bottleTabMine.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的'**
+  String get bottleTabMine;
+
+  /// No description provided for @bottleOceanActiveTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'公海活跃漂流瓶'**
+  String get bottleOceanActiveTitle;
+
+  /// No description provided for @bottleOceanActiveUnit.
+  ///
+  /// In zh, this message translates to:
+  /// **'只待打捞'**
+  String get bottleOceanActiveUnit;
+
+  /// No description provided for @bottleDrawButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'打捞一个'**
+  String get bottleDrawButton;
+
+  /// No description provided for @bottleLevelAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get bottleLevelAll;
+
+  /// No description provided for @bottleLevelLe11.
+  ///
+  /// In zh, this message translates to:
+  /// **'≤11'**
+  String get bottleLevelLe11;
+
+  /// No description provided for @bottleLevelUtage.
+  ///
+  /// In zh, this message translates to:
+  /// **'宴'**
+  String get bottleLevelUtage;
+
+  /// No description provided for @bottleHeldBanner.
+  ///
+  /// In zh, this message translates to:
+  /// **'已留存在手边 · 去机厅打完再回来留言放回'**
+  String get bottleHeldBanner;
+
+  /// No description provided for @bottleHeldCancel.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get bottleHeldCancel;
+
+  /// No description provided for @bottleHoldButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'手边留存'**
+  String get bottleHoldButton;
+
+  /// No description provided for @bottleHeldButtonActive.
+  ///
+  /// In zh, this message translates to:
+  /// **'已留存'**
+  String get bottleHeldButtonActive;
+
+  /// No description provided for @bottleHoldSavedToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已暂存在手边，下次打开仍会保留'**
+  String get bottleHoldSavedToast;
+
+  /// No description provided for @bottleHoldClearedToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消手边留存'**
+  String get bottleHoldClearedToast;
+
+  /// No description provided for @bottleStampMeta.
+  ///
+  /// In zh, this message translates to:
+  /// **'#{p0} · 已漂流 {p1}/{p2} 站'**
+  String bottleStampMeta(String p0, String p1, String p2);
+
+  /// No description provided for @bottleSenderBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'投瓶人'**
+  String get bottleSenderBadge;
+
+  /// No description provided for @bottleAnonymousName.
+  ///
+  /// In zh, this message translates to:
+  /// **'匿名玩家'**
+  String get bottleAnonymousName;
+
+  /// No description provided for @bottleAnonymousTag.
+  ///
+  /// In zh, this message translates to:
+  /// **'匿名'**
+  String get bottleAnonymousTag;
+
+  /// No description provided for @bottleViewChart.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看谱面'**
+  String get bottleViewChart;
+
+  /// No description provided for @bottleAddToNextPlay.
+  ///
+  /// In zh, this message translates to:
+  /// **'+ 下次想玩'**
+  String get bottleAddToNextPlay;
+
+  /// No description provided for @bottleWriteAndRelease.
+  ///
+  /// In zh, this message translates to:
+  /// **'写感想并放回海洋'**
+  String get bottleWriteAndRelease;
+
+  /// No description provided for @bottleSkipAndRelease.
+  ///
+  /// In zh, this message translates to:
+  /// **'不留言放回'**
+  String get bottleSkipAndRelease;
+
+  /// No description provided for @bottleRedraw.
+  ///
+  /// In zh, this message translates to:
+  /// **'换一个'**
+  String get bottleRedraw;
+
+  /// No description provided for @bottleFootprintsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'漂流足迹（{p0} 条感想）'**
+  String bottleFootprintsTitle(String p0);
+
+  /// No description provided for @bottleFootprintsEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有玩家留言，你可能是第一站'**
+  String get bottleFootprintsEmpty;
+
+  /// No description provided for @bottleEmptyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'这片海域暂时空空的'**
+  String get bottleEmptyTitle;
+
+  /// No description provided for @bottleEmptySubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前筛选等级下的漂流瓶已经看完了，或者还没有人投递。可以放宽筛选条件，或亲手投出第一只。'**
+  String get bottleEmptySubtitle;
+
+  /// No description provided for @bottleResetFilterAndSeen.
+  ///
+  /// In zh, this message translates to:
+  /// **'重置筛选与已看'**
+  String get bottleResetFilterAndSeen;
+
+  /// No description provided for @bottleGoCompose.
+  ///
+  /// In zh, this message translates to:
+  /// **'投递一只漂流瓶'**
+  String get bottleGoCompose;
+
+  /// No description provided for @bottleComposeSongSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择推荐的谱面'**
+  String get bottleComposeSongSection;
+
+  /// No description provided for @bottleComposeChangeSong.
+  ///
+  /// In zh, this message translates to:
+  /// **'更换乐曲'**
+  String get bottleComposeChangeSong;
+
+  /// No description provided for @bottleComposeSelectSongHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'点击选择一首想推荐的乐曲与难度'**
+  String get bottleComposeSelectSongHint;
+
+  /// No description provided for @bottleComposeMessageLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'写给陌生玩家的一句话'**
+  String get bottleComposeMessageLabel;
+
+  /// No description provided for @bottleComposeMessageHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'为什么想推荐这张谱面？适合热身、练什么配置，或者想分享的回忆…'**
+  String get bottleComposeMessageHint;
+
+  /// No description provided for @bottleComposeMessageHelper.
+  ///
+  /// In zh, this message translates to:
+  /// **'5–300 个字符，支持回车换行；请勿包含联系方式或违规词'**
+  String get bottleComposeMessageHelper;
+
+  /// No description provided for @bottleComposeAnonymousTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'匿名投递'**
+  String get bottleComposeAnonymousTitle;
+
+  /// No description provided for @bottleComposeAnonymousSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启后不公开你的头像与昵称'**
+  String get bottleComposeAnonymousSubtitle;
+
+  /// No description provided for @bottleComposePreviewLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'卡片署名预览'**
+  String get bottleComposePreviewLabel;
+
+  /// No description provided for @bottleComposeSubmit.
+  ///
+  /// In zh, this message translates to:
+  /// **'投入大海'**
+  String get bottleComposeSubmit;
+
+  /// No description provided for @bottleComposeSongRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先选择一首曲目与难度'**
+  String get bottleComposeSongRequired;
+
+  /// No description provided for @bottleComposeMessageTooShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'推荐语至少需要 5 个字符'**
+  String get bottleComposeMessageTooShort;
+
+  /// No description provided for @bottleComposeSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'已投入大海！编号 #{p0}'**
+  String bottleComposeSuccess(String p0);
+
+  /// No description provided for @bottlePickerTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择乐曲与难度'**
+  String get bottlePickerTitle;
+
+  /// No description provided for @bottlePickerSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索歌名、曲师、别名或 ID'**
+  String get bottlePickerSearchHint;
+
+  /// No description provided for @bottlePickerChooseDifficulty.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择要推荐的谱面难度'**
+  String get bottlePickerChooseDifficulty;
+
+  /// No description provided for @bottlePickerEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'未找到匹配的乐曲'**
+  String get bottlePickerEmpty;
+
+  /// No description provided for @bottleReleaseSheetTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'写下游玩感想并放回'**
+  String get bottleReleaseSheetTitle;
+
+  /// No description provided for @bottleReleaseHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'打完感觉怎么样？写句手感、难段或安利给下一位玩家吧…'**
+  String get bottleReleaseHint;
+
+  /// No description provided for @bottleReleaseAnonTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'匿名留言'**
+  String get bottleReleaseAnonTitle;
+
+  /// No description provided for @bottleReleaseAnonSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'对外显示为「匿名玩家」并隐藏头像'**
+  String get bottleReleaseAnonSubtitle;
+
+  /// No description provided for @bottleReleaseSubmitWithMsg.
+  ///
+  /// In zh, this message translates to:
+  /// **'留言并放回海洋'**
+  String get bottleReleaseSubmitWithMsg;
+
+  /// No description provided for @bottleReleaseSubmitPlain.
+  ///
+  /// In zh, this message translates to:
+  /// **'不留言直接放回'**
+  String get bottleReleaseSubmitPlain;
+
+  /// No description provided for @bottleReleaseMsgTooShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'感想至少需要 2 个字符，或选择「不留言直接放回」'**
+  String get bottleReleaseMsgTooShort;
+
+  /// No description provided for @bottleReleasedWithMsgToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已附上感想，漂流瓶重新回到大海'**
+  String get bottleReleasedWithMsgToast;
+
+  /// No description provided for @bottleReleasedPlainToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已将漂流瓶放回大海'**
+  String get bottleReleasedPlainToast;
+
+  /// No description provided for @bottleArchivedToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'这只漂流瓶已完成旅程，自动靠岸归档'**
+  String get bottleArchivedToast;
+
+  /// No description provided for @bottleMineSentTab.
+  ///
+  /// In zh, this message translates to:
+  /// **'我投出的 ({p0})'**
+  String bottleMineSentTab(String p0);
+
+  /// No description provided for @bottleMineRepliedTab.
+  ///
+  /// In zh, this message translates to:
+  /// **'我留言过的 ({p0})'**
+  String bottleMineRepliedTab(String p0);
+
+  /// No description provided for @bottleMineSentEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'你还没有投出过漂流瓶'**
+  String get bottleMineSentEmpty;
+
+  /// No description provided for @bottleMineRepliedEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'你还没有在漂流瓶里留下游玩感想'**
+  String get bottleMineRepliedEmpty;
+
+  /// No description provided for @bottleStatusDrifting.
+  ///
+  /// In zh, this message translates to:
+  /// **'漂流中 · {p0}/{p1} 站'**
+  String bottleStatusDrifting(String p0, String p1);
+
+  /// No description provided for @bottleStatusArchived.
+  ///
+  /// In zh, this message translates to:
+  /// **'已靠岸归档'**
+  String get bottleStatusArchived;
+
+  /// No description provided for @bottleRecallButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'收回'**
+  String get bottleRecallButton;
+
+  /// No description provided for @bottleRecallConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'收回并删除漂流瓶？'**
+  String get bottleRecallConfirmTitle;
+
+  /// No description provided for @bottleRecallConfirmBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'收回后将从公海中移除 #{p0}，同时清理关联的游玩感想，无法恢复。'**
+  String bottleRecallConfirmBody(String p0);
+
+  /// No description provided for @bottleRecalledToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已收回漂流瓶 #{p0}'**
+  String bottleRecalledToast(String p0);
+
+  /// No description provided for @bottleReceivedRepliesCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'收到 {p0} 条游玩感想'**
+  String bottleReceivedRepliesCount(String p0);
+
+  /// No description provided for @bottleViewReplies.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看感想'**
+  String get bottleViewReplies;
+
+  /// No description provided for @bottleCollapseReplies.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起'**
+  String get bottleCollapseReplies;
+
+  /// No description provided for @bottleFromBottleMeta.
+  ///
+  /// In zh, this message translates to:
+  /// **'来自 #{p0} · {p1} 的漂流瓶'**
+  String bottleFromBottleMeta(String p0, String p1);
+
+  /// No description provided for @bottleRulesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'漂流规则与权重说明'**
+  String get bottleRulesTitle;
+
+  /// No description provided for @bottleRulesWeightTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'动态权重调度'**
+  String get bottleRulesWeightTitle;
+
+  /// No description provided for @bottleRulesWeightBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'新投入的漂流瓶会获得冷启动加权；随着被抽中次数增多，权重会自然衰减，确保大家的推荐都能被看见。'**
+  String get bottleRulesWeightBody;
+
+  /// No description provided for @bottleRulesArchiveTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动靠岸归档'**
+  String get bottleRulesArchiveTitle;
+
+  /// No description provided for @bottleRulesArchiveBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'累计流转满 20 次、收获 10 条感想，或漂流超过 30 天后，漂流瓶会自动靠岸退出公海；投瓶人仍可在「我的」中回看纪念。'**
+  String get bottleRulesArchiveBody;
+
+  /// No description provided for @bottleRulesPrivacyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'匿名与安全'**
+  String get bottleRulesPrivacyTitle;
+
+  /// No description provided for @bottleRulesPrivacyBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'投瓶和留言均支持选择匿名展示（对外隐藏头像与昵称）。遇到不当内容可点卡片右上角「⋯」举报或屏蔽作者。'**
+  String get bottleRulesPrivacyBody;
+
+  /// No description provided for @bottleRulesConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'我知道了'**
+  String get bottleRulesConfirm;
+
+  /// No description provided for @bottleHeldGoneToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'手边留存的漂流瓶已靠岸或被收回'**
+  String get bottleHeldGoneToast;
+
+  /// No description provided for @bottleModHideToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已隐藏该内容'**
+  String get bottleModHideToast;
+
+  /// No description provided for @bottleReportTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'举报漂流瓶内容'**
+  String get bottleReportTitle;
+
+  /// No description provided for @bottleReportHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择原因。举报会直接提交给维护者审核，如需立即隐藏该作者的内容，请同时使用屏蔽功能。'**
+  String get bottleReportHint;
+
+  /// No description provided for @bottleBlockHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'屏蔽后，本设备将隐藏该作者的漂流瓶和感想，包括匿名内容。可在页面顶部的屏蔽名单中取消。'**
+  String get bottleBlockHint;
+
+  /// No description provided for @bottleBlockAuthor.
+  ///
+  /// In zh, this message translates to:
+  /// **'屏蔽作者'**
+  String get bottleBlockAuthor;
+
+  /// No description provided for @bottleBlocksHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅在本设备的漂流瓶中生效。为保护匿名身份，名单仅显示屏蔽编号和时间。评论区的屏蔽请在系统设置中管理。'**
+  String get bottleBlocksHint;
+
+  /// No description provided for @bottleBlockDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已屏蔽该作者，编号 #{p0}'**
+  String bottleBlockDone(String p0);
+
+  /// No description provided for @bottleDeleteNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除这条游玩感想？删除后无法恢复。'**
+  String get bottleDeleteNote;
+
+  /// No description provided for @bottleNoteDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'游玩感想已删除'**
+  String get bottleNoteDeleted;
+
+  /// No description provided for @bottleSafety.
+  ///
+  /// In zh, this message translates to:
+  /// **'请围绕谱面分享游玩体验，禁止骚扰、色情、仇恨言论、广告和交换联系方式。匿名只隐藏公开身份，维护者可核实违规账号。如需帮助，请联系维护者。'**
+  String get bottleSafety;
+
+  /// No description provided for @bottleSafetyReason.
+  ///
+  /// In zh, this message translates to:
+  /// **'色情、仇恨或威胁'**
+  String get bottleSafetyReason;
+
+  /// No description provided for @bottleReleaseConflict.
+  ///
+  /// In zh, this message translates to:
+  /// **'这次打捞已失效。请先到「我的」查看感想是否已发布，再重新打捞。'**
+  String get bottleReleaseConflict;
+
+  /// No description provided for @bottleModerationUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'漂流瓶管理服务暂不可用。请稍后重试，如需举报，可在漂流规则中查看联系邮箱。'**
+  String get bottleModerationUnavailable;
+
+  /// No description provided for @issueDiagnosticsToggleTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'附带近期排查日志（可选）'**
+  String get issueDiagnosticsToggleTitle;
+
+  /// No description provided for @issueDiagnosticsToggleSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认关闭。仅开发者可见，7 天后自动失效，不会出现在公开正文、评论或联系方式中。'**
+  String get issueDiagnosticsToggleSubtitle;
+
+  /// No description provided for @issueDiagnosticsPrivacyNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动脱敏无法保证识别全部个人信息，提交前请预览检查。关闭或切换反馈类型会立即清除临时日志。'**
+  String get issueDiagnosticsPrivacyNote;
+
+  /// No description provided for @issueDiagnosticsLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在提取并脱敏近期日志…'**
+  String get issueDiagnosticsLoading;
+
+  /// No description provided for @issueDiagnosticsSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'已准备 {p0} 行 · {p1} KB（UTF-8）'**
+  String issueDiagnosticsSummary(String p0, String p1);
+
+  /// No description provided for @issueDiagnosticsPreviewButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'预览将发送的日志'**
+  String get issueDiagnosticsPreviewButton;
+
+  /// No description provided for @issueDiagnosticsRemoveButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消附带'**
+  String get issueDiagnosticsRemoveButton;
+
+  /// No description provided for @issueDiagnosticsPreviewTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'将发送的排查日志'**
+  String get issueDiagnosticsPreviewTitle;
+
+  /// No description provided for @issueDiagnosticsPreviewNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'以下内容将随本次问题上报私密发送，仅开发者可见，7 天后失效。自动脱敏无法保证识别全部个人信息，请仔细检查。'**
+  String get issueDiagnosticsPreviewNotice;
+
+  /// No description provided for @issueDiagnosticsKeepButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认保留'**
+  String get issueDiagnosticsKeepButton;
+
+  /// No description provided for @issueDiagnosticsEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前没有可附带的近期日志，你仍可直接提交反馈。'**
+  String get issueDiagnosticsEmpty;
+
+  /// No description provided for @issueDiagnosticsLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'提取近期日志失败，不影响你继续提交反馈。'**
+  String get issueDiagnosticsLoadFailed;
+
+  /// No description provided for @helpIssueSubmitUncertain.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法确认这条反馈是否已提交成功。请先到「反馈中心 → 我的提交」查看是否已出现记录，再决定是否重新提交，避免重复发送。'**
+  String get helpIssueSubmitUncertain;
+
+  /// No description provided for @issueUnreadBannerTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'你有 {p0} 条反馈有新官方动态'**
+  String issueUnreadBannerTitle(String p0);
+
+  /// No description provided for @issueUnreadBannerViewMine.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看我的提交'**
+  String get issueUnreadBannerViewMine;
+
+  /// No description provided for @issueUnreadNewReply.
+  ///
+  /// In zh, this message translates to:
+  /// **'开发者新回复'**
+  String get issueUnreadNewReply;
+
+  /// No description provided for @issueUnreadStatusChanged.
+  ///
+  /// In zh, this message translates to:
+  /// **'状态已更新'**
+  String get issueUnreadStatusChanged;
+
+  /// No description provided for @issueUnreadVersionChanged.
+  ///
+  /// In zh, this message translates to:
+  /// **'目标版本变更'**
+  String get issueUnreadVersionChanged;
+
+  /// No description provided for @issueUnreadProgressUpdated.
+  ///
+  /// In zh, this message translates to:
+  /// **'处理进度更新'**
+  String get issueUnreadProgressUpdated;
+
+  /// No description provided for @issueUnreadNewTag.
+  ///
+  /// In zh, this message translates to:
+  /// **'新'**
+  String get issueUnreadNewTag;
+
+  /// No description provided for @artistProfile.
+  ///
+  /// In zh, this message translates to:
+  /// **'曲师资料'**
+  String get artistProfile;
+
+  /// No description provided for @artistWorks.
+  ///
+  /// In zh, this message translates to:
+  /// **'相关作品'**
+  String get artistWorks;
+
+  /// No description provided for @artistCharts.
+  ///
+  /// In zh, this message translates to:
+  /// **'谱面数'**
+  String get artistCharts;
+
+  /// No description provided for @artistPlayedCharts.
+  ///
+  /// In zh, this message translates to:
+  /// **'已游玩'**
+  String get artistPlayedCharts;
+
+  /// No description provided for @artistEntry.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看曲师资料'**
+  String get artistEntry;
+
+  /// No description provided for @artistScoreSectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'个人游玩与成绩统计'**
+  String get artistScoreSectionTitle;
+
+  /// No description provided for @artistScoreNotSyncedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未同步本地成绩'**
+  String get artistScoreNotSyncedTitle;
+
+  /// No description provided for @artistScoreNotSyncedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'前往「我的」拉取成绩后，即可在此关联并统计该曲师作品的个人表现。'**
+  String get artistScoreNotSyncedHint;
+
+  /// No description provided for @artistScoreNeverPlayedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂未游玩该曲师的谱面'**
+  String get artistScoreNeverPlayedTitle;
+
+  /// No description provided for @artistScoreNeverPlayedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'已收录 {p0} 首作品、{p1} 张谱面，出勤后刷新成绩即可查看统计。'**
+  String artistScoreNeverPlayedHint(String p0, String p1);
+
+  /// No description provided for @artistPlayedProgressLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'已玩 {p0}/{p1} 首 · {p2}/{p3} 张谱面'**
+  String artistPlayedProgressLabel(String p0, String p1, String p2, String p3);
+
+  /// No description provided for @artistAvgAchievement.
+  ///
+  /// In zh, this message translates to:
+  /// **'平均达成率'**
+  String get artistAvgAchievement;
+
+  /// No description provided for @artistBestAchievement.
+  ///
+  /// In zh, this message translates to:
+  /// **'最高达成率'**
+  String get artistBestAchievement;
+
+  /// No description provided for @artistSortVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'按版本最新'**
+  String get artistSortVersion;
+
+  /// No description provided for @artistSortConstant.
+  ///
+  /// In zh, this message translates to:
+  /// **'按最高定数'**
+  String get artistSortConstant;
+
+  /// No description provided for @artistSortAchievement.
+  ///
+  /// In zh, this message translates to:
+  /// **'按个人成绩'**
+  String get artistSortAchievement;
+
+  /// No description provided for @artistFilterAllTypes.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部类型'**
+  String get artistFilterAllTypes;
+
+  /// No description provided for @artistCopyName.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制曲师名'**
+  String get artistCopyName;
+
+  /// No description provided for @artistSongPlayedRatio.
+  ///
+  /// In zh, this message translates to:
+  /// **'已玩 {p0}/{p1} 张'**
+  String artistSongPlayedRatio(String p0, String p1);
+
+  /// No description provided for @surveyDeadlineLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'截止 {p0}'**
+  String surveyDeadlineLabel(String p0);
+
+  /// No description provided for @surveyEndedBannerTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'本次活动或问卷已结束'**
+  String get surveyEndedBannerTitle;
+
+  /// No description provided for @surveyEndedBannerBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'目前已停止收集新答卷或修改，你仍可查看公开统计结果。'**
+  String get surveyEndedBannerBody;
+
+  /// No description provided for @surveyNotStartedBannerTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'本次活动或问卷尚未开始'**
+  String get surveyNotStartedBannerTitle;
+
+  /// No description provided for @surveyNotStartedBannerBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'请在开放时间后再来参与。'**
+  String get surveyNotStartedBannerBody;
+
+  /// No description provided for @surveyOpenSongDetail.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看歌曲详情'**
+  String get surveyOpenSongDetail;
 }
 
 class _AppLocalizationsDelegate

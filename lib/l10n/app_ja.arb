@@ -451,7 +451,7 @@
   "featureVisitTheProjectAtChiffonmaiCloud": "chiffonmai.cloud でプロジェクトを表示",
   "featureRelatedProjects": "関連プロジェクト",
   "featureDiscoverCommunityProjects": "同じ趣味のプロジェクトを発見",
-  "featureReportAnIssue": "問題を報告",
+  "featureReportAnIssue": "フィードバックセンター",
   "featureReportProblemsYouEncounter": "利用中に発生した問題を報告",
   "featureJoinTheQQGroup": "QQ グループに参加",
   "featureOpenTheOfficialCommunityGroup": "公式交流グループを開く",
@@ -4410,7 +4410,7 @@
   "accountBindingRecheck": "再確認",
   "syncDialogMode": "同期方法",
   "syncDialogQrCode": "筐体 QR コード",
-  "languageTranslationDisclaimer": "簡体字中国語以外の表示は翻訳であり、不正確または不自然な表現を含む場合があります。意味が異なる場合は簡体字中国語の表記が優先されます。楽曲情報、サーバーからの原文、ユーザーのコンテンツは翻訳されません。翻訳の問題は「フィードバック」からお知らせください。",
+  "languageTranslationDisclaimer": "簡体字中国語以外の表示は翻訳であり、不正確または不自然な表現を含む場合があります。意味が異なる場合は簡体字中国語の表記が優先されます。楽曲情報、サーバーからの原文、ユーザーのコンテンツは翻訳されません。翻訳の問題は「フィードバックセンター」からお知らせください。",
   "accountSwitchSaved": "アカウント保存済み",
   "accountSwitchNotSaved": "アカウント未保存",
   "accountSwitchCurrent": "使用中",
@@ -5685,5 +5685,242 @@
   "issueCommentReplyImageFallback": "[画像]",
   "nextPlayEditTitle": "次に遊ぶを編集",
   "nextPlayEditEntry": "目標やメモを編集",
-  "nextPlayUpdated": "次に遊ぶを更新しました"
+  "nextPlayUpdated": "次に遊ぶを更新しました",
+  "featureSongBottle": "楽曲ボトル",
+  "featureSongBottleSubtitle": "お気に入りの譜面を海へ流し、みんなの推薦を拾おう",
+  "bottleTabSalvage": "拾う",
+  "bottleTabCompose": "流す",
+  "bottleTabMine": "自分",
+  "bottleOceanActiveTitle": "漂流中のボトル",
+  "bottleOceanActiveUnit": "本",
+  "bottleDrawButton": "1本拾う",
+  "bottleLevelAll": "すべて",
+  "bottleLevelLe11": "≤11",
+  "bottleLevelUtage": "宴",
+  "bottleHeldBanner": "手元にキープ中 · プレイ後に感想を書いて流せます",
+  "bottleHeldCancel": "解除",
+  "bottleHoldButton": "手元キープ",
+  "bottleHeldButtonActive": "キープ中",
+  "bottleHoldSavedToast": "手元にキープしました",
+  "bottleHoldClearedToast": "キープを解除しました",
+  "bottleStampMeta": "#{p0} · {p1}/{p2} 駅",
+  "@bottleStampMeta": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" },
+      "p2": { "type": "String" }
+    }
+  },
+  "bottleSenderBadge": "送信者",
+  "bottleAnonymousName": "匿名プレイヤー",
+  "bottleAnonymousTag": "匿名",
+  "bottleViewChart": "譜面を見る",
+  "bottleAddToNextPlay": "+ 次に遊ぶ",
+  "bottleWriteAndRelease": "感想を書いて流す",
+  "bottleSkipAndRelease": "書かずに流す",
+  "bottleRedraw": "引き直す",
+  "bottleFootprintsTitle": "漂流ログ（{p0} 件）",
+  "@bottleFootprintsTitle": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "bottleFootprintsEmpty": "まだ感想がありません。最初の1人になろう",
+  "bottleEmptyTitle": "この海域は静かです",
+  "bottleEmptySubtitle": "条件に合うボトルが見当たりません。フィルターを広げるか、最初の1本を流してみてください。",
+  "bottleResetFilterAndSeen": "フィルターをリセット",
+  "bottleGoCompose": "ボトルを流す",
+  "bottleComposeSongSection": "おすすめする譜面",
+  "bottleComposeChangeSong": "曲を変更",
+  "bottleComposeSelectSongHint": "タップして曲と難易度を選択",
+  "bottleComposeMessageLabel": "メッセージ",
+  "bottleComposeMessageHint": "おすすめ理由や練習ポイント、思い出などを書いてみよう…",
+  "bottleComposeMessageHelper": "5〜300文字・改行可。連絡先や不適切な語句は不可",
+  "bottleComposeAnonymousTitle": "匿名で流す",
+  "bottleComposeAnonymousSubtitle": "アバターとニックネームを非公開にします",
+  "bottleComposePreviewLabel": "表示プレビュー",
+  "bottleComposeSubmit": "海へ流す",
+  "bottleComposeSongRequired": "先に曲と難易度を選んでください",
+  "bottleComposeMessageTooShort": "5文字以上で入力してください",
+  "bottleComposeSuccess": "海へ流しました！#{p0}",
+  "@bottleComposeSuccess": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "bottlePickerTitle": "曲と難易度を選ぶ",
+  "bottlePickerSearchHint": "曲名・アーティスト・別名・ID で検索",
+  "bottlePickerChooseDifficulty": "難易度を選択",
+  "bottlePickerEmpty": "一致する曲が見つかりません",
+  "bottleReleaseSheetTitle": "感想を書いて海へ戻す",
+  "bottleReleaseHint": "プレイした感想や次のプレイヤーへの一言をどうぞ…",
+  "bottleReleaseAnonTitle": "匿名で投稿",
+  "bottleReleaseAnonSubtitle": "匿名プレイヤーとして表示します",
+  "bottleReleaseSubmitWithMsg": "感想を付けて流す",
+  "bottleReleaseSubmitPlain": "書かずに流す",
+  "bottleReleaseMsgTooShort": "2文字以上で入力するか「書かずに流す」を選んでください",
+  "bottleReleasedWithMsgToast": "感想を添えて海へ戻しました",
+  "bottleReleasedPlainToast": "海へ戻しました",
+  "bottleArchivedToast": "このボトルは旅を終えてアーカイブされました",
+  "bottleMineSentTab": "流したボトル ({p0})",
+  "@bottleMineSentTab": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "bottleMineRepliedTab": "感想 ({p0})",
+  "@bottleMineRepliedTab": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "bottleMineSentEmpty": "まだボトルを流していません",
+  "bottleMineRepliedEmpty": "まだ感想を書いていません",
+  "bottleStatusDrifting": "漂流中 · {p0}/{p1}",
+  "@bottleStatusDrifting": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" }
+    }
+  },
+  "bottleStatusArchived": "アーカイブ済み",
+  "bottleRecallButton": "回収",
+  "bottleRecallConfirmTitle": "このボトルを回収・削除しますか？",
+  "bottleRecallConfirmBody": "#{p0} と紐づく感想を海から完全に削除します。元に戻せません。",
+  "@bottleRecallConfirmBody": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "bottleRecalledToast": "ボトル #{p0} を回収しました",
+  "@bottleRecalledToast": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "bottleReceivedRepliesCount": "{p0} 件の感想",
+  "@bottleReceivedRepliesCount": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "bottleViewReplies": "感想を見る",
+  "bottleCollapseReplies": "閉じる",
+  "bottleFromBottleMeta": "#{p0} · {p1} のボトル",
+  "@bottleFromBottleMeta": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" }
+    }
+  },
+  "bottleRulesTitle": "漂流ルールと重み付け",
+  "bottleRulesWeightTitle": "動的重み付け",
+  "bottleRulesWeightBody": "新しいボトルは優先的に拾われやすく、回数が増えるにつれて自然に重みが下がります。",
+  "bottleRulesArchiveTitle": "自動アーカイブ",
+  "bottleRulesArchiveBody": "20回の漂流、10件の感想、または30日経過で公開プールから外れ、「自分」から振り返れます。",
+  "bottleRulesPrivacyTitle": "匿名性と安全性",
+  "bottleRulesPrivacyBody": "送信も感想も匿名を選べます。不適切な内容は右上の「⋯」から報告・ブロックできます。",
+  "bottleRulesConfirm": "了解",
+  "bottleHeldGoneToast": "キープしていたボトルはアーカイブまたは回収されました",
+  "bottleModHideToast": "非表示にしました",
+  "bottleReportTitle": "ボトル内容を報告",
+  "bottleReportHint": "理由を選ぶと運営に直接通報できます。投稿をすぐに非表示にするには、投稿者もブロックしてください。",
+  "bottleBlockHint": "この端末では匿名投稿を含め、この人のボトルと感想が非表示になります。画面上部のブロック一覧から解除できます。",
+  "bottleBlockAuthor": "投稿者をブロック",
+  "bottleBlocksHint": "この端末のボトルにのみ適用されます。匿名性を守るため、番号と日時のみ表示します。コメントのブロックは設定で管理できます。",
+  "bottleBlockDone": "投稿者をブロックしました（#{p0}）",
+  "bottleDeleteNote": "この感想を削除しますか？元に戻せません。",
+  "bottleNoteDeleted": "感想を削除しました",
+  "bottleSafety": "譜面の感想を共有しましょう。嫌がらせ、性的な内容、ヘイトスピーチ、広告、連絡先の交換は禁止です。匿名でも運営は違反の確認にアカウントを特定できます。お問い合わせは下記まで。",
+  "bottleSafetyReason": "性的な内容・差別・脅迫",
+  "bottleReleaseConflict": "このボトルは無効です。マイページで感想の投稿状況を確認してから、もう一度拾ってください。",
+  "@bottleBlockDone": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      }
+    }
+  },
+  "bottleModerationUnavailable": "ボトルの管理機能は現在利用できません。しばらくしてからお試しください。通報用のメールアドレスはボトルのルールに記載されています。",
+  "issueDiagnosticsToggleTitle": "直近の診断ログを添付（任意）",
+  "issueDiagnosticsToggleSubtitle": "既定ではオフ。開発者のみ閲覧可能で 7 日後に自動失効し、公開本文・コメント・連絡先には表示されません。",
+  "issueDiagnosticsPrivacyNote": "自動マスクではすべての個人情報を完全に除外できません。送信前にプレビューで確認してください。オフにするか種別を切り替えると一時ログは即座に消去されます。",
+  "issueDiagnosticsLoading": "直近のログを抽出してマスクしています…",
+  "issueDiagnosticsSummary": "準備完了：{p0} 行 · {p1} KB（UTF-8）",
+  "@issueDiagnosticsSummary": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" }
+    }
+  },
+  "issueDiagnosticsPreviewButton": "送信するログを確認",
+  "issueDiagnosticsRemoveButton": "添付を外す",
+  "issueDiagnosticsPreviewTitle": "送信する診断ログ",
+  "issueDiagnosticsPreviewNotice": "以下の内容は今回の不具合報告に非公開で添付され、開発者のみ閲覧できます（7 日後に失効）。自動マスクで除外しきれない情報がないかご確認ください。",
+  "issueDiagnosticsKeepButton": "添付を維持",
+  "issueDiagnosticsEmpty": "添付できる直近のログはありません。そのまま送信できます。",
+  "issueDiagnosticsLoadFailed": "直近のログを抽出できませんでしたが、そのまま送信できます。",
+  "helpIssueSubmitUncertain": "送信が完了したか確認できませんでした。重複送信を避けるため、先に「フィードバックセンター → 自分の投稿」で記録の有無を確認してください。",
+  "issueUnreadBannerTitle": "あなたの投稿 {p0} 件に新しい公式更新があります",
+  "@issueUnreadBannerTitle": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "issueUnreadBannerViewMine": "自分の投稿を見る",
+  "issueUnreadNewReply": "開発者の新着返信",
+  "issueUnreadStatusChanged": "ステータス更新",
+  "issueUnreadVersionChanged": "対象バージョン変更",
+  "issueUnreadProgressUpdated": "対応状況更新",
+  "issueUnreadNewTag": "新着",
+  "artistProfile": "アーティスト情報",
+  "artistWorks": "関連楽曲",
+  "artistCharts": "譜面数",
+  "artistPlayedCharts": "プレイ済み",
+  "artistEntry": "アーティスト情報を見る",
+  "artistScoreSectionTitle": "プレイ状況・成績統計",
+  "artistScoreNotSyncedTitle": "ローカル成績が未同期です",
+  "artistScoreNotSyncedHint": "「マイページ」で成績を更新すると、このアーティストの成績統計を確認できます。",
+  "artistScoreNeverPlayedTitle": "このアーティストの譜面は未プレイです",
+  "artistScoreNeverPlayedHint": "収録楽曲 {p0} 曲・{p1} 譜面。プレイ後に成績を更新すると統計が表示されます。",
+  "@artistScoreNeverPlayedHint": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" }
+    }
+  },
+  "artistPlayedProgressLabel": "プレイ済み {p0}/{p1} 曲 · {p2}/{p3} 譜面",
+  "@artistPlayedProgressLabel": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" },
+      "p2": { "type": "String" },
+      "p3": { "type": "String" }
+    }
+  },
+  "artistAvgAchievement": "平均達成率",
+  "artistBestAchievement": "最高達成率",
+  "artistSortVersion": "新バージョン順",
+  "artistSortConstant": "最高定数順",
+  "artistSortAchievement": "自己ベスト順",
+  "artistFilterAllTypes": "全タイプ",
+  "artistCopyName": "アーティスト名をコピー",
+  "artistSongPlayedRatio": "{p0}/{p1} 譜面済",
+  "@artistSongPlayedRatio": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" }
+    }
+  },
+  "surveyDeadlineLabel": "締切 {p0}",
+  "@surveyDeadlineLabel": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "surveyEndedBannerTitle": "このイベントまたはアンケートは終了しました",
+  "surveyEndedBannerBody": "新しい回答や編集の受付は終了しました。公開された統計結果は引き続き閲覧できます。",
+  "surveyNotStartedBannerTitle": "このイベントまたはアンケートはまだ開始されていません",
+  "surveyNotStartedBannerBody": "開始時刻以降にあらためてご参加ください。",
+  "surveyOpenSongDetail": "楽曲詳細を見る"
 }

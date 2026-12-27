@@ -188,6 +188,8 @@ String localizeFeatureText(AppLocalizations l10n, String source) =>
       "自定义数量随机抽取歌曲" => l10n.featureDrawACustomNumberOfRandomSongs,
       "出勤转盘" => l10n.featureArcadeRoulette,
       "等分转盘决定本次出勤选项" => l10n.featureLetARouletteWheelChooseYourSession,
+      "乐曲漂流瓶" => l10n.featureSongBottle,
+      "投递喜欢的谱面与心情，打捞陌生玩家的推荐" => l10n.featureSongBottleSubtitle,
       "吃分推荐" => l10n.featureRatingGainRecommendations,
       "按 B50 净收益挑谱 · AWMC 提供算法支持" =>
         l10n.featureChooseChartsByNetB50GainAlgorithm,

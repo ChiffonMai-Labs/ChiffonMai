@@ -1380,7 +1380,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get featureDiscoverCommunityProjects => '同じ趣味のプロジェクトを発見';
 
   @override
-  String get featureReportAnIssue => '問題を報告';
+  String get featureReportAnIssue => 'フィードバックセンター';
 
   @override
   String get featureReportProblemsYouEncounter => '利用中に発生した問題を報告';
@@ -15428,7 +15428,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get languageTranslationDisclaimer =>
-      '簡体字中国語以外の表示は翻訳であり、不正確または不自然な表現を含む場合があります。意味が異なる場合は簡体字中国語の表記が優先されます。楽曲情報、サーバーからの原文、ユーザーのコンテンツは翻訳されません。翻訳の問題は「フィードバック」からお知らせください。';
+      '簡体字中国語以外の表示は翻訳であり、不正確または不自然な表現を含む場合があります。意味が異なる場合は簡体字中国語の表記が優先されます。楽曲情報、サーバーからの原文、ユーザーのコンテンツは翻訳されません。翻訳の問題は「フィードバックセンター」からお知らせください。';
 
   @override
   String get accountSwitchSaved => 'アカウント保存済み';
@@ -19153,4 +19153,474 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get nextPlayUpdated => '次に遊ぶを更新しました';
+
+  @override
+  String get featureSongBottle => '楽曲ボトル';
+
+  @override
+  String get featureSongBottleSubtitle => 'お気に入りの譜面を海へ流し、みんなの推薦を拾おう';
+
+  @override
+  String get bottleTabSalvage => '拾う';
+
+  @override
+  String get bottleTabCompose => '流す';
+
+  @override
+  String get bottleTabMine => '自分';
+
+  @override
+  String get bottleOceanActiveTitle => '漂流中のボトル';
+
+  @override
+  String get bottleOceanActiveUnit => '本';
+
+  @override
+  String get bottleDrawButton => '1本拾う';
+
+  @override
+  String get bottleLevelAll => 'すべて';
+
+  @override
+  String get bottleLevelLe11 => '≤11';
+
+  @override
+  String get bottleLevelUtage => '宴';
+
+  @override
+  String get bottleHeldBanner => '手元にキープ中 · プレイ後に感想を書いて流せます';
+
+  @override
+  String get bottleHeldCancel => '解除';
+
+  @override
+  String get bottleHoldButton => '手元キープ';
+
+  @override
+  String get bottleHeldButtonActive => 'キープ中';
+
+  @override
+  String get bottleHoldSavedToast => '手元にキープしました';
+
+  @override
+  String get bottleHoldClearedToast => 'キープを解除しました';
+
+  @override
+  String bottleStampMeta(String p0, String p1, String p2) {
+    return '#$p0 · $p1/$p2 駅';
+  }
+
+  @override
+  String get bottleSenderBadge => '送信者';
+
+  @override
+  String get bottleAnonymousName => '匿名プレイヤー';
+
+  @override
+  String get bottleAnonymousTag => '匿名';
+
+  @override
+  String get bottleViewChart => '譜面を見る';
+
+  @override
+  String get bottleAddToNextPlay => '+ 次に遊ぶ';
+
+  @override
+  String get bottleWriteAndRelease => '感想を書いて流す';
+
+  @override
+  String get bottleSkipAndRelease => '書かずに流す';
+
+  @override
+  String get bottleRedraw => '引き直す';
+
+  @override
+  String bottleFootprintsTitle(String p0) {
+    return '漂流ログ（$p0 件）';
+  }
+
+  @override
+  String get bottleFootprintsEmpty => 'まだ感想がありません。最初の1人になろう';
+
+  @override
+  String get bottleEmptyTitle => 'この海域は静かです';
+
+  @override
+  String get bottleEmptySubtitle =>
+      '条件に合うボトルが見当たりません。フィルターを広げるか、最初の1本を流してみてください。';
+
+  @override
+  String get bottleResetFilterAndSeen => 'フィルターをリセット';
+
+  @override
+  String get bottleGoCompose => 'ボトルを流す';
+
+  @override
+  String get bottleComposeSongSection => 'おすすめする譜面';
+
+  @override
+  String get bottleComposeChangeSong => '曲を変更';
+
+  @override
+  String get bottleComposeSelectSongHint => 'タップして曲と難易度を選択';
+
+  @override
+  String get bottleComposeMessageLabel => 'メッセージ';
+
+  @override
+  String get bottleComposeMessageHint => 'おすすめ理由や練習ポイント、思い出などを書いてみよう…';
+
+  @override
+  String get bottleComposeMessageHelper => '5〜300文字・改行可。連絡先や不適切な語句は不可';
+
+  @override
+  String get bottleComposeAnonymousTitle => '匿名で流す';
+
+  @override
+  String get bottleComposeAnonymousSubtitle => 'アバターとニックネームを非公開にします';
+
+  @override
+  String get bottleComposePreviewLabel => '表示プレビュー';
+
+  @override
+  String get bottleComposeSubmit => '海へ流す';
+
+  @override
+  String get bottleComposeSongRequired => '先に曲と難易度を選んでください';
+
+  @override
+  String get bottleComposeMessageTooShort => '5文字以上で入力してください';
+
+  @override
+  String bottleComposeSuccess(String p0) {
+    return '海へ流しました！#$p0';
+  }
+
+  @override
+  String get bottlePickerTitle => '曲と難易度を選ぶ';
+
+  @override
+  String get bottlePickerSearchHint => '曲名・アーティスト・別名・ID で検索';
+
+  @override
+  String get bottlePickerChooseDifficulty => '難易度を選択';
+
+  @override
+  String get bottlePickerEmpty => '一致する曲が見つかりません';
+
+  @override
+  String get bottleReleaseSheetTitle => '感想を書いて海へ戻す';
+
+  @override
+  String get bottleReleaseHint => 'プレイした感想や次のプレイヤーへの一言をどうぞ…';
+
+  @override
+  String get bottleReleaseAnonTitle => '匿名で投稿';
+
+  @override
+  String get bottleReleaseAnonSubtitle => '匿名プレイヤーとして表示します';
+
+  @override
+  String get bottleReleaseSubmitWithMsg => '感想を付けて流す';
+
+  @override
+  String get bottleReleaseSubmitPlain => '書かずに流す';
+
+  @override
+  String get bottleReleaseMsgTooShort => '2文字以上で入力するか「書かずに流す」を選んでください';
+
+  @override
+  String get bottleReleasedWithMsgToast => '感想を添えて海へ戻しました';
+
+  @override
+  String get bottleReleasedPlainToast => '海へ戻しました';
+
+  @override
+  String get bottleArchivedToast => 'このボトルは旅を終えてアーカイブされました';
+
+  @override
+  String bottleMineSentTab(String p0) {
+    return '流したボトル ($p0)';
+  }
+
+  @override
+  String bottleMineRepliedTab(String p0) {
+    return '感想 ($p0)';
+  }
+
+  @override
+  String get bottleMineSentEmpty => 'まだボトルを流していません';
+
+  @override
+  String get bottleMineRepliedEmpty => 'まだ感想を書いていません';
+
+  @override
+  String bottleStatusDrifting(String p0, String p1) {
+    return '漂流中 · $p0/$p1';
+  }
+
+  @override
+  String get bottleStatusArchived => 'アーカイブ済み';
+
+  @override
+  String get bottleRecallButton => '回収';
+
+  @override
+  String get bottleRecallConfirmTitle => 'このボトルを回収・削除しますか？';
+
+  @override
+  String bottleRecallConfirmBody(String p0) {
+    return '#$p0 と紐づく感想を海から完全に削除します。元に戻せません。';
+  }
+
+  @override
+  String bottleRecalledToast(String p0) {
+    return 'ボトル #$p0 を回収しました';
+  }
+
+  @override
+  String bottleReceivedRepliesCount(String p0) {
+    return '$p0 件の感想';
+  }
+
+  @override
+  String get bottleViewReplies => '感想を見る';
+
+  @override
+  String get bottleCollapseReplies => '閉じる';
+
+  @override
+  String bottleFromBottleMeta(String p0, String p1) {
+    return '#$p0 · $p1 のボトル';
+  }
+
+  @override
+  String get bottleRulesTitle => '漂流ルールと重み付け';
+
+  @override
+  String get bottleRulesWeightTitle => '動的重み付け';
+
+  @override
+  String get bottleRulesWeightBody =>
+      '新しいボトルは優先的に拾われやすく、回数が増えるにつれて自然に重みが下がります。';
+
+  @override
+  String get bottleRulesArchiveTitle => '自動アーカイブ';
+
+  @override
+  String get bottleRulesArchiveBody =>
+      '20回の漂流、10件の感想、または30日経過で公開プールから外れ、「自分」から振り返れます。';
+
+  @override
+  String get bottleRulesPrivacyTitle => '匿名性と安全性';
+
+  @override
+  String get bottleRulesPrivacyBody =>
+      '送信も感想も匿名を選べます。不適切な内容は右上の「⋯」から報告・ブロックできます。';
+
+  @override
+  String get bottleRulesConfirm => '了解';
+
+  @override
+  String get bottleHeldGoneToast => 'キープしていたボトルはアーカイブまたは回収されました';
+
+  @override
+  String get bottleModHideToast => '非表示にしました';
+
+  @override
+  String get bottleReportTitle => 'ボトル内容を報告';
+
+  @override
+  String get bottleReportHint =>
+      '理由を選ぶと運営に直接通報できます。投稿をすぐに非表示にするには、投稿者もブロックしてください。';
+
+  @override
+  String get bottleBlockHint =>
+      'この端末では匿名投稿を含め、この人のボトルと感想が非表示になります。画面上部のブロック一覧から解除できます。';
+
+  @override
+  String get bottleBlockAuthor => '投稿者をブロック';
+
+  @override
+  String get bottleBlocksHint =>
+      'この端末のボトルにのみ適用されます。匿名性を守るため、番号と日時のみ表示します。コメントのブロックは設定で管理できます。';
+
+  @override
+  String bottleBlockDone(String p0) {
+    return '投稿者をブロックしました（#$p0）';
+  }
+
+  @override
+  String get bottleDeleteNote => 'この感想を削除しますか？元に戻せません。';
+
+  @override
+  String get bottleNoteDeleted => '感想を削除しました';
+
+  @override
+  String get bottleSafety =>
+      '譜面の感想を共有しましょう。嫌がらせ、性的な内容、ヘイトスピーチ、広告、連絡先の交換は禁止です。匿名でも運営は違反の確認にアカウントを特定できます。お問い合わせは下記まで。';
+
+  @override
+  String get bottleSafetyReason => '性的な内容・差別・脅迫';
+
+  @override
+  String get bottleReleaseConflict =>
+      'このボトルは無効です。マイページで感想の投稿状況を確認してから、もう一度拾ってください。';
+
+  @override
+  String get bottleModerationUnavailable =>
+      'ボトルの管理機能は現在利用できません。しばらくしてからお試しください。通報用のメールアドレスはボトルのルールに記載されています。';
+
+  @override
+  String get issueDiagnosticsToggleTitle => '直近の診断ログを添付（任意）';
+
+  @override
+  String get issueDiagnosticsToggleSubtitle =>
+      '既定ではオフ。開発者のみ閲覧可能で 7 日後に自動失効し、公開本文・コメント・連絡先には表示されません。';
+
+  @override
+  String get issueDiagnosticsPrivacyNote =>
+      '自動マスクではすべての個人情報を完全に除外できません。送信前にプレビューで確認してください。オフにするか種別を切り替えると一時ログは即座に消去されます。';
+
+  @override
+  String get issueDiagnosticsLoading => '直近のログを抽出してマスクしています…';
+
+  @override
+  String issueDiagnosticsSummary(String p0, String p1) {
+    return '準備完了：$p0 行 · $p1 KB（UTF-8）';
+  }
+
+  @override
+  String get issueDiagnosticsPreviewButton => '送信するログを確認';
+
+  @override
+  String get issueDiagnosticsRemoveButton => '添付を外す';
+
+  @override
+  String get issueDiagnosticsPreviewTitle => '送信する診断ログ';
+
+  @override
+  String get issueDiagnosticsPreviewNotice =>
+      '以下の内容は今回の不具合報告に非公開で添付され、開発者のみ閲覧できます（7 日後に失効）。自動マスクで除外しきれない情報がないかご確認ください。';
+
+  @override
+  String get issueDiagnosticsKeepButton => '添付を維持';
+
+  @override
+  String get issueDiagnosticsEmpty => '添付できる直近のログはありません。そのまま送信できます。';
+
+  @override
+  String get issueDiagnosticsLoadFailed => '直近のログを抽出できませんでしたが、そのまま送信できます。';
+
+  @override
+  String get helpIssueSubmitUncertain =>
+      '送信が完了したか確認できませんでした。重複送信を避けるため、先に「フィードバックセンター → 自分の投稿」で記録の有無を確認してください。';
+
+  @override
+  String issueUnreadBannerTitle(String p0) {
+    return 'あなたの投稿 $p0 件に新しい公式更新があります';
+  }
+
+  @override
+  String get issueUnreadBannerViewMine => '自分の投稿を見る';
+
+  @override
+  String get issueUnreadNewReply => '開発者の新着返信';
+
+  @override
+  String get issueUnreadStatusChanged => 'ステータス更新';
+
+  @override
+  String get issueUnreadVersionChanged => '対象バージョン変更';
+
+  @override
+  String get issueUnreadProgressUpdated => '対応状況更新';
+
+  @override
+  String get issueUnreadNewTag => '新着';
+
+  @override
+  String get artistProfile => 'アーティスト情報';
+
+  @override
+  String get artistWorks => '関連楽曲';
+
+  @override
+  String get artistCharts => '譜面数';
+
+  @override
+  String get artistPlayedCharts => 'プレイ済み';
+
+  @override
+  String get artistEntry => 'アーティスト情報を見る';
+
+  @override
+  String get artistScoreSectionTitle => 'プレイ状況・成績統計';
+
+  @override
+  String get artistScoreNotSyncedTitle => 'ローカル成績が未同期です';
+
+  @override
+  String get artistScoreNotSyncedHint =>
+      '「マイページ」で成績を更新すると、このアーティストの成績統計を確認できます。';
+
+  @override
+  String get artistScoreNeverPlayedTitle => 'このアーティストの譜面は未プレイです';
+
+  @override
+  String artistScoreNeverPlayedHint(String p0, String p1) {
+    return '収録楽曲 $p0 曲・$p1 譜面。プレイ後に成績を更新すると統計が表示されます。';
+  }
+
+  @override
+  String artistPlayedProgressLabel(String p0, String p1, String p2, String p3) {
+    return 'プレイ済み $p0/$p1 曲 · $p2/$p3 譜面';
+  }
+
+  @override
+  String get artistAvgAchievement => '平均達成率';
+
+  @override
+  String get artistBestAchievement => '最高達成率';
+
+  @override
+  String get artistSortVersion => '新バージョン順';
+
+  @override
+  String get artistSortConstant => '最高定数順';
+
+  @override
+  String get artistSortAchievement => '自己ベスト順';
+
+  @override
+  String get artistFilterAllTypes => '全タイプ';
+
+  @override
+  String get artistCopyName => 'アーティスト名をコピー';
+
+  @override
+  String artistSongPlayedRatio(String p0, String p1) {
+    return '$p0/$p1 譜面済';
+  }
+
+  @override
+  String surveyDeadlineLabel(String p0) {
+    return '締切 $p0';
+  }
+
+  @override
+  String get surveyEndedBannerTitle => 'このイベントまたはアンケートは終了しました';
+
+  @override
+  String get surveyEndedBannerBody =>
+      '新しい回答や編集の受付は終了しました。公開された統計結果は引き続き閲覧できます。';
+
+  @override
+  String get surveyNotStartedBannerTitle => 'このイベントまたはアンケートはまだ開始されていません';
+
+  @override
+  String get surveyNotStartedBannerBody => '開始時刻以降にあらためてご参加ください。';
+
+  @override
+  String get surveyOpenSongDetail => '楽曲詳細を見る';
 }

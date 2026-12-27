@@ -1499,7 +1499,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get featureDiscoverCommunityProjects => 'Discover community projects';
 
   @override
-  String get featureReportAnIssue => 'Report an issue';
+  String get featureReportAnIssue => 'Feedback Center';
 
   @override
   String get featureReportProblemsYouEncounter =>
@@ -15990,7 +15990,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get languageTranslationDisclaimer =>
-      'All languages other than Simplified Chinese are translations and may contain inaccurate or unnatural wording. If a translation differs in meaning, the Simplified Chinese text prevails. Song data, server-provided text and user content are not translated. Please report translation issues through Feedback.';
+      'All languages other than Simplified Chinese are translations and may contain inaccurate or unnatural wording. If a translation differs in meaning, the Simplified Chinese text prevails. Song data, server-provided text and user content are not translated. Please report translation issues through the Feedback Center.';
 
   @override
   String get accountSwitchSaved => 'Account saved';
@@ -19872,4 +19872,492 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nextPlayUpdated => 'Play Next updated';
+
+  @override
+  String get featureSongBottle => 'Drift Bottle';
+
+  @override
+  String get featureSongBottleSubtitle =>
+      'Send favorite charts into the sea and discover player picks';
+
+  @override
+  String get bottleTabSalvage => 'Salvage';
+
+  @override
+  String get bottleTabCompose => 'Send';
+
+  @override
+  String get bottleTabMine => 'Mine';
+
+  @override
+  String get bottleOceanActiveTitle => 'Active drift bottles';
+
+  @override
+  String get bottleOceanActiveUnit => 'floating';
+
+  @override
+  String get bottleDrawButton => 'Draw one';
+
+  @override
+  String get bottleLevelAll => 'All';
+
+  @override
+  String get bottleLevelLe11 => '≤11';
+
+  @override
+  String get bottleLevelUtage => 'Utage';
+
+  @override
+  String get bottleHeldBanner =>
+      'Saved on hand · Play it and come back to leave a note';
+
+  @override
+  String get bottleHeldCancel => 'Clear';
+
+  @override
+  String get bottleHoldButton => 'Keep on hand';
+
+  @override
+  String get bottleHeldButtonActive => 'Kept';
+
+  @override
+  String get bottleHoldSavedToast =>
+      'Kept on hand until you release or swap it';
+
+  @override
+  String get bottleHoldClearedToast => 'Removed from kept slot';
+
+  @override
+  String bottleStampMeta(String p0, String p1, String p2) {
+    return '#$p0 · Stop $p1/$p2';
+  }
+
+  @override
+  String get bottleSenderBadge => 'Sender';
+
+  @override
+  String get bottleAnonymousName => 'Anonymous';
+
+  @override
+  String get bottleAnonymousTag => 'Anon';
+
+  @override
+  String get bottleViewChart => 'View chart';
+
+  @override
+  String get bottleAddToNextPlay => '+ Play Next';
+
+  @override
+  String get bottleWriteAndRelease => 'Write note & release';
+
+  @override
+  String get bottleSkipAndRelease => 'Release quietly';
+
+  @override
+  String get bottleRedraw => 'Draw another';
+
+  @override
+  String bottleFootprintsTitle(String p0) {
+    return 'Footprints ($p0)';
+  }
+
+  @override
+  String get bottleFootprintsEmpty =>
+      'No notes yet — you could be the first stop';
+
+  @override
+  String get bottleEmptyTitle => 'These waters are quiet';
+
+  @override
+  String get bottleEmptySubtitle =>
+      'No more bottles match your selected levels. Loosen the filter or send the very first one.';
+
+  @override
+  String get bottleResetFilterAndSeen => 'Reset filters';
+
+  @override
+  String get bottleGoCompose => 'Send a bottle';
+
+  @override
+  String get bottleComposeSongSection => 'Chart to recommend';
+
+  @override
+  String get bottleComposeChangeSong => 'Change';
+
+  @override
+  String get bottleComposeSelectSongHint => 'Tap to pick a song and difficulty';
+
+  @override
+  String get bottleComposeMessageLabel => 'Message for a fellow player';
+
+  @override
+  String get bottleComposeMessageHint =>
+      'Why recommend this chart? Good for warmup, specific patterns, or a fond memory…';
+
+  @override
+  String get bottleComposeMessageHelper =>
+      '5–300 characters, multiline supported; no contact info or restricted words';
+
+  @override
+  String get bottleComposeAnonymousTitle => 'Post anonymously';
+
+  @override
+  String get bottleComposeAnonymousSubtitle =>
+      'Hide your avatar and nickname publicly';
+
+  @override
+  String get bottleComposePreviewLabel => 'Signature preview';
+
+  @override
+  String get bottleComposeSubmit => 'Cast into the sea';
+
+  @override
+  String get bottleComposeSongRequired => 'Pick a song and difficulty first';
+
+  @override
+  String get bottleComposeMessageTooShort =>
+      'Please write at least 5 characters';
+
+  @override
+  String bottleComposeSuccess(String p0) {
+    return 'Cast into the sea! #$p0';
+  }
+
+  @override
+  String get bottlePickerTitle => 'Pick song & difficulty';
+
+  @override
+  String get bottlePickerSearchHint => 'Search title, artist, alias or ID';
+
+  @override
+  String get bottlePickerChooseDifficulty => 'Choose a chart difficulty';
+
+  @override
+  String get bottlePickerEmpty => 'No matching songs found';
+
+  @override
+  String get bottleReleaseSheetTitle => 'Leave a note & release';
+
+  @override
+  String get bottleReleaseHint =>
+      'How did it play? Share tips, fun parts, or thoughts for the next player…';
+
+  @override
+  String get bottleReleaseAnonTitle => 'Anonymous note';
+
+  @override
+  String get bottleReleaseAnonSubtitle =>
+      'Show as Anonymous and hide your avatar';
+
+  @override
+  String get bottleReleaseSubmitWithMsg => 'Post note & release';
+
+  @override
+  String get bottleReleaseSubmitPlain => 'Release without note';
+
+  @override
+  String get bottleReleaseMsgTooShort =>
+      'Write at least 2 characters, or release without a note';
+
+  @override
+  String get bottleReleasedWithMsgToast =>
+      'Note attached and bottle released back to sea';
+
+  @override
+  String get bottleReleasedPlainToast => 'Bottle released back to sea';
+
+  @override
+  String get bottleArchivedToast =>
+      'This bottle finished its journey and drifted ashore';
+
+  @override
+  String bottleMineSentTab(String p0) {
+    return 'Sent ($p0)';
+  }
+
+  @override
+  String bottleMineRepliedTab(String p0) {
+    return 'Notes ($p0)';
+  }
+
+  @override
+  String get bottleMineSentEmpty => 'You haven\'t sent any drift bottles yet';
+
+  @override
+  String get bottleMineRepliedEmpty => 'You haven\'t left any notes yet';
+
+  @override
+  String bottleStatusDrifting(String p0, String p1) {
+    return 'Drifting · $p0/$p1';
+  }
+
+  @override
+  String get bottleStatusArchived => 'Ashore';
+
+  @override
+  String get bottleRecallButton => 'Recall';
+
+  @override
+  String get bottleRecallConfirmTitle => 'Recall this drift bottle?';
+
+  @override
+  String bottleRecallConfirmBody(String p0) {
+    return 'This permanently removes #$p0 and all attached notes from the sea.';
+  }
+
+  @override
+  String bottleRecalledToast(String p0) {
+    return 'Recalled bottle #$p0';
+  }
+
+  @override
+  String bottleReceivedRepliesCount(String p0) {
+    return '$p0 notes received';
+  }
+
+  @override
+  String get bottleViewReplies => 'View notes';
+
+  @override
+  String get bottleCollapseReplies => 'Hide';
+
+  @override
+  String bottleFromBottleMeta(String p0, String p1) {
+    return 'From #$p0 · $p1\'s bottle';
+  }
+
+  @override
+  String get bottleRulesTitle => 'Drift rules & weighting';
+
+  @override
+  String get bottleRulesWeightTitle => 'Dynamic weighting';
+
+  @override
+  String get bottleRulesWeightBody =>
+      'Fresh bottles get an initial boost and gradually decay as they are drawn, so everyone\'s picks get noticed.';
+
+  @override
+  String get bottleRulesArchiveTitle => 'Automatic archiving';
+
+  @override
+  String get bottleRulesArchiveBody =>
+      'After 20 drifts, 10 notes, or 30 days, bottles drift ashore out of the public pool while staying visible in Mine.';
+
+  @override
+  String get bottleRulesPrivacyTitle => 'Anonymity & safety';
+
+  @override
+  String get bottleRulesPrivacyBody =>
+      'Both bottles and notes can be posted anonymously. Use the ⋯ menu on any card to report or block authors.';
+
+  @override
+  String get bottleRulesConfirm => 'Got it';
+
+  @override
+  String get bottleHeldGoneToast =>
+      'Your kept bottle has drifted ashore or been recalled';
+
+  @override
+  String get bottleModHideToast => 'Content hidden';
+
+  @override
+  String get bottleReportTitle => 'Report bottle content';
+
+  @override
+  String get bottleReportHint =>
+      'Choose a reason to send your report to the moderators. To hide this author’s posts immediately, also block them.';
+
+  @override
+  String get bottleBlockHint =>
+      'This device will hide the author’s bottles and notes, including anonymous posts. You can unblock them from the list at the top of this page.';
+
+  @override
+  String get bottleBlockAuthor => 'Block author';
+
+  @override
+  String get bottleBlocksHint =>
+      'Applies to bottles on this device. Only block numbers and times are shown to protect anonymity. Manage comment blocks in Settings.';
+
+  @override
+  String bottleBlockDone(String p0) {
+    return 'Author blocked (#$p0)';
+  }
+
+  @override
+  String get bottleDeleteNote => 'Delete this note? This cannot be undone.';
+
+  @override
+  String get bottleNoteDeleted => 'Note deleted';
+
+  @override
+  String get bottleSafety =>
+      'Keep posts about playing charts. Harassment, sexual content, hate speech, ads and sharing contact details are prohibited. Anonymous posts hide your identity from other players. Moderators can identify accounts for review. For help, contact us below.';
+
+  @override
+  String get bottleSafetyReason => 'Sexual content, hate or threats';
+
+  @override
+  String get bottleReleaseConflict =>
+      'This draw has expired. Check your notes in Mine before picking another bottle.';
+
+  @override
+  String get bottleModerationUnavailable =>
+      'Bottle moderation is temporarily unavailable. Try again later. To report content by email, see the bottle rules.';
+
+  @override
+  String get issueDiagnosticsToggleTitle =>
+      'Attach recent diagnostic log (optional)';
+
+  @override
+  String get issueDiagnosticsToggleSubtitle =>
+      'Off by default. Visible only to the developer, expires after 7 days, and is never shown in public text, comments, or contact fields.';
+
+  @override
+  String get issueDiagnosticsPrivacyNote =>
+      'Automatic redaction cannot guarantee removing all personal information. Please preview before submitting. Turning this off or switching types clears the temporary log.';
+
+  @override
+  String get issueDiagnosticsLoading => 'Preparing and redacting recent logs…';
+
+  @override
+  String issueDiagnosticsSummary(String p0, String p1) {
+    return 'Ready: $p0 lines · $p1 KB (UTF-8)';
+  }
+
+  @override
+  String get issueDiagnosticsPreviewButton => 'Preview log to send';
+
+  @override
+  String get issueDiagnosticsRemoveButton => 'Remove attachment';
+
+  @override
+  String get issueDiagnosticsPreviewTitle => 'Diagnostic log to send';
+
+  @override
+  String get issueDiagnosticsPreviewNotice =>
+      'This snippet will be sent privately with this bug report, visible only to the developer, and expires after 7 days. Automatic redaction cannot catch every personal detail—please review it carefully.';
+
+  @override
+  String get issueDiagnosticsKeepButton => 'Keep attached';
+
+  @override
+  String get issueDiagnosticsEmpty =>
+      'No recent log entries are available to attach. You can still submit your report normally.';
+
+  @override
+  String get issueDiagnosticsLoadFailed =>
+      'Could not prepare recent logs. You can still submit your report normally.';
+
+  @override
+  String get helpIssueSubmitUncertain =>
+      'Could not confirm whether this report was submitted. Check Feedback Center → My submissions first before submitting again to avoid duplicates.';
+
+  @override
+  String issueUnreadBannerTitle(String p0) {
+    return '$p0 of your reports have new official updates';
+  }
+
+  @override
+  String get issueUnreadBannerViewMine => 'View mine';
+
+  @override
+  String get issueUnreadNewReply => 'New developer reply';
+
+  @override
+  String get issueUnreadStatusChanged => 'Status updated';
+
+  @override
+  String get issueUnreadVersionChanged => 'Target version updated';
+
+  @override
+  String get issueUnreadProgressUpdated => 'Progress updated';
+
+  @override
+  String get issueUnreadNewTag => 'NEW';
+
+  @override
+  String get artistProfile => 'Artist profile';
+
+  @override
+  String get artistWorks => 'Works';
+
+  @override
+  String get artistCharts => 'Charts';
+
+  @override
+  String get artistPlayedCharts => 'Played';
+
+  @override
+  String get artistEntry => 'View artist profile';
+
+  @override
+  String get artistScoreSectionTitle => 'Personal play & score stats';
+
+  @override
+  String get artistScoreNotSyncedTitle => 'Local scores not synced yet';
+
+  @override
+  String get artistScoreNotSyncedHint =>
+      'Refresh your scores in Me to link and summarize your results for this artist.';
+
+  @override
+  String get artistScoreNeverPlayedTitle => 'No plays for this artist yet';
+
+  @override
+  String artistScoreNeverPlayedHint(String p0, String p1) {
+    return '$p0 songs and $p1 charts in the library. Refresh scores after playing to see stats.';
+  }
+
+  @override
+  String artistPlayedProgressLabel(String p0, String p1, String p2, String p3) {
+    return 'Played $p0/$p1 songs · $p2/$p3 charts';
+  }
+
+  @override
+  String get artistAvgAchievement => 'Avg. accuracy';
+
+  @override
+  String get artistBestAchievement => 'Best accuracy';
+
+  @override
+  String get artistSortVersion => 'Newest version';
+
+  @override
+  String get artistSortConstant => 'Highest constant';
+
+  @override
+  String get artistSortAchievement => 'Best score';
+
+  @override
+  String get artistFilterAllTypes => 'All types';
+
+  @override
+  String get artistCopyName => 'Copy artist name';
+
+  @override
+  String artistSongPlayedRatio(String p0, String p1) {
+    return '$p0/$p1 played';
+  }
+
+  @override
+  String surveyDeadlineLabel(String p0) {
+    return 'Ends $p0';
+  }
+
+  @override
+  String get surveyEndedBannerTitle => 'This poll or survey has ended';
+
+  @override
+  String get surveyEndedBannerBody =>
+      'New submissions and edits are closed. You can still view published results.';
+
+  @override
+  String get surveyNotStartedBannerTitle =>
+      'This poll or survey has not started yet';
+
+  @override
+  String get surveyNotStartedBannerBody => 'Please come back after it opens.';
+
+  @override
+  String get surveyOpenSongDetail => 'Open song details';
 }
