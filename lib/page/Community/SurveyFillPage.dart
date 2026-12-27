@@ -1,12 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../entity/Community/AppSurvey.dart';
+import '../../entity/DivingFish/Song.dart';
 import '../../l10n/LocalizationsExtension.dart';
 import '../../service/Community/IssuesService.dart';
 import '../../service/Community/SurveysService.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppError.dart';
 import '../../utils/AppTheme.dart';
+import '../../utils/CoverUtil.dart';
+import '../../utils/SurveySongMatcher.dart';
 import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/AppUi.dart';
@@ -14,6 +19,7 @@ import '../../widgets/BackgroundPageScaffold.dart';
 import '../../widgets/EmptyState.dart';
 import '../../widgets/ExpressiveLoadingIndicator.dart';
 import '../Community/IssueUiWidgets.dart' show IssueAuthorAvatar;
+import '../song_info/SongInfoPage.dart';
 import 'SurveyResultPage.dart';
 import 'SurveyUiWidgets.dart';
 
@@ -46,6 +52,7 @@ class _SurveyFillPageState extends State<SurveyFillPage> {
 
   AppSurveySummary? _survey;
   final Map<String, dynamic> _answers = {};
+  Map<String, Map<String, Song>> _matchedSongs = const {};
   bool _loading = true;
   bool _submitting = false;
   bool _dirty = false;
@@ -108,6 +115,7 @@ class _SurveyFillPageState extends State<SurveyFillPage> {
         _isAdmin = adminKey != null;
         _loading = false;
       });
+      unawaited(_resolveSongMatches(detail.survey.questions));
     } catch (e, stack) {
       if (!mounted) return;
       setState(() {
@@ -122,6 +130,25 @@ class _SurveyFillPageState extends State<SurveyFillPage> {
               );
       });
     }
+  }
+
+  Future<void> _resolveSongMatches(List<SurveyQuestion> questions) async {
+    try {
+      final matches = await SurveySongMatcher.matchQuestions(questions);
+      if (!mounted || matches.isEmpty) return;
+      setState(() => _matchedSongs = matches);
+    } catch (_) {
+      // 曲库匹配仅为视觉增强，失败不影响正常投票。
+    }
+  }
+
+  void _openSongDetail(Song song) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SongInfoPage(songId: song.id),
+      ),
+    );
   }
 
   void _initQuestionsState(
@@ -411,6 +438,28 @@ class _SurveyFillPageState extends State<SurveyFillPage> {
   ) {
     final l10n = context.l10n;
     final survey = _survey!;
+    if (!survey.isAcceptingResponses) {
+      final ended = survey.status != SurveyStatus.open || survey.isExpired;
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppDesignTokens.gutter),
+          child: EmptyState(
+            icon: ended
+                ? Icons.event_busy_outlined
+                : Icons.schedule_rounded,
+            title: ended
+                ? l10n.surveyEndedBannerTitle
+                : l10n.surveyNotStartedBannerTitle,
+            message: ended
+                ? l10n.surveyEndedBannerBody
+                : l10n.surveyNotStartedBannerBody,
+            actionLabel:
+                survey.showResults || _isAdmin ? l10n.surveyActionViewResult : null,
+            onAction: survey.showResults || _isAdmin ? _openResults : null,
+          ),
+        ),
+      );
+    }
     final visible = _visibleQuestions;
     final answered = _countAnswered(visible);
     final remainingReq = _countRemainingRequired(visible);
@@ -760,38 +809,63 @@ class _SurveyFillPageState extends State<SurveyFillPage> {
       case SurveyQuestionType.single:
         final selectedIds = SurveyQuestion.selectedOptionIds(_answers[q.id]);
         final currentId = selectedIds.isEmpty ? null : selectedIds.first;
+        final songMap = _matchedSongs[q.id];
         return Column(
           children: [
             for (var i = 0; i < q.options.length; i++) ...[
               if (i > 0) const SizedBox(height: 8),
-              SurveyChoiceTile(
-                label: q.options[i].label,
-                selected: currentId == q.options[i].id,
-                enabled: !_submitting,
-                showOtherInput: q.options[i].allowOther,
-                otherController: _textControllers['other:${q.id}'],
-                onOtherChanged: (text) {
-                  _updateAnswer(q.id, {
-                    'optionId': q.options[i].id,
-                    'otherText': text,
-                  });
-                },
-                onTap: () {
-                  final opt = q.options[i];
-                  if (opt.allowOther) {
-                    final other =
-                        _textControllers['other:${q.id}']?.text.trim() ?? '';
-                    _updateAnswer(
-                      q.id,
-                      other.isEmpty
-                          ? opt.id
-                          : {'optionId': opt.id, 'otherText': other},
-                    );
-                  } else {
-                    _updateAnswer(q.id, opt.id);
-                  }
-                },
-              ),
+              () {
+                final opt = q.options[i];
+                final matchedSong = songMap?[opt.id];
+                final artistText = matchedSong?.basicInfo.artist.trim() ?? '';
+                final showArtist = artistText.isNotEmpty &&
+                    !opt.label.toLowerCase().contains(artistText.toLowerCase());
+                return SurveyChoiceTile(
+                  label: opt.label,
+                  subtitle: showArtist ? artistText : null,
+                  leading: matchedSong == null
+                      ? null
+                      : ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: CoverUtil.buildCoverWidget(matchedSong.id, 44),
+                        ),
+                  trailing: matchedSong == null
+                      ? null
+                      : IconButton(
+                          tooltip: context.l10n.surveyOpenSongDetail,
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => _openSongDetail(matchedSong),
+                          icon: const Icon(
+                            Icons.open_in_new_rounded,
+                            size: 18,
+                          ),
+                        ),
+                  selected: currentId == opt.id,
+                  enabled: !_submitting,
+                  showOtherInput: opt.allowOther,
+                  otherController: _textControllers['other:${q.id}'],
+                  onOtherChanged: (text) {
+                    _updateAnswer(q.id, {
+                      'optionId': opt.id,
+                      'otherText': text,
+                    });
+                  },
+                  onTap: () {
+                    if (opt.allowOther) {
+                      final other =
+                          _textControllers['other:${q.id}']?.text.trim() ?? '';
+                      _updateAnswer(
+                        q.id,
+                        other.isEmpty
+                            ? opt.id
+                            : {'optionId': opt.id, 'otherText': other},
+                      );
+                    } else {
+                      _updateAnswer(q.id, opt.id);
+                    }
+                  },
+                );
+              }(),
             ],
           ],
         );
@@ -799,6 +873,7 @@ class _SurveyFillPageState extends State<SurveyFillPage> {
       case SurveyQuestionType.multiple:
         final selectedList =
             SurveyQuestion.selectedOptionIds(_answers[q.id]).toList();
+        final songMap = _matchedSongs[q.id];
         return Column(
           children: [
             for (var i = 0; i < q.options.length; i++) ...[
@@ -806,8 +881,30 @@ class _SurveyFillPageState extends State<SurveyFillPage> {
               () {
                 final opt = q.options[i];
                 final isSelected = selectedList.contains(opt.id);
+                final matchedSong = songMap?[opt.id];
+                final artistText = matchedSong?.basicInfo.artist.trim() ?? '';
+                final showArtist = artistText.isNotEmpty &&
+                    !opt.label.toLowerCase().contains(artistText.toLowerCase());
                 return SurveyChoiceTile(
                   label: opt.label,
+                  subtitle: showArtist ? artistText : null,
+                  leading: matchedSong == null
+                      ? null
+                      : ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: CoverUtil.buildCoverWidget(matchedSong.id, 44),
+                        ),
+                  trailing: matchedSong == null
+                      ? null
+                      : IconButton(
+                          tooltip: context.l10n.surveyOpenSongDetail,
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => _openSongDetail(matchedSong),
+                          icon: const Icon(
+                            Icons.open_in_new_rounded,
+                            size: 18,
+                          ),
+                        ),
                   selected: isSelected,
                   multiple: true,
                   enabled: !_submitting,

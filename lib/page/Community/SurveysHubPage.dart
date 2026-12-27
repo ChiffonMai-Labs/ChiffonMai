@@ -65,9 +65,15 @@ class _SurveysHubPageState extends State<SurveysHubPage> {
         includeDrafts: _isAdmin,
       );
       if (!mounted || rev != _queryRevision) return;
+      // 客户端兜底防御：普通玩家绝对不显示草稿态问卷。
+      final visibleItems = _isAdmin
+          ? result.items
+          : result.items
+              .where((e) => e.status != SurveyStatus.draft)
+              .toList(growable: false);
       setState(() {
         _stats = result.stats;
-        _items = result.items;
+        _items = visibleItems;
         _loading = false;
       });
     } catch (e, stack) {
@@ -122,7 +128,7 @@ class _SurveysHubPageState extends State<SurveysHubPage> {
 
   Future<void> _openSurvey(AppSurveySummary item) async {
     FocusManager.instance.primaryFocus?.unfocus();
-    final shouldFill = item.status == SurveyStatus.open && !item.hasSubmitted;
+    final shouldFill = item.isAcceptingResponses && !item.hasSubmitted;
     await Navigator.of(context).push<Object?>(
       MaterialPageRoute(
         builder: (_) => shouldFill
@@ -470,7 +476,7 @@ class _SurveysHubPageState extends State<SurveysHubPage> {
     final scheme = Theme.of(context).colorScheme;
     final brightness = Theme.of(context).brightness;
     final openPalette = AppColors.surveyStatusColors('open', brightness);
-    final canFill = item.status == SurveyStatus.open && !item.hasSubmitted;
+    final canFill = item.isAcceptingResponses && !item.hasSubmitted;
     final ctaLabel = canFill
         ? l10n.surveyActionStart
         : item.showResults || _isAdmin
@@ -504,6 +510,13 @@ class _SurveysHubPageState extends State<SurveysHubPage> {
                         Icons.push_pin_rounded,
                         size: 14,
                         color: scheme.primary,
+                      ),
+                    if (item.endsAt != null)
+                      SurveyMetaChip(
+                        icon: Icons.event_outlined,
+                        label: l10n.surveyDeadlineLabel(
+                          formatSurveyDateTime(item.endsAt),
+                        ),
                       ),
                   ],
                 ),

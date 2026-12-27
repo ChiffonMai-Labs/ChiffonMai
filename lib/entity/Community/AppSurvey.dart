@@ -286,6 +286,11 @@ class AppSurveySummary {
   final DateTime? updatedAt;
   final List<SurveyQuestion> questions;
 
+  bool get isExpired => endsAt != null && DateTime.now().isAfter(endsAt!);
+  bool get isNotStarted => startsAt != null && DateTime.now().isBefore(startsAt!);
+  bool get isAcceptingResponses =>
+      status == SurveyStatus.open && !isExpired && !isNotStarted;
+
   const AppSurveySummary({
     required this.id,
     required this.slug,

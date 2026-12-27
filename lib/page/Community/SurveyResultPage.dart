@@ -1,12 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../entity/Community/AppSurvey.dart';
+import '../../entity/DivingFish/Song.dart';
 import '../../l10n/LocalizationsExtension.dart';
 import '../../service/Community/IssuesService.dart';
 import '../../service/Community/SurveysService.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppError.dart';
 import '../../utils/AppTheme.dart';
+import '../../utils/CoverUtil.dart';
+import '../../utils/SurveySongMatcher.dart';
 import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/AppUi.dart';
@@ -14,6 +19,7 @@ import '../../widgets/BackgroundPageScaffold.dart';
 import '../../widgets/EmptyState.dart';
 import '../../widgets/ExpressiveLoadingIndicator.dart';
 import '../../widgets/SmoothLinearProgressIndicator.dart';
+import '../song_info/SongInfoPage.dart';
 import 'SurveyFillPage.dart';
 import 'SurveyUiWidgets.dart';
 
@@ -38,6 +44,7 @@ class SurveyResultPage extends StatefulWidget {
 
 class _SurveyResultPageState extends State<SurveyResultPage> {
   AppSurveyDetail? _detail;
+  Map<String, Map<String, Song>> _matchedSongs = const {};
   bool _loading = true;
   bool _isAdmin = false;
   AppError? _loadError;
@@ -73,6 +80,7 @@ class _SurveyResultPageState extends State<SurveyResultPage> {
           _tabIndex = 1;
         }
       });
+      unawaited(_resolveSongMatches(detail.survey.questions));
     } catch (e, stack) {
       if (!mounted) return;
       setState(() {
@@ -87,6 +95,25 @@ class _SurveyResultPageState extends State<SurveyResultPage> {
               );
       });
     }
+  }
+
+  Future<void> _resolveSongMatches(List<SurveyQuestion> questions) async {
+    try {
+      final matches = await SurveySongMatcher.matchQuestions(questions);
+      if (!mounted || matches.isEmpty) return;
+      setState(() => _matchedSongs = matches);
+    } catch (_) {
+      // 曲库匹配仅为视觉增强，失败不影响结果展示。
+    }
+  }
+
+  void _openSongDetail(Song song) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SongInfoPage(songId: song.id),
+      ),
+    );
   }
 
   Future<void> _editMyResponse() async {
@@ -150,7 +177,7 @@ class _SurveyResultPageState extends State<SurveyResultPage> {
     final showTabs = hasStats && hasMine;
     final effectiveTab = !showTabs ? (hasStats ? 0 : 1) : _tabIndex;
     final canEdit = survey != null &&
-        survey.status == SurveyStatus.open &&
+        survey.isAcceptingResponses &&
         survey.allowEdit &&
         hasMine;
 
@@ -302,11 +329,11 @@ class _SurveyResultPageState extends State<SurveyResultPage> {
             title: detail.survey.showResults
                 ? l10n.surveyStatsSubmitFirstHint
                 : l10n.surveyStatsPrivateHint,
-            actionLabel: detail.survey.status == SurveyStatus.open &&
+            actionLabel: detail.survey.isAcceptingResponses &&
                     !detail.survey.hasSubmitted
                 ? l10n.surveyActionStart
                 : null,
-            onAction: detail.survey.status == SurveyStatus.open &&
+            onAction: detail.survey.isAcceptingResponses &&
                     !detail.survey.hasSubmitted
                 ? () {
                     Navigator.of(context).pushReplacement(
@@ -473,6 +500,7 @@ class _SurveyResultPageState extends State<SurveyResultPage> {
     for (final opt in stat.options) {
       if (opt.count > maxCount) maxCount = opt.count;
     }
+    final songMap = _matchedSongs[stat.questionId];
 
     return Column(
       children: [
@@ -480,6 +508,7 @@ class _SurveyResultPageState extends State<SurveyResultPage> {
           if (i > 0) const SizedBox(height: 12),
           () {
             final opt = stat.options[i];
+            final matchedSong = songMap?[opt.id];
             final isLeader = maxCount > 0 && opt.count == maxCount;
             final pct = (opt.ratio * 100).toStringAsFixed(1);
             return Column(
@@ -487,14 +516,30 @@ class _SurveyResultPageState extends State<SurveyResultPage> {
               children: [
                 Row(
                   children: [
+                    if (matchedSong != null) ...[
+                      GestureDetector(
+                        onTap: () => _openSongDetail(matchedSong),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: CoverUtil.buildCoverWidget(matchedSong.id, 38),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
                     Expanded(
-                      child: Text(
-                        opt.label,
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight:
-                              isLeader ? FontWeight.w700 : FontWeight.w500,
-                          color: scheme.onSurface,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: matchedSong == null
+                            ? null
+                            : () => _openSongDetail(matchedSong),
+                        child: Text(
+                          opt.label,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight:
+                                isLeader ? FontWeight.w700 : FontWeight.w500,
+                            color: scheme.onSurface,
+                          ),
                         ),
                       ),
                     ),
@@ -835,6 +880,7 @@ class _SurveyResultPageState extends State<SurveyResultPage> {
         q.type == SurveyQuestionType.multiple) {
       final selectedIds = SurveyQuestion.selectedOptionIds(val);
       final optMap = {for (final o in q.options) o.id: o.label};
+      final songMap = _matchedSongs[q.id];
       final other = SurveyQuestion.otherTextOf(val);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -844,23 +890,52 @@ class _SurveyResultPageState extends State<SurveyResultPage> {
             runSpacing: 8,
             children: [
               for (final id in selectedIds)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: scheme.primaryContainer,
-                    borderRadius:
-                        BorderRadius.circular(AppDesignTokens.radiusPill),
-                  ),
-                  child: Text(
-                    optMap[id] ?? id,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: scheme.onPrimaryContainer,
+                () {
+                  final matchedSong = songMap?[id];
+                  return GestureDetector(
+                    onTap: matchedSong == null
+                        ? null
+                        : () => _openSongDetail(matchedSong),
+                    child: Container(
+                      padding: EdgeInsets.fromLTRB(
+                        matchedSong == null ? 11 : 6,
+                        6,
+                        11,
+                        6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.primaryContainer,
+                        borderRadius:
+                            BorderRadius.circular(AppDesignTokens.radiusPill),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (matchedSong != null) ...[
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: CoverUtil.buildCoverWidget(
+                                matchedSong.id,
+                                22,
+                              ),
+                            ),
+                            const SizedBox(width: 7),
+                          ],
+                          Flexible(
+                            child: Text(
+                              optMap[id] ?? id,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: scheme.onPrimaryContainer,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                }(),
             ],
           ),
           if (other.isNotEmpty) ...[

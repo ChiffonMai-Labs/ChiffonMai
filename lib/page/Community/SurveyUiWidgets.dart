@@ -272,6 +272,9 @@ class SurveyChoiceTile extends StatelessWidget {
   final TextEditingController? otherController;
   final ValueChanged<String>? onOtherChanged;
   final String? otherLabel;
+  final Widget? leading;
+  final String? subtitle;
+  final Widget? trailing;
 
   const SurveyChoiceTile({
     super.key,
@@ -284,6 +287,9 @@ class SurveyChoiceTile extends StatelessWidget {
     this.otherController,
     this.onOtherChanged,
     this.otherLabel,
+    this.leading,
+    this.subtitle,
+    this.trailing,
   });
 
   @override
@@ -345,19 +351,47 @@ class SurveyChoiceTile extends StatelessWidget {
                             )
                           : null,
                     ),
+                    if (leading != null) ...[
+                      const SizedBox(width: 10),
+                      leading!,
+                    ],
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight:
-                              selected ? FontWeight.w700 : FontWeight.w500,
-                          color: fg,
-                          height: 1.35,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            label,
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight:
+                                  selected ? FontWeight.w700 : FontWeight.w500,
+                              color: fg,
+                              height: 1.35,
+                            ),
+                          ),
+                          if (subtitle != null && subtitle!.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              subtitle!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: selected
+                                    ? fg.withValues(alpha: 0.78)
+                                    : scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
+                    if (trailing != null) ...[
+                      const SizedBox(width: 6),
+                      trailing!,
+                    ],
                   ],
                 ),
               ),
