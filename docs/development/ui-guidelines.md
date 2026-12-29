@@ -119,9 +119,11 @@ AppHeader(
 
 ## 19. Tab 与模式切换不使用波纹
 
-- **全 App 的点击都不使用波纹和按下高亮遮罩**（`AppTheme._canvasStyle` 已全局关闭），新增控件也不要自己加回来；按压反馈用 `PressScale`。
-- Tab、来源、类型、模式等切换控件保留选中指示移动、文字淡化等状态动画。
-- 标准 `TabBar`、`SegmentedButton` 走 `AppTheme` 三套主题的配置；`AnimatedChoiceBar` 默认关闭波纹。用于切换的 `ChoiceChip` 通过 `NoRipple` 包装，自定义 `InkWell` 则显式设置 `NoSplash.splashFactory` 与透明 `highlightColor`。
+- **全 App 的点击都不使用扩散波纹**（`AppTheme._canvasStyle` 已全局设为 `NoSplash.splashFactory` / 透明 `splashColor`）。
+- 可缩放的卡片/按钮使用 `PressScale` 反馈，并在内部 `InkWell` 显式关闭 `highlightColor` / `hoverColor` / `focusColor` 以避免「缩放 + 高亮」双重反馈（`AppCard` 已处理）。
+- 列表行、`ListTile` 等无缩放 `InkWell` 通过主题的轻量按压状态层提供即时触控确认（浅色 6%、深色 8% `onSurface` 透明度），消除点击无反馈空洞。
+- Tab、来源、类型、模式等切换控件保留选中指示移动、文字淡化等状态动画，并维持无遮罩。
+- 标准 `TabBar`、`SegmentedButton` 走 `AppTheme` 三套主题的配置；`AnimatedChoiceBar` 默认关闭波纹。用于切换的 `ChoiceChip` 通过 `NoRipple` 包装，自定义切换 `InkWell` 则显式设置 `NoSplash.splashFactory` 与透明 `highlightColor`。
 - 再次点击当前选中的选项不应重新加载数据；快速切换时异步结果必须校验当前请求，避免旧选项的数据覆盖新选项。
 
 ## 22. UI 设计规范（2026-11 重构）

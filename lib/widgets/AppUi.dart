@@ -59,7 +59,14 @@ class AppCard extends StatelessWidget {
                 ? BorderSide(color: scheme.outlineVariant)
                 : BorderSide.none,
           ),
-          child: InkWell(onTap: onTap, child: content),
+          child: InkWell(
+            onTap: onTap,
+            // 外层已有 PressScale(0.98) 缩放反馈，关闭按压遮罩避免双重反馈（§19）。
+            highlightColor: Colors.transparent,
+            hoverColor: Colors.transparent,
+            focusColor: Colors.transparent,
+            child: content,
+          ),
         ),
       );
     }

@@ -418,10 +418,13 @@ class AppTheme {
         borderRadius: BorderRadius.circular(12), borderSide: side);
     const noOverlay = WidgetStatePropertyAll<Color>(Colors.transparent);
     return base.copyWith(
-      // 所有点击都不要波纹和按下高亮，按压反馈用 PressScale（§19）。
+      // 全 App 禁用扩散波纹；无缩放的列表行保留 M3 轻量按压状态层（6%/8%），
+      // 可缩放卡片（AppCard）与切换控件显式透明以避免双重反馈（§19）。
       splashFactory: NoSplash.splashFactory,
       splashColor: Colors.transparent,
-      highlightColor: Colors.transparent,
+      highlightColor: scheme.onSurface.withValues(alpha: dark ? 0.08 : 0.06),
+      hoverColor: scheme.onSurface.withValues(alpha: dark ? 0.05 : 0.04),
+      focusColor: scheme.onSurface.withValues(alpha: dark ? 0.08 : 0.06),
       sliderTheme: SliderThemeData(
         year2023: false,
         activeTrackColor: scheme.primary,
