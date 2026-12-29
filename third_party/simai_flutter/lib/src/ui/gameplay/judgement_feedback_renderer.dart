@@ -433,6 +433,10 @@ class SimaiJudgementFeedbackRenderer {
       }
     }
     final position = _feedbackPosition(game, mirroredLocation);
+    // 外圈八键统一让字顶朝向圆外，触摸区沿用上下半圈的可读方向。
+    final clockwise =
+        mirroredLocation.group == NoteGroup.tap ||
+        position.dy <= game.chartCenter.dy;
     final age = max(0.0, game.chartTime - record.judgedTime);
     // 每 1/30 秒换色，共四轮。以谱面时间为准，避免高刷屏加速闪烁。
     final flashPath = spec.flashAsset;
@@ -470,6 +474,7 @@ class SimaiJudgementFeedbackRenderer {
           game: game,
           position: position,
           primary: highlight ?? primaryImg,
+          clockwise: clockwise,
           highlightCritical: highlight != null,
           sub: subImg,
           animation: animation,
@@ -484,15 +489,13 @@ class SimaiJudgementFeedbackRenderer {
       mode,
       displayBreakScore: game.displayBreakScore,
     );
-    final timingFirst = mirroredLocation.group == NoteGroup.tap
-        ? _tapTimingFirst(mirroredLocation.index)
-        : position.dy <= game.chartCenter.dy;
-    final lines = presentation.lines(timingFirst: timingFirst);
+    final lines = presentation.lines(timingFirst: clockwise);
     if (lines.isEmpty) return;
 
     _paintArcComposite(
       canvas,
       game: game,
+      clockwise: clockwise,
       lines: lines,
       position: position,
       animation: animation,
@@ -558,7 +561,8 @@ class SimaiJudgementFeedbackRenderer {
             sub: subImg,
             animation: animation,
             isBreakEmphasis: spec.isBreakEmphasis,
-            uprightTangent: false,
+            clockwise: spriteGeometry.anchor.dy <= game.chartCenter.dy,
+            rotateWithRing: false,
           );
           return;
         }
@@ -598,6 +602,7 @@ class SimaiJudgementFeedbackRenderer {
       _paintArcComposite(
         canvas,
         game: game,
+        clockwise: position.dy <= game.chartCenter.dy,
         lines: lines,
         position: position,
         animation: animation,
@@ -615,17 +620,17 @@ class SimaiJudgementFeedbackRenderer {
     required SimaiJudgementAnimationState animation,
     required bool isBreakEmphasis,
     bool highlightCritical = false,
-    bool uprightTangent = true,
+    required bool clockwise,
+    bool rotateWithRing = true,
   }) {
     final int alpha = (animation.opacity * 255).round().clamp(0, 255);
     if (alpha <= 0) return;
 
     final delta = position - game.chartCenter;
-    final bool topHalf = delta.dy <= 0;
     double rotation = 0.0;
-    if (uprightTangent && delta.distance > 1e-9) {
+    if (rotateWithRing && delta.distance > 1e-9) {
       final centerAngle = atan2(delta.dy, delta.dx);
-      rotation = topHalf ? centerAngle + pi / 2 : centerAngle - pi / 2;
+      rotation = clockwise ? centerAngle + pi / 2 : centerAngle - pi / 2;
     }
 
     final double mainWidth =
@@ -665,10 +670,10 @@ class SimaiJudgementFeedbackRenderer {
       final double subWidth = mainWidth * 0.66;
       final double subHeight = subWidth * (sub.height / sub.width);
       // 依据 224×84 PNG 非透明像素边界（y=18..76）调整纵距，保持紧致而不重叠。
-      final double mainOffsetY = topHalf
+      final double mainOffsetY = clockwise
           ? mainHeight * 0.16
           : -mainHeight * 0.24;
-      final double subOffsetY = topHalf
+      final double subOffsetY = clockwise
           ? -mainHeight * 0.43
           : mainHeight * 0.40;
       drawPrimary(Offset(0, mainOffsetY));
@@ -970,6 +975,7 @@ class SimaiJudgementFeedbackRenderer {
   /// 单次 drawImageRect 绘制 1–2 行合批弧形判定字样（消除逐行变换与重复提交）。
   void _paintArcComposite(
     Canvas canvas, {
+    required bool clockwise,
     required SimaiGame game,
     required List<SimaiJudgementLine> lines,
     required Offset position,
@@ -984,7 +990,6 @@ class SimaiJudgementFeedbackRenderer {
     if (baseRadius <= 1e-9) return;
     final fontSize = (game.chartRadius * 0.064).clamp(13.0, 34.0).toDouble();
     final centerAngle = atan2(delta.dy, delta.dx);
-    final clockwise = delta.dy <= 0;
 
     final bitmap = _obtainArcCompositeBitmap(
       lines: lines,

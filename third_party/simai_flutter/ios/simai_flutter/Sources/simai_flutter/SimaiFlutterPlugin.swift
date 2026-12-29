@@ -1454,16 +1454,19 @@ private final class IOSAudioMuxer {
     timelineStartUs: Int64,
     mixParameters: inout [AVMutableAudioMixInputParameters]
   ) throws {
-    var sources: [String: (track: AVAssetTrack, durationUs: Int64)] = [:]
+    // 音轨对所属资源是弱引用，所有事件插入完成前必须保留音源。
+    var sources: [String: (asset: AVURLAsset, track: AVAssetTrack, durationUs: Int64)] = [:]
+    defer { withExtendedLifetime(sources) {} }
     for (kind, url) in urls {
       guard FileManager.default.fileExists(atPath: url.path) else { continue }
       let asset = AVURLAsset(url: url)
       guard let source = asset.tracks(withMediaType: .audio).first else { continue }
-      let rawSec = asset.duration.seconds
+      let trackSec = source.timeRange.duration.seconds
+      let rawSec = trackSec.isFinite && trackSec > 0 ? trackSec : asset.duration.seconds
       let durationUs: Int64 = (rawSec.isFinite && rawSec > 0)
         ? min(max(1, Int64(rawSec * 1_000_000)), 5_000_000)
         : 200_000
-      sources[kind] = (track: source, durationUs: durationUs)
+      sources[kind] = (asset: asset, track: source, durationUs: durationUs)
     }
     // 对齐 Majdata：每种判定音色独占一条轨，1ms 窗内去重并截断上一声尾音。
     var eventsByKind: [String: [(startUs: Int64, volume: Float)]] = [:]
@@ -1479,6 +1482,8 @@ private final class IOSAudioMuxer {
     var cancelledCheckCounter = 0
     for (kind, rawGroup) in eventsByKind.sorted(by: { $0.key < $1.key }) {
       guard let info = sources[kind] else { continue }
+      let start = info.track.timeRange.start
+      let trackStart = start.isNumeric ? start : CMTime.zero
       let sortedGroup = rawGroup.sorted { $0.startUs < $1.startUs }
       var deduped: [(startUs: Int64, volume: Float)] = []
       for item in sortedGroup {
@@ -1502,14 +1507,23 @@ private final class IOSAudioMuxer {
         let endUs = min(totalDurationUs, nextStartUs)
         let insertUs = min(info.durationUs - sourceStartUs, endUs - targetStartUs)
         if insertUs > 0 {
-          try track.insertTimeRange(
-            CMTimeRange(
-              start: CMTime(value: sourceStartUs, timescale: 1_000_000),
-              duration: CMTime(value: insertUs, timescale: 1_000_000)
-            ),
-            of: info.track,
-            at: CMTime(value: targetStartUs, timescale: 1_000_000)
+          let range = CMTimeRange(
+            start: CMTimeAdd(trackStart, CMTime(value: sourceStartUs, timescale: 1_000_000)),
+            duration: CMTime(value: insertUs, timescale: 1_000_000)
           )
+          do {
+            try track.insertTimeRange(
+              range, of: info.track, at: CMTime(value: targetStartUs, timescale: 1_000_000)
+            )
+          } catch {
+            let failure = error as NSError
+            let cause = failure.userInfo[NSUnderlyingErrorKey] as? NSError
+            let underlying = cause.map { "\($0.domain)/\($0.code)" } ?? "-"
+            NSLog("%@", "[SimaiExport] kind=\(kind) sourceSec=\(range.start.seconds) " +
+              "targetUs=\(targetStartUs) durationUs=\(insertUs) asset=\(info.track.asset != nil) " +
+              "error=\(failure.domain)/\(failure.code) underlying=\(underlying)")
+            throw error
+          }
           let gain = min(Float(1.0), Float(Double(item.volume) * 0.82))
           trackEvents.append((targetStartUs, gain))
         }
