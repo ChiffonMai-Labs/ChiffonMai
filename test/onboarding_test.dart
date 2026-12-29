@@ -125,7 +125,7 @@ void main() {
     expect(await OnboardingStateStore.instance.shouldShow(), isTrue);
   });
 
-  testWidgets('六页引导可以逐页浏览并完成返回', (tester) async {
+  testWidgets('两步引导可以逐页浏览并完成返回', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.binding.setSurfaceSize(const Size(430, 940));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -150,22 +150,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('欢迎来到 ChiffonMai'), findsOneWidget);
+    expect(find.text('曲库'), findsOneWidget);
+    expect(find.text('同步成绩'), findsOneWidget);
+    expect(find.text('主题'), findsOneWidget);
     expect(find.text('下一步'), findsOneWidget);
     expect(find.text('跳过'), findsNothing);
     expect(find.byType(Checkbox), findsNothing);
-
-    await tester.tap(find.text('下一步'));
-    await tester.pumpAndSettle();
-    expect(find.text('先认识一下 ChiffonMai'), findsOneWidget);
-
-    await tester.tap(find.text('下一步'));
-    await tester.pumpAndSettle();
-    expect(find.text('先刷新数据，再开始探索'), findsOneWidget);
-
-    await tester.tap(find.text('下一步'));
-    await tester.pumpAndSettle();
-    expect(find.text('把体验调成你喜欢的样子'), findsOneWidget);
-    expect(find.text('下一步'), findsOneWidget);
 
     await tester.tap(find.text('下一步'));
     await tester.pumpAndSettle();
@@ -175,28 +165,23 @@ void main() {
     expect(find.textContaining('我们会处理你的游玩记录'), findsOneWidget);
     expect(find.textContaining('管理或撤回已授予的权限'), findsOneWidget);
     expect(find.text('未满14周岁，由监护人完成同意'), findsOneWidget);
-    expect(find.text('下一步'), findsOneWidget);
-
-    final next = find.widgetWithText(FilledButton, '下一步');
-    expect(find.widgetWithText(TextButton, '允许'), findsNothing);
-    expect(tester.widget<FilledButton>(next).onPressed, isNull);
-    expect(permissionRequests, 0);
-    await tester.tap(find.byType(Checkbox));
-    await tester.pumpAndSettle();
-    expect(tester.widget<FilledButton>(next).onPressed, isNotNull);
-    await tester.tap(find.byType(Checkbox));
-    await tester.pumpAndSettle();
-    expect(tester.widget<FilledButton>(next).onPressed, isNull);
-    await tester.tap(find.byType(Checkbox));
-    await tester.pumpAndSettle();
-    expect(permissionRequests, 0);
-
-    await tester.tap(find.text('下一步'));
-    await tester.pumpAndSettle();
-    expect(find.text('准备完成！'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, '开始探索'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(FilledButton, '开始探索'));
+    final start = find.widgetWithText(FilledButton, '开始探索');
+    expect(find.widgetWithText(TextButton, '允许'), findsNothing);
+    expect(tester.widget<FilledButton>(start).onPressed, isNull);
+    expect(permissionRequests, 0);
+    await tester.tap(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(start).onPressed, isNotNull);
+    await tester.tap(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(start).onPressed, isNull);
+    await tester.tap(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    expect(permissionRequests, 0);
+
+    await tester.tap(start);
     await tester.pumpAndSettle();
     expect(find.text('打开引导'), findsOneWidget);
     expect(permissionRequests, 0);
@@ -207,10 +192,8 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const MaterialApp(home: OnboardingPage()));
     await tester.pumpAndSettle();
-    for (var i = 0; i < 4; i++) {
-      await tester.tap(find.text('下一步'));
-      await tester.pumpAndSettle();
-    }
+    await tester.tap(find.text('下一步'));
+    await tester.pumpAndSettle();
     final entry = find.text('未满14周岁，由监护人完成同意');
     await tester.ensureVisible(entry);
     await tester.tap(entry);
@@ -226,10 +209,8 @@ void main() {
     expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('把体验调成你喜欢的样子'), findsOneWidget);
+    expect(find.text('欢迎来到 ChiffonMai'), findsOneWidget);
     expect(await OnboardingStateStore.instance.shouldShow(), isTrue);
-    await tester.tap(find.text('下一步'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('下一步'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('开始探索'));

@@ -115,7 +115,8 @@ class _AppEntryPageState extends State<AppEntryPage> {
       }
     } catch (_) {}
     if (!mounted) return;
-    if (_justCompletedOnboarding) {
+    final isFirstRunAfterOnboarding = _justCompletedOnboarding;
+    if (isFirstRunAfterOnboarding) {
       _justCompletedOnboarding = false;
       final shouldShowBindingGuide =
           await OnboardingStateStore.instance.shouldShowAccountBindingGuide();
@@ -134,7 +135,9 @@ class _AppEntryPageState extends State<AppEntryPage> {
               .markAccountBindingGuideCompleted();
         }
       }
-      if (!mounted) return;
+      // 首次完成引导进入主页时不叠加公告与更新弹窗，避免冷启动连环打断；
+      // 完整性校验已在上方完成，静默更新角标仍由 main.dart 正常检测。
+      return;
     }
     final service = AnnouncementService();
     // 主界面就绪后再加载公告，不在引导期间触发额外请求和解析。

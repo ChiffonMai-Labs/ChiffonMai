@@ -36,47 +36,17 @@ class _OnboardingPageState extends State<OnboardingPage> {
   late final TapGestureRecognizer _privacyTap;
   DateTime? _lastBack;
 
-  static const _steps = <_OnboardingStepData>[
-    _OnboardingStepData(
-      hero: _OnboardingHero.navigation,
-      title: '先认识一下 ChiffonMai',
-      description: '五个标签页，想找的东西都在这里。',
-      rows: [
-        _OnboardingRow(Icons.home_rounded, '首页', '个人概况、常用功能、同步和服务器状态'),
-        _OnboardingRow(Icons.library_music_rounded, '曲库', '查歌曲、看谱面、找收藏品'),
-        _OnboardingRow(Icons.leaderboard_rounded, '成绩', 'Best50、推分工具和排行榜'),
-        _OnboardingRow(Icons.sports_esports_rounded, '游玩', '出勤找机厅，休闲猜歌和听歌'),
-        _OnboardingRow(Icons.person_rounded, '我的', '账号、刷新数据和各种设置'),
-      ],
-    ),
-    _OnboardingStepData(
-      hero: _OnboardingHero.sync,
-      title: '先刷新数据，再开始探索',
-      description: '刷新数据会准备曲库、定数、标签和成绩。\n不登录也可以先逛逛。',
-      rows: [
-        _OnboardingRow(Icons.refresh_rounded, '拉取成绩并更新数据', '在「我的」页，或点首页的 Rating 进入'),
-        _OnboardingRow(Icons.sync_rounded, '同步成绩', '水鱼、落雪和 AWMC NET，需先绑定账号'),
-        _OnboardingRow(Icons.autorenew_rounded, '自动同步', '开启后每天分时处理，首页随时能看结果'),
-      ],
-    ),
-    _OnboardingStepData(
-      hero: _OnboardingHero.theme,
-      title: '把体验调成你喜欢的样子',
-      description: '都在「我的」页的设置里，随时可以改。',
-      rows: [
-        _OnboardingRow(Icons.dark_mode_rounded, '主题', '浅色、深色、纯黑或跟随系统，还能换主题色'),
-        _OnboardingRow(Icons.wallpaper_rounded, '背景', '自定义背景图、装饰图和覆层'),
-        _OnboardingRow(Icons.swipe_rounded, '导航', '三种导航栏样式，动画和滑动切换可开关'),
-        _OnboardingRow(Icons.celebration_rounded, '纸屑', '刷新或同步成功时放一点纸屑'),
-      ],
-    ),
+  static const _highlights = <_OnboardingRow>[
+    _OnboardingRow(Icons.library_music_rounded, '曲库', '查歌曲、看谱面、找收藏品'),
+    _OnboardingRow(Icons.sync_rounded, '同步成绩', '水鱼、落雪和 AWMC NET，需先绑定账号'),
+    _OnboardingRow(Icons.dark_mode_rounded, '主题', '浅色、深色、纯黑或跟随系统，还能换主题色'),
   ];
 
-  int get _pageCount => _steps.length + 3;
+  static const int _pageCount = 2;
   bool get _isLastPage => _page == _pageCount - 1;
-  bool get _isConsentPage => _page == _pageCount - 2;
+  bool get _isConsentPage => _page == _pageCount - 1;
   bool get _canProceed =>
-      !_closing && !_changingPage && (!(_isConsentPage || _isLastPage) || _hasAgreed);
+      !_closing && !_changingPage && (!_isConsentPage || _hasAgreed);
 
   @override
   void initState() {
@@ -280,13 +250,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 },
                 itemBuilder: (context, index) {
                   if (index == 0) return _buildWelcomeStep(context);
-                  if (index <= _steps.length) {
-                    return _buildStep(context, _steps[index - 1]);
-                  }
-                  if (index == _steps.length + 1) {
-                    return _buildAgreementStep(context);
-                  }
-                  return _buildCompletionStep(context);
+                  return _buildAgreementStep(context);
                 },
               ),
             ),
@@ -337,84 +301,88 @@ class _OnboardingPageState extends State<OnboardingPage> {
     );
   }
 
-  /// 欢迎页和完成页：图标 + 大标题 + 说明，整组垂直居中。
-  Widget _buildCharacterStep(
-    BuildContext context, {
-    required Widget visual,
-    required String title,
-    required String description,
-  }) {
+  /// 第 1 步（欢迎与核心速览）：图标 + 标题 + 3 条核心价值卡片，小屏或大字号自动滚动。
+  Widget _buildWelcomeStep(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        padding: const EdgeInsets.fromLTRB(
+            AppDesignTokens.gutter, 20, AppDesignTokens.gutter, 12),
         child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: constraints.maxHeight - 32),
+          constraints: BoxConstraints(
+            minHeight: (constraints.maxHeight - 32).clamp(0.0, double.infinity),
+          ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               EntranceAnimation(
-                offset: const Offset(0, 16),
-                scaleFrom: 0.9,
-                child: visual,
-              ),
-              const SizedBox(height: 24),
-              EntranceAnimation(
-                baseDelay: const Duration(milliseconds: 80),
-                child: Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w800,
-                    height: 1.25,
-                    color: scheme.onSurface,
+                offset: const Offset(0, 12),
+                scaleFrom: 0.94,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
+                  decoration: BoxDecoration(
+                    borderRadius:
+                        BorderRadius.circular(AppDesignTokens.radiusCard),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        scheme.primary.withValues(alpha: 0.18),
+                        scheme.primary.withValues(alpha: 0.05),
+                      ],
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      const AppLauncherIcon(size: 84),
+                      const SizedBox(height: 18),
+                      Text(
+                        context.l10n.flowWelcomeToChiffonMai,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                          height: 1.25,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        context.l10n.flowSongsChartsScoresAndUsefulToolsAll,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          height: 1.5,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
-              EntranceAnimation(
-                baseDelay: const Duration(milliseconds: 140),
-                child: Text(
-                  description,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 15,
-                    height: 1.5,
-                    color: scheme.onSurfaceVariant,
-                  ),
+              const SizedBox(height: 16),
+              AppCard(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (index, row) in _highlights.indexed)
+                      EntranceAnimation(
+                        index: index,
+                        baseDelay: const Duration(milliseconds: 120),
+                        offset: const Offset(0, 8),
+                        duration: const Duration(milliseconds: 300),
+                        child: _buildStepRow(context, row, index > 0),
+                      ),
+                  ],
                 ),
               ),
             ],
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildWelcomeStep(BuildContext context) {
-    return _buildCharacterStep(
-      context,
-      visual: const AppLauncherIcon(size: 96),
-      title: context.l10n.flowWelcomeToChiffonMai,
-      // 手动断句：两行长度相近，不会只剩一个字掉到下一行
-      description: context.l10n.flowSongsChartsScoresAndUsefulToolsAll,
-    );
-  }
-
-  Widget _buildCompletionStep(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return _buildCharacterStep(
-      context,
-      visual: Container(
-        width: 96,
-        height: 96,
-        decoration:
-            BoxDecoration(color: scheme.primary, shape: BoxShape.circle),
-        child: Icon(Icons.check_rounded, size: 56, color: scheme.onPrimary),
-      ),
-      title: context.l10n.flowAllSet,
-      description: context.l10n.flowStartExploringWithASong,
     );
   }
 
@@ -437,8 +405,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   EntranceAnimation(
                     offset: const Offset(0, 12),
                     scaleFrom: 0.96,
-                    child: _OnboardingHeroArt(
-                      hero: _OnboardingHero.agreement,
+                    child: _OnboardingAgreementArt(
                       height:
                           (constraints.maxHeight * 0.24).clamp(150.0, 200.0),
                     ),
@@ -639,86 +606,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
     );
   }
 
-  /// 中间几页：插画和标题的位置每页都一样，功能卡片撑满剩下的高度，
-  /// 行数不同时只改变行距，页面下方不留空。放不下（大字体、小窗）时整页滚动。
-  Widget _buildStep(BuildContext context, _OnboardingStepData step) {
-    final scheme = Theme.of(context).colorScheme;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        const verticalPadding = 32.0;
-        return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-              AppDesignTokens.gutter, 20, AppDesignTokens.gutter, 12),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: constraints.maxHeight - verticalPadding,
-            ),
-            child: IntrinsicHeight(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  EntranceAnimation(
-                    offset: const Offset(0, 12),
-                    scaleFrom: 0.96,
-                    child: _OnboardingHeroArt(
-                      hero: step.hero,
-                      height: (constraints.maxHeight * 0.24).clamp(150.0, 200.0),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  EntranceAnimation(
-                    baseDelay: const Duration(milliseconds: 80),
-                    child: Text(
-                      context.featureText(step.title),
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        height: 1.25,
-                        color: scheme.onSurface,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  EntranceAnimation(
-                    baseDelay: const Duration(milliseconds: 120),
-                    child: Text(
-                      context.featureText(step.description),
-                      style: TextStyle(
-                          fontSize: 14.5,
-                          height: 1.5,
-                          color: scheme.onSurfaceVariant),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Expanded(
-                    child: AppCard(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final (index, row) in step.rows.indexed)
-                            Expanded(
-                              child: EntranceAnimation(
-                                index: index,
-                                baseDelay: const Duration(milliseconds: 160),
-                                offset: const Offset(0, 8),
-                                duration: const Duration(milliseconds: 320),
-                                child: _buildStepRow(context, row, index > 0),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   Widget _buildStepRow(
       BuildContext context, _OnboardingRow row, bool showDivider) {
     final scheme = Theme.of(context).colorScheme;
@@ -771,14 +658,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 }
 
-enum _OnboardingHero { navigation, sync, theme, agreement }
-
-/// 每一步顶上的小插画，都用真实的界面元素拼出来，不占安装包体积。
-class _OnboardingHeroArt extends StatelessWidget {
-  final _OnboardingHero hero;
+/// 协议页顶部插画：盾牌图标配两枚可直达协议正文的胶囊。
+class _OnboardingAgreementArt extends StatelessWidget {
   final double height;
 
-  const _OnboardingHeroArt({required this.hero, required this.height});
+  const _OnboardingAgreementArt({required this.height});
 
   @override
   Widget build(BuildContext context) {
@@ -797,140 +681,10 @@ class _OnboardingHeroArt extends StatelessWidget {
         ),
       ),
       alignment: Alignment.center,
-      child: switch (hero) {
-        _OnboardingHero.navigation => _navigation(context),
-        _OnboardingHero.sync => _sync(context),
-        _OnboardingHero.theme => _theme(context),
-        _OnboardingHero.agreement => _agreement(context),
-      },
+      child: _agreement(context),
     );
   }
 
-  Widget _navigation(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    const icons = [
-      Icons.home_rounded,
-      Icons.library_music_rounded,
-      Icons.leaderboard_rounded,
-      Icons.sports_esports_rounded,
-      Icons.person_rounded,
-    ];
-    return Container(
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        color: AppSurfaces.card(context),
-        borderRadius: BorderRadius.circular(AppDesignTokens.radiusPill),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < icons.length; i++)
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                color: i == 0 ? scheme.primary : null,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icons[i],
-                  size: 22,
-                  color: i == 0 ? scheme.onPrimary : scheme.onSurfaceVariant),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _sync(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    Widget chip(String label) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          decoration: BoxDecoration(
-            color: AppSurfaces.card(context),
-            borderRadius: BorderRadius.circular(AppDesignTokens.radiusPill),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              color: scheme.onSurface,
-            ),
-          ),
-        );
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Container(
-          width: 56,
-          height: 56,
-          decoration:
-              BoxDecoration(color: scheme.primary, shape: BoxShape.circle),
-          child: Icon(Icons.cloud_sync_rounded,
-              size: 30, color: scheme.onPrimary),
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 6,
-          children: [chip(context.l10n.featureFish), chip(context.l10n.featureLxns), chip('AWMC NET')],
-        ),
-      ],
-    );
-  }
-
-  Widget _theme(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    Widget card(Color background, Color foreground, String label, double turn,
-            double dy) =>
-        Transform.translate(
-          offset: Offset(0, dy),
-          child: Transform.rotate(
-            angle: turn,
-            child: Container(
-              width: 76,
-              height: 96,
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: background,
-                borderRadius:
-                    BorderRadius.circular(AppDesignTokens.radiusMedium),
-                border: Border.all(color: scheme.outlineVariant),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 18,
-                    height: 18,
-                    decoration: BoxDecoration(
-                        color: scheme.primary, shape: BoxShape.circle),
-                  ),
-                  const Spacer(),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: foreground,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        card(const Color(0xFFF7FAF9), const Color(0xFF1B2B2B), context.l10n.lightMode, -0.08, 6),
-        card(const Color(0xFF1F2A2A), const Color(0xFFE6EEEE), context.l10n.darkMode, 0, -4),
-        card(const Color(0xFF000000), const Color(0xFFFFFFFF), context.l10n.exportBlackTheme, 0.08, 6),
-      ],
-    );
-  }
-
-  /// 协议页顶部插画：盾牌图标配两枚可直达协议正文的胶囊。
   Widget _agreement(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     Widget docPill(AppLegalDocument document, IconData icon) => PressScale(
@@ -998,18 +752,4 @@ class _OnboardingRow {
   final String subtitle;
 
   const _OnboardingRow(this.icon, this.title, this.subtitle);
-}
-
-class _OnboardingStepData {
-  final _OnboardingHero hero;
-  final String title;
-  final String description;
-  final List<_OnboardingRow> rows;
-
-  const _OnboardingStepData({
-    required this.hero,
-    required this.title,
-    required this.description,
-    required this.rows,
-  });
 }
