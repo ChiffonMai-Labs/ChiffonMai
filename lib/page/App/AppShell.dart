@@ -60,16 +60,19 @@ class _AppShellState extends State<AppShell> {
   bool _firstFrameNotified = false;
   bool _lastAppleBar = false;
   double _horizontalDragDistance = 0;
-  Timer? _navSelectionDebounce;
-  int? _pendingIndex;
+  Timer? _unmountedSwitchTimer;
+  int? _pendingUnmountedIndex;
+  final ValueNotifier<int> _visualNavIndex = ValueNotifier<int>(0);
   int? _pendingPlayZoneSection;
   DateTime? _lastBackAt;
   late final Listenable _navBarListenable = Listenable.merge([
     NavigationPreferences.instance.barStyleListenable,
     NavigationPreferences.instance.transitionEnabledListenable,
+    _visualNavIndex,
   ]);
 
-  static const Duration _navDebounceDuration = Duration(milliseconds: 120);
+  // 仅对尚未完成首次挂载的页面保留极短合并窗口，避免极速连点扫过中间页时白白初始化磁盘/状态。
+  static const Duration _unmountedCoalesceDuration = Duration(milliseconds: 48);
 
   // ===== 5 个主分类标签（2026-11：出勤 + 休闲 合并为「游玩」） =====
   // 下标顺序即页面顺序：首页 0 / 曲库 1 / 成绩 2 / 游玩 3 / 我的 4。
@@ -171,7 +174,8 @@ class _AppShellState extends State<AppShell> {
 
   @override
   void dispose() {
-    _navSelectionDebounce?.cancel();
+    _unmountedSwitchTimer?.cancel();
+    _visualNavIndex.dispose();
     _activeFeatureTask.dispose();
     final nav = NavigationPreferences.instance;
     nav.swipeEnabledListenable.removeListener(_onNavigationPreferencesChanged);
@@ -205,30 +209,43 @@ class _AppShellState extends State<AppShell> {
     // 离开当前 Hub 时清理输入框焦点，避免返回首页后输入法重新拉起。
     FocusManager.instance.primaryFocus?.unfocus();
     final next = index.clamp(0, _tabs.length - 1);
-    if (next == _index && _pendingIndex == null) return;
+    // 第 0 帧立即更新导航栏选中态（仅重建导航栏自身，不触发整棵 AppShell 重建）。
+    _visualNavIndex.value = next;
+    _unmountedSwitchTimer?.cancel();
+
     if (next == _index) {
-      _pendingIndex = null;
-      _navSelectionDebounce?.cancel();
+      _pendingUnmountedIndex = null;
       return;
     }
 
-    _pendingIndex = next;
-    _navSelectionDebounce?.cancel();
-    _navSelectionDebounce = Timer(_navDebounceDuration, () {
-      if (!mounted || _pendingIndex == null) return;
-      final target = _pendingIndex!;
-      _pendingIndex = null;
-      if (target == _index) return;
-      setState(() => _index = target);
-      final pendingSection = _pendingPlayZoneSection;
-      if (target == _playZoneIndex && pendingSection != null) {
-        _pendingPlayZoneSection = null;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          _playZoneKey.currentState?.showSection(pendingSection);
-        });
-      }
+    final alreadyMounted = _viewportKey.currentState?.isMounted(next) ?? false;
+    if (alreadyMounted) {
+      _commitIndex(next);
+      return;
+    }
+
+    _pendingUnmountedIndex = next;
+    _unmountedSwitchTimer = Timer(_unmountedCoalesceDuration, () {
+      if (!mounted || _pendingUnmountedIndex == null) return;
+      _commitIndex(_pendingUnmountedIndex!);
     });
+  }
+
+  void _commitIndex(int target) {
+    _unmountedSwitchTimer?.cancel();
+    _pendingUnmountedIndex = null;
+    if (target != _index) {
+      setState(() => _index = target);
+    }
+    _visualNavIndex.value = _index;
+    final pendingSection = _pendingPlayZoneSection;
+    if (target == _playZoneIndex && pendingSection != null) {
+      _pendingPlayZoneSection = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _playZoneKey.currentState?.showSection(pendingSection);
+      });
+    }
   }
 
   void _onHorizontalDragStart(DragStartDetails _) {
@@ -430,85 +447,90 @@ class _AppShellState extends State<AppShell> {
         !MediaQuery.disableAnimationsOf(context);
     final slideDuration =
         animate ? const Duration(milliseconds: 360) : Duration.zero;
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(end: compact ? 0 : 1),
-      duration: slideDuration,
-      curve: Curves.easeOutCubic,
-      // expanded：1 是图标加文字，0 是纯图标。
-      builder: (context, expanded, _) => LayoutBuilder(
-        builder: (context, constraints) {
-          final railW = constraints.maxWidth;
-          final itemH =
-              railCompactItemH + (railItemH - railCompactItemH) * expanded;
-          final capsuleH = itemH * _tabs.length + railPadding * 2;
-          return RepaintBoundary(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(railW / 2),
-                boxShadow: [
-                  BoxShadow(
-                    color: scheme.shadow.withValues(alpha: 0.10),
-                    blurRadius: 24,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: Material(
-                color: AppSurfaces.card(context).withValues(alpha: 0.97),
-                borderRadius: BorderRadius.circular(railW / 2),
-                clipBehavior: Clip.antiAlias,
-                child: SizedBox(
-                  width: railW,
-                  height: capsuleH,
-                  child: Stack(
-                    children: [
-                      // 滑动的选中底块：只做平移，不触发布局。
-                      Positioned(
-                        left: railIndicatorInset,
-                        right: railIndicatorInset,
-                        top: railPadding,
-                        height: itemH,
-                        child: TweenAnimationBuilder<double>(
-                          tween: Tween<double>(end: _index.toDouble()),
-                          duration: slideDuration,
-                          curve: Curves.easeOutCubic,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: scheme.secondaryContainer,
-                              borderRadius: BorderRadius.circular(
-                                  (railW - railIndicatorInset * 2) / 2),
+    return ValueListenableBuilder<int>(
+      valueListenable: _visualNavIndex,
+      builder: (context, visualIndex, _) => TweenAnimationBuilder<double>(
+        tween: Tween<double>(end: compact ? 0 : 1),
+        duration: slideDuration,
+        curve: Curves.easeOutCubic,
+        // expanded：1 是图标加文字，0 是纯图标。
+        builder: (context, expanded, _) => LayoutBuilder(
+          builder: (context, constraints) {
+            final railW = constraints.maxWidth;
+            final itemH =
+                railCompactItemH + (railItemH - railCompactItemH) * expanded;
+            final capsuleH = itemH * _tabs.length + railPadding * 2;
+            return RepaintBoundary(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(railW / 2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: scheme.shadow.withValues(alpha: 0.10),
+                      blurRadius: 24,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Material(
+                  color: AppSurfaces.card(context).withValues(alpha: 0.97),
+                  borderRadius: BorderRadius.circular(railW / 2),
+                  clipBehavior: Clip.antiAlias,
+                  child: SizedBox(
+                    width: railW,
+                    height: capsuleH,
+                    child: Stack(
+                      children: [
+                        // 滑动的选中底块：只做平移，不触发布局。
+                        Positioned(
+                          left: railIndicatorInset,
+                          right: railIndicatorInset,
+                          top: railPadding,
+                          height: itemH,
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween<double>(end: visualIndex.toDouble()),
+                            duration: slideDuration,
+                            curve: Curves.easeOutCubic,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: scheme.secondaryContainer,
+                                borderRadius: BorderRadius.circular(
+                                    (railW - railIndicatorInset * 2) / 2),
+                              ),
+                            ),
+                            builder: (context, pos, child) =>
+                                Transform.translate(
+                              offset: Offset(0, pos * itemH),
+                              child: child,
                             ),
                           ),
-                          builder: (context, pos, child) => Transform.translate(
-                            offset: Offset(0, pos * itemH),
-                            child: child,
+                        ),
+                        Padding(
+                          padding:
+                              const EdgeInsets.symmetric(vertical: railPadding),
+                          child: Column(
+                            children: [
+                              for (int i = 0; i < _tabs.length; i++)
+                                _buildSideRailItem(
+                                  scheme,
+                                  i,
+                                  selectedIndex: visualIndex,
+                                  appleBar: appleBar,
+                                  animate: animate,
+                                  itemH: itemH,
+                                  expanded: expanded,
+                                ),
+                            ],
                           ),
                         ),
-                      ),
-                      Padding(
-                        padding:
-                            const EdgeInsets.symmetric(vertical: railPadding),
-                        child: Column(
-                          children: [
-                            for (int i = 0; i < _tabs.length; i++)
-                              _buildSideRailItem(
-                                scheme,
-                                i,
-                                appleBar: appleBar,
-                                animate: animate,
-                                itemH: itemH,
-                                expanded: expanded,
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -516,12 +538,13 @@ class _AppShellState extends State<AppShell> {
   Widget _buildSideRailItem(
     ColorScheme scheme,
     int i, {
+    required int selectedIndex,
     required bool appleBar,
     required bool animate,
     required double itemH,
     required double expanded,
   }) {
-    final selected = i == _index;
+    final selected = i == selectedIndex;
     final label = context.featureText(_tabs[i].label);
     final icon = appleBar
         ? (selected ? _cupertinoTabActiveIcons[i] : _cupertinoTabIcons[i])
@@ -598,6 +621,7 @@ class _AppShellState extends State<AppShell> {
 
   Widget _buildFloatingNavigation(ColorScheme scheme) {
     final navigation = NavigationPreferences.instance;
+    final visualIndex = _visualNavIndex.value;
     final destinations = [
       for (final tab in _tabs)
         LiquidGlassDestination(
@@ -609,7 +633,7 @@ class _AppShellState extends State<AppShell> {
     if (navigation.barStyle == NavigationBarStyle.expandingPill) {
       return ExpandingPillNavigationBar(
         height: barH,
-        selectedIndex: _index,
+        selectedIndex: visualIndex,
         onSelected: _selectIndex,
         animationEnabled: navigation.transitionEnabled,
         destinations: destinations,
@@ -618,7 +642,7 @@ class _AppShellState extends State<AppShell> {
     if (NavigationPreferences.instance.liquidGlassEnabled) {
       return LiquidGlassNavigationBar(
         height: barH,
-        selectedIndex: _index,
+        selectedIndex: visualIndex,
         onSelected: _selectIndex,
         animationEnabled: NavigationPreferences.instance.transitionEnabled,
         destinations: destinations,
@@ -660,7 +684,7 @@ class _AppShellState extends State<AppShell> {
                         width: pillW,
                         height: pillH,
                         child: TweenAnimationBuilder<double>(
-                          tween: Tween<double>(end: _index.toDouble()),
+                          tween: Tween<double>(end: visualIndex.toDouble()),
                           duration: pillDuration,
                           curve: Curves.easeOutCubic,
                           child: RepaintBoundary(
@@ -710,12 +734,12 @@ class _AppShellState extends State<AppShell> {
                                               child: child,
                                             ),
                                             child: Icon(
-                                              i == _index
+                                              i == visualIndex
                                                   ? _tabs[i].activeIcon
                                                   : _tabs[i].icon,
-                                              key: ValueKey(i == _index),
+                                              key: ValueKey(i == visualIndex),
                                               size: 22,
-                                              color: i == _index
+                                              color: i == visualIndex
                                                   ? scheme.onSecondaryContainer
                                                   : scheme.onSurfaceVariant,
                                             ),
@@ -734,11 +758,11 @@ class _AppShellState extends State<AppShell> {
                                             textAlign: TextAlign.center,
                                             style: TextStyle(
                                               fontSize: 11,
-                                              fontWeight: i == _index
+                                              fontWeight: i == visualIndex
                                                   ? FontWeight.w700
                                                   : FontWeight.w500,
                                               letterSpacing: 0,
-                                              color: i == _index
+                                              color: i == visualIndex
                                                   ? scheme.onSurface
                                                   : scheme.onSurfaceVariant,
                                             ),

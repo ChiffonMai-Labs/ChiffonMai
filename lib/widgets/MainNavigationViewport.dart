@@ -53,6 +53,10 @@ class MainNavigationViewportState extends State<MainNavigationViewport>
     setState(() => _mountedPages[index] = true);
   }
 
+  /// 指定下标页面是否已完成首次挂载。
+  bool isMounted(int index) =>
+      index >= 0 && index < _mountedPages.length && _mountedPages[index];
+
   @override
   void initState() {
     super.initState();
