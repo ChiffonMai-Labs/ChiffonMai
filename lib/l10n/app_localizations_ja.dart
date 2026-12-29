@@ -19623,4 +19623,159 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get surveyOpenSongDetail => '楽曲詳細を見る';
+
+  @override
+  String get livePortraitTitle => '動く立ち絵プレビュー';
+
+  @override
+  String get livePortraitSettingsHint =>
+      '完全自社実装の Flutter プレイヤー（chiffon-motion/1）。ローカルの .zip アニメパック読み込み、または HTTPS のリモートカタログからのオンデマンド取得に対応します。';
+
+  @override
+  String get livePortraitOpenButton => 'プレビューを開く';
+
+  @override
+  String get livePortraitImportButton => '.zip を読み込む';
+
+  @override
+  String livePortraitImportSuccess(String p0) {
+    return '立ち絵パック「$p0」を読み込みました';
+  }
+
+  @override
+  String get livePortraitDownloadButton => 'ダウンロード';
+
+  @override
+  String get livePortraitUpdateButton => '更新';
+
+  @override
+  String get livePortraitUseButton => '使用';
+
+  @override
+  String livePortraitDownloadSuccess(String p0) {
+    return '立ち絵パック「$p0」をダウンロードしました';
+  }
+
+  @override
+  String get livePortraitCatalogConfigButton => 'カタログ設定';
+
+  @override
+  String get livePortraitCatalogDialogTitle => 'リモートカタログを設定';
+
+  @override
+  String get livePortraitCatalogDialogHint =>
+      'HTTPS の catalog.json URL を入力してください。空欄の場合はローカル読み込みと内蔵サンプルのみ使用します。';
+
+  @override
+  String get livePortraitCatalogUrlError =>
+      '有効な https:// URL を入力するか、空欄にしてください。';
+
+  @override
+  String get livePortraitTriggerAction => 'リアクション再生';
+
+  @override
+  String get livePortraitPause => '一時停止';
+
+  @override
+  String get livePortraitResume => '再生';
+
+  @override
+  String get livePortraitSourceBuiltin => '内蔵サンプル';
+
+  @override
+  String get livePortraitSourceLocal => 'ローカル';
+
+  @override
+  String get livePortraitSourceRemote => 'リモート';
+
+  @override
+  String get livePortraitProceduralBadge => 'プログラム生成ベクター';
+
+  @override
+  String livePortraitModelMeta(String p0, String p1, String p2) {
+    return '$p0 ノード · $p1 モーション · $p2';
+  }
+
+  @override
+  String get livePortraitTapHint =>
+      'キャンバスをタップするとランダム動作を再生します。バックグラウンド時や視差効果オフ時は省電力のため自動停止します。';
+
+  @override
+  String get livePortraitInstalledTitle => '読み込み済みパック';
+
+  @override
+  String get livePortraitRemoteTitle => 'オンデマンド取得';
+
+  @override
+  String get livePortraitRemoteEmptyHint =>
+      'リモートカタログが未設定です。右上の「カタログ設定」から HTTPS の catalog.json を登録するか、ローカルの .zip パックを読み込んでください。';
+
+  @override
+  String get livePortraitRemoteNoItems => 'このカタログに利用可能なパックがありません。';
+
+  @override
+  String get livePortraitDeleteTitle => 'パックを削除';
+
+  @override
+  String livePortraitDeleteConfirm(String p0) {
+    return '「$p0」とローカルキャッシュを削除しますか？';
+  }
+
+  @override
+  String get livePortraitMute => 'ミュート';
+
+  @override
+  String get livePortraitUnmute => '音声をオン';
+
+  @override
+  String get livePortraitInUseBadge => '使用中';
+
+  @override
+  String get livePortraitSearchHint => 'パートナー名を検索';
+
+  @override
+  String get livePortraitSearchEmpty => '該当するパートナーがありません';
+
+  @override
+  String livePortraitPartnerCount(String p0) {
+    return '$p0 人';
+  }
+
+  @override
+  String livePortraitMotionVoiceSize(String p0, String p1) {
+    return 'アニメ $p0 · 音声 $p1';
+  }
+
+  @override
+  String get livePortraitVoiceReady => '音声あり';
+
+  @override
+  String get livePortraitVoiceMissing => '音声なし';
+
+  @override
+  String get livePortraitCatalogResetHint => '空欄にするとデフォルトのサーバーカタログに戻ります。';
+
+  @override
+  String livePortraitStorageSummary(String p0, String p1) {
+    return '$p0 件キャッシュ · 合計 $p1';
+  }
+
+  @override
+  String get livePortraitTapHintWithVoice =>
+      'キャンバスをタップするとランダム動作と音声を再生します。バックグラウンド時や視差効果オフ時は自動停止します。';
+
+  @override
+  String get livePortraitPartnerPickerTitle => 'パートナーを選んでダウンロード';
+
+  @override
+  String get livePortraitLocalSectionTitle => '内蔵・ローカル';
+
+  @override
+  String get livePortraitVoiceUpdateHint => '音声更新あり';
+
+  @override
+  String get settingsAdvancedAppearanceTitle => '高度な外観とエフェクト';
+
+  @override
+  String get settingsAdvancedAppearanceSubtitle => '表示モード · 装飾画像 · 紙吹雪・波形バー';
 }

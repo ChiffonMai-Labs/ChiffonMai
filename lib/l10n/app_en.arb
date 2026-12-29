@@ -5922,5 +5922,89 @@
   "surveyEndedBannerBody": "New submissions and edits are closed. You can still view published results.",
   "surveyNotStartedBannerTitle": "This poll or survey has not started yet",
   "surveyNotStartedBannerBody": "Please come back after it opens.",
-  "surveyOpenSongDetail": "Open song details"
+  "surveyOpenSongDetail": "Open song details",
+  "livePortraitTitle": "Live portrait preview",
+  "livePortraitSettingsHint": "Custom Flutter player (chiffon-motion/1). Import local .zip animation packs or configure an HTTPS remote catalog for on-demand downloads. Contains no third-party copyrighted assets.",
+  "livePortraitOpenButton": "Open preview",
+  "livePortraitImportButton": "Import .zip",
+  "livePortraitImportSuccess": "Imported portrait pack \"{p0}\"",
+  "@livePortraitImportSuccess": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "livePortraitDownloadButton": "Download",
+  "livePortraitUpdateButton": "Update",
+  "livePortraitUseButton": "Use",
+  "livePortraitDownloadSuccess": "Downloaded portrait pack \"{p0}\"",
+  "@livePortraitDownloadSuccess": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "livePortraitCatalogConfigButton": "Catalog",
+  "livePortraitCatalogDialogTitle": "Configure remote catalog",
+  "livePortraitCatalogDialogHint": "Enter an HTTPS catalog.json URL, or leave blank to use local imports and the built-in demo only.",
+  "livePortraitCatalogUrlError": "Enter a valid https:// URL or leave blank to disable remote downloads.",
+  "livePortraitTriggerAction": "Trigger action",
+  "livePortraitPause": "Pause",
+  "livePortraitResume": "Play",
+  "livePortraitSourceBuiltin": "Built-in demo",
+  "livePortraitSourceLocal": "Local import",
+  "livePortraitSourceRemote": "Remote cache",
+  "livePortraitProceduralBadge": "Procedural vector",
+  "livePortraitModelMeta": "{p0} nodes · {p1} clips · {p2}",
+  "@livePortraitModelMeta": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" },
+      "p2": { "type": "String" }
+    }
+  },
+  "livePortraitTapHint": "Tap the stage for a random action or pick a clip above. Playback pauses automatically in the background or with reduced motion.",
+  "livePortraitInstalledTitle": "Installed packs",
+  "livePortraitRemoteTitle": "On-demand remote packs",
+  "livePortraitRemoteEmptyHint": "No remote catalog configured yet. Tap Catalog above to enter your HTTPS catalog.json URL, or import a local .zip pack.",
+  "livePortraitRemoteNoItems": "No packs available in this catalog.",
+  "livePortraitDeleteTitle": "Delete pack",
+  "livePortraitDeleteConfirm": "Delete \"{p0}\" and its cached files?",
+  "@livePortraitDeleteConfirm": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "livePortraitMute": "Mute",
+  "livePortraitUnmute": "Unmute",
+  "livePortraitInUseBadge": "Active",
+  "livePortraitSearchHint": "Search partner name",
+  "livePortraitSearchEmpty": "No matching partners",
+  "livePortraitPartnerCount": "{p0} partners",
+  "@livePortraitPartnerCount": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "livePortraitMotionVoiceSize": "Motion {p0} · Voice {p1}",
+  "@livePortraitMotionVoiceSize": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" }
+    }
+  },
+  "livePortraitVoiceReady": "Audio ready",
+  "livePortraitVoiceMissing": "No audio",
+  "livePortraitCatalogResetHint": "Leave blank to use the default server partner catalog for on-demand motion and audio downloads.",
+  "livePortraitStorageSummary": "{p0} cached · {p1} total",
+  "@livePortraitStorageSummary": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" }
+    }
+  },
+  "livePortraitTapHintWithVoice": "Tap the stage for a random action and sound, or pick a clip above. Pauses automatically in the background or with reduced motion.",
+  "livePortraitPartnerPickerTitle": "Choose a partner to download",
+  "livePortraitLocalSectionTitle": "Built-in & local",
+  "livePortraitVoiceUpdateHint": "Audio update",
+  "settingsAdvancedAppearanceTitle": "Advanced appearance & effects",
+  "settingsAdvancedAppearanceSubtitle": "Display mode · Decoration · Confetti & wavy progress"
 }

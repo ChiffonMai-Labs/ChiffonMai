@@ -12934,5 +12934,89 @@
   "surveyEndedBannerBody": "目前已停止收集新答卷或修改，你仍可查看公开统计结果。",
   "surveyNotStartedBannerTitle": "本次活动或问卷尚未开始",
   "surveyNotStartedBannerBody": "请在开放时间后再来参与。",
-  "surveyOpenSongDetail": "查看歌曲详情"
+  "surveyOpenSongDetail": "查看歌曲详情",
+  "livePortraitTitle": "动态立绘预览",
+  "livePortraitSettingsHint": "纯自研 Flutter 播放器（chiffon-motion/1），支持本机导入 .zip 动画包或配置 HTTPS 远端目录按需下载，不含任何第三方受版权保护素材。",
+  "livePortraitOpenButton": "打开预览页",
+  "livePortraitImportButton": "导入 .zip",
+  "livePortraitImportSuccess": "已导入立绘包「{p0}」",
+  "@livePortraitImportSuccess": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "livePortraitDownloadButton": "下载",
+  "livePortraitUpdateButton": "更新",
+  "livePortraitUseButton": "使用",
+  "livePortraitDownloadSuccess": "已下载立绘包「{p0}」",
+  "@livePortraitDownloadSuccess": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "livePortraitCatalogConfigButton": "资源源",
+  "livePortraitCatalogDialogTitle": "配置远端立绘目录",
+  "livePortraitCatalogDialogHint": "填写 HTTPS 的 catalog.json 地址，留空则仅使用本机导入与内置示例。",
+  "livePortraitCatalogUrlError": "请输入有效的 https:// 地址，或留空关闭远端目录。",
+  "livePortraitTriggerAction": "触发互动动作",
+  "livePortraitPause": "暂停",
+  "livePortraitResume": "播放",
+  "livePortraitSourceBuiltin": "内置示例",
+  "livePortraitSourceLocal": "本机导入",
+  "livePortraitSourceRemote": "远端缓存",
+  "livePortraitProceduralBadge": "程序化矢量",
+  "livePortraitModelMeta": "{p0} 个图层节点 · {p1} 个动作 · {p2}",
+  "@livePortraitModelMeta": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" },
+      "p2": { "type": "String" }
+    }
+  },
+  "livePortraitTapHint": "点击画布可触发随机互动动作，或点上方胶囊切换动作；退到后台或开启减少动态效果会自动暂停以省电。",
+  "livePortraitInstalledTitle": "已安装立绘包",
+  "livePortraitRemoteTitle": "远端按需下载",
+  "livePortraitRemoteEmptyHint": "尚未配置远端目录。你可以点击右上角「资源源」填入自建 HTTPS catalog.json，或直接导入本机 .zip 动画包。",
+  "livePortraitRemoteNoItems": "当前目录中没有可用的立绘包。",
+  "livePortraitDeleteTitle": "删除立绘包",
+  "livePortraitDeleteConfirm": "确定要删除「{p0}」及其本地缓存文件吗？",
+  "@livePortraitDeleteConfirm": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "livePortraitMute": "静音",
+  "livePortraitUnmute": "开启声音",
+  "livePortraitInUseBadge": "使用中",
+  "livePortraitSearchHint": "搜索搭档名称",
+  "livePortraitSearchEmpty": "没有匹配的搭档",
+  "livePortraitPartnerCount": "{p0} 位搭档",
+  "@livePortraitPartnerCount": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "livePortraitMotionVoiceSize": "动图 {p0} · 语音 {p1}",
+  "@livePortraitMotionVoiceSize": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" }
+    }
+  },
+  "livePortraitVoiceReady": "含互动音效",
+  "livePortraitVoiceMissing": "无语音",
+  "livePortraitCatalogResetHint": "留空则恢复默认服务端搭档目录，并支持按搭档单独下载动图与语音。",
+  "livePortraitStorageSummary": "已缓存 {p0} 位搭档 · 共 {p1}",
+  "@livePortraitStorageSummary": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" }
+    }
+  },
+  "livePortraitTapHintWithVoice": "点击画布触发随机动作与互动音效，或点上方胶囊切换；退到后台或开启减少动态效果会自动暂停。",
+  "livePortraitPartnerPickerTitle": "选择搭档并按需下载",
+  "livePortraitLocalSectionTitle": "内置与本机导入",
+  "livePortraitVoiceUpdateHint": "语音有更新",
+  "settingsAdvancedAppearanceTitle": "高级外观与实验性动效",
+  "settingsAdvancedAppearanceSubtitle": "界面模式 · 装饰图 · 纸屑与波浪进度条"
 }

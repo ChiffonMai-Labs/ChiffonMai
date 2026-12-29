@@ -33852,6 +33852,276 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'查看歌曲详情'**
   String get surveyOpenSongDetail;
+
+  /// No description provided for @livePortraitTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'动态立绘预览'**
+  String get livePortraitTitle;
+
+  /// No description provided for @livePortraitSettingsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'纯自研 Flutter 播放器（chiffon-motion/1），支持本机导入 .zip 动画包或配置 HTTPS 远端目录按需下载，不含任何第三方受版权保护素材。'**
+  String get livePortraitSettingsHint;
+
+  /// No description provided for @livePortraitOpenButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开预览页'**
+  String get livePortraitOpenButton;
+
+  /// No description provided for @livePortraitImportButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入 .zip'**
+  String get livePortraitImportButton;
+
+  /// No description provided for @livePortraitImportSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导入立绘包「{p0}」'**
+  String livePortraitImportSuccess(String p0);
+
+  /// No description provided for @livePortraitDownloadButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载'**
+  String get livePortraitDownloadButton;
+
+  /// No description provided for @livePortraitUpdateButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新'**
+  String get livePortraitUpdateButton;
+
+  /// No description provided for @livePortraitUseButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用'**
+  String get livePortraitUseButton;
+
+  /// No description provided for @livePortraitDownloadSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'已下载立绘包「{p0}」'**
+  String livePortraitDownloadSuccess(String p0);
+
+  /// No description provided for @livePortraitCatalogConfigButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'资源源'**
+  String get livePortraitCatalogConfigButton;
+
+  /// No description provided for @livePortraitCatalogDialogTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'配置远端立绘目录'**
+  String get livePortraitCatalogDialogTitle;
+
+  /// No description provided for @livePortraitCatalogDialogHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'填写 HTTPS 的 catalog.json 地址，留空则仅使用本机导入与内置示例。'**
+  String get livePortraitCatalogDialogHint;
+
+  /// No description provided for @livePortraitCatalogUrlError.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入有效的 https:// 地址，或留空关闭远端目录。'**
+  String get livePortraitCatalogUrlError;
+
+  /// No description provided for @livePortraitTriggerAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'触发互动动作'**
+  String get livePortraitTriggerAction;
+
+  /// No description provided for @livePortraitPause.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂停'**
+  String get livePortraitPause;
+
+  /// No description provided for @livePortraitResume.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放'**
+  String get livePortraitResume;
+
+  /// No description provided for @livePortraitSourceBuiltin.
+  ///
+  /// In zh, this message translates to:
+  /// **'内置示例'**
+  String get livePortraitSourceBuiltin;
+
+  /// No description provided for @livePortraitSourceLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机导入'**
+  String get livePortraitSourceLocal;
+
+  /// No description provided for @livePortraitSourceRemote.
+  ///
+  /// In zh, this message translates to:
+  /// **'远端缓存'**
+  String get livePortraitSourceRemote;
+
+  /// No description provided for @livePortraitProceduralBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'程序化矢量'**
+  String get livePortraitProceduralBadge;
+
+  /// No description provided for @livePortraitModelMeta.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0} 个图层节点 · {p1} 个动作 · {p2}'**
+  String livePortraitModelMeta(String p0, String p1, String p2);
+
+  /// No description provided for @livePortraitTapHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'点击画布可触发随机互动动作，或点上方胶囊切换动作；退到后台或开启减少动态效果会自动暂停以省电。'**
+  String get livePortraitTapHint;
+
+  /// No description provided for @livePortraitInstalledTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已安装立绘包'**
+  String get livePortraitInstalledTitle;
+
+  /// No description provided for @livePortraitRemoteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'远端按需下载'**
+  String get livePortraitRemoteTitle;
+
+  /// No description provided for @livePortraitRemoteEmptyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未配置远端目录。你可以点击右上角「资源源」填入自建 HTTPS catalog.json，或直接导入本机 .zip 动画包。'**
+  String get livePortraitRemoteEmptyHint;
+
+  /// No description provided for @livePortraitRemoteNoItems.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前目录中没有可用的立绘包。'**
+  String get livePortraitRemoteNoItems;
+
+  /// No description provided for @livePortraitDeleteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除立绘包'**
+  String get livePortraitDeleteTitle;
+
+  /// No description provided for @livePortraitDeleteConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定要删除「{p0}」及其本地缓存文件吗？'**
+  String livePortraitDeleteConfirm(String p0);
+
+  /// No description provided for @livePortraitMute.
+  ///
+  /// In zh, this message translates to:
+  /// **'静音'**
+  String get livePortraitMute;
+
+  /// No description provided for @livePortraitUnmute.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启声音'**
+  String get livePortraitUnmute;
+
+  /// No description provided for @livePortraitInUseBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用中'**
+  String get livePortraitInUseBadge;
+
+  /// No description provided for @livePortraitSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索搭档名称'**
+  String get livePortraitSearchHint;
+
+  /// No description provided for @livePortraitSearchEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有匹配的搭档'**
+  String get livePortraitSearchEmpty;
+
+  /// No description provided for @livePortraitPartnerCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0} 位搭档'**
+  String livePortraitPartnerCount(String p0);
+
+  /// No description provided for @livePortraitMotionVoiceSize.
+  ///
+  /// In zh, this message translates to:
+  /// **'动图 {p0} · 语音 {p1}'**
+  String livePortraitMotionVoiceSize(String p0, String p1);
+
+  /// No description provided for @livePortraitVoiceReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'含互动音效'**
+  String get livePortraitVoiceReady;
+
+  /// No description provided for @livePortraitVoiceMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'无语音'**
+  String get livePortraitVoiceMissing;
+
+  /// No description provided for @livePortraitCatalogResetHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'留空则恢复默认服务端搭档目录，并支持按搭档单独下载动图与语音。'**
+  String get livePortraitCatalogResetHint;
+
+  /// No description provided for @livePortraitStorageSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'已缓存 {p0} 位搭档 · 共 {p1}'**
+  String livePortraitStorageSummary(String p0, String p1);
+
+  /// No description provided for @livePortraitTapHintWithVoice.
+  ///
+  /// In zh, this message translates to:
+  /// **'点击画布触发随机动作与互动音效，或点上方胶囊切换；退到后台或开启减少动态效果会自动暂停。'**
+  String get livePortraitTapHintWithVoice;
+
+  /// No description provided for @livePortraitPartnerPickerTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择搭档并按需下载'**
+  String get livePortraitPartnerPickerTitle;
+
+  /// No description provided for @livePortraitLocalSectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'内置与本机导入'**
+  String get livePortraitLocalSectionTitle;
+
+  /// No description provided for @livePortraitVoiceUpdateHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'语音有更新'**
+  String get livePortraitVoiceUpdateHint;
+
+  /// No description provided for @settingsAdvancedAppearanceTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'高级外观与实验性动效'**
+  String get settingsAdvancedAppearanceTitle;
+
+  /// No description provided for @settingsAdvancedAppearanceSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'界面模式 · 装饰图 · 纸屑与波浪进度条'**
+  String get settingsAdvancedAppearanceSubtitle;
 }
 
 class _AppLocalizationsDelegate

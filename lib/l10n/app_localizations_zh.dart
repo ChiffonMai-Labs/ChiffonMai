@@ -19244,6 +19244,160 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get surveyOpenSongDetail => '查看歌曲详情';
+
+  @override
+  String get livePortraitTitle => '动态立绘预览';
+
+  @override
+  String get livePortraitSettingsHint =>
+      '纯自研 Flutter 播放器（chiffon-motion/1），支持本机导入 .zip 动画包或配置 HTTPS 远端目录按需下载，不含任何第三方受版权保护素材。';
+
+  @override
+  String get livePortraitOpenButton => '打开预览页';
+
+  @override
+  String get livePortraitImportButton => '导入 .zip';
+
+  @override
+  String livePortraitImportSuccess(String p0) {
+    return '已导入立绘包「$p0」';
+  }
+
+  @override
+  String get livePortraitDownloadButton => '下载';
+
+  @override
+  String get livePortraitUpdateButton => '更新';
+
+  @override
+  String get livePortraitUseButton => '使用';
+
+  @override
+  String livePortraitDownloadSuccess(String p0) {
+    return '已下载立绘包「$p0」';
+  }
+
+  @override
+  String get livePortraitCatalogConfigButton => '资源源';
+
+  @override
+  String get livePortraitCatalogDialogTitle => '配置远端立绘目录';
+
+  @override
+  String get livePortraitCatalogDialogHint =>
+      '填写 HTTPS 的 catalog.json 地址，留空则仅使用本机导入与内置示例。';
+
+  @override
+  String get livePortraitCatalogUrlError => '请输入有效的 https:// 地址，或留空关闭远端目录。';
+
+  @override
+  String get livePortraitTriggerAction => '触发互动动作';
+
+  @override
+  String get livePortraitPause => '暂停';
+
+  @override
+  String get livePortraitResume => '播放';
+
+  @override
+  String get livePortraitSourceBuiltin => '内置示例';
+
+  @override
+  String get livePortraitSourceLocal => '本机导入';
+
+  @override
+  String get livePortraitSourceRemote => '远端缓存';
+
+  @override
+  String get livePortraitProceduralBadge => '程序化矢量';
+
+  @override
+  String livePortraitModelMeta(String p0, String p1, String p2) {
+    return '$p0 个图层节点 · $p1 个动作 · $p2';
+  }
+
+  @override
+  String get livePortraitTapHint =>
+      '点击画布可触发随机互动动作，或点上方胶囊切换动作；退到后台或开启减少动态效果会自动暂停以省电。';
+
+  @override
+  String get livePortraitInstalledTitle => '已安装立绘包';
+
+  @override
+  String get livePortraitRemoteTitle => '远端按需下载';
+
+  @override
+  String get livePortraitRemoteEmptyHint =>
+      '尚未配置远端目录。你可以点击右上角「资源源」填入自建 HTTPS catalog.json，或直接导入本机 .zip 动画包。';
+
+  @override
+  String get livePortraitRemoteNoItems => '当前目录中没有可用的立绘包。';
+
+  @override
+  String get livePortraitDeleteTitle => '删除立绘包';
+
+  @override
+  String livePortraitDeleteConfirm(String p0) {
+    return '确定要删除「$p0」及其本地缓存文件吗？';
+  }
+
+  @override
+  String get livePortraitMute => '静音';
+
+  @override
+  String get livePortraitUnmute => '开启声音';
+
+  @override
+  String get livePortraitInUseBadge => '使用中';
+
+  @override
+  String get livePortraitSearchHint => '搜索搭档名称';
+
+  @override
+  String get livePortraitSearchEmpty => '没有匹配的搭档';
+
+  @override
+  String livePortraitPartnerCount(String p0) {
+    return '$p0 位搭档';
+  }
+
+  @override
+  String livePortraitMotionVoiceSize(String p0, String p1) {
+    return '动图 $p0 · 语音 $p1';
+  }
+
+  @override
+  String get livePortraitVoiceReady => '含互动音效';
+
+  @override
+  String get livePortraitVoiceMissing => '无语音';
+
+  @override
+  String get livePortraitCatalogResetHint => '留空则恢复默认服务端搭档目录，并支持按搭档单独下载动图与语音。';
+
+  @override
+  String livePortraitStorageSummary(String p0, String p1) {
+    return '已缓存 $p0 位搭档 · 共 $p1';
+  }
+
+  @override
+  String get livePortraitTapHintWithVoice =>
+      '点击画布触发随机动作与互动音效，或点上方胶囊切换；退到后台或开启减少动态效果会自动暂停。';
+
+  @override
+  String get livePortraitPartnerPickerTitle => '选择搭档并按需下载';
+
+  @override
+  String get livePortraitLocalSectionTitle => '内置与本机导入';
+
+  @override
+  String get livePortraitVoiceUpdateHint => '语音有更新';
+
+  @override
+  String get settingsAdvancedAppearanceTitle => '高级外观与实验性动效';
+
+  @override
+  String get settingsAdvancedAppearanceSubtitle => '界面模式 · 装饰图 · 纸屑与波浪进度条';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -38491,4 +38645,158 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get surveyOpenSongDetail => '查看歌曲詳情';
+
+  @override
+  String get livePortraitTitle => '動態立繪預覽';
+
+  @override
+  String get livePortraitSettingsHint =>
+      '純自研 Flutter 播放器（chiffon-motion/1），支援本機匯入 .zip 動畫包或設定 HTTPS 遠端目錄隨選下載，不含任何第三方受版權保護素材。';
+
+  @override
+  String get livePortraitOpenButton => '開啟預覽頁';
+
+  @override
+  String get livePortraitImportButton => '匯入 .zip';
+
+  @override
+  String livePortraitImportSuccess(String p0) {
+    return '已匯入立繪包「$p0」';
+  }
+
+  @override
+  String get livePortraitDownloadButton => '下載';
+
+  @override
+  String get livePortraitUpdateButton => '更新';
+
+  @override
+  String get livePortraitUseButton => '使用';
+
+  @override
+  String livePortraitDownloadSuccess(String p0) {
+    return '已下載立繪包「$p0」';
+  }
+
+  @override
+  String get livePortraitCatalogConfigButton => '資源來源';
+
+  @override
+  String get livePortraitCatalogDialogTitle => '設定遠端立繪目錄';
+
+  @override
+  String get livePortraitCatalogDialogHint =>
+      '填寫 HTTPS 的 catalog.json 網址，留空則僅使用本機匯入與內建範例。';
+
+  @override
+  String get livePortraitCatalogUrlError => '請輸入有效的 https:// 網址，或留空關閉遠端目錄。';
+
+  @override
+  String get livePortraitTriggerAction => '觸發互動動作';
+
+  @override
+  String get livePortraitPause => '暫停';
+
+  @override
+  String get livePortraitResume => '播放';
+
+  @override
+  String get livePortraitSourceBuiltin => '內建範例';
+
+  @override
+  String get livePortraitSourceLocal => '本機匯入';
+
+  @override
+  String get livePortraitSourceRemote => '遠端快取';
+
+  @override
+  String get livePortraitProceduralBadge => '程式化向量';
+
+  @override
+  String livePortraitModelMeta(String p0, String p1, String p2) {
+    return '$p0 個圖層節點 · $p1 個動作 · $p2';
+  }
+
+  @override
+  String get livePortraitTapHint =>
+      '點擊畫布可觸發隨機互動動作，或點上方膠囊切換動作；退到背景或開啟減少動態效果會自動暫停以省電。';
+
+  @override
+  String get livePortraitInstalledTitle => '已安裝立繪包';
+
+  @override
+  String get livePortraitRemoteTitle => '遠端隨選下載';
+
+  @override
+  String get livePortraitRemoteEmptyHint =>
+      '尚未設定遠端目錄。你可以點擊右上角「資源來源」填入自建 HTTPS catalog.json，或直接匯入本機 .zip 動畫包。';
+
+  @override
+  String get livePortraitRemoteNoItems => '目前目錄中沒有可用的立繪包。';
+
+  @override
+  String get livePortraitDeleteTitle => '刪除立繪包';
+
+  @override
+  String livePortraitDeleteConfirm(String p0) {
+    return '確定要刪除「$p0」及其本機快取檔案嗎？';
+  }
+
+  @override
+  String get livePortraitMute => '靜音';
+
+  @override
+  String get livePortraitUnmute => '開啟聲音';
+
+  @override
+  String get livePortraitInUseBadge => '使用中';
+
+  @override
+  String get livePortraitSearchHint => '搜尋搭檔名稱';
+
+  @override
+  String get livePortraitSearchEmpty => '沒有符合的搭檔';
+
+  @override
+  String livePortraitPartnerCount(String p0) {
+    return '$p0 位搭檔';
+  }
+
+  @override
+  String livePortraitMotionVoiceSize(String p0, String p1) {
+    return '動圖 $p0 · 語音 $p1';
+  }
+
+  @override
+  String get livePortraitVoiceReady => '含互動音效';
+
+  @override
+  String get livePortraitVoiceMissing => '無語音';
+
+  @override
+  String get livePortraitCatalogResetHint => '留空則恢復預設伺服器端搭檔目錄，並支援依搭檔單獨下載動圖與語音。';
+
+  @override
+  String livePortraitStorageSummary(String p0, String p1) {
+    return '已快取 $p0 位搭檔 · 共 $p1';
+  }
+
+  @override
+  String get livePortraitTapHintWithVoice =>
+      '點擊畫布觸發隨機動作與互動音效，或點上方膠囊切換；退到背景或開啟減少動態效果會自動暫停。';
+
+  @override
+  String get livePortraitPartnerPickerTitle => '選擇搭檔並隨選下載';
+
+  @override
+  String get livePortraitLocalSectionTitle => '內建與本機匯入';
+
+  @override
+  String get livePortraitVoiceUpdateHint => '語音有更新';
+
+  @override
+  String get settingsAdvancedAppearanceTitle => '進階外觀與實驗性動效';
+
+  @override
+  String get settingsAdvancedAppearanceSubtitle => '介面模式 · 裝飾圖 · 紙屑與波浪進度條';
 }

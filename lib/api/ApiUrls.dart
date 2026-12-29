@@ -246,6 +246,10 @@ class ApiUrls {
   static const String SubMonitorMaruGothicFontUrl =
       '$BackendBaseUrl/api/assets/fonts/sega-marugothic-db.ttf';
 
+  /// 自建服务端动态立绘目录清单（支持按搭档分别按需下载动图包与语音包）。
+  static const String LivePortraitsCatalogUrl =
+      '$BackendBaseUrl/api/assets/live-portraits/catalog.json';
+
   // 单曲 maidata 兜底（wmc.pub）
   //
   // 全量 / 单曲本地缓存都没命中时，最后一道兜底：直接按 songId 拉这家的 maidata.txt。

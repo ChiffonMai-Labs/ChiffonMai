@@ -5922,5 +5922,89 @@
   "surveyEndedBannerBody": "新しい回答や編集の受付は終了しました。公開された統計結果は引き続き閲覧できます。",
   "surveyNotStartedBannerTitle": "このイベントまたはアンケートはまだ開始されていません",
   "surveyNotStartedBannerBody": "開始時刻以降にあらためてご参加ください。",
-  "surveyOpenSongDetail": "楽曲詳細を見る"
+  "surveyOpenSongDetail": "楽曲詳細を見る",
+  "livePortraitTitle": "動く立ち絵プレビュー",
+  "livePortraitSettingsHint": "完全自社実装の Flutter プレイヤー（chiffon-motion/1）。ローカルの .zip アニメパック読み込み、または HTTPS のリモートカタログからのオンデマンド取得に対応します。",
+  "livePortraitOpenButton": "プレビューを開く",
+  "livePortraitImportButton": ".zip を読み込む",
+  "livePortraitImportSuccess": "立ち絵パック「{p0}」を読み込みました",
+  "@livePortraitImportSuccess": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "livePortraitDownloadButton": "ダウンロード",
+  "livePortraitUpdateButton": "更新",
+  "livePortraitUseButton": "使用",
+  "livePortraitDownloadSuccess": "立ち絵パック「{p0}」をダウンロードしました",
+  "@livePortraitDownloadSuccess": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "livePortraitCatalogConfigButton": "カタログ設定",
+  "livePortraitCatalogDialogTitle": "リモートカタログを設定",
+  "livePortraitCatalogDialogHint": "HTTPS の catalog.json URL を入力してください。空欄の場合はローカル読み込みと内蔵サンプルのみ使用します。",
+  "livePortraitCatalogUrlError": "有効な https:// URL を入力するか、空欄にしてください。",
+  "livePortraitTriggerAction": "リアクション再生",
+  "livePortraitPause": "一時停止",
+  "livePortraitResume": "再生",
+  "livePortraitSourceBuiltin": "内蔵サンプル",
+  "livePortraitSourceLocal": "ローカル",
+  "livePortraitSourceRemote": "リモート",
+  "livePortraitProceduralBadge": "プログラム生成ベクター",
+  "livePortraitModelMeta": "{p0} ノード · {p1} モーション · {p2}",
+  "@livePortraitModelMeta": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" },
+      "p2": { "type": "String" }
+    }
+  },
+  "livePortraitTapHint": "キャンバスをタップするとランダム動作を再生します。バックグラウンド時や視差効果オフ時は省電力のため自動停止します。",
+  "livePortraitInstalledTitle": "読み込み済みパック",
+  "livePortraitRemoteTitle": "オンデマンド取得",
+  "livePortraitRemoteEmptyHint": "リモートカタログが未設定です。右上の「カタログ設定」から HTTPS の catalog.json を登録するか、ローカルの .zip パックを読み込んでください。",
+  "livePortraitRemoteNoItems": "このカタログに利用可能なパックがありません。",
+  "livePortraitDeleteTitle": "パックを削除",
+  "livePortraitDeleteConfirm": "「{p0}」とローカルキャッシュを削除しますか？",
+  "@livePortraitDeleteConfirm": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "livePortraitMute": "ミュート",
+  "livePortraitUnmute": "音声をオン",
+  "livePortraitInUseBadge": "使用中",
+  "livePortraitSearchHint": "パートナー名を検索",
+  "livePortraitSearchEmpty": "該当するパートナーがありません",
+  "livePortraitPartnerCount": "{p0} 人",
+  "@livePortraitPartnerCount": {
+    "placeholders": {
+      "p0": { "type": "String" }
+    }
+  },
+  "livePortraitMotionVoiceSize": "アニメ {p0} · 音声 {p1}",
+  "@livePortraitMotionVoiceSize": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" }
+    }
+  },
+  "livePortraitVoiceReady": "音声あり",
+  "livePortraitVoiceMissing": "音声なし",
+  "livePortraitCatalogResetHint": "空欄にするとデフォルトのサーバーカタログに戻ります。",
+  "livePortraitStorageSummary": "{p0} 件キャッシュ · 合計 {p1}",
+  "@livePortraitStorageSummary": {
+    "placeholders": {
+      "p0": { "type": "String" },
+      "p1": { "type": "String" }
+    }
+  },
+  "livePortraitTapHintWithVoice": "キャンバスをタップするとランダム動作と音声を再生します。バックグラウンド時や視差効果オフ時は自動停止します。",
+  "livePortraitPartnerPickerTitle": "パートナーを選んでダウンロード",
+  "livePortraitLocalSectionTitle": "内蔵・ローカル",
+  "livePortraitVoiceUpdateHint": "音声更新あり",
+  "settingsAdvancedAppearanceTitle": "高度な外観とエフェクト",
+  "settingsAdvancedAppearanceSubtitle": "表示モード · 装飾画像 · 紙吹雪・波形バー"
 }

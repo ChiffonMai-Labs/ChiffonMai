@@ -29,6 +29,7 @@ import '../../widgets/ThemeAwareBackground.dart';
 import '../../widgets/AppColorPickerDialog.dart';
 import '../../widgets/ThemePreferenceControls.dart';
 import '../App/OnboardingPage.dart';
+import 'LivePortraitPreviewPage.dart';
 import 'WallpaperCropPage.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../widgets/AppUi.dart';
@@ -578,10 +579,9 @@ class _SettingsPageState extends State<SettingsPage> {
               items: [
                 SegmentedTabItem(context.l10n.appearance),
                 SegmentedTabItem(context.l10n.interaction),
-                SegmentedTabItem(context.l10n.effects),
                 SegmentedTabItem(context.l10n.other),
               ],
-              selectedIndex: _tab,
+              selectedIndex: _tab.clamp(0, 2),
               onChanged: _selectTab,
             ),
           ),
@@ -605,7 +605,6 @@ class _SettingsPageState extends State<SettingsPage> {
                     switch (_tab) {
                       0 => _buildAppearanceTab(),
                       1 => _buildInteractionTab(),
-                      2 => _buildEffectsTab(),
                       _ => _buildOtherTab(),
                     },
                   ],
@@ -645,19 +644,24 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
         );
+    Widget advancedGroupHeading(IconData icon, String title) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(
+            children: [
+              Icon(icon, size: 18, color: Theme.of(context).colorScheme.primary),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+        );
     return _tabColumn([
-      GuessSettingSection(
-        card: true,
-        title: context.l10n.displayModeTitle,
-        icon: Icons.dashboard_customize_outlined,
-        children: const [AppModeControl()],
-      ),
-      GuessSettingSection(
-        card: true,
-        title: context.l10n.displayScaleSectionTitle,
-        icon: Icons.aspect_ratio_rounded,
-        children: const [DisplayScaleControl()],
-      ),
       _buildPreviewCard(),
       GuessSettingSection(
         card: true,
@@ -699,12 +703,79 @@ class _SettingsPageState extends State<SettingsPage> {
           const BackgroundOverlayControl(),
         ],
       ),
-      backgroundControl(GuessSettingSection(
+      GuessSettingSection(
         card: true,
-        title: context.l10n.decorationImage,
-        icon: Icons.auto_awesome_outlined,
-        children: [_buildChiffonControls(enabled: !disabled)],
-      )),
+        title: context.l10n.displayScaleSectionTitle,
+        icon: Icons.aspect_ratio_rounded,
+        children: const [DisplayScaleControl()],
+      ),
+      GuessSettingSection(
+        card: true,
+        title: context.l10n.livePortraitTitle,
+        icon: Icons.animation_rounded,
+        children: [
+          Text(
+            context.l10n.livePortraitSettingsHint,
+            style: _hintStyle(),
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                FocusManager.instance.primaryFocus?.unfocus();
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const LivePortraitPreviewPage(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.play_circle_outline_rounded, size: 18),
+              label: Text(context.l10n.livePortraitOpenButton),
+            ),
+          ),
+        ],
+      ),
+      CollapsibleCard(
+        title: context.l10n.settingsAdvancedAppearanceTitle,
+        subtitle: context.l10n.settingsAdvancedAppearanceSubtitle,
+        initiallyExpanded: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            advancedGroupHeading(
+              Icons.dashboard_customize_outlined,
+              context.l10n.displayModeTitle,
+            ),
+            const AppModeControl(),
+            const Divider(height: 24),
+            backgroundControl(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  advancedGroupHeading(
+                    Icons.auto_awesome_outlined,
+                    context.l10n.decorationImage,
+                  ),
+                  _buildChiffonControls(enabled: !disabled),
+                ],
+              ),
+            ),
+            const Divider(height: 24),
+            advancedGroupHeading(
+              Icons.celebration_outlined,
+              context.l10n.confetti,
+            ),
+            ConfettiControls(),
+            const Divider(height: 24),
+            advancedGroupHeading(
+              Icons.waves_rounded,
+              context.l10n.wavyProgressBar,
+            ),
+            _buildWavyProgressSettings(),
+          ],
+        ),
+      ),
     ]);
   }
 
@@ -740,21 +811,6 @@ class _SettingsPageState extends State<SettingsPage> {
           title: context.l10n.listSwipeActionsTitle,
           icon: Icons.swipe_left_rounded,
           children: [_buildListSwipeSettings()],
-        ),
-      ]);
-
-  Widget _buildEffectsTab() => _tabColumn([
-        GuessSettingSection(
-          card: true,
-          title: context.l10n.confetti,
-          icon: Icons.celebration_outlined,
-          children: [ConfettiControls()],
-        ),
-        GuessSettingSection(
-          card: true,
-          title: context.l10n.wavyProgressBar,
-          icon: Icons.waves_rounded,
-          children: [_buildWavyProgressSettings()],
         ),
       ]);
 

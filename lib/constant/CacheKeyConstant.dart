@@ -414,4 +414,10 @@ class CacheKeyConstant {
   static const String songBottleClientToken = 'song_bottle_client_token_v1';
   static const String songBottleHeldId = 'song_bottle_held_id_v1';
   static const String songBottleHiddenContent = 'song_bottle_hidden_content_v1';
+
+  /// 纯自研动态立绘系统：远端目录地址、当前选中包、已安装包索引与语音开关。
+  static const String livePortraitCatalogUrl = 'live_portrait_catalog_url_v1';
+  static const String livePortraitSelectedId = 'live_portrait_selected_id_v1';
+  static const String livePortraitPackIndex = 'live_portrait_pack_index_v1';
+  static const String livePortraitVoiceEnabled = 'live_portrait_voice_enabled_v1';
 }

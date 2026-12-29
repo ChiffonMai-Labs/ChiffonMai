@@ -20360,4 +20360,161 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get surveyOpenSongDetail => 'Open song details';
+
+  @override
+  String get livePortraitTitle => 'Live portrait preview';
+
+  @override
+  String get livePortraitSettingsHint =>
+      'Custom Flutter player (chiffon-motion/1). Import local .zip animation packs or configure an HTTPS remote catalog for on-demand downloads. Contains no third-party copyrighted assets.';
+
+  @override
+  String get livePortraitOpenButton => 'Open preview';
+
+  @override
+  String get livePortraitImportButton => 'Import .zip';
+
+  @override
+  String livePortraitImportSuccess(String p0) {
+    return 'Imported portrait pack \"$p0\"';
+  }
+
+  @override
+  String get livePortraitDownloadButton => 'Download';
+
+  @override
+  String get livePortraitUpdateButton => 'Update';
+
+  @override
+  String get livePortraitUseButton => 'Use';
+
+  @override
+  String livePortraitDownloadSuccess(String p0) {
+    return 'Downloaded portrait pack \"$p0\"';
+  }
+
+  @override
+  String get livePortraitCatalogConfigButton => 'Catalog';
+
+  @override
+  String get livePortraitCatalogDialogTitle => 'Configure remote catalog';
+
+  @override
+  String get livePortraitCatalogDialogHint =>
+      'Enter an HTTPS catalog.json URL, or leave blank to use local imports and the built-in demo only.';
+
+  @override
+  String get livePortraitCatalogUrlError =>
+      'Enter a valid https:// URL or leave blank to disable remote downloads.';
+
+  @override
+  String get livePortraitTriggerAction => 'Trigger action';
+
+  @override
+  String get livePortraitPause => 'Pause';
+
+  @override
+  String get livePortraitResume => 'Play';
+
+  @override
+  String get livePortraitSourceBuiltin => 'Built-in demo';
+
+  @override
+  String get livePortraitSourceLocal => 'Local import';
+
+  @override
+  String get livePortraitSourceRemote => 'Remote cache';
+
+  @override
+  String get livePortraitProceduralBadge => 'Procedural vector';
+
+  @override
+  String livePortraitModelMeta(String p0, String p1, String p2) {
+    return '$p0 nodes · $p1 clips · $p2';
+  }
+
+  @override
+  String get livePortraitTapHint =>
+      'Tap the stage for a random action or pick a clip above. Playback pauses automatically in the background or with reduced motion.';
+
+  @override
+  String get livePortraitInstalledTitle => 'Installed packs';
+
+  @override
+  String get livePortraitRemoteTitle => 'On-demand remote packs';
+
+  @override
+  String get livePortraitRemoteEmptyHint =>
+      'No remote catalog configured yet. Tap Catalog above to enter your HTTPS catalog.json URL, or import a local .zip pack.';
+
+  @override
+  String get livePortraitRemoteNoItems => 'No packs available in this catalog.';
+
+  @override
+  String get livePortraitDeleteTitle => 'Delete pack';
+
+  @override
+  String livePortraitDeleteConfirm(String p0) {
+    return 'Delete \"$p0\" and its cached files?';
+  }
+
+  @override
+  String get livePortraitMute => 'Mute';
+
+  @override
+  String get livePortraitUnmute => 'Unmute';
+
+  @override
+  String get livePortraitInUseBadge => 'Active';
+
+  @override
+  String get livePortraitSearchHint => 'Search partner name';
+
+  @override
+  String get livePortraitSearchEmpty => 'No matching partners';
+
+  @override
+  String livePortraitPartnerCount(String p0) {
+    return '$p0 partners';
+  }
+
+  @override
+  String livePortraitMotionVoiceSize(String p0, String p1) {
+    return 'Motion $p0 · Voice $p1';
+  }
+
+  @override
+  String get livePortraitVoiceReady => 'Audio ready';
+
+  @override
+  String get livePortraitVoiceMissing => 'No audio';
+
+  @override
+  String get livePortraitCatalogResetHint =>
+      'Leave blank to use the default server partner catalog for on-demand motion and audio downloads.';
+
+  @override
+  String livePortraitStorageSummary(String p0, String p1) {
+    return '$p0 cached · $p1 total';
+  }
+
+  @override
+  String get livePortraitTapHintWithVoice =>
+      'Tap the stage for a random action and sound, or pick a clip above. Pauses automatically in the background or with reduced motion.';
+
+  @override
+  String get livePortraitPartnerPickerTitle => 'Choose a partner to download';
+
+  @override
+  String get livePortraitLocalSectionTitle => 'Built-in & local';
+
+  @override
+  String get livePortraitVoiceUpdateHint => 'Audio update';
+
+  @override
+  String get settingsAdvancedAppearanceTitle => 'Advanced appearance & effects';
+
+  @override
+  String get settingsAdvancedAppearanceSubtitle =>
+      'Display mode · Decoration · Confetti & wavy progress';
 }
