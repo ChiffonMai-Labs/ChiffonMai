@@ -210,14 +210,30 @@ void main() {
     expect(item.fc, 'fcp');
   });
 
-  for (final disableStatus in const [501, 404]) {
-    test('upload-grants 返回 $disableStatus 时自动回退 multipart 任务接口', () async {
+  for (final disableStatus in const [501, 404, 400]) {
+    final stage = disableStatus == 400 ? 'OSS 表单被拒' : 'upload-grants';
+    test('$stage 返回 $disableStatus 时自动回退 multipart 任务接口', () async {
       final calledUrls = <String>[];
       ApiClient.debugClient = MockClient((req) async {
         final url = req.url.toString();
         calledUrls.add('${req.method} $url');
         if (url == ApiUrls.MaimaiHubOcrUploadGrantsUrl) {
+          if (disableStatus == 400) {
+            return _jsonResp({
+              'jobId': 'job-rejected',
+              'grants': [{
+                'index': 0, 'filename': 'score.jpg', 'contentType': 'image/jpeg',
+                'objectKey': 'tmp/score.jpg',
+                'uploadUrl': 'https://example-bucket.oss-cn-shanghai.aliyuncs.com/',
+                'fields': {'key': 'tmp/score.jpg', 'policy': 'p'},
+              }],
+            });
+          }
           return _jsonResp({'message': 'not enabled'}, status: disableStatus);
+        }
+        if (req.url.host == 'example-bucket.oss-cn-shanghai.aliyuncs.com') {
+          expect(req.headers['Authorization'], isNull);
+          return http.Response('<Error><Code>MalformedPOSTRequest</Code></Error>', 400);
         }
         if (url == ApiUrls.MaimaiHubOcrJobsUrl) {
           expect(req.headers['Authorization'], 'Bearer test-hub-token');
@@ -244,6 +260,7 @@ void main() {
       expect(batch.okCount, 1);
       expect(calledUrls, [
         'POST ${ApiUrls.MaimaiHubOcrUploadGrantsUrl}',
+        if (disableStatus == 400) 'POST https://example-bucket.oss-cn-shanghai.aliyuncs.com/',
         'POST ${ApiUrls.MaimaiHubOcrJobsUrl}',
         'GET ${ApiUrls.MaimaiHubOcrJobsUrl}/job-mp-$disableStatus',
       ]);
@@ -373,7 +390,7 @@ void main() {
       throwsA(
         isA<MaimaiHubOcrException>()
             .having((e) => e.loginRequired, 'loginRequired', false)
-            .having((e) => e.message, 'message', contains('AccessDenied: Policy expired')),
+            .having((e) => e.message, 'message', allOf(contains('图片'), isNot(contains('AccessDenied')))),
       ),
     );
   });

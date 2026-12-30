@@ -9,6 +9,7 @@ import '../GuessChartGame/GuessGameSettingsPage.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
+import '../ChartPlay/SlideRiskPage.dart';
 import '../../widgets/MainNavigationInsets.dart';
 import '../../utils/SearchInteractionPreferences.dart';
 import '../../utils/CoverUtil.dart';
@@ -59,6 +60,7 @@ import '../Best50/PersonalizedDiffBest50Page.dart';
 import '../Best50/CustomBest50Page.dart';
 import '../Best50/IdealBest50Page.dart';
 import '../History/RatingHistoryPage.dart';
+import '../History/RecentPlayPage.dart';
 import '../History/ScoreImprovementHistoryPage.dart';
 import '../Attendance/GlobalArcadeMapPage.dart';
 import '../Collection/CollectionProgressPage.dart';
@@ -769,7 +771,7 @@ class HomePageState extends State<HomePage> {
         const SizedBox(width: 8),
         _headerIconButton(
           context,
-          tooltip: context.featureText('主题与导航设置'),
+          tooltip: context.featureText('主题设置'),
           icon: Theme.of(context).brightness == Brightness.dark
               ? Icons.dark_mode_outlined
               : Icons.light_mode_outlined,
@@ -1583,12 +1585,13 @@ class HomePageState extends State<HomePage> {
         },
       );
 
-  // 与「系统设置」页面使用同一组控件和缓存。
+  // 首页右上角快捷外观弹窗；完整导航与纸屑特效配置留在「系统设置」页。
   void _showThemeDialog() {
     showDialog<void>(
       context: context,
       builder: (ctx) => AppAlertDialog(
         title: Text(context.featureText('主题设置')),
+        subtitle: context.l10n.homeThemeDialogSubtitle,
         content: const SingleChildScrollView(child: ThemePreferenceControls()),
         actions: [
           TextButton(
@@ -1893,6 +1896,12 @@ class HomePageState extends State<HomePage> {
               builder: (_) => const ScoreImprovementHistoryPage()));
       return;
     }
+    if (item.title == '最近游玩') {
+      Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const RecentPlayPage()));
+      return;
+    }
     if (item.title == '拟合 Best50') {
       Navigator.push(
         context,
@@ -2061,6 +2070,10 @@ class HomePageState extends State<HomePage> {
         context,
         MaterialPageRoute(builder: (context) => const LoadingTipsPage()),
       );
+    }
+    if (item.title == '谱面风险分析') {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const SlideRiskLibrary()));
+      return;
     }
     if (item.title == '自定义谱面播放') {
       Navigator.push(

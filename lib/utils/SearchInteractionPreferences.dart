@@ -36,7 +36,7 @@ class SearchInteractionPreferences extends ChangeNotifier {
   SearchInteractionMode _mode = SearchInteractionMode.inline;
   bool _showMatchInfo = false;
   bool _avoidKeyboard = false;
-  HomeSearchScope _homeSearchScope = HomeSearchScope.feature;
+  HomeSearchScope _homeSearchScope = HomeSearchScope.both;
   SongSearchSwipeAction _leftSwipeAction = SongSearchSwipeAction.favorite;
   SongSearchSwipeAction _rightSwipeAction = SongSearchSwipeAction.nextPlay;
   bool _loaded = false;
@@ -53,7 +53,7 @@ class SearchInteractionPreferences extends ChangeNotifier {
   /// 作用于首页搜索、乐曲查询（含非国服乐曲查询）和成绩查询。
   bool get avoidKeyboard => _avoidKeyboard;
 
-  /// 首页搜索框的搜索范围，默认只搜功能。
+  /// 首页搜索框的搜索范围，默认同时搜功能与歌曲。
   HomeSearchScope get homeSearchScope => _homeSearchScope;
 
   /// 乐曲查询结果列表左滑快捷操作，默认加入收藏夹。
@@ -91,7 +91,7 @@ class SearchInteractionPreferences extends ChangeNotifier {
       _homeSearchScope = HomeSearchScope.values.firstWhere(
         (scope) =>
             scope.name == prefs.getString(CacheKeyConstant.homeSearchScope),
-        orElse: () => HomeSearchScope.feature,
+        orElse: () => HomeSearchScope.both,
       );
       _leftSwipeAction = SongSearchSwipeAction.values.firstWhere(
         (action) =>

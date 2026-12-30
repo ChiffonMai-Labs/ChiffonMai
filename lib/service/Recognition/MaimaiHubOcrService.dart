@@ -381,12 +381,14 @@ class MaimaiHubOcrService {
       return null;
     }
 
-    await _uploadAllToOss(
+    final uploaded = await _uploadAllToOss(
       grants: parsedGrants.grants,
       images: images,
       isCancelled: isCancelled,
     );
 
+    // 直传表单明确被拒，此时尚未提交识别任务，可走已有的备用接口。
+    if (!uploaded) return null;
     _checkCancelled(isCancelled);
     final commitResp = await ApiClient.post(
       Uri.parse(ApiUrls.MaimaiHubOcrJobsFromOssUrl),
@@ -478,16 +480,17 @@ class MaimaiHubOcrService {
     return (jobId: jobId, grants: grants);
   }
 
-  Future<void> _uploadAllToOss({
+  Future<bool> _uploadAllToOss({
     required List<_OcrUploadGrant> grants,
     required List<_PreparedOcrImage> images,
     bool Function()? isCancelled,
   }) async {
+    var rejected = false;
     var cursor = 0;
     final workerCount = math.min(_ossUploadConcurrency, grants.length);
     await Future.wait(
       List.generate(workerCount, (_) async {
-        while (cursor < grants.length) {
+        while (!rejected && cursor < grants.length) {
           _checkCancelled(isCancelled);
           final grant = grants[cursor++];
           final image = images[grant.index];
@@ -506,20 +509,22 @@ class MaimaiHubOcrService {
             timeout: _ossUploadTimeout,
           );
           if (resp.statusCode < 200 || resp.statusCode >= 300) {
-            final ossDetail = _extractOssError(_decodeBody(resp));
-            final suffix = ossDetail.isEmpty ? '' : '：$ossDetail';
+            final body = _decodeBody(resp);
+            if (resp.statusCode == 400 &&
+                body.contains('<Code>MalformedPOSTRequest</Code>')) {
+              rejected = true;
+              return;
+            }
             // OSS 的 403/401 代表上传凭证问题，绝不能误标为 Score Hub 登录过期。
             throw MaimaiHubOcrException(
-              appL10n.svcRecognitionFailedHTTPP0P1(
-                resp.statusCode.toString(),
-                suffix,
-              ),
+              appL10n.ocrUploadRejected,
               loginRequired: false,
             );
           }
         }
       }),
     );
+    return !rejected;
   }
 
   /// OSS 未启用或文件超 4 MiB 时回退 multipart 任务接口；若该接口不存在（404）再兜底旧同步接口。
@@ -718,19 +723,7 @@ class MaimaiHubOcrService {
     return null;
   }
 
-  /// 从阿里云 OSS XML 错误响应中提取 `<Code>` 与 `<Message>`。
-  String _extractOssError(String body) {
-    final trimmed = body.trim();
-    if (trimmed.isEmpty) return '';
-    final codeMatch = RegExp(r'<Code>([^<]+)</Code>').firstMatch(trimmed);
-    final msgMatch = RegExp(r'<Message>([^<]+)</Message>').firstMatch(trimmed);
-    final parts = <String>[
-      if (codeMatch != null) codeMatch.group(1)!.trim(),
-      if (msgMatch != null) msgMatch.group(1)!.trim(),
-    ].where((s) => s.isNotEmpty).toList();
-    if (parts.isNotEmpty) return parts.join(': ');
-    return trimmed.length > 120 ? '${trimmed.substring(0, 120)}…' : trimmed;
-  }
+
 
   /// 把 HTTP 状态码翻译成可读文案
   String _describeError(int status, String body) {

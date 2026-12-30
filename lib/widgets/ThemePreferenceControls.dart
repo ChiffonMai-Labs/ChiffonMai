@@ -3,6 +3,7 @@ import 'package:my_first_flutter_app/widgets/AppSwitch.dart';
 import 'package:flutter/material.dart';
 
 import '../utils/AppDesignTokens.dart';
+import '../utils/AppTheme.dart';
 import '../utils/AppModePreferences.dart';
 import '../utils/AppScalePreferences.dart';
 import '../utils/NavigationPreferences.dart';
@@ -14,8 +15,8 @@ import 'AnimatedChoiceBar.dart';
 import 'AppUi.dart';
 import 'GuessSettingsUi.dart';
 
-/// 首页主题弹窗显示的完整设置，所有修改写入同一份缓存。
-/// 系统设置把下面几块拆开，分别放进不同的标签。
+/// 首页右上角快捷外观弹窗（精简保留高频项：主题模式、界面模式、背景透明度）。
+/// 导航体验与纸屑特效等低频详细项统一留在系统设置页面。
 class ThemePreferenceControls extends StatefulWidget {
   const ThemePreferenceControls({super.key});
 
@@ -29,8 +30,6 @@ class _ThemePreferenceControlsState extends State<ThemePreferenceControls> {
   void initState() {
     super.initState();
     AppModePreferences.instance.load();
-    NavigationPreferences.instance.load();
-    ConfettiPreferences.instance.load();
   }
 
   @override
@@ -38,26 +37,26 @@ class _ThemePreferenceControlsState extends State<ThemePreferenceControls> {
     final scheme = Theme.of(context).colorScheme;
     Widget heading(String text) => Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Text(text,
-              style: TextStyle(
-                  color: scheme.onSurface, fontWeight: FontWeight.w600)),
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: scheme.onSurface,
+            ),
+          ),
         );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        heading(context.l10n.themeMode),
+        const ThemeModeControl(compact: true),
+        const SizedBox(height: 16),
         heading(context.l10n.displayModeTitle),
-        const AppModeControl(),
-        const Divider(height: 24),
-        const BackgroundOverlayControl(),
-        const Divider(height: 24),
-        const ThemeModeControl(),
-        const Divider(height: 24),
-        heading(context.l10n.navigationExperience),
-        const NavigationControls(),
-        const Divider(height: 24),
-        heading(context.l10n.confetti),
-        const ConfettiControls(),
+        const AppModeControl(compact: true),
+        const SizedBox(height: 16),
+        const BackgroundOverlayControl(compact: true),
       ],
     );
   }
@@ -65,7 +64,9 @@ class _ThemePreferenceControlsState extends State<ThemePreferenceControls> {
 
 /// 界面模式（常规模式 / 简洁模式）切换控件。
 class AppModeControl extends StatelessWidget {
-  const AppModeControl({super.key});
+  final bool compact;
+
+  const AppModeControl({super.key, this.compact = false});
 
   @override
   Widget build(BuildContext context) {
@@ -77,6 +78,9 @@ class AppModeControl extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AnimatedChoiceBar<AppDisplayMode>(
+            size: compact
+                ? AnimatedChoiceBarSize.medium
+                : AnimatedChoiceBarSize.standard,
             values: AppDisplayMode.values,
             value: preferences.mode,
             label: (mode) => mode == AppDisplayMode.standard
@@ -89,14 +93,14 @@ class AppModeControl extends StatelessWidget {
                   }
                 : null,
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: compact ? 6 : 8),
           Text(
             preferences.isSimple
                 ? context.l10n.displayModeSimpleHint
                 : context.l10n.displayModeStandardHint,
             style: TextStyle(
-              fontSize: 12,
-              height: 1.45,
+              fontSize: compact ? 11.5 : 12,
+              height: compact ? 1.4 : 1.45,
               color: scheme.onSurfaceVariant,
             ),
           ),
@@ -138,7 +142,9 @@ class DisplayScaleControl extends StatelessWidget {
 
 /// 背景透明度。
 class BackgroundOverlayControl extends StatelessWidget {
-  const BackgroundOverlayControl({super.key});
+  final bool compact;
+
+  const BackgroundOverlayControl({super.key, this.compact = false});
 
   @override
   Widget build(BuildContext context) {
@@ -151,19 +157,77 @@ class BackgroundOverlayControl extends StatelessWidget {
       ]),
       builder: (context, _) {
         final dark = Theme.of(context).brightness == Brightness.dark;
-        return GuessSliderTile(
-          label: context.l10n.backgroundOpacity,
-          valueText: '${(manager.lightOverlayOpacity * 100).round()}%',
-          value: manager.lightOverlayOpacity,
-          min: 0,
-          max: 1,
-          divisions: 20,
-          onChanged: dark && manager.pureBlackEnabled
-              ? null
-              : manager.setLightOverlayOpacity,
-          hint: dark
-              ? context.l10n.backgroundDarkHint
-              : context.l10n.backgroundLightHint,
+        final disabled = dark && manager.pureBlackEnabled;
+        if (!compact) {
+          return GuessSliderTile(
+            label: context.l10n.backgroundOpacity,
+            valueText: '${(manager.lightOverlayOpacity * 100).round()}%',
+            value: manager.lightOverlayOpacity,
+            min: 0,
+            max: 1,
+            divisions: 20,
+            onChanged: disabled ? null : manager.setLightOverlayOpacity,
+            hint: dark
+                ? context.l10n.backgroundDarkHint
+                : context.l10n.backgroundLightHint,
+          );
+        }
+        final scheme = Theme.of(context).colorScheme;
+        final valueText = '${(manager.lightOverlayOpacity * 100).round()}%';
+        return AnimatedOpacity(
+          duration: AppDesignTokens.motion(context, AppDesignTokens.fastMotion),
+          opacity: disabled ? 0.45 : 1.0,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      context.l10n.backgroundOpacity,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    valueText,
+                    style: AppTheme.number(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.primary,
+                    ),
+                  ),
+                ],
+              ),
+              SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+                ),
+                child: Slider(
+                  value: manager.lightOverlayOpacity.clamp(0.0, 1.0),
+                  min: 0,
+                  max: 1,
+                  divisions: 20,
+                  label: valueText,
+                  onChanged: disabled ? null : manager.setLightOverlayOpacity,
+                ),
+              ),
+              Text(
+                dark
+                    ? context.l10n.backgroundDarkHint
+                    : context.l10n.backgroundLightHint,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  height: 1.4,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
         );
       },
     );
@@ -172,7 +236,9 @@ class BackgroundOverlayControl extends StatelessWidget {
 
 /// 浅色 / 深色 / 跟随系统，深色时多一个纯黑背景开关。
 class ThemeModeControl extends StatelessWidget {
-  const ThemeModeControl({super.key});
+  final bool compact;
+
+  const ThemeModeControl({super.key, this.compact = false});
 
   List<(ThemeMode, IconData, String)> _options(BuildContext context) => [
         (ThemeMode.light, Icons.light_mode_rounded, context.l10n.lightMode),
@@ -213,8 +279,11 @@ class ThemeModeControl extends StatelessWidget {
                           onTap: () => manager.setThemeMode(option.$1),
                           child: AnimatedContainer(
                             duration: duration,
-                            padding: const EdgeInsets.symmetric(
-                                vertical: 12, horizontal: 6),
+                            padding: compact
+                                ? const EdgeInsets.symmetric(
+                                    vertical: 10, horizontal: 6)
+                                : const EdgeInsets.symmetric(
+                                    vertical: 12, horizontal: 6),
                             decoration: BoxDecoration(
                               color: manager.themeMode == option.$1
                                   ? scheme.primary
@@ -226,7 +295,7 @@ class ThemeModeControl extends StatelessWidget {
                               children: [
                                 Icon(
                                   option.$2,
-                                  size: 22,
+                                  size: compact ? 20 : 22,
                                   color: manager.themeMode == option.$1
                                       ? scheme.onPrimary
                                       : scheme.onSurfaceVariant,
@@ -258,7 +327,7 @@ class ThemeModeControl extends StatelessWidget {
                 ],
               ],
             ),
-            if (dark) ...[
+            if (dark && !compact) ...[
               const SizedBox(height: 6),
               AppSwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -266,6 +335,61 @@ class ThemeModeControl extends StatelessWidget {
                 subtitle: Text(context.l10n.pureBlackHint),
                 value: manager.pureBlackEnabled,
                 onChanged: manager.setPureBlackEnabled,
+              ),
+            ] else if (dark && compact) ...[
+              const SizedBox(height: 8),
+              Material(
+                color: AppSurfaces.inset(context),
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusSmall),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () =>
+                      manager.setPureBlackEnabled(!manager.pureBlackEnabled),
+                  splashFactory: NoSplash.splashFactory,
+                  highlightColor: Colors.transparent,
+                  hoverColor: Colors.transparent,
+                  focusColor: Colors.transparent,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                context.l10n.pureBlack,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: scheme.onSurface,
+                                ),
+                              ),
+                              Text(
+                                context.l10n.pureBlackHint,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        AppSwitch(
+                          value: manager.pureBlackEnabled,
+                          onChanged: manager.setPureBlackEnabled,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ],
           ],

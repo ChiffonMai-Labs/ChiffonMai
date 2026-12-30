@@ -707,71 +707,91 @@ class _AppShellState extends State<AppShell> {
                         children: [
                           for (int i = 0; i < _tabs.length; i++)
                             Expanded(
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () => _selectIndex(i),
-                                child: Padding(
-                                  // 图标槽与药丸同高同顶，保证图标在药丸内垂直居中
-                                  padding: const EdgeInsets.only(top: iconTop),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      SizedBox(
-                                        height: pillH,
-                                        child: Center(
-                                          child: AnimatedSwitcher(
-                                            duration:
-                                                navigation.transitionEnabled
-                                                    ? const Duration(
-                                                        milliseconds: 180)
-                                                    : Duration.zero,
-                                            switchInCurve: Curves.easeOut,
-                                            switchOutCurve: Curves.easeIn,
-                                            transitionBuilder:
-                                                (child, animation) =>
-                                                    FadeTransition(
-                                              opacity: animation,
-                                              child: child,
-                                            ),
-                                            child: Icon(
-                                              i == visualIndex
-                                                  ? _tabs[i].activeIcon
-                                                  : _tabs[i].icon,
-                                              key: ValueKey(i == visualIndex),
-                                              size: 22,
-                                              color: i == visualIndex
-                                                  ? scheme.onSecondaryContainer
-                                                  : scheme.onSurfaceVariant,
-                                            ),
+                              child: Builder(
+                                builder: (context) {
+                                  final selected = i == visualIndex;
+                                  final label =
+                                      context.featureText(_tabs[i].label);
+                                  return Semantics(
+                                    button: true,
+                                    selected: selected,
+                                    label: label,
+                                    child: GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () => _selectIndex(i),
+                                      child: ExcludeSemantics(
+                                        child: Padding(
+                                          // 图标槽与药丸同高同顶，保证图标在药丸内垂直居中
+                                          padding: const EdgeInsets.only(
+                                              top: iconTop),
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              SizedBox(
+                                                height: pillH,
+                                                child: Center(
+                                                  child: AnimatedSwitcher(
+                                                    duration: navigation
+                                                            .transitionEnabled
+                                                        ? const Duration(
+                                                            milliseconds: 180)
+                                                        : Duration.zero,
+                                                    switchInCurve:
+                                                        Curves.easeOut,
+                                                    switchOutCurve:
+                                                        Curves.easeIn,
+                                                    transitionBuilder:
+                                                        (child, animation) =>
+                                                            FadeTransition(
+                                                      opacity: animation,
+                                                      child: child,
+                                                    ),
+                                                    child: Icon(
+                                                      selected
+                                                          ? _tabs[i].activeIcon
+                                                          : _tabs[i].icon,
+                                                      key: ValueKey(selected),
+                                                      size: 22,
+                                                      color: selected
+                                                          ? scheme
+                                                              .onSecondaryContainer
+                                                          : scheme
+                                                              .onSurfaceVariant,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(height: labelGap),
+                                              SizedBox(
+                                                width: tabW,
+                                                child: FittedBox(
+                                                  fit: BoxFit.scaleDown,
+                                                  child: Text(
+                                                    label,
+                                                    maxLines: 1,
+                                                    softWrap: false,
+                                                    textAlign: TextAlign.center,
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight: selected
+                                                          ? FontWeight.w700
+                                                          : FontWeight.w500,
+                                                      letterSpacing: 0,
+                                                      color: selected
+                                                          ? scheme.onSurface
+                                                          : scheme
+                                                              .onSurfaceVariant,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
                                       ),
-                                      const SizedBox(height: labelGap),
-                                      SizedBox(
-                                        width: tabW,
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text(
-                                            context.featureText(_tabs[i].label),
-                                            maxLines: 1,
-                                            softWrap: false,
-                                            textAlign: TextAlign.center,
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: i == visualIndex
-                                                  ? FontWeight.w700
-                                                  : FontWeight.w500,
-                                              letterSpacing: 0,
-                                              color: i == visualIndex
-                                                  ? scheme.onSurface
-                                                  : scheme.onSurfaceVariant,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
+                                    ),
+                                  );
+                                },
                               ),
                             ),
                         ],

@@ -53,7 +53,7 @@ class _GrowthRulesSheet extends StatelessWidget {
     ];
     final sections = <(String?, String)>[
       for (var i = 0; i < xpParagraphs.length; i++)
-        (i < sectionTitles.length ? sectionTitles[i] : null, xpParagraphs[i]),
+        (i < sectionTitles.length ? sectionTitles[i] : null, i == 0 ? "${xpParagraphs[i]} ${l.xpInteraction}" : xpParagraphs[i]),
       if (l.growthRulesBody.trim().isNotEmpty)
         (l.xpRulesSecResetTitle, l.growthRulesBody.trim()),
     ];
@@ -454,7 +454,7 @@ class _GrowthCenterPageState extends State<GrowthCenterPage> {
                   fontSize: 34,
                   fontWeight: FontWeight.w800,
                   height: 1.0,
-                  color: scheme.primary,
+                  color: AppColors.experienceLevel(scheme, level),
                 ),
               ),
               if (totalDays != null) ...[

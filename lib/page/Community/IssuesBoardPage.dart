@@ -393,7 +393,9 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
                 ],
               ),
             ),
-            PopupMenuItem(
+            // 普通发行版隐藏解锁入口，已登录的管理员仍可退出。
+            if (_isAdmin || const bool.fromEnvironment('CHIFFON_ISSUE_ADMIN'))
+              PopupMenuItem(
               value: 'admin',
               child: Row(
                 children: [

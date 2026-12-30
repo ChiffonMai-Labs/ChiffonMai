@@ -327,7 +327,18 @@ Future<List<PickedIssueImage>> pickIssueImages(
       exceededCount = true;
       break;
     }
-    final bytes = await file.readAsBytes();
+    // 选图器返回的文件可能未被压缩，先检查长度并限制实际读取量。
+    final size = await file.length();
+    if (size > IssuesService.maxImageBytes) {
+      tooLarge = true;
+      continue;
+    }
+    if (size <= 0) continue;
+    final buffer = BytesBuilder(copy: false);
+    await for (final chunk in file.openRead(0, size)) {
+      buffer.add(chunk);
+    }
+    final bytes = buffer.takeBytes();
     if (bytes.isEmpty) continue;
     if (bytes.length > IssuesService.maxImageBytes) {
       tooLarge = true;

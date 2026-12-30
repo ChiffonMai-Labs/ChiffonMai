@@ -191,6 +191,7 @@ class PlayerExperienceService extends ValueNotifier<Map<String, dynamic>?> {
             'playerId': player,
             'activity': {
               ...request,
+              'rewardRules': 2,
               if (clientToken != null &&
                   const ['daily', 'center', 'community']
                       .contains(request['kind']))
