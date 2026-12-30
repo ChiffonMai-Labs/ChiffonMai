@@ -999,9 +999,12 @@ class ExportCompletionPanel extends StatelessWidget {
   }
 }
 
-/// 把 12 列曲绘摊成一行行，交给 [ExportProgressiveColumn] 分批挂载。
-List<Widget> exportCoverRows(int count, IndexedWidgetBuilder cellBuilder) {
-  const columns = 12;
+/// 把曲绘按指定列数分行（默认 12 列），交给 [ExportProgressiveColumn] 分批挂载。
+List<Widget> exportCoverRows(int count, IndexedWidgetBuilder cellBuilder, {
+  int columns = 12,
+  double aspectRatio = 1,
+}) {
+  assert(columns > 0 && aspectRatio > 0);
   const gap = 8.0;
   return [
     for (var start = 0; start < count; start += columns)
@@ -1014,7 +1017,7 @@ List<Widget> exportCoverRows(int count, IndexedWidgetBuilder cellBuilder) {
               Expanded(
                 child: i < count
                     ? AspectRatio(
-                        aspectRatio: 1,
+                        aspectRatio: aspectRatio,
                         child: Builder(
                             builder: (context) => cellBuilder(context, i)),
                       )

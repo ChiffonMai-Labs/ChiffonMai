@@ -99,6 +99,7 @@ class ExportQualitySelector {
   static Future<ExportQualityResult?> show(
     BuildContext context, {
     required int estimatedPngSize,
+    int Function()? currentPngEstimate,
     String? exportingLabel,
     bool showThemePicker = true,
     bool enableThunderMode = false,
@@ -145,7 +146,7 @@ class ExportQualitySelector {
                 child: _QualityOption(
                   name: preset.name,
                   hint: preset.hint,
-                  size: _getEstimatedSize(estimatedPngSize, preset.jpegQuality),
+                  size: _getEstimatedSize(currentPngEstimate?.call() ?? estimatedPngSize, preset.jpegQuality),
                   selected: selectedIndex == i,
                   onTap: () {
                     if (selectedIndex == i) return;

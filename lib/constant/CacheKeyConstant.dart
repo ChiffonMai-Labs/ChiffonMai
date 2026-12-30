@@ -393,6 +393,7 @@ class CacheKeyConstant {
   static const String probeLxnsImportToken = 'probe_lxns_import_token';
 
   /// 导出图片选的主题（浅色 / 深色 / 纯黑）。
+  static const String exportChartRates = 'personalized_export_chart_rates';
   static const String exportImageTheme = 'export_image_theme';
   static const String best50ExportBackground = 'best50_export_background';
 

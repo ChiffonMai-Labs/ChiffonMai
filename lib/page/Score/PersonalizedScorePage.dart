@@ -1,3 +1,6 @@
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../constant/CacheKeyConstant.dart';
+import '../../widgets/AppSwitch.dart';
 import 'package:my_first_flutter_app/utils/CharterCatalog.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:flutter/material.dart';
@@ -1358,11 +1361,33 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
       }
 
       final songCount = _cachedSongsWithStatus?.length ?? 0;
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      var showRates = prefs.getBool(CacheKeyConstant.exportChartRates) ?? false;
+      // 尺寸估算跟随开关刷新，额外一行数字也计入图片高度。
+      int estimate() => ImageEncodeUtil.estimatePngSize(
+          songCount: showRates ? (songCount / 0.79).ceil() : songCount,
+          cardsPerRow: showRates ? 10 : 12);
       final quality = await ExportQualitySelector.show(
         context,
-        estimatedPngSize: ImageEncodeUtil.estimatePngSize(
-            songCount: songCount, cardsPerRow: 12),
+        estimatedPngSize: estimate(),
+        currentPngEstimate: estimate,
         exportingLabel: context.l10n.flowPersonalizedScores,
+        extraSectionBuilder: (sheetContext, update) => DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppSurfaces.inset(sheetContext),
+            borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+          ),
+          child: AppSwitchListTile(
+            value: showRates,
+            title: Text(sheetContext.l10n.exportChartRates),
+            subtitle: Text(sheetContext.l10n.exportChartRatesHint),
+            onChanged: (value) {
+              update(() => showRates = value);
+              unawaited(prefs.setBool(CacheKeyConstant.exportChartRates, value));
+            },
+          ),
+        ),
         previewBuilder: (previewContext, previewQuality) =>
             PersonalizedScoreConvertToImg.buildPreviewWidget(
           previewContext,
@@ -1380,11 +1405,12 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
           filterMode: _filterMode,
           getDifficultyName: _getDifficultyName,
           getLevelDisplay: _getLevelDisplay,
-          getSongAchievement: _service.getSongAchievement,
+          getSongAchievement: _service.findAchievement,
+          showRates: showRates,
           useLevelDisplay: _useLevelDisplay,
         ),
       );
-      if (quality == null) return;
+      if (!mounted || quality == null) return;
 
       BackgroundExport.run(
         label: context.l10n.flowPersonalizedScores,
@@ -1406,7 +1432,8 @@ class _PersonalizedScorePageState extends State<PersonalizedScorePage> {
           useLevelDisplay: _useLevelDisplay,
           jpegQuality: quality.jpegQuality,
           theme: quality.theme,
-          getSongAchievement: _service.getSongAchievement,
+          getSongAchievement: _service.findAchievement,
+          showRates: showRates,
         ),
       );
     } catch (e) {

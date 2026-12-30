@@ -28,6 +28,9 @@ class DifficultyDistributionPage extends StatefulWidget {
 
 class _DifficultyDistributionPageState
     extends State<DifficultyDistributionPage> {
+  bool _showTable = false;
+  final _charts = <int, List<_BucketEntry>>{};
+  final _scores = <(int, int), num>{};
   int _selectedLevelIndex = -1;
   List<DistributionBucket> _buckets = [];
   final Map<int, List<DistributionBucket>> _distributionCache = {};
@@ -78,6 +81,21 @@ class _DifficultyDistributionPageState
       };
       if (mounted && request == _loadRequest) {
         setState(() {
+          _charts.clear();
+          for (final song in songs) {
+            if (ChartDifficulty.isUtageSong(song.id, type: song.type)) continue;
+            for (final i in ChartDifficulty.standardIndices) {
+              if (i >= song.ds.length || song.ds[i] <= 0) continue;
+              final key = (song.ds[i] * 10).round();
+              (_charts[key] ??= []).add(_BucketEntry(song: song, dsIdx: i));
+            }
+          }
+          _scores.clear();
+          if (userData != null) {
+            for (final r in userData.records) {
+              _scores[(r.songId, r.levelIndex)] = r.achievements;
+            }
+          }
           _distributionCache
             ..clear()
             ..addAll(distributions);
@@ -108,7 +126,17 @@ class _DifficultyDistributionPageState
     final brightness = Theme.of(context).brightness;
     final textColor = Theme.of(context).colorScheme.onSurface;
     return BackgroundPageScaffold(
-      title: context.l10n.featureChartConstantDistribution,
+      title: _showTable
+          ? context.l10n.constantTable
+          : context.l10n.featureChartConstantDistribution,
+      actions: [
+        TextButton.icon(
+          onPressed: () => setState(() => _showTable = !_showTable),
+          icon: Icon(
+              _showTable ? Icons.bar_chart_rounded : Icons.grid_view_rounded),
+          label: Text(_showTable ? context.l10n.flowBack : context.l10n.constantTable),
+        ),
+      ],
       contentPadding: EdgeInsets.only(
         bottom: MediaQuery.paddingOf(context).bottom,
       ),
@@ -129,71 +157,74 @@ class _DifficultyDistributionPageState
               ),
             ),
           ),
-          // 图表区域直接铺在背景上，保留内部留白以维持图表可读性。
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
-              child: _isLoading
-                  ? SkeletonPulse(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                for (final factor in const [
-                                  0.25,
-                                  0.42,
-                                  0.65,
-                                  0.88,
-                                  1.0,
-                                  0.78,
-                                  0.56,
-                                  0.38,
-                                  0.22,
-                                ]) ...[
-                                  Expanded(
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 4),
-                                      child: FractionallySizedBox(
-                                        heightFactor: factor,
-                                        alignment: Alignment.bottomCenter,
-                                        child: const SkeletonBox(
-                                          height: double.infinity,
-                                          radius: 8,
+          if (_showTable && !_isLoading)
+            Expanded(child: _constantTable())
+          else
+            // 图表区域直接铺在背景上，保留内部留白以维持图表可读性。
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
+                child: _isLoading
+                    ? SkeletonPulse(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  for (final factor in const [
+                                    0.25,
+                                    0.42,
+                                    0.65,
+                                    0.88,
+                                    1.0,
+                                    0.78,
+                                    0.56,
+                                    0.38,
+                                    0.22,
+                                  ]) ...[
+                                    Expanded(
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 4),
+                                        child: FractionallySizedBox(
+                                          heightFactor: factor,
+                                          alignment: Alignment.bottomCenter,
+                                          child: const SkeletonBox(
+                                            height: double.infinity,
+                                            radius: 8,
+                                          ),
                                         ),
                                       ),
                                     ),
-                                  ),
+                                  ],
                                 ],
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            const SkeletonBox(height: 10),
+                            const SizedBox(height: 14),
+                            const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                SkeletonBox(width: 60, height: 12),
+                                SizedBox(width: 20),
+                                SkeletonBox(width: 60, height: 12),
                               ],
                             ),
-                          ),
-                          const SizedBox(height: 10),
-                          const SkeletonBox(height: 10),
-                          const SizedBox(height: 14),
-                          const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              SkeletonBox(width: 60, height: 12),
-                              SizedBox(width: 20),
-                              SkeletonBox(width: 60, height: 12),
-                            ],
-                          ),
-                        ],
-                      ),
-                    )
-                  : _buckets.isEmpty
-                      ? Center(
-                          child: Text(context.l10n.flowNoData,
-                              style: TextStyle(color: textColor)))
-                      : _buildChart(brightness),
+                          ],
+                        ),
+                      )
+                    : _buckets.isEmpty
+                        ? Center(
+                            child: Text(context.l10n.flowNoData,
+                                style: TextStyle(color: textColor)))
+                        : _buildChart(brightness),
+              ),
             ),
-          ),
           // 图例
-          if (!_isLoading && _buckets.isNotEmpty)
+          if (!_showTable && !_isLoading && _buckets.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Row(
@@ -419,6 +450,85 @@ class _DifficultyDistributionPageState
     return Theme.of(context).colorScheme.primary;
   }
 
+  Widget _constantTable() {
+    final keys = _charts.keys.toList()..sort((a, b) => b.compareTo(a));
+    final scheme = Theme.of(context).colorScheme;
+    final groups = <Widget>[];
+    for (final k in keys) {
+      final entries = _charts[k]!
+          .where(
+              (e) => _selectedLevelIndex < 0 || e.dsIdx == _selectedLevelIndex)
+          .toList();
+      if (entries.isEmpty) continue;
+      groups.add(SliverToBoxAdapter(
+          child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        child: Row(children: [
+          Text((k / 10).toStringAsFixed(1),
+              style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(width: 10),
+          Text('× ${entries.length}',
+              style: TextStyle(color: scheme.onSurfaceVariant)),
+          const SizedBox(width: 12),
+          const Expanded(child: Divider()),
+        ]),
+      )));
+      groups.add(SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          sliver: SliverGrid.builder(
+              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 104,
+                  mainAxisExtent:
+                      78 + MediaQuery.textScalerOf(context).scale(30),
+                  crossAxisSpacing: 6,
+                  mainAxisSpacing: 8),
+              itemCount: entries.length,
+              itemBuilder: (_, index) {
+                final e = entries[index];
+                final song = e.song;
+                final score = _scores[(int.tryParse(song.id) ?? -1, e.dsIdx)];
+                return Tooltip(
+                    message:
+                        '${song.basicInfo.title} · ${ChartDifficulty.labelOf(e.dsIdx)}',
+                    child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => SongInfoPage(
+                                    songId: song.id,
+                                    initialLevelIndex: e.dsIdx))),
+                        child: Column(children: [
+                          Expanded(
+                              child: FittedBox(
+                                  child: CoverUtil
+                                      .buildCoverWidgetWithContextRRect(
+                                          context, song.id, 72))),
+                          const SizedBox(height: 3),
+                          Container(height: 3, color: _levelColors[e.dsIdx]),
+                          FittedBox(
+                              child: Text(
+                                  '${StringUtil.getTypeDisplay(song.type)} · ${ChartDifficulty.labelOf(e.dsIdx)}',
+                                  style: const TextStyle(fontSize: 10))),
+                          FittedBox(
+                              child: Text(
+                                  score == null
+                                      ? '—'
+                                      : '${score.toStringAsFixed(4)}%',
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: score == null
+                                          ? scheme.onSurfaceVariant
+                                          : scheme.onSurface))),
+                        ])));
+              })));
+    }
+    if (groups.isEmpty) return Center(child: Text(context.l10n.flowNoData));
+    return CustomScrollView(
+        key: ValueKey(_selectedLevelIndex), slivers: groups);
+  }
+
   void _showBucketDetail(DistributionBucket bucket) {
     final suffix = _selectedLevelIndex >= 0
         ? ' (${_levelNames[_selectedLevelIndex.clamp(0, 4)]})'
@@ -516,7 +626,9 @@ class _DifficultyDistributionPageState
                                 '${song.basicInfo.artist} | ${StringUtil.getTypeDisplay(song.type)}',
                                 style: const TextStyle(fontSize: 11)),
                             trailing: Text(
-                              dsIdx >= 0 ? song.ds[dsIdx].toStringAsFixed(1) : '',
+                              dsIdx >= 0
+                                  ? song.ds[dsIdx].toStringAsFixed(1)
+                                  : '',
                               style: const TextStyle(
                                   fontSize: 14, fontWeight: FontWeight.w600),
                             ),

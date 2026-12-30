@@ -4,7 +4,6 @@ import '../../utils/AppError.dart';
 import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -18,7 +17,6 @@ import '../../utils/ExportUserInfoWidget.dart';
 import '../../widgets/ExportStatsUi.dart';
 
 class PersonalizedScoreConvertToImg {
-  static GlobalKey _globalKey = GlobalKey();
 
   static Future<File?> convertToImage(
     BuildContext context, {
@@ -35,7 +33,8 @@ class PersonalizedScoreConvertToImg {
     required String filterMode,
     required String Function(int) getDifficultyName,
     required String Function(double) getLevelDisplay,
-    required double Function(int, int) getSongAchievement,
+    required double? Function(int, int) getSongAchievement,
+    bool showRates = false,
     required bool useLevelDisplay,
     void Function(String message, double progress)? onProgress,
     int? jpegQuality,
@@ -48,17 +47,26 @@ class PersonalizedScoreConvertToImg {
       debugPrint(
           'Current platform: ${Platform.operatingSystem} ${Platform.version}');
 
-      onProgress?.call(context.l10n.flowRequestingStoragePermission, 0.0);
+      final l10n = context.l10n;
+      onProgress?.call(l10n.flowRequestingStoragePermission, 0.0);
       debugPrint('Step 1: Requesting storage permission...');
-      final hasPermission = await PosterExportUtil.requestStoragePermission(
-          includeVideos: true);
+      final hasPermission =
+          await PosterExportUtil.requestStoragePermission(includeVideos: true);
       debugPrint(
           'Step 1 completed: Storage permission granted: $hasPermission');
 
-      GlobalKey globalKey = GlobalKey();
+      if (!context.mounted) {
+        throw AppError(
+          code: 'EXP-CONTEXT-LOST',
+          stage: '准备导出成绩图片',
+          userMessage: l10n.errExportContextLost,
+          suggestion: l10n.errSuggestionRetryLater,
+        );
+      }
+      final globalKey = GlobalKey();
       final mountedAll = Completer<void>();
 
-      onProgress?.call(context.l10n.flowBuildingExportContent, 0.1);
+      onProgress?.call(l10n.flowBuildingExportContent, 0.1);
 
       Widget imageWidget = RepaintBoundary(
         key: globalKey,
@@ -81,6 +89,7 @@ class PersonalizedScoreConvertToImg {
           getDifficultyName: getDifficultyName,
           getLevelDisplay: getLevelDisplay,
           getSongAchievement: getSongAchievement,
+          showRates: showRates,
           useLevelDisplay: useLevelDisplay,
           theme: theme,
         ),
@@ -112,17 +121,17 @@ class PersonalizedScoreConvertToImg {
       }
       debugPrint('Images preloaded');
 
-      onProgress?.call(context.l10n.flowPreloadingImages, 0.2);
+      onProgress?.call(l10n.flowPreloadingImages, 0.2);
 
       Overlay.of(context).insert(overlayEntry);
 
       overlayInserted = true;
       debugPrint('Overlay entry inserted');
 
-      onProgress?.call(context.l10n.flowRenderingExportContent, 0.3);
+      onProgress?.call(l10n.flowRenderingExportContent, 0.3);
 
       // 曲绘分批挂载，全部挂完才能截图。
-      final canvasNotReady = context.l10n.svcTheExportCanvasIsNotReady;
+      final canvasNotReady = l10n.svcTheExportCanvasIsNotReady;
       await mountedAll.future.timeout(
         const Duration(seconds: 45),
         onTimeout: () => throw AppError(
@@ -150,7 +159,7 @@ class PersonalizedScoreConvertToImg {
 
       await Future.delayed(Duration(milliseconds: 100));
 
-      onProgress?.call(context.l10n.flowGeneratingImage, 0.5);
+      onProgress?.call(l10n.flowGeneratingImage, 0.5);
 
       debugPrint('Starting image capture...');
 
@@ -162,7 +171,7 @@ class PersonalizedScoreConvertToImg {
       overlayEntry.remove();
       overlayInserted = false;
 
-      onProgress?.call(context.l10n.flowSavingImage, 0.8);
+      onProgress?.call(l10n.flowSavingImage, 0.8);
 
       final file = await PosterExportUtil.saveImageToGallery(
         finalBytes,
@@ -171,7 +180,7 @@ class PersonalizedScoreConvertToImg {
         extension: extension,
         logTag: 'PersonalizedScoreExport',
       );
-      onProgress?.call(context.l10n.flowExportComplete, 1.0);
+      onProgress?.call(l10n.flowExportComplete, 1.0);
       return file;
     } catch (e, stack) {
       debugPrint('Error converting to image: $e');
@@ -202,7 +211,8 @@ class PersonalizedScoreConvertToImg {
     required String filterMode,
     required String Function(int) getDifficultyName,
     required String Function(double) getLevelDisplay,
-    required double Function(int, int) getSongAchievement,
+    required double? Function(int, int) getSongAchievement,
+    bool showRates = false,
     required bool useLevelDisplay,
     ExportImageTheme theme = ExportImageTheme.light,
   }) =>
@@ -222,6 +232,7 @@ class PersonalizedScoreConvertToImg {
         getDifficultyName: getDifficultyName,
         getLevelDisplay: getLevelDisplay,
         getSongAchievement: getSongAchievement,
+        showRates: showRates,
         useLevelDisplay: useLevelDisplay,
         theme: theme,
       );
@@ -242,7 +253,8 @@ class PersonalizedScoreConvertToImg {
     required String filterMode,
     required String Function(int) getDifficultyName,
     required String Function(double) getLevelDisplay,
-    required double Function(int, int) getSongAchievement,
+    required double? Function(int, int) getSongAchievement,
+    bool showRates = false,
     required bool useLevelDisplay,
     ExportImageTheme theme = ExportImageTheme.light,
   }) {
@@ -306,7 +318,7 @@ class PersonalizedScoreConvertToImg {
       final dynamic song = item['song'];
       final diff = item['difficulty'] as int;
       if (song is Song) {
-        totalAchievement += getSongAchievement(int.parse(song.id), diff);
+        totalAchievement += getSongAchievement(int.parse(song.id), diff) ?? 0;
       }
     }
     final averageAchievement =
@@ -318,7 +330,7 @@ class PersonalizedScoreConvertToImg {
       final diffIndex = item['difficulty'] as int;
       String levelKey = context.l10n.flowUnknown;
       if (song is Song) {
-        if (song.ds != null && song.ds.length > diffIndex) {
+        if (diffIndex >= 0 && song.ds.length > diffIndex) {
           final ds = song.ds[diffIndex];
           levelKey =
               useLevelDisplay ? getLevelDisplay(ds) : ds.toStringAsFixed(1);
@@ -446,6 +458,67 @@ class PersonalizedScoreConvertToImg {
                       songId = song.id;
                     }
 
+                    if (showRates) {
+                      final rate =
+                          getSongAchievement(int.parse(songId), diffIndex);
+                      final border = ColorUtil.getCoverBorderColor(diffIndex);
+                      return DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: c.panel,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: border, width: 3),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(3),
+                          child: Column(children: [
+                            AspectRatio(
+                                aspectRatio: 1,
+                                child: Stack(fit: StackFit.expand, children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(7),
+                                    child:
+                                        CoverUtil.buildCoverWidgetWithContext(
+                                            context, songId, 103),
+                                  ),
+                                  if (isCompleted)
+                                    Positioned(
+                                        top: 4,
+                                        right: 4,
+                                        child: DecoratedBox(
+                                          decoration: BoxDecoration(
+                                              color: c.panel,
+                                              shape: BoxShape.circle),
+                                          child: Icon(Icons.check_circle,
+                                              size: 26, color: c.positive),
+                                        )),
+                                ])),
+                            Expanded(
+                                child: Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 3),
+                              child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    rate == null
+                                        ? '—'
+                                        : '${rate.toStringAsFixed(4)}%',
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: TextStyle(
+                                        color: rate == null ? c.muted : c.ink,
+                                        fontFamily: 'AppOutfit',
+                                        fontSize: 19,
+                                        height: 1.15,
+                                        fontWeight: FontWeight.w700,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures()
+                                        ]),
+                                  )),
+                            )),
+                          ]),
+                        ),
+                      );
+                    }
                     return Center(
                       child: SizedBox(
                         width: coverSize,
@@ -455,7 +528,7 @@ class PersonalizedScoreConvertToImg {
                             ClipRRect(
                               borderRadius: BorderRadius.circular(8.0),
                               child: CoverUtil.buildCoverWidgetWithContext(
-                                _globalKey.currentContext ?? context,
+                                context,
                                 songId,
                                 coverSize,
                               ),
@@ -463,7 +536,7 @@ class PersonalizedScoreConvertToImg {
                             if (isCompleted)
                               Container(
                                 decoration: BoxDecoration(
-                                  color: Colors.black.withOpacity(0.4),
+                                  color: Colors.black.withValues(alpha: 0.4),
                                   borderRadius: BorderRadius.circular(8.0),
                                 ),
                                 child: Center(
@@ -488,7 +561,9 @@ class PersonalizedScoreConvertToImg {
                         ),
                       ),
                     );
-                  }),
+                  },
+                      columns: showRates ? 10 : 12,
+                      aspectRatio: showRates ? 0.79 : 1),
                   SizedBox(height: 16.0),
                 ],
               ],

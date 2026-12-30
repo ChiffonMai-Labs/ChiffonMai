@@ -187,7 +187,7 @@ class ChartConstantHistoryManager {
   static const String _cnFallbackFile =
       'chart_constant_history_cn_v$cacheVersion.json';
 
-  static const List<ChartConstantVersionMeta> _defaultCnVersions = [
+  static const List<ChartConstantVersionMeta> defaultCnVersions = [
     (id: '20000', label: 'DX 2020'),
     (id: '21000', label: 'DX 2021'),
     (id: '22000', label: 'DX 2022'),
@@ -356,7 +356,7 @@ class ChartConstantHistoryManager {
     }
 
     try {
-      final versions = List<ChartConstantVersionMeta>.from(_defaultCnVersions);
+      final versions = List<ChartConstantVersionMeta>.from(defaultCnVersions);
       final rawByVersion = <String, Map<String, dynamic>>{};
 
       // 先拉最新基线 26000，探测是否已有更新的国服版本代号

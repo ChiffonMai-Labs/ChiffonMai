@@ -181,13 +181,13 @@ class PersonalizedScoreService {
   }
 
   // 获取歌曲的达成率
-  double getSongAchievement(int songId, int difficulty) {
-    final key = '${songId}_$difficulty';
-    final record = _recordsCache?[key];
-    if (record == null) {
-      return 0.0;
-    }
-    return double.tryParse(record['achievements'].toString()) ?? 0.0;
+  double getSongAchievement(int songId, int difficulty) =>
+      findAchievement(songId, difficulty) ?? 0.0;
+
+  // 导出时区分未游玩和真实的零分。
+  double? findAchievement(int songId, int difficulty) {
+    final record = _recordsCache?['${songId}_$difficulty'];
+    return double.tryParse(record?['achievements']?.toString() ?? '');
   }
 
   // 根据定数计算等级显示（x或x+）
