@@ -90,9 +90,11 @@ tool/backup/
 **/failures/
 
 # 本地分析与 AI 协作产物（不属于应用源码）
+/.agents/
 /.analysis_extract/
 /.learnings/
 /.codex_tmp_home_restore/
+/Microsoft/
 /analysis_current.txt
 /analyze_out.txt
 /dart_analyze_out.txt
@@ -156,7 +158,7 @@ tool/backup/
 
 # App Store 提交用构建产物（体积超过 GitHub 100MB 单文件限制，可重新生成）
 app_store_submission/build/
-app_store_submission/simulator-walkthrough.mp4
+app_store_submission/*.mp4
 
 # 本机构建密钥
 client_keys.local.json
