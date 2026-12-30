@@ -12,6 +12,7 @@ import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppError.dart';
 import '../../utils/AppTheme.dart';
 import '../../widgets/AppDialogs.dart';
+import '../../widgets/AppSwitch.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
@@ -49,6 +50,7 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
   int _libraryTab = 0;
   bool _paused = false;
   bool _voiceEnabled = true;
+  bool _homeCompanionEnabled = false;
   int _storageBytes = 0;
 
   LivePortraitBundle? _demoBundle;
@@ -81,6 +83,8 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
     final catalogUrl = await LivePortraitStore.instance.loadCatalogUrl();
     final savedSelectedId = await LivePortraitStore.instance.loadSelectedId();
     final voiceEnabled = await LivePortraitStore.instance.loadVoiceEnabled();
+    final homeCompanionEnabled =
+        await LivePortraitStore.instance.loadHomeCompanionEnabled();
     final storageBytes = await LivePortraitStore.instance.measureStorageBytes();
     if (!mounted) return;
 
@@ -110,6 +114,7 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
       _activeAction = active.model.semanticActionForClip(_activeClipName);
       _activeVoicePath = null;
       _voiceEnabled = voiceEnabled;
+      _homeCompanionEnabled = homeCompanionEnabled;
       _storageBytes = storageBytes;
       _initializing = false;
     });
@@ -132,6 +137,19 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
     final next = !_voiceEnabled;
     setState(() => _voiceEnabled = next);
     await LivePortraitStore.instance.saveVoiceEnabled(next);
+  }
+
+  Future<void> _toggleHomeCompanion(bool next) async {
+    setState(() => _homeCompanionEnabled = next);
+    await LivePortraitStore.instance.saveHomeCompanionEnabled(next);
+    if (!mounted) return;
+    final l10n = context.l10n;
+    AppToast.show(
+      next
+          ? l10n.livePortraitHomeCompanionEnabledToast
+          : l10n.livePortraitHomeCompanionDisabledToast,
+      tone: next ? AppToastTone.success : AppToastTone.info,
+    );
   }
 
   Future<void> _selectPack(String packId, {bool forceReload = false}) async {
@@ -821,6 +839,59 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
               fontSize: 12,
               height: 1.45,
               color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppSurfaces.inset(context),
+              borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+              border: Border.all(
+                color: scheme.outlineVariant.withValues(alpha: 0.75),
+                width: 0.75,
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.home_outlined,
+                  size: 18,
+                  color: _homeCompanionEnabled
+                      ? scheme.primary
+                      : scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.livePortraitHomeCompanionTitle,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.livePortraitHomeCompanionSubtitle,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          height: 1.35,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                AppSwitch(
+                  value: _homeCompanionEnabled,
+                  onChanged: _toggleHomeCompanion,
+                ),
+              ],
             ),
           ),
         ],

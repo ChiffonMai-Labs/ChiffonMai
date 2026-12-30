@@ -15,11 +15,45 @@ import '../../utils/AppError.dart';
 import '../../utils/AppTaskActivity.dart';
 import '../../widgets/LivePortraitPlayer.dart';
 
+/// 首页看板搭档实时配置状态（默认关闭）。
+@immutable
+class LivePortraitCompanionState {
+  final bool enabled;
+  final String? selectedId;
+  final bool voiceEnabled;
+  final int revision;
+
+  const LivePortraitCompanionState({
+    this.enabled = false,
+    this.selectedId,
+    this.voiceEnabled = true,
+    this.revision = 0,
+  });
+
+  LivePortraitCompanionState copyWith({
+    bool? enabled,
+    String? selectedId,
+    bool clearSelectedId = false,
+    bool? voiceEnabled,
+    int? revision,
+  }) =>
+      LivePortraitCompanionState(
+        enabled: enabled ?? this.enabled,
+        selectedId: clearSelectedId ? null : (selectedId ?? this.selectedId),
+        voiceEnabled: voiceEnabled ?? this.voiceEnabled,
+        revision: revision ?? this.revision,
+      );
+}
+
 /// 动态立绘包本地存储与远端按需下载服务（支持动图包 + 独立音频包增量缓存）。
 class LivePortraitStore {
   LivePortraitStore._();
 
   static final LivePortraitStore instance = LivePortraitStore._();
+
+  /// 首页看板搭档共享状态：开关、当前搭档 ID 与语音开关变更都会即时通知首页与设置页。
+  final ValueNotifier<LivePortraitCompanionState> companionNotifier =
+      ValueNotifier(const LivePortraitCompanionState());
 
   static const int maxZipEntries = 300;
   static const int maxUncompressedBytes = 64 * 1024 * 1024;
@@ -75,6 +109,57 @@ class LivePortraitStore {
     }
   }
 
+  Future<bool> loadHomeCompanionEnabled() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(CacheKeyConstant.livePortraitHomeCompanion) ?? false;
+  }
+
+  Future<void> saveHomeCompanionEnabled(bool enabled) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(CacheKeyConstant.livePortraitHomeCompanion, enabled);
+    final cur = companionNotifier.value;
+    companionNotifier.value = cur.copyWith(
+      enabled: enabled,
+      revision: cur.revision + 1,
+    );
+  }
+
+  /// 一次性加载首页看板搭档开关、选中立绘与语音设置并同步通知监听者。
+  Future<LivePortraitCompanionState> loadCompanionState() async {
+    final prefs = await SharedPreferences.getInstance();
+    final enabled =
+        prefs.getBool(CacheKeyConstant.livePortraitHomeCompanion) ?? false;
+    final rawSelected =
+        prefs.getString(CacheKeyConstant.livePortraitSelectedId)?.trim();
+    final selectedId =
+        (rawSelected == null || rawSelected.isEmpty) ? null : rawSelected;
+    final voiceEnabled =
+        prefs.getBool(CacheKeyConstant.livePortraitVoiceEnabled) ?? true;
+    final next = LivePortraitCompanionState(
+      enabled: enabled,
+      selectedId: selectedId,
+      voiceEnabled: voiceEnabled,
+      revision: companionNotifier.value.revision + 1,
+    );
+    companionNotifier.value = next;
+    return next;
+  }
+
+  void _bumpCompanionState({
+    String? selectedId,
+    bool updateSelectedId = false,
+    bool? voiceEnabled,
+  }) {
+    final cur = companionNotifier.value;
+    companionNotifier.value = cur.copyWith(
+      selectedId: selectedId,
+      clearSelectedId: updateSelectedId &&
+          (selectedId == null || selectedId.trim().isEmpty),
+      voiceEnabled: voiceEnabled,
+      revision: cur.revision + 1,
+    );
+  }
+
   Future<bool> loadVoiceEnabled() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool(CacheKeyConstant.livePortraitVoiceEnabled) ?? true;
@@ -83,6 +168,7 @@ class LivePortraitStore {
   Future<void> saveVoiceEnabled(bool enabled) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(CacheKeyConstant.livePortraitVoiceEnabled, enabled);
+    _bumpCompanionState(voiceEnabled: enabled);
   }
 
   Future<String?> loadSelectedId() async {
@@ -96,8 +182,11 @@ class LivePortraitStore {
     final prefs = await SharedPreferences.getInstance();
     if (id == null || id.trim().isEmpty) {
       await prefs.remove(CacheKeyConstant.livePortraitSelectedId);
+      _bumpCompanionState(updateSelectedId: true, selectedId: null);
     } else {
-      await prefs.setString(CacheKeyConstant.livePortraitSelectedId, id.trim());
+      final trimmed = id.trim();
+      await prefs.setString(CacheKeyConstant.livePortraitSelectedId, trimmed);
+      _bumpCompanionState(updateSelectedId: true, selectedId: trimmed);
     }
   }
 
@@ -375,6 +464,9 @@ class LivePortraitStore {
             latest.removeWhere((e) => e.id == meta.id);
             latest.add(meta);
             await _writeIndex(latest);
+            if (companionNotifier.value.selectedId == meta.id) {
+              _bumpCompanionState();
+            }
           } finally {
             if (await tempVoice.exists()) {
               await tempVoice.delete().catchError((_) => tempVoice);
@@ -531,6 +623,9 @@ class LivePortraitStore {
       current.removeWhere((e) => e.id == packId);
       current.add(meta);
       await _writeIndex(current);
+      if (companionNotifier.value.selectedId == packId) {
+        _bumpCompanionState();
+      }
       return meta;
     } catch (_) {
       if (await stagingDir.exists()) {
@@ -610,6 +705,8 @@ class LivePortraitStore {
     final selected = await loadSelectedId();
     if (selected == packId) {
       await saveSelectedId(null);
+    } else if (companionNotifier.value.selectedId == packId) {
+      _bumpCompanionState(updateSelectedId: true, selectedId: null);
     }
   }
 

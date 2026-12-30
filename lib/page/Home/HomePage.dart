@@ -1,120 +1,60 @@
-import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
-import '../../l10n/LocalizationsExtension.dart';
-import '../../widgets/AccountAuthorizationStatus.dart';
-import '../Community/SurveysHubPage.dart';
-import '../Library/CustomTagsPage.dart';
-import '../../l10n/FeatureLocalizations.dart';
-import '../../service/GuessChartGame/GuessAudioService.dart';
-import '../GuessChartGame/GuessGameSettingsPage.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
-import '../ChartPlay/SlideRiskPage.dart';
-import '../../widgets/MainNavigationInsets.dart';
-import '../../utils/SearchInteractionPreferences.dart';
-import '../../utils/CoverUtil.dart';
-import '../../entity/DivingFish/Song.dart';
-import '../../service/Library/SongSearchService.dart';
-import '../song_info/SongInfoPage.dart';
-import 'package:flutter/services.dart';
-import 'package:my_first_flutter_app/page/RankingList/AvgScoreRankingListPage.dart';
-import 'package:my_first_flutter_app/page/RankingList/FittedRatingRankingListPage.dart';
-import 'package:my_first_flutter_app/page/RankingList/RatingRankListPage.dart';
-import 'package:my_first_flutter_app/page/RankingList/SpecialRankingListPage.dart';
-import 'package:my_first_flutter_app/service/RankingList/AvgRankingListService.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:my_first_flutter_app/utils/ErrorRecovery.dart';
+import 'package:my_first_flutter_app/utils/FavoriteFeaturesNotifier.dart';
+import 'package:my_first_flutter_app/utils/LoginStateNotifier.dart';
+import 'package:my_first_flutter_app/utils/UserProfileNotifier.dart';
+import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
+import 'package:my_first_flutter_app/widgets/FavoriteEditGrid.dart';
 import '../../constant/CacheKeyConstant.dart';
-import '../../constant/AppLinks.dart';
-import '../../service/Home/HomeService.dart';
-import '../../manager/AppUpdate/LZYCheckUpdateManager.dart';
-import '../../widgets/ThemePreferenceControls.dart';
-import '../../widgets/AccountRegistrationGuideDialog.dart';
-import '../../widgets/SmoothLinearProgressIndicator.dart';
-import '../../utils/AppTheme.dart';
-import '../../utils/AppDesignTokens.dart';
-import '../../utils/AppModePreferences.dart';
-import '../../widgets/AnimatedChoiceBar.dart';
-import '../../widgets/AppUi.dart';
-import '../../utils/AppConstants.dart';
-import '../../utils/SecureCredentialStore.dart';
-import '../../utils/ExternalLaunchUtil.dart';
-import '../Library/DifficultyDistributionPage.dart';
-import '../System/SettingsPage.dart';
+import '../../entity/DivingFish/Song.dart';
+import '../../entity/Home/FeatureModels.dart';
+import '../../l10n/FeatureLocalizations.dart';
+import '../../l10n/LocalizationsExtension.dart';
 import '../../manager/DivingFish/DivingFishOAuthManager.dart';
 import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
 import '../../manager/Song/MaidataManager.dart';
 import '../../manager/Song/SongAliasManager.dart';
-import '../../entity/Home/FeatureModels.dart';
-import '../Hub/HubComponents.dart';
-import 'FavoriteManagerPage.dart';
-import 'FeatureCategoryPage.dart';
-import '../../utils/FeatureRegistry.dart';
-import '../Calculator/AchievementFullReverseCalculatorPage.dart';
-import '../Calculator/AchievementRateCalculatorPage.dart';
-import '../../widgets/SyncScoreDialogs.dart';
-import '../Library/VersionViewPage.dart';
-import '../Best50/Best50Page.dart';
-import '../Best50/DiffBest50Page.dart';
-import '../Best50/PersonalizedBest50Page.dart';
-import '../Best50/PersonalizedDiffBest50Page.dart';
-import '../Best50/CustomBest50Page.dart';
-import '../Best50/IdealBest50Page.dart';
-import '../History/RatingHistoryPage.dart';
-import '../History/RecentPlayPage.dart';
-import '../History/ScoreImprovementHistoryPage.dart';
-import '../Attendance/GlobalArcadeMapPage.dart';
-import '../Collection/CollectionProgressPage.dart';
-import '../Collection/CollectionSearchPage.dart';
-import '../Collection/SubMonitorPreviewPage.dart';
-import '../Collection/TrackStartPreviewPage.dart';
-import '../GuessChartGame/GuessChartByAliaPage.dart';
-import '../GuessChartGame/GuessChartByBlurredCoverPage.dart';
-import '../GuessChartGame/GuessChartByCoverPage.dart';
-import '../GuessChartGame/GuessChartByInfoPage.dart';
-import '../GuessChartGame/GuessChartBySongExcerptPage.dart';
-import '../GuessChartGame/GuessSongByOpenLettersPage.dart';
-import '../GuessChartGame/GuessChartByFlashCoverPage.dart';
-import '../GuessChartGame/GuessChartByTileRevealPage.dart';
-import '../GuessChartGame/GuessChartByChartPeekPage.dart';
-import '../KaleidXScope/KaleidXScopeSelectPage.dart';
-import '../Attendance/FavoriteFolderPage.dart';
-import '../System/MaimaiServerStatusPage.dart';
-import '../Multiplayer/MultiplayerLobbyPage.dart';
-import '../Score/PaiziProgressPage.dart';
-import '../ChartPlay/PersonalizedChartPlayConfigure.dart';
-import '../Portable/PortablePlayerPage.dart';
-import '../Attendance/NextPlayQueuePage.dart';
-import '../System/LoadingTipsPage.dart';
-import '../Score/PersonalizedScorePage.dart';
-import '../RankTable/RankTablePage.dart';
-import '../Recommend/RandomChartPage.dart';
-import '../Attendance/AttendanceWheelPage.dart';
-import '../Community/SongBottlePage.dart';
-import '../Recommend/RatingRecommendPage.dart';
-import '../Recommend/GainRecommendPage.dart';
-import '../Recommend/DsRangeRecommendPage.dart';
-import '../Recommend/RecommendByTagsPage.dart';
-import '../Calculator/SingleRatingCalculatorPage.dart';
-import '../Library/SongSearchPage.dart';
-import '../Library/UnionUpdateComparePage.dart';
-import '../Library/UpdateCalendarPage.dart';
-import '../Score/UserScoreSearchPage.dart';
-import '../About/AboutAppPage.dart';
-import '../About/AnnouncementsPage.dart';
-import '../Community/IssuesBoardPage.dart';
-import '../../service/Community/IssueUnreadService.dart';
 import '../../service/About/AnnouncementService.dart';
-import '../About/SupportDeveloperPage.dart';
-import '../About/FriendLinksPage.dart';
-import '../Recognition/CoverRecognitionPage.dart';
-import '../Recognition/ScoreOcrPage.dart';
-import '../System/DataBackupPage.dart';
-import '../Recommend/DailyRecommendPage.dart';
-import '../Awmc/AwmcCabinetPage.dart';
-import '../Awmc/AwmcCommunityPage.dart';
-import '../Awmc/AwmcOfficialPage.dart';
-import '../GuessChartGame/LocalSongQuizPage.dart';
-import '../Score/ScoreInsightsPage.dart';
+import '../../service/Community/CommunityAvatarStore.dart';
+import '../../service/Community/IssueUnreadService.dart';
+import '../../service/History/ChartHistoryStore.dart';
+import '../../service/History/ScoreChangeSummary.dart';
+import '../../service/Home/HomeService.dart';
+import '../../service/Home/HomeWidgetService.dart';
+import '../../service/Library/SongSearchService.dart';
+import '../../service/LivePortrait/LivePortraitStore.dart';
+import '../../utils/AppConstants.dart';
+import '../../utils/AppDesignTokens.dart';
+import '../../utils/AppModePreferences.dart';
+import '../../utils/AppTheme.dart';
+import '../../utils/CoverUtil.dart';
+import '../../utils/FeatureRegistry.dart';
+import '../../utils/HomeRefreshNotifier.dart';
+import '../../utils/NavigationPreferences.dart';
+import '../../utils/RefreshErrorPresenter.dart';
+import '../../utils/SearchInteractionPreferences.dart';
+import '../../utils/SecureCredentialStore.dart';
+import '../../utils/SyncRouteNotifier.dart';
+import '../../utils/UpdateNotifier.dart';
+import '../../widgets/AccountAuthorizationStatus.dart';
+import '../../widgets/AccountRegistrationGuideDialog.dart';
+import '../../widgets/AccountSwitchSheet.dart';
+import '../../widgets/AnimatedChoiceBar.dart';
+import '../../widgets/AppDialogs.dart';
+import '../../widgets/AppToast.dart';
+import '../../widgets/AppUi.dart';
+import '../../widgets/CommunityAvatar.dart';
+import '../../widgets/ConfettiEffect.dart';
+import '../../widgets/ErrorMessageDialog.dart';
+import '../../widgets/FeatureSearchOverlay.dart';
+import '../../widgets/HomeLivePortraitCard.dart';
+import '../../widgets/HomeStatusWidgets.dart';
+import '../../widgets/MainNavigationInsets.dart';
+import '../../widgets/MarqueeText.dart';
+import '../../widgets/QuickSearchBar.dart';
 import '../../widgets/RefreshDataDialog.dart'
     show
         showRefreshDataDialog,
@@ -122,34 +62,18 @@ import '../../widgets/RefreshDataDialog.dart'
         RefreshDataRequest,
         CurrentDataSourceNotifier,
         RefreshDataSource,
-        refreshBest50DataWithProgress,
-        launchUrlFallback;
-import '../Score/FriendComparePage.dart';
-import '../Community/RecentCommentsPage.dart';
-import '../Community/RecentRatingsPage.dart';
-import 'package:my_first_flutter_app/utils/FavoriteFeaturesNotifier.dart';
-import 'package:my_first_flutter_app/utils/LoginStateNotifier.dart';
-import 'package:my_first_flutter_app/utils/UserProfileNotifier.dart';
-import '../../widgets/AccountSwitchSheet.dart';
-import '../../utils/SyncRouteNotifier.dart';
-import '../../utils/HomeRefreshNotifier.dart';
-import '../../utils/RefreshErrorPresenter.dart';
-import '../../widgets/ErrorMessageDialog.dart';
-import '../../utils/UpdateNotifier.dart';
-import '../../widgets/ConfettiEffect.dart';
-import '../../utils/NavigationPreferences.dart';
-import '../../widgets/QuickSearchBar.dart';
-import '../../widgets/FeatureSearchOverlay.dart';
-import '../../widgets/MarqueeText.dart';
-import '../../service/Community/CommunityAvatarStore.dart';
-import '../../widgets/CommunityAvatar.dart';
-import '../../widgets/AppDialogs.dart';
-import '../../widgets/AppToast.dart';
-import '../../widgets/HomeStatusWidgets.dart';
-import '../../service/Home/HomeWidgetService.dart';
-import 'package:my_first_flutter_app/widgets/FavoriteEditGrid.dart';
-
-import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
+        refreshBest50DataWithProgress;
+import '../../widgets/ScoreChangeSummaryUi.dart';
+import '../../widgets/SmoothLinearProgressIndicator.dart';
+import '../../widgets/SyncScoreDialogs.dart' show SyncCallbacks;
+import '../../widgets/ThemePreferenceControls.dart';
+import '../About/AnnouncementsPage.dart';
+import '../Hub/HubComponents.dart';
+import '../System/SettingsPage.dart';
+import '../song_info/SongInfoPage.dart';
+import 'FavoriteManagerPage.dart';
+import 'FeatureCategoryPage.dart';
+import 'HomeFeatureRouter.dart';
 // ds值与歌曲对应关系数据类已随 _calculateRatingLimits 一起抽离到
 // lib/widgets/RefreshDataDialog.dart，不再需要此处的定义。
 
@@ -293,6 +217,8 @@ class HomePageState extends State<HomePage> {
   int _best50TotalRA = 0;
   int _best35TotalRA = 0;
   int _best15TotalRA = 0;
+  String _currentAccountKey = '';
+  int _accountKeyGen = 0;
 
   // 缓存的QQ号（实际数据来自 UserProfileNotifier，字段保留便于本地访问）
 
@@ -311,9 +237,13 @@ class HomePageState extends State<HomePage> {
         .addListener(_onSearchInteractionChanged);
     SearchInteractionPreferences.instance.load();
     UserProfileNotifier.instance.addListener(_onUserProfileChanged);
+    CurrentDataSourceNotifier.instance.addListener(_refreshCurrentAccountKey);
     _onUserProfileChanged();
     _loadUserData();
+    _refreshCurrentAccountKey();
     _checkDivingFishLoginStatus();
+    unawaited(LatestSyncSummaryStore.instance.load());
+    unawaited(LivePortraitStore.instance.loadCompanionState());
     // 注意：收藏列表的实时同步不再走 addListener，
     // 而是直接在 build 顶层用 ValueListenableBuilder<FavoritesPayload>
     // 包整个 Scaffold，确保 IndexedStack 内任意子页面点星标时首页都能立即重建。
@@ -491,6 +421,7 @@ class HomePageState extends State<HomePage> {
   void dispose() {
     CommunityAvatarStore.instance.removeListener(_pushDesktopProfile);
     UserProfileNotifier.instance.removeListener(_onUserProfileChanged);
+    CurrentDataSourceNotifier.instance.removeListener(_refreshCurrentAccountKey);
     SearchInteractionPreferences.instance
         .removeListener(_onSearchInteractionChanged);
     SyncRouteNotifier.instance.removeListener(_onSyncRouteChanged);
@@ -512,6 +443,18 @@ class HomePageState extends State<HomePage> {
   String _displayBest35RA() => _best35TotalRA == 0 ? '-' : '$_best35TotalRA';
   String _displayBest15RA() => _best15TotalRA == 0 ? '-' : '$_best15TotalRA';
 
+  /// 刷新当前账号标识，确保首页「上次同步变化」卡片绝不跨账号或跨数据源串号展示。
+  void _refreshCurrentAccountKey() {
+    final gen = ++_accountKeyGen;
+    unawaited(() async {
+      final key = await ChartHistoryStore.storageKey();
+      if (!mounted || gen != _accountKeyGen || key == _currentAccountKey) {
+        return;
+      }
+      setState(() => _currentAccountKey = key);
+    }());
+  }
+
   /// 共享用户档案变更回调：把 notifier 中的值同步到本地字段，
   /// 触发 setState 后首页"欢迎回来，xxx" / 仪表盘 Rating 等区域立刻更新。
   void _onUserProfileChanged() {
@@ -523,6 +466,7 @@ class HomePageState extends State<HomePage> {
       _best35TotalRA = p.best35TotalRA;
       _best15TotalRA = p.best15TotalRA;
     });
+    _refreshCurrentAccountKey();
     unawaited(HomeWidgetService.pushRating(
       total: _best50TotalRA,
       b35: _best35TotalRA,
@@ -651,6 +595,39 @@ class HomePageState extends State<HomePage> {
                           const SizedBox(height: 12),
                           _buildRefreshProgress(context),
                         ],
+                        if (!isSimple)
+                          ValueListenableBuilder<
+                              ({
+                                ScoreChangeSummary? summary,
+                                int dismissedAtMs,
+                              })>(
+                            valueListenable:
+                                LatestSyncSummaryStore.instance.listenable,
+                            builder: (context, _, __) {
+                              final summary = LatestSyncSummaryStore.instance
+                                  .visibleForAccount(_currentAccountKey);
+                              if (summary == null) {
+                                return const SizedBox.shrink();
+                              }
+                              return Padding(
+                                padding: const EdgeInsets.only(top: 12),
+                                child: EntranceAnimation(
+                                  key: ValueKey(
+                                    'sync_summary_${summary.recordedAtMs}',
+                                  ),
+                                  duration: const Duration(milliseconds: 360),
+                                  offset: const Offset(0, 10),
+                                  child: HomeSyncSummaryCard(
+                                    summary: summary,
+                                    onDismiss: () {
+                                      unawaited(LatestSyncSummaryStore.instance
+                                          .dismiss());
+                                    },
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
                         SizedBox(height: isSimple ? 14 : 20),
                         EntranceAnimation(
                           duration: const Duration(milliseconds: 500),
@@ -658,6 +635,25 @@ class HomePageState extends State<HomePage> {
                           offset: const Offset(0, 12),
                           child: _buildStatusWidgets(),
                         ),
+                        if (!isSimple)
+                          ValueListenableBuilder<LivePortraitCompanionState>(
+                            valueListenable:
+                                LivePortraitStore.instance.companionNotifier,
+                            builder: (context, companion, _) {
+                              if (!companion.enabled) {
+                                return const SizedBox.shrink();
+                              }
+                              return const Padding(
+                                padding: EdgeInsets.only(top: 12),
+                                child: EntranceAnimation(
+                                  duration: Duration(milliseconds: 420),
+                                  baseDelay: Duration(milliseconds: 80),
+                                  offset: Offset(0, 10),
+                                  child: HomeLivePortraitCard(),
+                                ),
+                              );
+                            },
+                          ),
                       ],
                     ),
             ),
@@ -897,7 +893,22 @@ class HomePageState extends State<HomePage> {
     );
   }
 
+  void _openFeatureById(FeatureId id) {
+    final item = FeatureRegistry.itemForId(
+      id,
+      isDivingFishLoggedIn: _isDivingFishLoggedIn,
+    );
+    if (item != null) {
+      _handleFeatureTap(item);
+    }
+  }
+
   void _openFeatureByTitle(String title) {
+    final id = FeatureRegistry.idForTitle(title);
+    if (id != null) {
+      _openFeatureById(id);
+      return;
+    }
     for (final item in _searchableCategories.expand((c) => c.items)) {
       if (item.title == title) {
         _handleFeatureTap(item);
@@ -906,10 +917,10 @@ class HomePageState extends State<HomePage> {
     }
   }
 
-  String _syncFeatureTitleFor(RefreshDataSource source) => switch (source) {
-        RefreshDataSource.shuiyu => '同步成绩到水鱼',
-        RefreshDataSource.luoxue => '同步成绩到落雪',
-        RefreshDataSource.awmc => '同步成绩到 AWMC NET',
+  FeatureId _syncFeatureIdFor(RefreshDataSource source) => switch (source) {
+        RefreshDataSource.shuiyu => FeatureId.syncToDivingFish,
+        RefreshDataSource.luoxue => FeatureId.syncToLuoXue,
+        RefreshDataSource.awmc => FeatureId.syncToAwmcNet,
       };
 
   String _syncActionLabelFor(RefreshDataSource source) => switch (source) {
@@ -932,8 +943,8 @@ class HomePageState extends State<HomePage> {
                 busy: busy,
                 onPrimaryTap: busy
                     ? null
-                    : () => _openFeatureByTitle(_syncFeatureTitleFor(source)),
-                onSecondaryTap: () => _openFeatureByTitle('自动同步'),
+                    : () => _openFeatureById(_syncFeatureIdFor(source)),
+                onSecondaryTap: () => _openFeatureById(FeatureId.autoSync),
               ),
             ),
             const SizedBox(width: AppDesignTokens.cardGap),
@@ -941,7 +952,7 @@ class HomePageState extends State<HomePage> {
               child: HomeServerStatusWidget(
                 busy: busy,
                 onPrimaryTap: busy ? null : _openRefreshData,
-                onSecondaryTap: () => _openFeatureByTitle('服务器状态'),
+                onSecondaryTap: () => _openFeatureById(FeatureId.serverStatus),
               ),
             ),
           ],
@@ -1706,632 +1717,101 @@ class HomePageState extends State<HomePage> {
     }
   }
 
-  // 功能按钮点击分发（提取为独立方法，作为回调传给 FeatureCategoryPage）
-  Future<void> _handleFeatureTap(ButtonItem item) async {
-    FocusManager.instance.primaryFocus?.unfocus();
-    if (anyBusy &&
-        FeatureRegistry.taskRestrictedFeatures.contains(item.title)) {
-      return;
-    }
-    debugPrint("点击了：${item.title}");
-    if (item.title == '账号注册引导') {
-      await showAccountRegistrationGuide(context);
-      return;
-    }
-    if (item.title == '切换账号') {
-      await _showAccountSwitchSheet();
-      return;
-    }
-    if (const {
-      '绑定与授权管理',
-      '登录 maimai Score Hub',
-      '落雪账号授权',
-      '绑定 AWMC NET 账号',
-      '绑定机台身份',
-      '自动同步',
-      '打印日志',
-      '缓存管理',
-      '刷新机台游玩次数',
-      FeatureRegistry.cabinetAppearanceTitle,
-      '同步成绩到水鱼',
-      '同步成绩到落雪',
-      '同步成绩到 AWMC NET',
-      '同步成绩到多端',
-    }.contains(item.title)) {
-      await widget.onSystemFeatureTap?.call(item);
-      return;
-    }
-    final extraPage = switch (item.title) {
-      '自定义标签' => const CustomTagsPage(),
-      '自定义 Best50' => const CustomBest50Page(),
-      '理想 Best50' => const IdealBest50Page(),
-      '曲绘快闪猜歌' => const GuessChartByFlashCoverPage(),
-      '曲绘拼图猜歌' => const GuessChartByTileRevealPage(),
-      '像素曲绘猜歌' => const GuessChartByBlurredCoverPage(pixelated: true),
-      '谱面片段猜歌' => const GuessChartByChartPeekPage(),
-      '吃分推荐' => const GainRecommendPage(),
-      '官方赛事与活动' => const AwmcOfficialPage(),
-      '跨分类资源搜索' => const AwmcOfficialPage.search(),
-      'AWMC 网关状态' => const AwmcStatusPage(),
-      '社团与 Festa' => const AwmcCommunityPage(),
-      '机台足迹与道具' || 'AWMC 机台查询' => const AwmcCabinetPage(),
-      '离线挑战' => const LocalSongQuizPage(),
-      '成绩分析' => const ScoreInsightsPage(),
-      '收藏品进度' => const CollectionProgressPage(),
-      _ => null,
-    };
-    if (extraPage != null) {
-      Navigator.push(context, MaterialPageRoute(builder: (_) => extraPage));
-      return;
-    }
-    // 版本对照按钮点击事件
-    if (item.title == '版本对照') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => VersionView()),
-      );
-    }
-    if (item.title == '达成率计算') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => AchievementRateCalculator()),
-      );
-    }
-    if (item.title == '达成率反推') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-            builder: (context) => AchievementFullReverseCalculator()),
-      );
-    }
-    if (item.title == 'Best50') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => B50Page()),
-      );
-    }
-    if (item.title == '单曲 Rating 计算') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => SingleRatingCalculator()),
-      );
-    }
-    if (item.title == '基于标签推荐') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => RecommendByTags()),
-      );
-    }
-    if (item.title == '基于目标 Rating 推荐') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => RatingRecommendPage()),
-      );
-    }
-    if (item.title == '基于定数区间推荐') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => DsRangeRecommendPage()),
-      );
-    }
-    if (item.title == '乐曲查询' || item.title == '非国服乐曲查询') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-            builder: (context) =>
-                SongSearchPage(extraOnly: item.title == '非国服乐曲查询')),
-      );
-    }
-    if (item.title == '国服更新对照') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const UnionUpdateComparePage()),
-      );
-    }
-    if (item.title == '更新日历') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const UpdateCalendarPage()),
-      );
-    }
-    if (item.title == '拉取成绩并更新数据') {
-      await _openRefreshData();
-    }
-    if (item.title == '刷新 maidata') {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AppAlertDialog(
-          title: Text(context.l10n.flowConfirmRefresh),
-          content:
-              Text(context.l10n.flowThisClearsAllMaidataCachesAndDownloads),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(context.l10n.featureCancel),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: Text(context.l10n.flowConfirmRefresh),
-            ),
-          ],
-        ),
-      );
-      if (confirmed == true && mounted) {
-        final refreshing = context.l10n.flowRefreshingMaidata;
-        try {
-          await _withHomeLoadingDialog(refreshing, () async {
-            // 清除旧 maidata 缓存并刷新轻量谱面目录（单曲正文改为使用时按需下载）
-            await MaidataManager().clearCache();
-            await MaimaiMusicDataManager().clearAddedSongsCache();
-            await MaidataManager().getCatalog(forceRefresh: true);
-          });
-          if (!mounted) return;
-          AppToast.show(context.l10n.flowMaidataRefreshed,
-              tone: AppToastTone.success);
-          ConfettiEffect.show(context);
-        } catch (e, stack) {
-          debugPrint('[HomePage] 刷新 maidata 失败: $e');
-          if (!mounted) return;
-          await showErrorMessageDialog(
-            context,
-            title: context.l10n.flowCouldNotRefreshData,
-            error: e,
-            stack: stack,
-            stage: '重新拉取全量谱面',
-          );
-        }
-      }
-    }
-    if (item.title == '成绩查询') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => UserScoreSearchPage()),
-      );
-    }
-    if (item.title == '成绩提升历史') {
-      FocusManager.instance.primaryFocus?.unfocus();
-      Navigator.push(
-          context,
-          MaterialPageRoute(
-              builder: (_) => const ScoreImprovementHistoryPage()));
-      return;
-    }
-    if (item.title == '最近游玩') {
-      Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const RecentPlayPage()));
-      return;
-    }
-    if (item.title == '拟合 Best50') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => DiffBest50Page()),
-      );
-    }
-    if (item.title == '出勤转盘') {
-      Navigator.push(context,
-          MaterialPageRoute(builder: (_) => const AttendanceWheelPage()));
-      return;
-    }
-    if (item.title == '乐曲漂流瓶') {
-      Navigator.push(
-          context, MaterialPageRoute(builder: (_) => const SongBottlePage()));
-      return;
-    }
-    if (item.title == '随机乐曲') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => RandomChartPage()),
-      );
-    }
-    if (item.title == '无提示猜歌') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => GuessChartByInfoPage()),
-      );
-    }
-    if (item.title == '根据部分曲绘猜歌') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => GuessChartByCoverPage()),
-      );
-    }
-    if (item.title == '收藏品查询') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => CollectionSearchPage()),
-      );
-    }
-    if (item.title == '副屏搭配预览') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const SubMonitorPreviewPage()),
-      );
-    }
-    if (item.title == '主屏开场预览') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const TrackStartPreviewPage()),
-      );
-    }
-    if (item.title == '根据模糊曲绘猜歌') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => GuessChartByBlurredCoverPage()),
-      );
-    }
-    if (item.title == '单人猜歌游戏设置') {
-      Navigator.push(context,
-          MaterialPageRoute(builder: (_) => const GuessGameSettingsPage()));
-      return;
-    }
-    if (item.title == '倒放音频猜歌' || item.title == '变速变调猜歌') {
-      Navigator.push(
-          context,
-          MaterialPageRoute(
-              builder: (_) => GuessChartBySongExcerptPage(
-                  mode: item.title == '倒放音频猜歌'
-                      ? GuessAudioMode.reverseAudio
-                      : GuessAudioMode.pitchAudio)));
-      return;
-    }
-    if (item.title == '根据歌曲片段猜歌') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => GuessChartBySongExcerptPage()),
-      );
-    }
-    if (item.title == '根据别名猜歌') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => GuessChartByAliaPage()),
-      );
-    }
-    if (item.title == '舞萌开字母') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => GuessSongByOpenLettersPage()),
-      );
-    }
-    if (item.title == '多人猜歌游戏') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => MultiplayerLobbyPage()),
-      );
-    }
-    if (item.title == '服务器状态') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => MaimaiServerStatusPage()),
-      );
-    }
-    if (item.title == '个性化 Best50') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => PersonalizedBest50Page()),
-      );
-    }
-    if (item.title == 'Rating 历史') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const RatingHistoryPage()),
-      );
-    }
-    if (item.title == '个性化拟合 Best50') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => PersonalizedDiffBest50Page()),
-      );
-    }
-    if (item.title == 'KALEIDXSCOPE') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => KaleidXScopeSelectPage()),
-      );
-    }
-    if (item.title == '曲绘识别') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const CoverRecognitionPage()),
-      );
-    }
-    if (item.title == '结算画面识别') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const ScoreOcrPage()),
-      );
-    }
-    if (item.title == '牌子进度') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => PaiziProgressPage()),
-      );
-    }
-    if (item.title == '个性化成绩查询') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => PersonalizedScorePage()),
-      );
-    }
-    if (item.title == '随身听') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const PortablePlayerPage()),
-      );
-    }
-    if (item.title == '下次想玩') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const NextPlayQueuePage()),
-      );
-    }
-    if (item.title == '加载语录管理') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const LoadingTipsPage()),
-      );
-    }
-    if (item.title == '谱面风险分析') {
-      Navigator.push(context, MaterialPageRoute(builder: (_) => const SlideRiskLibrary()));
-      return;
-    }
-    if (item.title == '自定义谱面播放') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-            builder: (context) => PersonalizedChartPlayConfigure()),
-      );
-    }
-    if (item.title == '公告中心') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const AnnouncementsPage()),
-      );
-    }
-    if (item.title == '关于 APP') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const AboutAppPage()),
-      );
-    }
-    if (item.title == '支持开发者') {
-      if (!FeatureRegistry.allowsExternalSupport) return;
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const SupportDeveloperPage()),
-      );
-    }
-    if (item.title == '问题反馈') {
-      FocusManager.instance.primaryFocus?.unfocus();
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const IssuesBoardPage()),
-      ).then((_) {
-        if (mounted) unawaited(IssueUnreadService.instance.refresh(force: true));
+  Future<void> _confirmRefreshMaidata() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AppAlertDialog(
+        title: Text(context.l10n.flowConfirmRefresh),
+        content: Text(context.l10n.flowThisClearsAllMaidataCachesAndDownloads),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(context.l10n.featureCancel),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(context.l10n.flowConfirmRefresh),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final refreshing = context.l10n.flowRefreshingMaidata;
+    try {
+      await _withHomeLoadingDialog(refreshing, () async {
+        // 清除旧 maidata 缓存并刷新轻量谱面目录（单曲正文改为使用时按需下载）
+        await MaidataManager().clearCache();
+        await MaimaiMusicDataManager().clearAddedSongsCache();
+        await MaidataManager().getCatalog(forceRefresh: true);
       });
-      return;
-    }
-    if (item.title == '问卷调查') {
-      FocusManager.instance.primaryFocus?.unfocus();
-      Navigator.push(
+      if (!mounted) return;
+      AppToast.show(context.l10n.flowMaidataRefreshed,
+          tone: AppToastTone.success);
+      ConfettiEffect.show(context);
+    } catch (e, stack) {
+      debugPrint('[HomePage] 刷新 maidata 失败: $e');
+      if (!mounted) return;
+      await showErrorMessageDialog(
         context,
-        MaterialPageRoute(builder: (_) => const SurveysHubPage()),
-      );
-      return;
-    }
-    if (item.title == '访问官方网站') {
-      final uri = Uri.parse(AppLinks.officialSite);
-      try {
-        if (await ExternalLaunchUtil.open(uri)) {
-          return;
-        } else {
-          launchUrlFallback(
-            uri.toString(),
-            context,
-            message: context.l10n.flowCouldNotOpenABrowserWebsiteLink(
-                (AppLinks.officialSite).toString()),
-          );
-        }
-      } catch (e) {
-        debugPrint('打开官网失败: $e');
-        launchUrlFallback(
-          uri.toString(),
-          context,
-          message: context.l10n.flowCouldNotOpenABrowserWebsiteLink(
-              (AppLinks.officialSite).toString()),
-        );
-      }
-    }
-    if (item.title == '加入 QQ 群') {
-      final uri = Uri.parse(AppLinks.qqGroupJoinUrl);
-      // 跳不动时复制的是**群号**：加群链接在浏览器里只是个空壳中转页
-      final failMessage = context.l10n
-          .flowCouldNotOpenQQGroupIDP0((AppLinks.qqGroupNumber).toString());
-      try {
-        if (await ExternalLaunchUtil.open(uri)) {
-          return;
-        } else {
-          launchUrlFallback(
-            uri.toString(),
-            context,
-            copyText: AppLinks.qqGroupNumber,
-            message: failMessage,
-          );
-        }
-      } catch (e) {
-        debugPrint('跳转 QQ 群失败: $e');
-        launchUrlFallback(
-          uri.toString(),
-          context,
-          copyText: AppLinks.qqGroupNumber,
-          message: failMessage,
-        );
-      }
-    }
-    if (item.title == '登录水鱼') {
-      await SyncScoreDialogs.showDivingFishLoginDialog(context, syncCallbacks);
-    }
-    if (item.title == '登出水鱼账号') {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AppAlertDialog(
-          title: Text(context.l10n.flowConfirmSignOut),
-          content: Text(context.l10n.flowSigningOutClearsSavedLoginDetailsAnd),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(context.l10n.featureCancel),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              style: ElevatedButton.styleFrom(
-                  backgroundColor:
-                      AppColors.errorRed(Theme.of(context).brightness)),
-              child: Text(context.l10n.flowSignOut,
-                  style: TextStyle(color: Colors.white)),
-            ),
-          ],
-        ),
-      );
-      if (ok == true) {
-        await _logoutDivingFish();
-      }
-    }
-    if (item.title == '段位表') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => RankListPage()),
-      );
-    }
-    if (item.title == 'Rating 排行榜') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => RatingRankListPage()),
-      );
-    }
-    if (item.title == '拟合总Rating排行榜') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const FittedRatingRankingListPage(),
-        ),
-      );
-    }
-    if (item.title == '特殊排行榜') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => SpecialRankingListPage()),
-      );
-    }
-    if (item.title == '平均达成率排行榜') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const AvgScoreRankingListPage(
-              initialMetric: AvgMetric.achievement),
-        ),
-      );
-    }
-    if (item.title == '平均DX分数达成率排行榜') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) =>
-              const AvgScoreRankingListPage(initialMetric: AvgMetric.dx),
-        ),
-      );
-    }
-    if (item.title == '检查更新') {
-      final updateManager = LZYCheckUpdateManager();
-      if (LZYCheckUpdateManager.usesAppStore) {
-        await updateManager.showUpdateDialog(context, force: true);
-        return;
-      }
-      try {
-        await updateManager.showUpdateDialog(context, force: true);
-      } catch (e, stack) {
-        if (!mounted) return;
-        await showErrorMessageDialog(
-          context,
-          title: context.featureText('检查更新失败'),
-          error: e,
-          stack: stack,
-          stage: '检查应用更新',
-        );
-      }
-    }
-    if (item.title == '定数分布') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-            builder: (context) => const DifficultyDistributionPage()),
-      );
-    }
-    if (item.title == '系统设置') {
-      _showThemeDialog();
-    }
-    if (item.title == '收藏夹') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const FavoriteFolderPage()),
-      );
-    }
-    if (item.title == '每日推荐') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const DailyRecommendPage()),
-      );
-    }
-    if (item.title == '好友对比') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const FriendComparePage()),
-      );
-    }
-    if (item.title == '全国音游地图') {
-      final uri = Uri.parse('https://map.bemanicn.com/');
-      try {
-        if (await ExternalLaunchUtil.open(uri)) {
-          return;
-        } else {
-          launchUrlFallback(uri.toString(), context);
-        }
-      } catch (e) {
-        debugPrint('打开全国音游地图失败: $e');
-        launchUrlFallback(uri.toString(), context);
-      }
-    }
-    if (item.title == '全球音游街机地图') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => GlobalArcadeMapPage()),
-      );
-    }
-    if (item.title == '最近评论') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const RecentCommentsPage()),
-      );
-    }
-    if (item.title == '最近评分') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const RecentRatingsPage()),
-      );
-    }
-    if (item.title == '数据备份') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const DataBackupPage()),
-      );
-    }
-    if (item.title == '查看友情链接') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const FriendLinksPage()),
+        title: context.l10n.flowCouldNotRefreshData,
+        error: e,
+        stack: stack,
+        stage: '重新拉取全量谱面',
       );
     }
   }
+
+  Future<void> _confirmLogoutDivingFish() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AppAlertDialog(
+        title: Text(context.l10n.flowConfirmSignOut),
+        content: Text(context.l10n.flowSigningOutClearsSavedLoginDetailsAnd),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(context.l10n.featureCancel),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.errorRed(Theme.of(context).brightness),
+            ),
+            child: Text(
+              context.l10n.flowSignOut,
+              style: const TextStyle(color: Colors.white),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await _logoutDivingFish();
+    }
+  }
+
+  // 功能按钮点击分发（委托 HomeFeatureRouter 按稳定 FeatureId 穷举路由）
+  Future<void> _handleFeatureTap(ButtonItem item) => HomeFeatureRouter.open(
+        context,
+        item: item,
+        host: HomeFeatureRouteHost(
+          isAnyBusy: () => anyBusy,
+          syncCallbacks: syncCallbacks,
+          onShowAccountSwitch: _showAccountSwitchSheet,
+          onSystemFeatureTap: (feature) async =>
+              widget.onSystemFeatureTap?.call(feature),
+          onOpenRefreshData: _openRefreshData,
+          onShowThemeDialog: _showThemeDialog,
+          onShowRegistrationGuide: () => showAccountRegistrationGuide(context),
+          onLogoutDivingFish: _confirmLogoutDivingFish,
+          onRefreshMaidata: _confirmRefreshMaidata,
+          onAfterIssuesReturn: () {
+            if (mounted) {
+              unawaited(IssueUnreadService.instance.refresh(force: true));
+            }
+          },
+        ),
+      );
 
   // 构建收藏的功能区域（首页直接显示已收藏功能的入口按钮）
   // [titles] 来自 FavoriteFeaturesNotifier 的实时值，

@@ -17,8 +17,281 @@ class FeatureSection {
       required this.titles});
 }
 
+/// 五个功能 Hub 与首页路由共用的稳定功能标识。
+///
+/// 新增功能时在此补充成员并同步 [FeatureRegistry.titlesById] 与
+/// `HomeFeatureRouter`，借助穷举 `switch` 在编译期拦截漏配跳转。
+enum FeatureId {
+  // 曲库
+  songSearch,
+  extraSongSearch,
+  customTags,
+  updateCalendar,
+  collectionSearch,
+  subMonitorPreview,
+  trackStartPreview,
+  unionUpdateCompare,
+  versionView,
+  difficultyDistribution,
+  coverRecognition,
+  scoreOcr,
+
+  // 成绩
+  userScoreSearch,
+  personalizedScore,
+  recentPlay,
+  scoreImprovementHistory,
+  ratingHistory,
+  scoreInsights,
+  friendCompare,
+  best50,
+  diffBest50,
+  personalizedBest50,
+  personalizedDiffBest50,
+  idealBest50,
+  customBest50,
+  ratingRankList,
+  fittedRatingRankList,
+  avgAchievementRankList,
+  avgDxScoreRankList,
+  specialRankList,
+  paiziProgress,
+  collectionProgress,
+  rankTable,
+  kaleidXScope,
+  singleRatingCalculator,
+  achievementRateCalculator,
+  achievementReverseCalculator,
+
+  // 出勤
+  favoriteFolders,
+  nextPlayQueue,
+  dailyRecommend,
+  gainRecommend,
+  randomChart,
+  attendanceWheel,
+  songBottle,
+  recommendByTags,
+  ratingRecommend,
+  dsRangeRecommend,
+  chinaArcadeMap,
+  globalArcadeMap,
+
+  // 休闲
+  portablePlayer,
+  customChartPlay,
+  slideRisk,
+  guessGameSettings,
+  guessByInfo,
+  guessByAlias,
+  guessByOpenLetters,
+  localSongQuiz,
+  guessByPartialCover,
+  guessByPixelCover,
+  guessByBlurredCover,
+  guessByFlashCover,
+  guessByTileReveal,
+  guessBySongExcerpt,
+  guessByReverseAudio,
+  guessByPitchAudio,
+  guessByChartPeek,
+  multiplayerGame,
+
+  // 我的
+  accountBindings,
+  switchAccount,
+  accountRegistrationGuide,
+  deleteAccount,
+  syncToAwmcNet,
+  syncToDivingFish,
+  syncToLuoXue,
+  syncToMulti,
+  autoSync,
+  refreshData,
+  refreshPlayCount,
+  cabinetAppearance,
+  awmcOfficial,
+  awmcResourceSearch,
+  awmcGatewayStatus,
+  awmcCommunity,
+  awmcCabinet,
+  settings,
+  dataBackup,
+  cacheManagement,
+  loadingTips,
+  serverStatus,
+  exportLogs,
+  recentComments,
+  recentRatings,
+  checkUpdate,
+  announcements,
+  aboutApp,
+  officialSite,
+  friendLinks,
+  issuesBoard,
+  qqGroup,
+  surveys,
+  supportDeveloper,
+
+  // 兼容历史/动态入口
+  refreshMaidata,
+  divingFishLogin,
+  divingFishLogout,
+}
+
 /// 五个功能 Hub 的统一目录；首页保留收藏与快捷访问。
 class FeatureRegistry {
+  /// 稳定功能标识到规范中文标题（收藏键 / 分类键）的完整映射。
+  static const Map<FeatureId, String> titlesById = {
+    // 曲库
+    FeatureId.songSearch: '乐曲查询',
+    FeatureId.extraSongSearch: '非国服乐曲查询',
+    FeatureId.customTags: '自定义标签',
+    FeatureId.updateCalendar: '更新日历',
+    FeatureId.collectionSearch: '收藏品查询',
+    FeatureId.subMonitorPreview: '副屏搭配预览',
+    FeatureId.trackStartPreview: '主屏开场预览',
+    FeatureId.unionUpdateCompare: '国服更新对照',
+    FeatureId.versionView: '版本对照',
+    FeatureId.difficultyDistribution: '定数分布',
+    FeatureId.coverRecognition: '曲绘识别',
+    FeatureId.scoreOcr: '结算画面识别',
+
+    // 成绩
+    FeatureId.userScoreSearch: '成绩查询',
+    FeatureId.personalizedScore: '个性化成绩查询',
+    FeatureId.recentPlay: '最近游玩',
+    FeatureId.scoreImprovementHistory: '成绩提升历史',
+    FeatureId.ratingHistory: 'Rating 历史',
+    FeatureId.scoreInsights: '成绩分析',
+    FeatureId.friendCompare: '好友对比',
+    FeatureId.best50: 'Best50',
+    FeatureId.diffBest50: '拟合 Best50',
+    FeatureId.personalizedBest50: '个性化 Best50',
+    FeatureId.personalizedDiffBest50: '个性化拟合 Best50',
+    FeatureId.idealBest50: '理想 Best50',
+    FeatureId.customBest50: '自定义 Best50',
+    FeatureId.ratingRankList: 'Rating 排行榜',
+    FeatureId.fittedRatingRankList: '拟合总Rating排行榜',
+    FeatureId.avgAchievementRankList: '平均达成率排行榜',
+    FeatureId.avgDxScoreRankList: '平均DX分数达成率排行榜',
+    FeatureId.specialRankList: '特殊排行榜',
+    FeatureId.paiziProgress: '牌子进度',
+    FeatureId.collectionProgress: '收藏品进度',
+    FeatureId.rankTable: '段位表',
+    FeatureId.kaleidXScope: 'KALEIDXSCOPE',
+    FeatureId.singleRatingCalculator: '单曲 Rating 计算',
+    FeatureId.achievementRateCalculator: '达成率计算',
+    FeatureId.achievementReverseCalculator: '达成率反推',
+
+    // 出勤
+    FeatureId.favoriteFolders: '收藏夹',
+    FeatureId.nextPlayQueue: '下次想玩',
+    FeatureId.dailyRecommend: '每日推荐',
+    FeatureId.gainRecommend: '吃分推荐',
+    FeatureId.randomChart: '随机乐曲',
+    FeatureId.attendanceWheel: '出勤转盘',
+    FeatureId.songBottle: '乐曲漂流瓶',
+    FeatureId.recommendByTags: '基于标签推荐',
+    FeatureId.ratingRecommend: '基于目标 Rating 推荐',
+    FeatureId.dsRangeRecommend: '基于定数区间推荐',
+    FeatureId.chinaArcadeMap: '全国音游地图',
+    FeatureId.globalArcadeMap: '全球音游街机地图',
+
+    // 休闲
+    FeatureId.portablePlayer: '随身听',
+    FeatureId.customChartPlay: '自定义谱面播放',
+    FeatureId.slideRisk: '谱面风险分析',
+    FeatureId.guessGameSettings: '单人猜歌游戏设置',
+    FeatureId.guessByInfo: '无提示猜歌',
+    FeatureId.guessByAlias: '根据别名猜歌',
+    FeatureId.guessByOpenLetters: '舞萌开字母',
+    FeatureId.localSongQuiz: '离线挑战',
+    FeatureId.guessByPartialCover: '根据部分曲绘猜歌',
+    FeatureId.guessByPixelCover: '像素曲绘猜歌',
+    FeatureId.guessByBlurredCover: '根据模糊曲绘猜歌',
+    FeatureId.guessByFlashCover: '曲绘快闪猜歌',
+    FeatureId.guessByTileReveal: '曲绘拼图猜歌',
+    FeatureId.guessBySongExcerpt: '根据歌曲片段猜歌',
+    FeatureId.guessByReverseAudio: '倒放音频猜歌',
+    FeatureId.guessByPitchAudio: '变速变调猜歌',
+    FeatureId.guessByChartPeek: '谱面片段猜歌',
+    FeatureId.multiplayerGame: '多人猜歌游戏',
+
+    // 我的
+    FeatureId.accountBindings: '绑定与授权管理',
+    FeatureId.switchAccount: '切换账号',
+    FeatureId.accountRegistrationGuide: '账号注册引导',
+    FeatureId.deleteAccount: '删除账号',
+    FeatureId.syncToAwmcNet: '同步成绩到 AWMC NET',
+    FeatureId.syncToDivingFish: '同步成绩到水鱼',
+    FeatureId.syncToLuoXue: '同步成绩到落雪',
+    FeatureId.syncToMulti: '同步成绩到多端',
+    FeatureId.autoSync: '自动同步',
+    FeatureId.refreshData: '拉取成绩并更新数据',
+    FeatureId.refreshPlayCount: '刷新机台游玩次数',
+    FeatureId.cabinetAppearance: cabinetAppearanceTitle,
+    FeatureId.awmcOfficial: '官方赛事与活动',
+    FeatureId.awmcResourceSearch: '跨分类资源搜索',
+    FeatureId.awmcGatewayStatus: 'AWMC 网关状态',
+    FeatureId.awmcCommunity: '社团与 Festa',
+    FeatureId.awmcCabinet: '机台足迹与道具',
+    FeatureId.settings: '系统设置',
+    FeatureId.dataBackup: '数据备份',
+    FeatureId.cacheManagement: '缓存管理',
+    FeatureId.loadingTips: '加载语录管理',
+    FeatureId.serverStatus: '服务器状态',
+    FeatureId.exportLogs: '打印日志',
+    FeatureId.recentComments: '最近评论',
+    FeatureId.recentRatings: '最近评分',
+    FeatureId.checkUpdate: '检查更新',
+    FeatureId.announcements: '公告中心',
+    FeatureId.aboutApp: '关于 APP',
+    FeatureId.officialSite: '访问官方网站',
+    FeatureId.friendLinks: '查看友情链接',
+    FeatureId.issuesBoard: '问题反馈',
+    FeatureId.qqGroup: '加入 QQ 群',
+    FeatureId.surveys: '问卷调查',
+    FeatureId.supportDeveloper: '支持开发者',
+
+    // 兼容历史/动态入口
+    FeatureId.refreshMaidata: '刷新 maidata',
+    FeatureId.divingFishLogin: '登录水鱼',
+    FeatureId.divingFishLogout: '登出水鱼账号',
+  };
+
+  static final Map<String, FeatureId> _idsByTitle = {
+    for (final entry in titlesById.entries) entry.value: entry.key,
+    'AWMC 机台查询': FeatureId.awmcCabinet,
+    '发现新版本': FeatureId.checkUpdate,
+    '登出账号': FeatureId.divingFishLogout,
+    '刷新数据': FeatureId.refreshData,
+    '主题与背景': FeatureId.settings,
+    '主题与交互偏好': FeatureId.settings,
+  };
+
+  /// 按功能标题解析稳定 [FeatureId]；优先匹配原始标题以保留登录/登出等动态动作，
+  /// 未命中时再经 [canonicalTitle] 兼容历史别名。
+  static FeatureId? idForTitle(String title) =>
+      _idsByTitle[title] ?? _idsByTitle[canonicalTitle(title)];
+
+  /// 获取稳定 [FeatureId] 对应的规范中文标题。
+  static String titleForId(FeatureId id) => titlesById[id]!;
+
+  /// 按稳定 [FeatureId] 获取对应的 [ButtonItem]。
+  static ButtonItem? itemForId(
+    FeatureId id, {
+    bool isDivingFishLoggedIn = false,
+  }) {
+    final targetTitle = titleForId(id);
+    for (final category in allCategories(isDivingFishLoggedIn)) {
+      for (final item in category.items) {
+        if (item.title == targetTitle) return item;
+      }
+    }
+    return null;
+  }
+
   /// 与成绩、账号或基础缓存任务互斥的功能。
   static const taskRestrictedFeatures = {
     '切换账号',
