@@ -34,27 +34,72 @@ class LivePortraitBundle {
       '${model.id}|${baseDirectoryPath ?? "mem"}|${memoryImages?.length ?? 0}|${voiceBaseDirectoryPath ?? "novoice"}';
 }
 
-/// 播放器外部控制器，用于切换动作、随机互动或暂停/恢复。
+/// 播放器外部控制器，用于切换动作、语义互动、指定语音试听或暂停/恢复。
 class LivePortraitController extends ChangeNotifier {
   String? _currentClipName;
+  LivePortraitSemanticAction? _activeSemanticAction;
   bool _returnToDefaultWhenDone = false;
   bool _isPaused = false;
   int _commandRevision = 0;
+  bool _commandPlayVoice = true;
+
+  LivePortraitSemanticAction? _pendingSemanticAction;
+  int _semanticRevision = 0;
+  bool _semanticPlayVoice = true;
+
+  String? _pendingVoicePath;
+  bool _pendingVoiceAnimate = true;
+  int _voiceRevision = 0;
 
   String? get currentClipName => _currentClipName;
+  LivePortraitSemanticAction? get activeSemanticAction => _activeSemanticAction;
   bool get isPaused => _isPaused;
   int get commandRevision => _commandRevision;
+  bool get commandPlayVoice => _commandPlayVoice;
   bool get returnToDefaultWhenDone => _returnToDefaultWhenDone;
 
-  /// 请求播放指定动作；[returnToDefaultWhenDone] 为 true 时单次播完切回默认待机。
-  void playClip(String name, {bool returnToDefaultWhenDone = false}) {
+  LivePortraitSemanticAction? get pendingSemanticAction =>
+      _pendingSemanticAction;
+  int get semanticRevision => _semanticRevision;
+  bool get semanticPlayVoice => _semanticPlayVoice;
+
+  String? get pendingVoicePath => _pendingVoicePath;
+  bool get pendingVoiceAnimate => _pendingVoiceAnimate;
+  int get voiceRevision => _voiceRevision;
+
+  /// 请求播放指定原始动作；[returnToDefaultWhenDone] 为 true 时单次播完切回默认待机。
+  void playClip(
+    String name, {
+    bool returnToDefaultWhenDone = false,
+    bool playVoice = true,
+  }) {
     _currentClipName = name;
     _returnToDefaultWhenDone = returnToDefaultWhenDone;
+    _commandPlayVoice = playVoice;
     _commandRevision++;
     notifyListeners();
   }
 
-  /// 触发一次随机互动动作（内部依据当前模型动作列表选取）。
+  /// 触发面向玩家的语义动作（如 `fun` 自动衔接 Start → Loop → End 三段式机台动画）。
+  void playSemanticAction(
+    LivePortraitSemanticAction action, {
+    bool playVoice = true,
+  }) {
+    _pendingSemanticAction = action;
+    _semanticPlayVoice = playVoice;
+    _semanticRevision++;
+    notifyListeners();
+  }
+
+  /// 试听指定语音文件，并可选联动播放开心三段式动作（循环时长自适应语音长度）。
+  void playVoiceFile(String relativeAudioPath, {bool animate = true}) {
+    _pendingVoicePath = relativeAudioPath;
+    _pendingVoiceAnimate = animate;
+    _voiceRevision++;
+    notifyListeners();
+  }
+
+  /// 触发一次随机互动动作（按完整语义动作抽取，绝不会单独抽到 0.17s 过渡帧）。
   int _randomTriggerRevision = 0;
   int get randomTriggerRevision => _randomTriggerRevision;
 
@@ -70,17 +115,25 @@ class LivePortraitController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 内部同步当前正在播放的动作名称（避免额外递归命令）。
-  void _syncActiveClip(String name, {required bool returnToDefault}) {
+  /// 内部同步当前正在播放的动作名称与语义动作（避免额外递归命令）。
+  void _syncActiveClip(
+    String name, {
+    required bool returnToDefault,
+    LivePortraitSemanticAction? semanticAction,
+  }) {
     if (_currentClipName == name &&
-        _returnToDefaultWhenDone == returnToDefault) {
+        _returnToDefaultWhenDone == returnToDefault &&
+        _activeSemanticAction == semanticAction) {
       return;
     }
     _currentClipName = name;
     _returnToDefaultWhenDone = returnToDefault;
+    _activeSemanticAction = semanticAction;
     notifyListeners();
   }
 }
+
+enum _ActionPhase { idle, welcome, funStart, funLoop, funEnd, sad, custom }
 
 /// 纯自研 Flutter 动态立绘播放器（零 AGPL 依赖、零 Widget 树逐帧重建）。
 class LivePortraitPlayer extends StatefulWidget {
@@ -89,8 +142,11 @@ class LivePortraitPlayer extends StatefulWidget {
   final bool interactive;
   final bool paused;
   final bool soundEnabled;
+  final bool autoPlayWelcome;
   final BoxFit fit;
   final ValueChanged<String>? onClipChanged;
+  final ValueChanged<LivePortraitSemanticAction?>? onActionChanged;
+  final ValueChanged<String?>? onVoiceChanged;
 
   const LivePortraitPlayer({
     super.key,
@@ -99,8 +155,11 @@ class LivePortraitPlayer extends StatefulWidget {
     this.interactive = true,
     this.paused = false,
     this.soundEnabled = true,
+    this.autoPlayWelcome = false,
     this.fit = BoxFit.contain,
     this.onClipChanged,
+    this.onActionChanged,
+    this.onVoiceChanged,
   });
 
   @override
@@ -119,17 +178,29 @@ class _LivePortraitPlayerState extends State<LivePortraitPlayer>
   Map<int, int> _indexByNodeId = const {};
 
   String _activeClipName = '';
+  _ActionPhase _phase = _ActionPhase.idle;
   bool _returnToDefault = false;
+  int _loopRounds = 0;
   double _elapsedSeconds = 0.0;
   Duration? _lastTickElapsed;
   int _loadGen = 0;
   int _lastCommandRev = 0;
+  int _lastSemanticRev = 0;
+  int _lastVoiceRev = 0;
   int _lastRandomRev = 0;
   bool _appInForeground = true;
   bool _tickerModeEnabled = true;
   bool _reduceMotion = false;
+
   AudioPlayer? _audioPlayer;
+  StreamSubscription<void>? _audioCompleteSub;
+  Timer? _voiceSafetyTimer;
   int _audioGen = 0;
+  bool _isVoicePlaying = false;
+  String? _currentVoicePath;
+  List<String> _voiceShuffleBag = <String>[];
+  String? _lastPlayedVoice;
+  String _voiceBagIdentity = '';
 
   LivePortraitModel get _model => widget.bundle.model;
 
@@ -138,9 +209,12 @@ class _LivePortraitPlayerState extends State<LivePortraitPlayer>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _ticker = createTicker(_onTick);
-    widget.controller?.addListener(_onControllerChanged);
-    _lastCommandRev = widget.controller?.commandRevision ?? 0;
-    _lastRandomRev = widget.controller?.randomTriggerRevision ?? 0;
+    final ctrl = widget.controller;
+    ctrl?.addListener(_onControllerChanged);
+    _lastCommandRev = ctrl?.commandRevision ?? 0;
+    _lastSemanticRev = ctrl?.semanticRevision ?? 0;
+    _lastVoiceRev = ctrl?.voiceRevision ?? 0;
+    _lastRandomRev = ctrl?.randomTriggerRevision ?? 0;
     _rebuildHierarchy();
     _selectInitialClip();
     unawaited(_loadTextures());
@@ -159,19 +233,25 @@ class _LivePortraitPlayerState extends State<LivePortraitPlayer>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller?.removeListener(_onControllerChanged);
-      widget.controller?.addListener(_onControllerChanged);
-      _lastCommandRev = widget.controller?.commandRevision ?? 0;
-      _lastRandomRev = widget.controller?.randomTriggerRevision ?? 0;
+      final ctrl = widget.controller;
+      ctrl?.addListener(_onControllerChanged);
+      _lastCommandRev = ctrl?.commandRevision ?? 0;
+      _lastSemanticRev = ctrl?.semanticRevision ?? 0;
+      _lastVoiceRev = ctrl?.voiceRevision ?? 0;
+      _lastRandomRev = ctrl?.randomTriggerRevision ?? 0;
     }
     if (oldWidget.soundEnabled && !widget.soundEnabled) {
       unawaited(_stopAudio());
     }
     if (oldWidget.bundle.identityKey != widget.bundle.identityKey) {
       unawaited(_stopAudio());
+      _voiceShuffleBag = <String>[];
+      _lastPlayedVoice = null;
+      _voiceBagIdentity = '';
       _disposeImages(_images);
       _images = const {};
       _rebuildHierarchy();
-      _selectInitialClip();
+      _selectInitialClip(allowAutoWelcome: widget.autoPlayWelcome);
       _elapsedSeconds = 0.0;
       unawaited(_loadTextures());
     }
@@ -191,6 +271,7 @@ class _LivePortraitPlayerState extends State<LivePortraitPlayer>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     widget.controller?.removeListener(_onControllerChanged);
+    _voiceSafetyTimer?.cancel();
     _ticker.dispose();
     _disposeAudioPlayer();
     _disposeImages(_images);
@@ -227,18 +308,59 @@ class _LivePortraitPlayerState extends State<LivePortraitPlayer>
     _rootNodeIndices = roots;
   }
 
-  void _selectInitialClip() {
+  String? _findClipByPrefix(String prefix) {
+    final lower = prefix.toLowerCase();
+    for (final clip in _model.clips) {
+      if (clip.name.toLowerCase().startsWith(lower)) return clip.name;
+    }
+    return null;
+  }
+
+  LivePortraitSemanticAction? get _currentSemanticAction {
+    return switch (_phase) {
+      _ActionPhase.idle => LivePortraitSemanticAction.idle,
+      _ActionPhase.welcome => LivePortraitSemanticAction.welcome,
+      _ActionPhase.funStart ||
+      _ActionPhase.funLoop ||
+      _ActionPhase.funEnd =>
+        LivePortraitSemanticAction.fun,
+      _ActionPhase.sad => LivePortraitSemanticAction.sad,
+      _ActionPhase.custom => _model.semanticActionForClip(_activeClipName),
+    };
+  }
+
+  void _selectInitialClip({bool allowAutoWelcome = false}) {
+    if (allowAutoWelcome &&
+        !_reduceMotion &&
+        _findClipByPrefix('navi_welcom') != null) {
+      _startSemanticAction(
+        LivePortraitSemanticAction.welcome,
+        playVoice: true,
+        returnToDefault: true,
+      );
+      return;
+    }
     final requested = widget.controller?.currentClipName;
     if (requested != null && _model.clipByName(requested) != null) {
       _activeClipName = requested;
       _returnToDefault = widget.controller?.returnToDefaultWhenDone ?? false;
+      _phase = switch (_model.semanticActionForClip(requested)) {
+        LivePortraitSemanticAction.idle => _ActionPhase.idle,
+        LivePortraitSemanticAction.welcome => _ActionPhase.welcome,
+        LivePortraitSemanticAction.fun => _ActionPhase.funLoop,
+        LivePortraitSemanticAction.sad => _ActionPhase.sad,
+        null => _ActionPhase.custom,
+      };
     } else {
       _activeClipName = _model.defaultClip;
       _returnToDefault = false;
+      _phase = _ActionPhase.idle;
     }
+    _loopRounds = 0;
     widget.controller?._syncActiveClip(
       _activeClipName,
       returnToDefault: _returnToDefault,
+      semanticAction: _currentSemanticAction,
     );
     _notifyClipChanged();
     _frameNotifier.bump();
@@ -251,13 +373,59 @@ class _LivePortraitPlayerState extends State<LivePortraitPlayer>
       _lastCommandRev = ctrl.commandRevision;
       final name = ctrl.currentClipName;
       if (name != null && _model.clipByName(name) != null) {
-        _activeClipName = name;
-        _returnToDefault = ctrl.returnToDefaultWhenDone;
-        _elapsedSeconds = 0.0;
-        _lastTickElapsed = null;
-        _notifyClipChanged();
-        _frameNotifier.bump();
-        unawaited(_playClipVoice(name));
+        final semantic = _model.semanticActionForClip(name);
+        if (semantic == LivePortraitSemanticAction.fun) {
+          _startSemanticAction(
+            LivePortraitSemanticAction.fun,
+            playVoice: ctrl.commandPlayVoice,
+            returnToDefault: true,
+          );
+        } else {
+          _activeClipName = name;
+          _returnToDefault = ctrl.returnToDefaultWhenDone;
+          _phase = switch (semantic) {
+            LivePortraitSemanticAction.idle => _ActionPhase.idle,
+            LivePortraitSemanticAction.welcome => _ActionPhase.welcome,
+            LivePortraitSemanticAction.sad => _ActionPhase.sad,
+            _ => _ActionPhase.custom,
+          };
+          _loopRounds = 0;
+          _elapsedSeconds = 0.0;
+          _lastTickElapsed = null;
+          _notifyClipChanged();
+          _frameNotifier.bump();
+          if (ctrl.commandPlayVoice &&
+              semantic != LivePortraitSemanticAction.idle) {
+            unawaited(_playClipVoice(name));
+          } else if (semantic == LivePortraitSemanticAction.idle) {
+            // 主动切回待机时也不截断正在播放的语音。
+          }
+        }
+      }
+    }
+    if (ctrl.semanticRevision != _lastSemanticRev) {
+      _lastSemanticRev = ctrl.semanticRevision;
+      final action = ctrl.pendingSemanticAction;
+      if (action != null) {
+        _startSemanticAction(
+          action,
+          playVoice: ctrl.semanticPlayVoice,
+          returnToDefault: action != LivePortraitSemanticAction.idle,
+        );
+      }
+    }
+    if (ctrl.voiceRevision != _lastVoiceRev) {
+      _lastVoiceRev = ctrl.voiceRevision;
+      final voicePath = ctrl.pendingVoicePath;
+      if (voicePath != null && voicePath.isNotEmpty) {
+        if (ctrl.pendingVoiceAnimate) {
+          _startSemanticAction(
+            LivePortraitSemanticAction.fun,
+            playVoice: false,
+            returnToDefault: true,
+          );
+        }
+        unawaited(_playSpecificVoice(voicePath));
       }
     }
     if (ctrl.randomTriggerRevision != _lastRandomRev) {
@@ -267,27 +435,119 @@ class _LivePortraitPlayerState extends State<LivePortraitPlayer>
     _syncTickerState();
   }
 
-  void _triggerRandomAction() {
-    final actions = _model.actionClips;
-    if (actions.isEmpty) {
-      // 无独立互动动作时重播默认动作，仍提供即时反馈。
-      if (_model.defaultClip.isEmpty) return;
-      _activeClipName = _model.defaultClip;
-      _returnToDefault = false;
-    } else {
-      final pick = actions[_random.nextInt(actions.length)];
-      _activeClipName = pick.name;
-      _returnToDefault = true;
+  /// 启动完整语义动作；`fun` 按官方机台顺序衔接 Start → Loop（自适应语音长度）→ End → Idle。
+  void _startSemanticAction(
+    LivePortraitSemanticAction action, {
+    required bool playVoice,
+    required bool returnToDefault,
+  }) {
+    String? targetClip;
+    _ActionPhase nextPhase;
+    switch (action) {
+      case LivePortraitSemanticAction.idle:
+        targetClip = _model.defaultClip;
+        nextPhase = _ActionPhase.idle;
+      case LivePortraitSemanticAction.welcome:
+        targetClip = _findClipByPrefix('navi_welcom') ?? _model.defaultClip;
+        nextPhase = _ActionPhase.welcome;
+      case LivePortraitSemanticAction.fun:
+        final startClip = _model.clipByName('Navi_Fun_Start')?.name;
+        final loopClip = _model.clipByName('Navi_Fun_Loop_01')?.name ??
+            _findClipByPrefix('navi_fun');
+        final endClip = _model.clipByName('Navi_Fun_End')?.name;
+        if (startClip != null) {
+          targetClip = startClip;
+          nextPhase = _ActionPhase.funStart;
+        } else if (loopClip != null) {
+          targetClip = loopClip;
+          nextPhase = _ActionPhase.funLoop;
+        } else if (endClip != null) {
+          targetClip = endClip;
+          nextPhase = _ActionPhase.funEnd;
+        } else {
+          targetClip = _model.defaultClip;
+          nextPhase = _ActionPhase.idle;
+        }
+      case LivePortraitSemanticAction.sad:
+        targetClip = _model.clipByName('Navi_Sad_01')?.name ??
+            _model.clipByName('Navi_Sad_02')?.name ??
+            _findClipByPrefix('navi_sad') ??
+            _model.defaultClip;
+        nextPhase = _ActionPhase.sad;
     }
+
+    if (targetClip.isEmpty) return;
+    _activeClipName = targetClip;
+    _phase = nextPhase;
+    _returnToDefault = returnToDefault;
+    _loopRounds = 0;
     _elapsedSeconds = 0.0;
     _lastTickElapsed = null;
     widget.controller?._syncActiveClip(
       _activeClipName,
       returnToDefault: _returnToDefault,
+      semanticAction: _currentSemanticAction,
     );
     _notifyClipChanged();
     _frameNotifier.bump();
-    unawaited(_playClipVoice(_activeClipName));
+
+    if (playVoice && action != LivePortraitSemanticAction.idle) {
+      final voiceKey = switch (action) {
+        LivePortraitSemanticAction.welcome => 'Navi_Welcom',
+        LivePortraitSemanticAction.sad => 'Navi_Sad_01',
+        _ => 'Navi_Fun_Loop_01',
+      };
+      unawaited(_playClipVoice(voiceKey));
+    }
+  }
+
+  /// 点击立绘或点「互动」按钮：按完整语义动作加权随机选取，避免抽到超短过渡帧。
+  void _triggerRandomAction() {
+    final available = _model.availableSemanticActions
+        .where((a) => a != LivePortraitSemanticAction.idle)
+        .toList();
+    if (available.isEmpty) {
+      final custom = _model.customClips;
+      if (custom.isNotEmpty) {
+        final pick = custom[_random.nextInt(custom.length)];
+        _activeClipName = pick.name;
+        _phase = _ActionPhase.custom;
+        _returnToDefault = true;
+        _loopRounds = 0;
+        _elapsedSeconds = 0.0;
+        _lastTickElapsed = null;
+        widget.controller?._syncActiveClip(
+          _activeClipName,
+          returnToDefault: true,
+          semanticAction: null,
+        );
+        _notifyClipChanged();
+        _frameNotifier.bump();
+        unawaited(_playClipVoice(_activeClipName));
+      } else {
+        _startSemanticAction(
+          LivePortraitSemanticAction.idle,
+          playVoice: true,
+          returnToDefault: false,
+        );
+      }
+      return;
+    }
+
+    final weighted = <LivePortraitSemanticAction>[];
+    for (final action in available) {
+      final count = switch (action) {
+        LivePortraitSemanticAction.fun => 6,
+        LivePortraitSemanticAction.welcome => 2,
+        LivePortraitSemanticAction.sad => 1,
+        LivePortraitSemanticAction.idle => 0,
+      };
+      for (var i = 0; i < count; i++) {
+        weighted.add(action);
+      }
+    }
+    final chosen = weighted[_random.nextInt(weighted.length)];
+    _startSemanticAction(chosen, playVoice: true, returnToDefault: true);
   }
 
   Future<AudioPlayer> _ensureAudioPlayer() async {
@@ -307,39 +567,80 @@ class _LivePortraitPlayerState extends State<LivePortraitPlayer>
     );
     await player.setPlayerMode(PlayerMode.mediaPlayer);
     await player.setReleaseMode(ReleaseMode.stop);
+    _audioCompleteSub?.cancel();
+    _audioCompleteSub = player.onPlayerComplete.listen((_) {
+      if (!mounted) return;
+      _voiceSafetyTimer?.cancel();
+      _isVoicePlaying = false;
+      _setCurrentVoicePath(null);
+    });
     _audioPlayer = player;
     return player;
+  }
+
+  void _setCurrentVoicePath(String? path) {
+    if (_currentVoicePath == path) return;
+    _currentVoicePath = path;
+    final cb = widget.onVoiceChanged;
+    if (cb != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) cb(_currentVoicePath);
+      });
+    }
+  }
+
+  /// 洗牌抽取，确保连续点击能听遍全量语音而不连续重复同一句。
+  String _pickNonRepeating(List<String> pool) {
+    if (pool.length <= 1) return pool.first;
+    final identity = '${widget.bundle.identityKey}|${pool.length}|${pool.first}';
+    if (_voiceBagIdentity != identity || _voiceShuffleBag.isEmpty) {
+      _voiceBagIdentity = identity;
+      _voiceShuffleBag = List<String>.from(pool)..shuffle(_random);
+      // 避免新一轮首句恰好撞上上一轮末句。
+      if (_voiceShuffleBag.length > 1 &&
+          _voiceShuffleBag.first == _lastPlayedVoice) {
+        final swap = 1 + _random.nextInt(_voiceShuffleBag.length - 1);
+        final tmp = _voiceShuffleBag[0];
+        _voiceShuffleBag[0] = _voiceShuffleBag[swap];
+        _voiceShuffleBag[swap] = tmp;
+      }
+    }
+    final chosen = _voiceShuffleBag.removeAt(0);
+    _lastPlayedVoice = chosen;
+    return chosen;
   }
 
   Future<void> _playClipVoice(String clipName) async {
     if (!widget.soundEnabled || !_appInForeground || !mounted) return;
     final pack = widget.bundle.voicePack;
-    final baseDir = widget.bundle.voiceBaseDirectoryPath;
-    if (pack == null || baseDir == null || baseDir.isEmpty) return;
-
+    if (pack == null) return;
     final candidates = pack.candidatesForClip(clipName);
     if (candidates.isEmpty) return;
 
+    final chosen = candidates.length == 1
+        ? candidates.first
+        : _pickNonRepeating(candidates);
+    await _playSpecificVoice(chosen);
+  }
+
+  Future<void> _playSpecificVoice(String relativePath) async {
+    if (!widget.soundEnabled || !_appInForeground || !mounted) return;
+    final baseDir = widget.bundle.voiceBaseDirectoryPath;
+    if (baseDir == null || baseDir.isEmpty) return;
+
     final gen = ++_audioGen;
     try {
-      final existingPaths = <String>[];
-      for (final rel in candidates) {
-        final safeRel = p.normalize(rel).replaceAll('\\', '/');
-        if (safeRel.startsWith('..') || p.isAbsolute(safeRel)) continue;
-        final absPath = p.normalize(p.join(baseDir, safeRel));
-        if (!p.isWithin(baseDir, absPath)) continue;
-        if (await File(absPath).exists()) {
-          existingPaths.add(absPath);
-        }
-      }
-      if (existingPaths.isEmpty ||
-          gen != _audioGen ||
+      final safeRel = p.normalize(relativePath).replaceAll('\\', '/');
+      if (safeRel.startsWith('..') || p.isAbsolute(safeRel)) return;
+      final absPath = p.normalize(p.join(baseDir, safeRel));
+      if (!p.isWithin(baseDir, absPath)) return;
+      if (!await File(absPath).exists()) return;
+      if (gen != _audioGen ||
           !mounted ||
           !widget.soundEnabled ||
           !_appInForeground) {
         return;
       }
-      final chosen = existingPaths[_random.nextInt(existingPaths.length)];
       final player = await _ensureAudioPlayer();
       if (gen != _audioGen ||
           !mounted ||
@@ -347,15 +648,31 @@ class _LivePortraitPlayerState extends State<LivePortraitPlayer>
           !_appInForeground) {
         return;
       }
+      _voiceSafetyTimer?.cancel();
       await player.stop();
-      await player.play(DeviceFileSource(chosen));
+      _isVoicePlaying = true;
+      _setCurrentVoicePath(safeRel);
+      _voiceSafetyTimer = Timer(const Duration(seconds: 10), () {
+        if (mounted && gen == _audioGen) {
+          _isVoicePlaying = false;
+          _setCurrentVoicePath(null);
+        }
+      });
+      await player.play(DeviceFileSource(absPath));
     } catch (_) {
-      // 音频播放失败静默降级，绝不中断动画渲染。
+      if (gen == _audioGen) {
+        _voiceSafetyTimer?.cancel();
+        _isVoicePlaying = false;
+        _setCurrentVoicePath(null);
+      }
     }
   }
 
   Future<void> _stopAudio() async {
     _audioGen++;
+    _voiceSafetyTimer?.cancel();
+    _isVoicePlaying = false;
+    _setCurrentVoicePath(null);
     final player = _audioPlayer;
     if (player == null) return;
     try {
@@ -365,6 +682,10 @@ class _LivePortraitPlayerState extends State<LivePortraitPlayer>
 
   void _disposeAudioPlayer() {
     _audioGen++;
+    _voiceSafetyTimer?.cancel();
+    _isVoicePlaying = false;
+    _audioCompleteSub?.cancel();
+    _audioCompleteSub = null;
     final player = _audioPlayer;
     _audioPlayer = null;
     if (player == null) return;
@@ -376,10 +697,15 @@ class _LivePortraitPlayerState extends State<LivePortraitPlayer>
   }
 
   void _notifyClipChanged() {
-    final cb = widget.onClipChanged;
-    if (cb == null) return;
+    final clipCb = widget.onClipChanged;
+    final actionCb = widget.onActionChanged;
+    if (clipCb == null && actionCb == null) return;
+    final clipSnapshot = _activeClipName;
+    final actionSnapshot = _currentSemanticAction;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) cb(_activeClipName);
+      if (!mounted) return;
+      clipCb?.call(clipSnapshot);
+      actionCb?.call(actionSnapshot);
     });
   }
 
@@ -407,6 +733,21 @@ class _LivePortraitPlayerState extends State<LivePortraitPlayer>
     }
   }
 
+  void _returnToIdle() {
+    // 切回默认待机时绝不停止 _audioPlayer，确保长语音完整播完！
+    _activeClipName = _model.defaultClip;
+    _phase = _ActionPhase.idle;
+    _returnToDefault = false;
+    _loopRounds = 0;
+    _elapsedSeconds = 0.0;
+    widget.controller?._syncActiveClip(
+      _activeClipName,
+      returnToDefault: false,
+      semanticAction: LivePortraitSemanticAction.idle,
+    );
+    _notifyClipChanged();
+  }
+
   void _onTick(Duration elapsed) {
     if (_lastTickElapsed == null) {
       _lastTickElapsed = elapsed;
@@ -423,19 +764,79 @@ class _LivePortraitPlayerState extends State<LivePortraitPlayer>
     }
     _elapsedSeconds += dt;
     if (_elapsedSeconds >= clip.duration) {
-      if (_returnToDefault && _model.defaultClip.isNotEmpty) {
-        _activeClipName = _model.defaultClip;
-        _returnToDefault = false;
-        _elapsedSeconds = 0.0;
-        widget.controller?._syncActiveClip(
-          _activeClipName,
-          returnToDefault: false,
-        );
-        _notifyClipChanged();
-      } else if (clip.loop) {
-        _elapsedSeconds = _elapsedSeconds % clip.duration;
-      } else {
-        _elapsedSeconds = clip.duration;
+      switch (_phase) {
+        case _ActionPhase.funStart:
+          final loopClip = _model.clipByName('Navi_Fun_Loop_01')?.name ??
+              _findClipByPrefix('navi_fun');
+          if (loopClip != null && loopClip != _activeClipName) {
+            _activeClipName = loopClip;
+            _phase = _ActionPhase.funLoop;
+            _loopRounds = 0;
+            _elapsedSeconds = 0.0;
+            widget.controller?._syncActiveClip(
+              _activeClipName,
+              returnToDefault: true,
+              semanticAction: LivePortraitSemanticAction.fun,
+            );
+            _notifyClipChanged();
+          } else {
+            _returnToIdle();
+          }
+        case _ActionPhase.funLoop:
+          _loopRounds++;
+          // 至少播满 1 轮，且只要语音仍在播放（上限 4 轮 ≈ 6s）就继续平滑循环，绝不提前中断动作。
+          final shouldKeepLooping =
+              _loopRounds < 1 || (_isVoicePlaying && _loopRounds < 4);
+          if (shouldKeepLooping) {
+            _elapsedSeconds = _elapsedSeconds % clip.duration;
+          } else {
+            final endClip = _model.clipByName('Navi_Fun_End')?.name;
+            if (endClip != null) {
+              _activeClipName = endClip;
+              _phase = _ActionPhase.funEnd;
+              _elapsedSeconds = 0.0;
+              widget.controller?._syncActiveClip(
+                _activeClipName,
+                returnToDefault: true,
+                semanticAction: LivePortraitSemanticAction.fun,
+              );
+              _notifyClipChanged();
+            } else {
+              _returnToIdle();
+            }
+          }
+        case _ActionPhase.funEnd:
+          _returnToIdle();
+        case _ActionPhase.welcome:
+          if (_returnToDefault && _model.defaultClip.isNotEmpty) {
+            _returnToIdle();
+          } else {
+            _elapsedSeconds = clip.duration;
+          }
+        case _ActionPhase.sad:
+          _loopRounds++;
+          if (_returnToDefault &&
+              !_isVoicePlaying &&
+              _model.defaultClip.isNotEmpty) {
+            _returnToIdle();
+          } else if (_isVoicePlaying && _loopRounds < 3) {
+            _elapsedSeconds = _elapsedSeconds % clip.duration;
+          } else if (_returnToDefault && _model.defaultClip.isNotEmpty) {
+            _returnToIdle();
+          } else if (clip.loop) {
+            _elapsedSeconds = _elapsedSeconds % clip.duration;
+          } else {
+            _elapsedSeconds = clip.duration;
+          }
+        case _ActionPhase.idle:
+        case _ActionPhase.custom:
+          if (_returnToDefault && _model.defaultClip.isNotEmpty) {
+            _returnToIdle();
+          } else if (clip.loop) {
+            _elapsedSeconds = _elapsedSeconds % clip.duration;
+          } else {
+            _elapsedSeconds = clip.duration;
+          }
       }
     }
     _frameNotifier.bump();

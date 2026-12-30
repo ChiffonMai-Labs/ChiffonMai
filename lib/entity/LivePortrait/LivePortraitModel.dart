@@ -293,6 +293,20 @@ class LivePortraitClip {
   }
 }
 
+/// 面向玩家展示的语义化动作分类（自动将机台 `Navi_Fun_Start/Loop/End` 归并为单一互动）。
+enum LivePortraitSemanticAction { idle, welcome, fun, sad }
+
+/// 单个语音编号条目及其候选音频文件列表。
+class LivePortraitVoiceCue {
+  final String cueId;
+  final List<String> files;
+
+  const LivePortraitVoiceCue({
+    required this.cueId,
+    required this.files,
+  });
+}
+
 /// 完整的动态立绘模型。
 class LivePortraitModel {
   final String schema;
@@ -384,6 +398,68 @@ class LivePortraitModel {
   List<LivePortraitClip> get actionClips =>
       clips.where((c) => c.name != defaultClip).toList(growable: false);
 
+  /// 将原始动作名映射为语义动作分类；自定义动作返回 null。
+  LivePortraitSemanticAction? semanticActionForClip(String? clipName) {
+    if (clipName == null || clipName.isEmpty) return null;
+    if (clipName == defaultClip ||
+        clipName == 'Navi_Default' ||
+        clipName == 'Default') {
+      return LivePortraitSemanticAction.idle;
+    }
+    final lower = clipName.toLowerCase();
+    if (lower.startsWith('navi_welcom')) {
+      return LivePortraitSemanticAction.welcome;
+    }
+    if (lower.startsWith('navi_fun')) {
+      return LivePortraitSemanticAction.fun;
+    }
+    if (lower.startsWith('navi_sad')) {
+      return LivePortraitSemanticAction.sad;
+    }
+    return null;
+  }
+
+  /// 查找指定语义动作对应的主片段名。
+  LivePortraitClip? clipForSemanticAction(LivePortraitSemanticAction action) {
+    return switch (action) {
+      LivePortraitSemanticAction.idle =>
+        clipByName(defaultClip) ??
+            clipByName('Navi_Default') ??
+            clipByName('Default'),
+      LivePortraitSemanticAction.welcome => clips
+          .where((c) => c.name.toLowerCase().startsWith('navi_welcom'))
+          .firstOrNull,
+      LivePortraitSemanticAction.fun =>
+        clipByName('Navi_Fun_Start') ??
+            clipByName('Navi_Fun_Loop_01') ??
+            clips
+                .where((c) => c.name.toLowerCase().startsWith('navi_fun'))
+                .firstOrNull,
+      LivePortraitSemanticAction.sad =>
+        clipByName('Navi_Sad_01') ??
+            clipByName('Navi_Sad_02') ??
+            clips
+                .where((c) => c.name.toLowerCase().startsWith('navi_sad'))
+                .firstOrNull,
+    };
+  }
+
+  /// 当前模型拥有的语义动作列表（顺序固定，合并 Fun 三段式状态）。
+  List<LivePortraitSemanticAction> get availableSemanticActions {
+    final result = <LivePortraitSemanticAction>[];
+    for (final action in LivePortraitSemanticAction.values) {
+      if (clipForSemanticAction(action) != null) {
+        result.add(action);
+      }
+    }
+    return result;
+  }
+
+  /// 不属于内置待机/欢迎/开心/难过语义的额外自定义动作（兼容第三方导入包）。
+  List<LivePortraitClip> get customClips => clips
+      .where((c) => semanticActionForClip(c.name) == null)
+      .toList(growable: false);
+
   /// 去重后的全部贴图相对路径。
   Set<String> get allImagePaths => {
         for (final node in nodes) ...node.referencedImages,
@@ -406,13 +482,14 @@ enum LivePortraitPackSource {
       };
 }
 
-/// 独立互动语音包清单（`voices.json`）。
+/// 独立互动语音包清单（`voices.json`），兼容老格式并解析完整 `cues` 字典。
 class LivePortraitVoicePack {
   final String schema;
   final String id;
   final String displayName;
   final Map<String, List<String>> clips;
   final List<String> tap;
+  final Map<String, List<String>> cues;
 
   const LivePortraitVoicePack({
     required this.schema,
@@ -420,6 +497,7 @@ class LivePortraitVoicePack {
     required this.displayName,
     this.clips = const {},
     this.tap = const [],
+    this.cues = const {},
   });
 
   factory LivePortraitVoicePack.fromJson(Map<String, dynamic> json) {
@@ -427,19 +505,23 @@ class LivePortraitVoicePack {
     if (schema != kLivePortraitVoiceSchema) {
       throw FormatException('不支持的语音包格式版本：$schema');
     }
-    final rawClips = json['clips'];
-    final clips = <String, List<String>>{};
-    if (rawClips is Map) {
-      for (final entry in rawClips.entries) {
+    Map<String, List<String>> parseListMap(Object? rawMap) {
+      final out = <String, List<String>>{};
+      if (rawMap is! Map) return out;
+      for (final entry in rawMap.entries) {
         final key = entry.key.toString().trim();
         if (key.isEmpty || entry.value is! List) continue;
         final items = (entry.value as List)
             .map((e) => e?.toString().trim() ?? '')
             .where((e) => e.isNotEmpty)
             .toList(growable: false);
-        if (items.isNotEmpty) clips[key] = items;
+        if (items.isNotEmpty) out[key] = items;
       }
+      return out;
     }
+
+    final clips = parseListMap(json['clips']);
+    final cues = parseListMap(json['cues']);
     final rawTap = json['tap'];
     final tap = rawTap is List
         ? rawTap
@@ -455,21 +537,76 @@ class LivePortraitVoicePack {
       displayName: rawName.isEmpty ? id : rawName,
       clips: Map<String, List<String>>.unmodifiable(clips),
       tap: List<String>.unmodifiable(tap),
+      cues: Map<String, List<String>>.unmodifiable(cues),
     );
   }
 
-  /// 获取指定动作对应的候选音频相对路径，未命中时回退至点击语音列表。
+  /// 按编号排序的全部可用语音条目。
+  List<LivePortraitVoiceCue> get allCues {
+    final keys = cues.keys.toList()..sort();
+    return [
+      for (final k in keys)
+        if (cues[k]!.isNotEmpty)
+          LivePortraitVoiceCue(cueId: k, files: cues[k]!),
+    ];
+  }
+
+  /// 解锁后的全部去重互动语音候选（整合 tap、clips 与 cues 全量台词）。
+  List<String> get richInteractionCandidates {
+    final seen = <String>{};
+    final out = <String>[];
+    void addAll(Iterable<String> list) {
+      for (final item in list) {
+        if (item.isNotEmpty && seen.add(item)) out.add(item);
+      }
+    }
+
+    addAll(tap);
+    for (final list in clips.values) {
+      addAll(list);
+    }
+    final cueKeys = cues.keys.toList()..sort();
+    for (final k in cueKeys) {
+      addAll(cues[k]!);
+    }
+    return out;
+  }
+
+  /// 去重后的全部音频总数量。
+  int get totalVoiceCount => allAudioPaths.length;
+
+  /// 获取指定动作对应的候选音频相对路径：
+  /// 欢迎优先取专属登场语音，其余互动解锁全部可用台词池。
   List<String> candidatesForClip(String? clipName) {
     if (clipName != null && clipName.isNotEmpty) {
-      final matched = clips[clipName];
-      if (matched != null && matched.isNotEmpty) return matched;
+      final lower = clipName.toLowerCase();
+      if (lower.startsWith('navi_welcom')) {
+        final matched = clips[clipName];
+        if (matched != null && matched.isNotEmpty) return matched;
+        final greet = cues['VO_000265'];
+        if (greet != null && greet.isNotEmpty) return greet;
+      }
+      if (lower.startsWith('navi_sad')) {
+        final matched = clips[clipName];
+        if (matched != null && matched.isNotEmpty) return matched;
+      }
+      if (lower.startsWith('navi_fun')) {
+        final rich = richInteractionCandidates;
+        if (rich.isNotEmpty) return rich;
+        final matched = clips[clipName];
+        if (matched != null && matched.isNotEmpty) return matched;
+      }
+      final exact = clips[clipName];
+      if (exact != null && exact.isNotEmpty && cues.isEmpty) return exact;
     }
-    return tap;
+    final rich = richInteractionCandidates;
+    return rich.isNotEmpty ? rich : tap;
   }
 
   /// 去重后的全部音频相对路径。
   Set<String> get allAudioPaths => {
         for (final list in clips.values) ...list,
+        for (final list in cues.values) ...list,
         ...tap,
       };
 }
