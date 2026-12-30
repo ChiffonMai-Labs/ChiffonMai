@@ -10,6 +10,7 @@ import '../../utils/CurrentDataSourceNotifier.dart';
 import '../../utils/JsonIsolate.dart';
 import '../../utils/LargeCacheStore.dart';
 import '../AWMC/AwmcQuickIdentityStore.dart';
+import '../History/LxnsLocalHistory.dart';
 
 /// 单个数据源（账号）的元信息，用于切换面板展示。
 class AccountMeta {
@@ -407,6 +408,9 @@ class AccountStore {
       return;
     }
 
+    if (source == RefreshDataSource.luoxue && RegExp(r'^[1-9]\d{0,19}$').hasMatch(normalizedId)) {
+      await LxnsLocalHistory(normalizedId).clear();
+    }
     v2.accounts.remove(key);
     final remaining = v2.accounts.values
         .where((m) => m.source == source.key && m.id.trim().isNotEmpty)

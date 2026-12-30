@@ -12,6 +12,7 @@ import '../service/History/ChartHistoryStore.dart';
 import '../utils/AppTheme.dart';
 import '../utils/AwmcIdMap.dart';
 import '../utils/CurrentDataSourceNotifier.dart';
+import '../page/History/LxnsHistoryPage.dart';
 import '../utils/ScoreInputValidator.dart';
 import '../utils/UserProfileNotifier.dart';
 import 'ExpressiveLoadingIndicator.dart';
@@ -427,6 +428,8 @@ class _ChartHistorySectionState extends State<ChartHistorySection> {
                       ),
                     ),
                   ),
+                  if (CurrentDataSourceNotifier.instance.value == RefreshDataSource.luoxue)
+                    LxnsHistoryButton(chart:(song:widget.songId, level:widget.levelIndex)),
                   if (_canSyncAwmcCloud) ...[
                     const SizedBox(width: 8),
                     _buildAwmcSyncIconButton(context),
@@ -482,6 +485,8 @@ class _ChartHistorySectionState extends State<ChartHistorySection> {
                   ),
                 ),
               ),
+              if (CurrentDataSourceNotifier.instance.value == RefreshDataSource.luoxue)
+                LxnsHistoryButton(chart:(song:widget.songId, level:widget.levelIndex)),
               if (_canSyncAwmcCloud) ...[
                 const SizedBox(width: 8),
                 _buildAwmcSyncIconButton(context),

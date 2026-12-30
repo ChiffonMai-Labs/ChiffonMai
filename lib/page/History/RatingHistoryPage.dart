@@ -1,6 +1,7 @@
 import 'package:my_first_flutter_app/l10n/FeatureLocalizations.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'LxnsHistoryPage.dart';
 import 'package:flutter/material.dart';
 
 import '../../service/Account/AccountStore.dart';
@@ -397,6 +398,8 @@ class _RatingHistoryPageState extends State<RatingHistoryPage> {
                 title: context.l10n.featureRatingHistory,
                 actions: [
                   // 仅 AWMC NET 数据源出现：拉取该 QQ 的 Rating 趋势并并入本地缓存。
+                  if (CurrentDataSourceNotifier.instance.value == RefreshDataSource.luoxue)
+                    const LxnsHistoryButton(),
                   if (showAwmcSync)
                     IconButton(
                       tooltip: context.l10n.flowSyncRatingHistoryFromAWMCNET,

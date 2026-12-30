@@ -88,7 +88,7 @@ class FeatureRegistry {
           title: '成长与对比',
           subtitle: '回顾提升记录，对比好友成绩',
           icon: Icons.auto_graph_rounded,
-          titles: ['成绩提升历史', 'Rating 历史', '成绩分析', '好友对比']),
+          titles: ['最近游玩', '成绩提升历史', 'Rating 历史', '成绩分析', '好友对比']),
       FeatureSection(
           title: '排行榜',
           subtitle: 'Rating、达成率与特殊玩家榜单',
@@ -142,7 +142,7 @@ class FeatureRegistry {
           title: '音乐与谱面播放',
           subtitle: '听舞萌歌曲，播放自定义谱面',
           icon: Icons.play_circle_outline_rounded,
-          titles: ['随身听', '自定义谱面播放']),
+          titles: ['随身听', '自定义谱面播放', '谱面风险分析']),
       FeatureSection(
           title: '单人游戏设置',
           subtitle: '统一管理各模式的规则与偏好',
@@ -310,6 +310,10 @@ class FeatureRegistry {
           icon: Icons.grading_rounded,
           title: '个性化成绩查询',
           subtitle: '按等级或谱师查看成绩'),
+      '最近游玩': const ButtonItem(
+          icon: Icons.history_rounded,
+          title: '最近游玩',
+          subtitle: '查看落雪最近 50 局游玩记录'),
       '成绩提升历史': const ButtonItem(
           icon: Icons.auto_graph_rounded,
           title: '成绩提升历史',
@@ -464,6 +468,8 @@ class FeatureRegistry {
           icon: Icons.gamepad, title: '多人猜歌游戏', subtitle: '和朋友一起猜舞萌曲库'),
       '随身听': const ButtonItem(
           icon: Icons.headphones, title: '随身听', subtitle: '后台播放舞萌曲库，带通知栏播放器'),
+      '谱面风险分析': const ButtonItem(
+          icon: Icons.radar_rounded, title: '谱面风险分析', subtitle: '离线检测蹭星与内屏风险'),
       '自定义谱面播放': const ButtonItem(
           icon: Icons.play_arrow, title: '自定义谱面播放', subtitle: '播放本地自定义谱面'),
       '账号注册引导': const ButtonItem(

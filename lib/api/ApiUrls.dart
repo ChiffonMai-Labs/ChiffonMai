@@ -287,6 +287,8 @@ class ApiUrls {
   // 落雪 OAuth 相关地址（落雪自有 OAuth，经网关前先保持直连）
   static const String LuoXueBaseUrl = 'https://maimai.lxns.net';
   static const String LuoXueApiBaseUrl = 'https://maimai.lxns.net/api/v0';
+  static const String LuoXueRecentsProxyUrl = '$BackendBaseUrl/api/luoxue/recents';
+  static const String LuoXueScoreHistoryProxyUrl = '$BackendBaseUrl/api/luoxue/score-history';
   static const String LuoXueOAuthTokenUrl =
       'https://maimai.lxns.net/api/v0/oauth/token';
 

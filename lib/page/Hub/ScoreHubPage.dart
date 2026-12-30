@@ -10,6 +10,7 @@ import '../Score/UserScoreSearchPage.dart';
 import '../Score/PersonalizedScorePage.dart';
 import '../History/ScoreImprovementHistoryPage.dart';
 import '../History/RatingHistoryPage.dart';
+import '../History/RecentPlayPage.dart';
 import '../Score/FriendComparePage.dart';
 import '../Score/ScoreInsightsPage.dart';
 import '../Score/PaiziProgressPage.dart';
@@ -461,6 +462,17 @@ class _ScoreHubPageState extends State<ScoreHubPage> {
             _open(context, const PersonalizedScorePage());
           },
         ),
+        HubActionTile(
+          title: '最近游玩',
+          subtitle: '查看落雪最近 50 局游玩记录',
+          icon: Icons.history_rounded,
+          isFavorited: _isFavorited('最近游玩'),
+          onToggleFavorite: () => _toggleFavorite('最近游玩'),
+          onTap: () {
+            Navigator.of(sheetContext).pop();
+            _open(context, const RecentPlayPage());
+          },
+        ),
       ],
     );
   }
@@ -523,6 +535,10 @@ class _ScoreHubPageState extends State<ScoreHubPage> {
               LinkPill(
                 label: context.featureText('个性化成绩查询'),
                 onTap: () => _open(context, const PersonalizedScorePage()),
+              ),
+              LinkPill(
+                label: context.featureText('最近游玩'),
+                onTap: () => _open(context, const RecentPlayPage()),
               ),
             ],
           ),
