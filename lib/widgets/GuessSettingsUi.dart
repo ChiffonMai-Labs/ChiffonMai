@@ -174,6 +174,29 @@ class GuessMultiSelectTile extends StatelessWidget {
 
   String _format(String item) => formatter?.call(item) ?? item;
 
+  /// 打开多选底部面板（供外部自定义入口行直接复用）。
+  static Future<void> showSheet(
+    BuildContext context, {
+    required String title,
+    required List<String> items,
+    required List<String> selected,
+    required ValueChanged<List<String>> onChanged,
+    String Function(String)? formatter,
+  }) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _GuessMultiSelectSheet(
+        title: title,
+        items: items,
+        initial: selected,
+        format: (item) => formatter?.call(item) ?? item,
+        onChanged: onChanged,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -187,20 +210,14 @@ class GuessMultiSelectTile extends StatelessWidget {
         excludeSemantics: true,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () {
-            FocusManager.instance.primaryFocus?.unfocus();
-            showModalBottomSheet<void>(
-              context: context,
-              isScrollControlled: true,
-              builder: (_) => _GuessMultiSelectSheet(
-                title: label,
-                items: items,
-                initial: selected,
-                format: _format,
-                onChanged: onChanged,
-              ),
-            );
-          },
+          onTap: () => showSheet(
+            context,
+            title: label,
+            items: items,
+            selected: selected,
+            formatter: formatter,
+            onChanged: onChanged,
+          ),
           child: Container(
             padding: const EdgeInsets.fromLTRB(14, 11, 10, 11),
             decoration: BoxDecoration(

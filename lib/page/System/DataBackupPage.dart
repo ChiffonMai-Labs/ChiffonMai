@@ -9,8 +9,8 @@ import '../../utils/AppDesignTokens.dart';
 import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/ErrorMessageDialog.dart';
+import '../../widgets/SettingsGroupUi.dart';
 
-import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 class DataBackupPage extends StatefulWidget {
   const DataBackupPage({super.key});
 
@@ -26,8 +26,8 @@ class _DataBackupPageState extends State<DataBackupPage> {
 
   /// 已经确认、正在往 prefs 里写的那一段。
   ///
-  /// 恢复是「先清空再逐键写入」，几百个键会明显卡一下。**这一段必须一直挂着
-  /// loading 且禁用按钮**：既不给用户「点了没反应、是不是卡死了」的错觉，
+  /// 恢复是「先清空再逐键写入」，几百个键会明显卡一下。这一段必须一直挂着
+  /// loading 且禁用按钮：既不给用户「点了没反应、是不是卡死了」的错觉，
   /// 也避免他连点两次、让两轮写入交错在同一份 prefs 上。
   bool _isRestoring = false;
   String? _lastExportPath;
@@ -37,205 +37,133 @@ class _DataBackupPageState extends State<DataBackupPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final brightness = Theme.of(context).brightness;
+    final scheme = Theme.of(context).colorScheme;
+    final okColor = AppColors.successForeground(brightness);
+    final warnColor = AppColors.warningOrange(brightness);
+    final errColor = AppColors.errorRed(brightness);
+
     return BackgroundPageScaffold(
-      title: context.l10n.featureDataBackup,
+      title: l10n.featureDataBackup,
       resizeToAvoidBottomInset: false,
       contentPadding: EdgeInsets.only(
         bottom: MediaQuery.paddingOf(context).bottom,
       ),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(AppDesignTokens.gutter, 8,
-            AppDesignTokens.gutter, AppDesignTokens.gutter),
+        padding: const EdgeInsets.fromLTRB(
+          AppDesignTokens.gutter,
+          8,
+          AppDesignTokens.gutter,
+          AppDesignTokens.gutter,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // 说明
-            Container(
-              padding: EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppSurfaces.inset(context),
-                borderRadius: BorderRadius.circular(AppDesignTokens.radiusCard),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.info_outline,
-                      color: AppColors.linkBlue(brightness), size: 24),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      context.l10n.flowBackupsExportFavoritesChartNotesAccountProfiles,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        fontSize: 14,
-                        height: 1.5,
-                      ),
+            // 备份说明默认收起，保持首屏紧凑，点开可看完整原文。
+            SettingsCollapsibleGroup(
+              icon: Icons.info_outline_rounded,
+              title: l10n.backupScopeTitle,
+              subtitle: l10n.backupScopeSummary,
+              initiallyExpanded: false,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                  child: Text(
+                    l10n.flowBackupsExportFavoritesChartNotesAccountProfiles,
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 12.5,
+                      height: 1.6,
                     ),
                   ),
-                ],
-              ),
-            ),
-            SizedBox(height: AppDesignTokens.cardGap),
-
-            // 导出区域
-            _buildSectionCard(
-              icon: Icons.file_upload,
-              title: context.l10n.flowExportBackup,
-              subtitle: context.l10n.flowExportLocalDataAsAJSONFile,
-              buttonText: _isExporting ? context.l10n.flowExporting3 : context.l10n.flowExportBackupFile,
-              isLoading: _isExporting,
-              onPressed: _busy ? null : _handleExport,
-              emphasis: true,
-            ),
-
-            // 上次导出路径
-            if (_lastExportPath != null) ...[
-              SizedBox(height: 8),
-              Container(
-                padding: EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppSurfaces.inset(context),
-                  borderRadius:
-                      BorderRadius.circular(AppDesignTokens.radiusSmall),
                 ),
-                child: Row(
-                  children: [
-                    Icon(Icons.check_circle,
-                        size: 18, color: AppColors.successGreen(brightness)),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        context.l10n.flowExportedToP0((_lastExportPath).toString()),
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Theme.of(context).colorScheme.onSurface,
+              ],
+            ),
+            const SizedBox(height: AppDesignTokens.sectionGap),
+
+            // 统一本地 JSON 备份分组卡
+            SettingsGroup(
+              title: l10n.backupLocalJsonGroup,
+              children: [
+                SettingsActionRow(
+                  icon: Icons.file_upload_outlined,
+                  title: l10n.flowExportBackup,
+                  subtitle: l10n.flowExportLocalDataAsAJSONFile,
+                  showChevron: false,
+                  enabled: !_busy,
+                  trailing: SettingsInlinePillButton(
+                    label: _isExporting
+                        ? l10n.flowExporting3
+                        : l10n.backupExportShort,
+                    emphasized: true,
+                    loading: _isExporting,
+                    onTap: _busy ? null : _handleExport,
+                  ),
+                  footer: _lastExportPath == null
+                      ? null
+                      : Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: okColor.withValues(alpha: 0.11),
+                            borderRadius: BorderRadius.circular(
+                              AppDesignTokens.radiusSmall,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.check_circle_outline_rounded,
+                                  size: 16, color: okColor),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  l10n.flowExportedToP0(
+                                    _lastExportPath.toString(),
+                                  ),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: okColor,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ),
-                  ],
                 ),
-              ),
-            ],
-
-            SizedBox(height: AppDesignTokens.cardGap),
-
-            // 导入区域
-            _buildSectionCard(
-              icon: Icons.file_download,
-              title: context.l10n.flowImportBackup,
-              subtitle: context.l10n.flowRestoreDataFromAJSONBackup,
-              buttonText: _isRestoring
-                  ? context.l10n.flowRestoringData
-                  : (_isImporting ? context.l10n.flowImporting : context.l10n.flowChooseBackupFile),
-              isLoading: _isImporting || _isRestoring,
-              onPressed: _busy ? null : _handleImport,
-              warningText: context.l10n.flowImportClearsAllCurrentLocalDataBefore,
+                SettingsActionRow(
+                  icon: Icons.file_download_outlined,
+                  iconColor: warnColor,
+                  title: l10n.flowImportBackup,
+                  subtitle: l10n.flowRestoreDataFromAJSONBackup,
+                  showChevron: false,
+                  enabled: !_busy,
+                  trailing: SettingsInlinePillButton(
+                    label: _isRestoring
+                        ? l10n.flowRestoringData
+                        : (_isImporting
+                            ? l10n.flowImporting
+                            : l10n.backupChooseFileShort),
+                    loading: _isImporting || _isRestoring,
+                    onTap: _busy ? null : _handleImport,
+                  ),
+                  footer: Text(
+                    l10n.flowImportClearsAllCurrentLocalDataBefore,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.45,
+                      color: errColor,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildSectionCard({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required String buttonText,
-    required bool isLoading,
-    required VoidCallback? onPressed,
-    bool emphasis = false,
-    String? warningText,
-  }) {
-    final scheme = Theme.of(context).colorScheme;
-    // 导入会清空数据，不做成主按钮；危险提示由下方红字承担。
-    final buttonBg = emphasis ? scheme.primary : scheme.primaryContainer;
-    final buttonFg = emphasis ? scheme.onPrimary : scheme.onPrimaryContainer;
-    return Container(
-      padding: EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppSurfaces.card(context),
-        borderRadius: BorderRadius.circular(AppDesignTokens.radiusCard),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: scheme.primaryContainer,
-                  borderRadius:
-                      BorderRadius.circular(AppDesignTokens.radiusSmall),
-                ),
-                child: Icon(icon, size: 24, color: scheme.onPrimaryContainer),
-              ),
-              SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: isLoading ? null : onPressed,
-              icon: isLoading
-                  ? ExpressiveLoadingIndicator(size: 16, color: buttonFg)
-                  : Icon(
-                      icon == Icons.file_upload
-                          ? Icons.file_upload
-                          : Icons.file_download,
-                      color: buttonFg,
-                    ),
-              label: Text(buttonText),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: buttonBg,
-                foregroundColor: buttonFg,
-                padding: EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius:
-                      BorderRadius.circular(AppDesignTokens.radiusMedium),
-                ),
-              ),
-            ),
-          ),
-          if (warningText != null) ...[
-            SizedBox(height: 12),
-            Text(
-              warningText,
-              style: TextStyle(
-                fontSize: 13,
-                color: AppColors.errorRed(Theme.of(context).brightness),
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ],
       ),
     );
   }
@@ -303,7 +231,8 @@ class _DataBackupPageState extends State<DataBackupPage> {
       final exportedAt = backup['exportedAt'] ?? context.l10n.flowUnknown;
       final keyCount = backup['keyCount'] ?? 0;
       final version = backup['version'] ?? '?';
-      final fileCount = backup['files'] is Map ? (backup['files'] as Map).length : 0;
+      final fileCount =
+          backup['files'] is Map ? (backup['files'] as Map).length : 0;
       final skippedCacheKeys = backup['skippedCacheKeys'];
 
       final confirm = await showDialog<bool>(
@@ -315,7 +244,7 @@ class _DataBackupPageState extends State<DataBackupPage> {
               Icon(Icons.warning_amber_rounded,
                   color: AppColors.warningOrange(Theme.of(context).brightness),
                   size: 28),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Text(context.l10n.flowConfirmRestore),
             ],
           ),
@@ -323,28 +252,47 @@ class _DataBackupPageState extends State<DataBackupPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(context.l10n.flowRestoringOverwritesCurrentLocalSettingsAndProfiles),
-              SizedBox(height: 12),
+              Text(context.l10n
+                  .flowRestoringOverwritesCurrentLocalSettingsAndProfiles),
+              const SizedBox(height: 12),
               Container(
-                padding: EdgeInsets.all(10),
+                padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: Theme.of(ctx).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+                  borderRadius:
+                      BorderRadius.circular(AppDesignTokens.radiusSmall),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(context.l10n.flowBackupVersionVP0((version).toString()), style: TextStyle(fontSize: 13)),
-                    Text(context.l10n.flowExportedP0((exportedAt).toString()), style: TextStyle(fontSize: 13)),
-                    Text(context.l10n.flowContainsP0DataItems((keyCount).toString()), style: TextStyle(fontSize: 13)),
-                    Text(context.l10n.flowUserFilesP0((fileCount).toString()), style: TextStyle(fontSize: 13)),
+                    Text(
+                      context.l10n.flowBackupVersionVP0((version).toString()),
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                    Text(
+                      context.l10n.flowExportedP0((exportedAt).toString()),
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                    Text(
+                      context.l10n
+                          .flowContainsP0DataItems((keyCount).toString()),
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                    Text(
+                      context.l10n.flowUserFilesP0((fileCount).toString()),
+                      style: const TextStyle(fontSize: 13),
+                    ),
                     if (skippedCacheKeys != null)
-                      Text(context.l10n.flowExcludedP0CacheItems((skippedCacheKeys).toString()),
-                          style: TextStyle(fontSize: 13)),
+                      Text(
+                        context.l10n.flowExcludedP0CacheItems(
+                          (skippedCacheKeys).toString(),
+                        ),
+                        style: const TextStyle(fontSize: 13),
+                      ),
                   ],
                 ),
               ),
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
               Text(
                 context.l10n.flowSongMaidataAndLeaderboardCachesAreExcluded,
                 style: TextStyle(
@@ -352,7 +300,7 @@ class _DataBackupPageState extends State<DataBackupPage> {
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
-              SizedBox(height: 8),
+              const SizedBox(height: 8),
               Text(
                 context.l10n.flowThisCannotBeUndoneContinue,
                 style: TextStyle(
@@ -367,9 +315,9 @@ class _DataBackupPageState extends State<DataBackupPage> {
               onPressed: () => Navigator.of(ctx).pop(false),
               child: Text(context.l10n.featureCancel),
             ),
-            ElevatedButton(
+            FilledButton(
               onPressed: () => Navigator.of(ctx).pop(true),
-              style: ElevatedButton.styleFrom(
+              style: FilledButton.styleFrom(
                 backgroundColor:
                     AppColors.warningOrange(Theme.of(context).brightness),
                 foregroundColor: Colors.white,
@@ -390,7 +338,13 @@ class _DataBackupPageState extends State<DataBackupPage> {
           // 不重载的话用户恢复后随手改一下，就会用旧值把刚导入的数据盖掉。
           await _service.reloadAfterRestore();
           if (mounted) {
-            AppToast.show(context.l10n.flowRestoredP0SettingsAndP1UserFiles((count).toString(), (fileCount).toString()), tone: AppToastTone.success);
+            AppToast.show(
+              context.l10n.flowRestoredP0SettingsAndP1UserFiles(
+                (count).toString(),
+                (fileCount).toString(),
+              ),
+              tone: AppToastTone.success,
+            );
           }
         } finally {
           if (mounted) setState(() => _isRestoring = false);

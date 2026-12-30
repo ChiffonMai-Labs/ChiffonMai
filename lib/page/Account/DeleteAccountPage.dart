@@ -8,11 +8,12 @@ import '../../utils/AppDesignTokens.dart';
 import '../../utils/ExternalLaunchUtil.dart';
 import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppToast.dart';
-import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
+import '../../widgets/SettingsGroupUi.dart';
 import '../../widgets/SmoothLinearProgressIndicator.dart';
 
 import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
+
 /// 删除 App 内的账号数据。
 ///
 /// 只删 ChiffonMai 本机数据与自家服务端的评论/评分/排行，第三方平台账号保留；
@@ -30,6 +31,9 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
   bool _running = false;
   String _progress = '';
   AccountDeletionReport? _report;
+
+  /// 完成后账号列表已清空，邮件里仍要带上刚删过的身份。
+  List<String> _lastAccounts = const [];
 
   @override
   void initState() {
@@ -134,9 +138,6 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
     );
   }
 
-  /// 完成后账号列表已清空，邮件里仍要带上刚删过的身份。
-  List<String> _lastAccounts = const [];
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -153,68 +154,82 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                   AppDesignTokens.gutter,
                   8,
                   AppDesignTokens.gutter,
-                  AppDesignTokens.gutter,
+                  24,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    AppCard(
+                    // 顶部紧凑风险提示条
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: scheme.error.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(
+                          AppDesignTokens.radiusCard,
+                        ),
+                      ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.delete_forever_outlined,
-                              color: scheme.error, size: 24),
+                          SettingsIconTile(
+                            icon: Icons.delete_forever_outlined,
+                            color: scheme.error,
+                          ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
                               l10n.deleteAccountHero,
                               style: TextStyle(
-                                fontSize: 13,
-                                height: 1.55,
-                                color: scheme.onSurfaceVariant,
+                                fontSize: 12.5,
+                                height: 1.5,
+                                color: scheme.onSurface,
                               ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: AppDesignTokens.cardGap),
+                    const SizedBox(height: AppDesignTokens.sectionGap),
                     if (_running)
-                      AppCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(l10n.deleteAccountProgressTitle,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleMedium
-                                    ?.copyWith(fontWeight: FontWeight.w700)),
-                            const SizedBox(height: 10),
-                            const SmoothLinearProgressIndicator(value: null),
-                            const SizedBox(height: 10),
-                            Text(
-                              _progress,
-                              style: TextStyle(
-                                  fontSize: 12, color: scheme.onSurfaceVariant),
+                      SettingsGroup(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  l10n.deleteAccountProgressTitle,
+                                  style: SettingsTypography.rowTitle(context),
+                                ),
+                                const SizedBox(height: 10),
+                                const SmoothLinearProgressIndicator(value: null),
+                                const SizedBox(height: 10),
+                                Text(
+                                  _progress,
+                                  style: SettingsTypography.rowSubtitle(context),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       )
                     else if (_report != null)
                       _buildResult(context)
                     else ...[
-                      _buildAccountList(context),
-                      const SizedBox(height: AppDesignTokens.cardGap),
-                      _buildScope(context),
-                      const SizedBox(height: AppDesignTokens.cardGap),
-                      _buildExternalLinks(context),
-                      const SizedBox(height: AppDesignTokens.cardGap),
+                      _buildAccountsGroup(context),
+                      const SizedBox(height: AppDesignTokens.sectionGap),
+                      _buildScopeAndLinksGroup(context),
+                      const SizedBox(height: AppDesignTokens.sectionGap),
                       FilledButton.icon(
                         onPressed: _accounts.isEmpty ? null : _start,
                         icon: const Icon(Icons.delete_forever_outlined),
                         label: Text(l10n.deleteAccountButton),
                         style: FilledButton.styleFrom(
-                            minimumSize: const Size.fromHeight(48)),
+                          backgroundColor: scheme.error,
+                          foregroundColor: scheme.onError,
+                          minimumSize: const Size.fromHeight(48),
+                        ),
                       ),
                     ],
                   ],
@@ -224,184 +239,146 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
     );
   }
 
-  Widget _buildAccountList(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AppSectionHeader(
-            title: context.l10n.deleteAccountAccountsHeader,
-            padding: EdgeInsets.zero,
-          ),
-          const SizedBox(height: 10),
-          if (_accounts.isEmpty)
-            Text(context.l10n.deleteAccountEmpty,
-                style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant))
-          else
-            for (final account in _accounts)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                child: Row(
-                  children: [
-                    Icon(Icons.account_circle_outlined,
-                        size: 20, color: scheme.primary),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '${account.source.displayName} · ${account.label}',
-                        style: const TextStyle(
-                            fontSize: 14, fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          const SizedBox(height: 8),
-          Text(
-            context.l10n.deleteAccountBackupHint,
-            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-          ),
+  Widget _buildAccountsGroup(BuildContext context) {
+    final l10n = context.l10n;
+    return SettingsGroup(
+      title: l10n.deleteAccountAccountsHeader,
+      children: [
+        if (_accounts.isEmpty)
+          SettingsActionRow(
+            icon: Icons.account_circle_outlined,
+            title: l10n.deleteAccountEmpty,
+            subtitle: l10n.deleteAccountBackupHint,
+            showChevron: false,
+            enabled: false,
+          )
+        else ...[
+          for (var i = 0; i < _accounts.length; i++)
+            SettingsActionRow(
+              icon: Icons.account_circle_outlined,
+              title: '${_accounts[i].source.displayName} · ${_accounts[i].label}',
+              subtitle:
+                  i == _accounts.length - 1 ? l10n.deleteAccountBackupHint : null,
+              showChevron: false,
+            ),
         ],
-      ),
+      ],
     );
   }
 
-  Widget _buildScope(BuildContext context) {
+  Widget _buildScopeAndLinksGroup(BuildContext context) {
+    final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    Widget item(IconData icon, String text, Color color) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
+    return SettingsGroup(
+      title: l10n.deleteAccountWillDelete,
+      children: [
+        SettingsActionRow(
+          icon: Icons.phone_iphone_rounded,
+          iconColor: scheme.error,
+          title: l10n.deleteAccountLocal,
+          showChevron: false,
+        ),
+        SettingsActionRow(
+          icon: Icons.cloud_outlined,
+          iconColor: scheme.error,
+          title: l10n.deleteAccountServer,
+          showChevron: false,
+        ),
+        SettingsActionRow(
+          icon: Icons.autorenew_rounded,
+          iconColor: scheme.error,
+          title: l10n.deleteAccountAutoSync,
+          showChevron: false,
+        ),
+        SettingsActionRow(
+          icon: Icons.public_rounded,
+          title: l10n.deleteAccountKeep,
+          subtitle: '${l10n.deleteAccountKeepExternal}\n${l10n.deleteAccountKeepLocal}',
+          showChevron: false,
+          footer: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 17, color: color),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(text,
-                    style: TextStyle(
-                        fontSize: 13, height: 1.45, color: scheme.onSurface)),
+              Text(
+                l10n.deleteAccountExternalHint,
+                style: SettingsTypography.rowSubtitle(context),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  SettingsInlinePillButton(
+                    label: l10n.deleteAccountOpenFish,
+                    onTap: () =>
+                        _open(Uri.parse(AppLinks.divingFishRegistrationUrl)),
+                  ),
+                  SettingsInlinePillButton(
+                    label: l10n.deleteAccountOpenLxns,
+                    onTap: () =>
+                        _open(Uri.parse(AppLinks.luoXueRegistrationUrl)),
+                  ),
+                  SettingsInlinePillButton(
+                    label: l10n.deleteAccountOpenAwmc,
+                    onTap: () => _open(Uri.parse(AppLinks.awmcNetUrl)),
+                  ),
+                ],
               ),
             ],
           ),
-        );
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AppSectionHeader(
-              title: context.l10n.deleteAccountWillDelete,
-              padding: EdgeInsets.zero),
-          const SizedBox(height: 8),
-          item(Icons.phone_iphone_rounded, context.l10n.deleteAccountLocal,
-              scheme.error),
-          item(Icons.cloud_outlined, context.l10n.deleteAccountServer,
-              scheme.error),
-          item(Icons.autorenew_rounded, context.l10n.deleteAccountAutoSync,
-              scheme.error),
-          const SizedBox(height: 12),
-          AppSectionHeader(
-              title: context.l10n.deleteAccountKeep, padding: EdgeInsets.zero),
-          const SizedBox(height: 8),
-          item(Icons.public_rounded, context.l10n.deleteAccountKeepExternal,
-              scheme.primary),
-          item(Icons.palette_outlined, context.l10n.deleteAccountKeepLocal,
-              scheme.primary),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildExternalLinks(BuildContext context) {
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            context.l10n.deleteAccountExternalHint,
-            style: const TextStyle(fontSize: 13, height: 1.5),
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              TextButton(
-                onPressed: () =>
-                    _open(Uri.parse(AppLinks.divingFishRegistrationUrl)),
-                child: Text(context.l10n.deleteAccountOpenFish),
-              ),
-              TextButton(
-                onPressed: () =>
-                    _open(Uri.parse(AppLinks.luoXueRegistrationUrl)),
-                child: Text(context.l10n.deleteAccountOpenLxns),
-              ),
-              TextButton(
-                onPressed: () => _open(Uri.parse(AppLinks.awmcNetUrl)),
-                child: Text(context.l10n.deleteAccountOpenAwmc),
-              ),
-            ],
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
   Widget _buildResult(BuildContext context) {
+    final l10n = context.l10n;
     final report = _report!;
     final scheme = Theme.of(context).colorScheme;
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+    return SettingsGroup(
+      children: [
+        SettingsActionRow(
+          icon: Icons.check_circle_outline_rounded,
+          title: l10n.deleteAccountResultTitle,
+          subtitle: l10n.deleteAccountResultCounts(
+            report.comments,
+            report.ratings,
+            report.rankings,
+          ),
+          showChevron: false,
+          footer: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Icon(Icons.check_circle_outline_rounded,
-                  color: scheme.primary, size: 24),
-              const SizedBox(width: 10),
-              Text(
-                context.l10n.deleteAccountResultTitle,
-                style:
-                    const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              if (report.hasFailures) ...[
+                Text(
+                  l10n.deleteAccountResultFailures,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: scheme.error,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                for (final failure in report.failures)
+                  Text(
+                    '• $failure',
+                    style: SettingsTypography.rowSubtitle(context),
+                  ),
+                const SizedBox(height: 12),
+              ],
+              OutlinedButton.icon(
+                onPressed: _email,
+                icon: const Icon(Icons.mail_outline_rounded),
+                label: Text(l10n.deleteAccountEmailButton),
+              ),
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(l10n.deleteAccountDone),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(
-            context.l10n.deleteAccountResultCounts(
-              report.comments,
-              report.ratings,
-              report.rankings,
-            ),
-            style: const TextStyle(fontSize: 13, height: 1.5),
-          ),
-          if (report.hasFailures) ...[
-            const SizedBox(height: 12),
-            Text(
-              context.l10n.deleteAccountResultFailures,
-              style: TextStyle(
-                  fontSize: 13,
-                  color: scheme.error,
-                  fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 6),
-            for (final failure in report.failures)
-              Text('• $failure',
-                  style:
-                      TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
-          ],
-          const SizedBox(height: 14),
-          OutlinedButton.icon(
-            onPressed: _email,
-            icon: const Icon(Icons.mail_outline_rounded),
-            label: Text(context.l10n.deleteAccountEmailButton),
-          ),
-          const SizedBox(height: 10),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(context.l10n.deleteAccountDone),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

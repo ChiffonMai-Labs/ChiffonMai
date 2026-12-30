@@ -14,6 +14,7 @@ import 'AppColorPickerDialog.dart';
 import 'AnimatedChoiceBar.dart';
 import 'AppUi.dart';
 import 'GuessSettingsUi.dart';
+import 'SettingsGroupUi.dart';
 
 /// 首页右上角快捷外观弹窗（精简保留高频项：主题模式、界面模式、背景透明度）。
 /// 导航体验与纸屑特效等低频详细项统一留在系统设置页面。
@@ -399,7 +400,7 @@ class ThemeModeControl extends StatelessWidget {
   }
 }
 
-/// 导航栏样式与导航相关开关。
+/// 导航栏样式与导航相关开关（直接作为 [SettingsGroup] 内统一分隔行序列）。
 class NavigationControls extends StatelessWidget {
   const NavigationControls({super.key});
 
@@ -411,88 +412,72 @@ class NavigationControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final navigation = NavigationPreferences.instance;
-    final scheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(context.l10n.navigationStyle,
-            style: const TextStyle(fontSize: 13.5)),
-        const SizedBox(height: 8),
         ListenableBuilder(
           listenable: _barStyleListenable,
-          builder: (context, _) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AnimatedChoiceBar<NavigationBarStyle>(
-                values: NavigationBarStyle.values,
-                value: navigation.barStyle,
-                label: (style) => switch (style) {
-                  NavigationBarStyle.standard => context.l10n.navigationClassic,
-                  NavigationBarStyle.liquidGlass =>
-                    context.l10n.navigationGlass,
-                  NavigationBarStyle.expandingPill =>
-                    context.l10n.navigationPill,
-                },
-                onChanged: navigation.loaded ? navigation.setBarStyle : null,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                switch (navigation.barStyle) {
-                  NavigationBarStyle.standard =>
-                    context.l10n.navigationClassicHint,
-                  NavigationBarStyle.liquidGlass =>
-                    context.l10n.navigationGlassHint,
-                  NavigationBarStyle.expandingPill =>
-                    context.l10n.navigationPillHint,
-                },
-                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-              ),
-            ],
+          builder: (context, _) => SettingsSegmentRow<NavigationBarStyle>(
+            icon: Icons.navigation_outlined,
+            title: context.l10n.navigationStyle,
+            values: NavigationBarStyle.values,
+            value: navigation.barStyle,
+            label: (style) => switch (style) {
+              NavigationBarStyle.standard => context.l10n.navigationClassic,
+              NavigationBarStyle.liquidGlass => context.l10n.navigationGlass,
+              NavigationBarStyle.expandingPill => context.l10n.navigationPill,
+            },
+            onChanged: navigation.loaded ? navigation.setBarStyle : null,
+            hint: switch (navigation.barStyle) {
+              NavigationBarStyle.standard => context.l10n.navigationClassicHint,
+              NavigationBarStyle.liquidGlass => context.l10n.navigationGlassHint,
+              NavigationBarStyle.expandingPill =>
+                context.l10n.navigationPillHint,
+            },
           ),
         ),
-        const SizedBox(height: 6),
+        const SettingsDivider(),
         ListenableBuilder(
           listenable: navigation.transitionEnabledListenable,
-          builder: (context, _) => AppSwitchListTile(
-            contentPadding: EdgeInsets.zero,
+          builder: (context, _) => SettingsSwitchRow(
+            icon: Icons.animation_outlined,
+            title: context.l10n.navigationAnimation,
+            subtitle: context.l10n.navigationAnimationHint,
             value: navigation.transitionEnabled,
             onChanged: navigation.setTransitionEnabled,
-            title: Text(context.l10n.navigationAnimation),
-            subtitle: Text(context.l10n.navigationAnimationHint),
-            secondary: Icon(Icons.animation_outlined, color: scheme.primary),
           ),
         ),
+        const SettingsDivider(),
         ListenableBuilder(
           listenable: navigation.swipeEnabledListenable,
-          builder: (context, _) => AppSwitchListTile(
-            contentPadding: EdgeInsets.zero,
+          builder: (context, _) => SettingsSwitchRow(
+            icon: Icons.swipe_outlined,
+            title: context.l10n.swipeNavigation,
+            subtitle: context.l10n.swipeNavigationHint,
             value: navigation.swipeEnabled,
             onChanged: navigation.setSwipeEnabled,
-            title: Text(context.l10n.swipeNavigation),
-            subtitle: Text(context.l10n.swipeNavigationHint),
-            secondary: Icon(Icons.swipe_outlined, color: scheme.primary),
           ),
         ),
+        const SettingsDivider(),
         ListenableBuilder(
           listenable: navigation.immersiveStatusBarListenable,
-          builder: (context, _) => AppSwitchListTile(
-            contentPadding: EdgeInsets.zero,
+          builder: (context, _) => SettingsSwitchRow(
+            icon: Icons.fullscreen_rounded,
+            title: context.l10n.immersiveStatusBar,
+            subtitle: context.l10n.immersiveStatusBarHint,
             value: navigation.immersiveStatusBarEnabled,
             onChanged: navigation.setImmersiveStatusBarEnabled,
-            title: Text(context.l10n.immersiveStatusBar),
-            subtitle: Text(context.l10n.immersiveStatusBarHint),
-            secondary: Icon(Icons.fullscreen_rounded, color: scheme.primary),
           ),
         ),
+        const SettingsDivider(),
         ListenableBuilder(
           listenable: navigation.busyHintListenable,
-          builder: (context, _) => AppSwitchListTile(
-            contentPadding: EdgeInsets.zero,
+          builder: (context, _) => SettingsSwitchRow(
+            icon: Icons.error_outline_rounded,
+            title: context.l10n.busyHint,
+            subtitle: context.l10n.busyHintDescription,
             value: navigation.busyHintEnabled,
             onChanged: navigation.setBusyHintEnabled,
-            title: Text(context.l10n.busyHint),
-            subtitle: Text(context.l10n.busyHintDescription),
-            secondary: Icon(Icons.error_outline_rounded, color: scheme.primary),
           ),
         ),
       ],
@@ -500,7 +485,7 @@ class NavigationControls extends StatelessWidget {
   }
 }
 
-/// 纸屑特效的全部设置。
+/// 纸屑特效的全部设置（统一行原语，保留全部配置项）。
 class ConfettiControls extends StatefulWidget {
   const ConfettiControls({super.key});
 
@@ -540,21 +525,15 @@ class _ConfettiControlsState extends State<ConfettiControls> {
         final enabled = confetti.enabled;
         final duration =
             AppDesignTokens.motion(context, AppDesignTokens.fastMotion);
-        Widget heading(String text) => Padding(
-              padding: const EdgeInsets.only(top: 12, bottom: 8),
-              child: Text(text, style: const TextStyle(fontSize: 13.5)),
-            );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppSwitchListTile(
-              contentPadding: EdgeInsets.zero,
+            SettingsSwitchRow(
+              icon: Icons.celebration_outlined,
+              title: context.l10n.confetti,
+              subtitle: context.l10n.confettiHint,
               value: confetti.enabled,
               onChanged: confetti.setEnabled,
-              title: Text(context.l10n.confetti),
-              subtitle: Text(context.l10n.confettiHint),
-              secondary:
-                  Icon(Icons.celebration_outlined, color: scheme.primary),
             ),
             AnimatedOpacity(
               duration: duration,
@@ -564,53 +543,77 @@ class _ConfettiControlsState extends State<ConfettiControls> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    AppSwitchListTile(
-                      contentPadding: EdgeInsets.zero,
+                    const SettingsDivider(),
+                    SettingsSwitchRow(
+                      icon: Icons.south_rounded,
+                      title: context.l10n.gravityEffect,
+                      subtitle: context.l10n.gravityEffectHint,
                       value: confetti.gravityEnabled,
                       onChanged: enabled ? confetti.setGravityEnabled : null,
-                      title: Text(context.l10n.gravityEffect),
-                      subtitle: Text(context.l10n.gravityEffectHint),
-                      secondary: Icon(
-                        Icons.south_rounded,
-                        color:
-                            enabled ? scheme.primary : scheme.onSurfaceVariant,
+                    ),
+                    const SettingsDivider(),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              SettingsIconTile(
+                                icon: Icons.palette_outlined,
+                                enabled: enabled,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  context.l10n.harmonyColor,
+                                  style: SettingsTypography.rowTitle(
+                                    context,
+                                    enabled: enabled,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 8,
+                            children: [
+                              _HarmonyColorChoice(
+                                label: context.l10n.themeColor,
+                                color: scheme.primary,
+                                selected: confetti.harmonyColor == null,
+                                onTap: enabled
+                                    ? () => confetti.setHarmonyColor(null)
+                                    : null,
+                              ),
+                              for (final color in _harmonyPresetColors)
+                                _HarmonyColorChoice(
+                                  label: '',
+                                  color: color,
+                                  selected: confetti.harmonyColor == color,
+                                  onTap: enabled
+                                      ? () => confetti.setHarmonyColor(color)
+                                      : null,
+                                ),
+                              _HarmonyColorChoice(
+                                label: context.l10n.customColor,
+                                color: confetti.harmonyColor ?? scheme.primary,
+                                selected: confetti.harmonyColor != null &&
+                                    !_harmonyPresetColors
+                                        .contains(confetti.harmonyColor),
+                                onTap: enabled ? _pickHarmonyColor : null,
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
-                    heading(context.l10n.harmonyColor),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 8,
-                      children: [
-                        _HarmonyColorChoice(
-                          label: context.l10n.themeColor,
-                          color: scheme.primary,
-                          selected: confetti.harmonyColor == null,
-                          onTap: enabled
-                              ? () => confetti.setHarmonyColor(null)
-                              : null,
-                        ),
-                        for (final color in _harmonyPresetColors)
-                          _HarmonyColorChoice(
-                            label: '',
-                            color: color,
-                            selected: confetti.harmonyColor == color,
-                            onTap: enabled
-                                ? () => confetti.setHarmonyColor(color)
-                                : null,
-                          ),
-                        _HarmonyColorChoice(
-                          label: context.l10n.customColor,
-                          color: confetti.harmonyColor ?? scheme.primary,
-                          selected: confetti.harmonyColor != null &&
-                              !_harmonyPresetColors
-                                  .contains(confetti.harmonyColor),
-                          onTap: enabled ? _pickHarmonyColor : null,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    GuessSliderTile(
-                      label: context.l10n.harmonyLevel,
+                    const SettingsDivider(),
+                    SettingsSliderRow(
+                      icon: Icons.tune_rounded,
+                      title: context.l10n.harmonyLevel,
                       valueText: '${(confetti.harmonyLevel * 100).round()}%',
                       value: confetti.harmonyLevel,
                       min: 0,
@@ -619,64 +622,128 @@ class _ConfettiControlsState extends State<ConfettiControls> {
                       onChanged: enabled ? confetti.setHarmonyLevel : null,
                       hint: context.l10n.harmonyHint,
                     ),
-                    heading(context.l10n.paperType),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final option in [
-                          (ConfettiPaperType.mixed, context.l10n.paperMixed),
-                          (ConfettiPaperType.square, context.l10n.paperSquare),
-                          (ConfettiPaperType.circle, context.l10n.paperCircle),
-                          (ConfettiPaperType.ribbon, context.l10n.paperRibbon),
-                        ])
-                          GuessChoicePill(
-                            label: option.$2,
-                            selected: confetti.paperType == option.$1,
-                            onTap: enabled
-                                ? () => confetti.setPaperType(option.$1)
-                                : null,
+                    const SettingsDivider(),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              SettingsIconTile(
+                                icon: Icons.interests_outlined,
+                                enabled: enabled,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  context.l10n.paperType,
+                                  style: SettingsTypography.rowTitle(
+                                    context,
+                                    enabled: enabled,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                      ],
-                    ),
-                    heading(context.l10n.burstPosition),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final option in [
-                          (
-                            ConfettiBurstPosition.topBottom,
-                            context.l10n.burstTopBottom
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final option in [
+                                (
+                                  ConfettiPaperType.mixed,
+                                  context.l10n.paperMixed
+                                ),
+                                (
+                                  ConfettiPaperType.square,
+                                  context.l10n.paperSquare
+                                ),
+                                (
+                                  ConfettiPaperType.circle,
+                                  context.l10n.paperCircle
+                                ),
+                                (
+                                  ConfettiPaperType.ribbon,
+                                  context.l10n.paperRibbon
+                                ),
+                              ])
+                                GuessChoicePill(
+                                  label: option.$2,
+                                  selected: confetti.paperType == option.$1,
+                                  onTap: enabled
+                                      ? () => confetti.setPaperType(option.$1)
+                                      : null,
+                                ),
+                            ],
                           ),
-                          (
-                            ConfettiBurstPosition.leftRight,
-                            context.l10n.burstLeftRight
-                          ),
-                          (
-                            ConfettiBurstPosition.allEdges,
-                            context.l10n.burstAllEdges
-                          ),
-                        ])
-                          GuessChoicePill(
-                            label: option.$2,
-                            selected: confetti.position == option.$1,
-                            onTap: enabled
-                                ? () => confetti.setPosition(option.$1)
-                                : null,
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    SizedBox(
-                      height: 46,
-                      child: FilledButton.tonalIcon(
-                        onPressed: enabled
-                            ? () => ConfettiEffect.show(context, force: true)
-                            : null,
-                        icon: const Icon(Icons.play_arrow_rounded),
-                        label: Text(context.l10n.previewNow),
+                        ],
                       ),
+                    ),
+                    const SettingsDivider(),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              SettingsIconTile(
+                                icon: Icons.open_with_rounded,
+                                enabled: enabled,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  context.l10n.burstPosition,
+                                  style: SettingsTypography.rowTitle(
+                                    context,
+                                    enabled: enabled,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final option in [
+                                (
+                                  ConfettiBurstPosition.topBottom,
+                                  context.l10n.burstTopBottom
+                                ),
+                                (
+                                  ConfettiBurstPosition.leftRight,
+                                  context.l10n.burstLeftRight
+                                ),
+                                (
+                                  ConfettiBurstPosition.allEdges,
+                                  context.l10n.burstAllEdges
+                                ),
+                              ])
+                                GuessChoicePill(
+                                  label: option.$2,
+                                  selected: confetti.position == option.$1,
+                                  onTap: enabled
+                                      ? () => confetti.setPosition(option.$1)
+                                      : null,
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SettingsDivider(),
+                    SettingsActionRow(
+                      icon: Icons.play_arrow_rounded,
+                      title: context.l10n.previewNow,
+                      enabled: enabled,
+                      onTap: enabled
+                          ? () => ConfettiEffect.show(context, force: true)
+                          : null,
                     ),
                   ],
                 ),

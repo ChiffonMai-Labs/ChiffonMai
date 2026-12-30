@@ -8,9 +8,16 @@ import '../utils/ColorUtil.dart';
 import '../utils/SongDetailPreferences.dart';
 import 'AppUi.dart';
 import 'AppDialogs.dart';
-import 'AppSwitch.dart';
-import 'GuessSettingsUi.dart';
+import 'SettingsGroupUi.dart';
 
+/// 弹出「管理难度记忆」对话框（供系统设置页统一行入口直接调用）。
+Future<void> showSongDetailDifficultyMemoryDialog(BuildContext context) =>
+    showDialog<void>(
+      context: context,
+      builder: (_) => const _DifficultyMemoryDialog(),
+    );
+
+/// 可直接放入 [SettingsGroup] 的「默认打开难度」统一行（2×2 统一 42dp 按钮）。
 class SongDetailDifficultySettings extends StatefulWidget {
   const SongDetailDifficultySettings({super.key});
 
@@ -19,6 +26,7 @@ class SongDetailDifficultySettings extends StatefulWidget {
       _SongDetailDifficultySettingsState();
 }
 
+/// 可直接放入 [SettingsGroup] 的「难度记忆」开关与管理入口行。
 class SongDetailDifficultyMemorySettings extends StatelessWidget {
   const SongDetailDifficultyMemorySettings({super.key});
 
@@ -28,37 +36,38 @@ class SongDetailDifficultyMemorySettings extends StatelessWidget {
     final l10n = context.l10n;
     return ListenableBuilder(
       listenable: preferences,
-      builder: (context, _) => GuessSettingSection(
-        card: true,
-        title: l10n.songDifficultyMemory,
-        icon: Icons.history_rounded,
-        trailing: Semantics(
-          label: l10n.songDifficultyMemory,
-          child: AppSwitch(
-            value: preferences.rememberEnabled,
-            onChanged:
-                preferences.loaded ? preferences.setRememberEnabled : null,
-          ),
-        ),
-        children: [
-          Text(l10n.songDifficultyMemoryHint,
-              style: Theme.of(context).textTheme.bodySmall),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: OutlinedButton.icon(
-              onPressed: preferences.loaded
-                  ? () => showDialog<void>(
-                        context: context,
-                        builder: (_) => const _DifficultyMemoryDialog(),
-                      )
-                  : null,
-              icon: const Icon(Icons.list_alt_outlined, size: 18),
-              label: Text(l10n.songDifficultyMemoryManage),
+      builder: (context, _) {
+        final count = preferences.remembered.length;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SettingsSwitchRow(
+              icon: Icons.history_rounded,
+              title: l10n.songDifficultyMemory,
+              subtitle: l10n.songDifficultyMemoryHint,
+              value: preferences.rememberEnabled,
+              onChanged:
+                  preferences.loaded ? preferences.setRememberEnabled : null,
             ),
-          ),
-          if (preferences.memorySaveFailed) const _DifficultyMemorySaveError(),
-        ],
-      ),
+            if (preferences.memorySaveFailed)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(56, 0, 16, 8),
+                child: _DifficultyMemorySaveError(),
+              ),
+            const SettingsDivider(),
+            SettingsActionRow(
+              icon: Icons.list_alt_outlined,
+              title: l10n.songDifficultyMemoryManage,
+              valueText: '$count',
+              valueNumeric: true,
+              enabled: preferences.loaded,
+              onTap: preferences.loaded
+                  ? () => showSongDetailDifficultyMemoryDialog(context)
+                  : null,
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -226,52 +235,51 @@ class _SongDetailDifficultySettingsState
     final scheme = Theme.of(context).colorScheme;
     return ListenableBuilder(
       listenable: _preferences,
-      builder: (context, _) => GuessSettingSection(
-        card: true,
-        title: context.l10n.defaultDifficulty,
-        icon: Icons.layers_outlined,
-        children: [
-          Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
+      builder: (context, _) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
               children: [
-                Text(context.l10n.defaultDifficultyHint,
-                    style: TextStyle(
-                        fontSize: 13,
-                        height: 1.6,
-                        color: scheme.onSurfaceVariant)),
-                const SizedBox(height: 14),
-                for (final pair in const [
-                  [ChartDifficulty.basic, ChartDifficulty.advanced],
-                  [ChartDifficulty.expert, ChartDifficulty.master],
-                ]) ...[
-                  Row(children: [
-                    Expanded(child: _choice(context, pair[0])),
-                    const SizedBox(width: 10),
-                    Expanded(child: _choice(context, pair[1])),
-                  ]),
-                  if (pair[0] == ChartDifficulty.basic)
-                    const SizedBox(height: 10),
-                ],
-                const SizedBox(height: 14),
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(Icons.info_outline_rounded,
-                      size: 16, color: scheme.onSurfaceVariant),
-                  const SizedBox(width: 7),
-                  Expanded(
-                      child: Text(context.l10n.defaultDifficultyNote,
-                          style: TextStyle(
-                              fontSize: 12,
-                              height: 1.5,
-                              color: scheme.onSurfaceVariant))),
-                ]),
-                if (_preferences.error != null)
-                  Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(context.l10n.settingSaveFailed,
-                          style: TextStyle(fontSize: 12, color: scheme.error))),
-              ])
-        ],
+                const SettingsIconTile(icon: Icons.layers_outlined),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    context.l10n.defaultDifficulty,
+                    style: SettingsTypography.rowTitle(context),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            for (final pair in const [
+              [ChartDifficulty.basic, ChartDifficulty.advanced],
+              [ChartDifficulty.expert, ChartDifficulty.master],
+            ]) ...[
+              Row(children: [
+                Expanded(child: _choice(context, pair[0])),
+                const SizedBox(width: 8),
+                Expanded(child: _choice(context, pair[1])),
+              ]),
+              if (pair[0] == ChartDifficulty.basic) const SizedBox(height: 8),
+            ],
+            const SizedBox(height: 8),
+            Text(
+              context.l10n.defaultDifficultyNote,
+              style: SettingsTypography.rowSubtitle(context),
+            ),
+            if (_preferences.error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  context.l10n.settingSaveFailed,
+                  style: TextStyle(fontSize: 12, color: scheme.error),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -292,20 +300,24 @@ class _SongDetailDifficultySettingsState
       child: PressScale(
         child: AnimatedContainer(
           duration: AppDesignTokens.motion(context, AppDesignTokens.fastMotion),
+          height: 42,
           decoration: BoxDecoration(
             color: selected
                 ? Color.alphaBlend(
-                    accent.withValues(alpha: .14), AppSurfaces.card(context))
+                    accent.withValues(alpha: .14),
+                    AppSurfaces.card(context),
+                  )
                 : AppSurfaces.inset(context),
-            borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+            borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
             border: Border.all(
-                color: selected ? accent : scheme.outlineVariant,
-                width: selected ? 1.5 : 1),
+              color: selected ? accent : scheme.outlineVariant,
+              width: selected ? 1.5 : 0.75,
+            ),
           ),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
-              borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+              borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
               splashFactory: NoSplash.splashFactory,
               highlightColor: Colors.transparent,
               onTap: !_preferences.loaded ||
@@ -313,27 +325,40 @@ class _SongDetailDifficultySettingsState
                   ? null
                   : () => _preferences.setDifficulty(difficulty),
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 17),
-                child: Row(children: [
-                  Icon(
-                      selected
-                          ? Icons.check_circle_rounded
-                          : Icons.circle_outlined,
-                      size: 18,
-                      color: selected ? color : scheme.outline),
-                  const SizedBox(width: 8),
-                  Expanded(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: selected
+                            ? color
+                            : accent.withValues(alpha: 0.75),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
                       child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(label,
-                              style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color:
-                                      selected ? color : scheme.onSurface)))),
-                ]),
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: selected ? color : scheme.onSurface,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (selected) ...[
+                      const SizedBox(width: 4),
+                      Icon(Icons.check_rounded, size: 15, color: color),
+                    ],
+                  ],
+                ),
               ),
             ),
           ),

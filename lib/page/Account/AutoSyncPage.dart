@@ -3,7 +3,6 @@ import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/FeatureLocalizations.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import '../../widgets/AnimatedStatMetric.dart';
-import 'package:my_first_flutter_app/widgets/AppSwitch.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -25,7 +24,7 @@ import '../../widgets/DivingFishAuthorizationDialog.dart';
 import '../../widgets/ErrorMessageDialog.dart';
 import '../../widgets/FishIcon.dart';
 import '../../widgets/GuideLinkText.dart';
-import '../../widgets/NoRipple.dart';
+import '../../widgets/SettingsGroupUi.dart';
 import '../../widgets/SmoothLinearProgressIndicator.dart';
 import '../../widgets/AppToast.dart';
 import '../../utils/AppDesignTokens.dart';
@@ -80,8 +79,12 @@ class _AutoSyncPageState extends State<AutoSyncPage>
   bool _queueRefreshing = false;
   bool _queueError = false;
 
-  /// 还没绑定机台身份。三个数据源共用一份，所以表单放在数据源列表上面。
+  /// 还没绑定机台身份。三个数据源共用一份，统一收在「前置凭据与身份」分组里。
   bool _identityMissing = false;
+  bool _bindFormExpanded = false;
+
+  /// 各数据源行是否展开了上轮明细与保活续期区。
+  final Set<SyncPlatform> _expandedSources = {};
 
   /// 页面级缓存水鱼 OAuth 写入权限结果，避免 3 秒定时轮询重复探测；手动刷新与回到前台时清空重检。
   final Map<String, bool?> _fishWriteCache = {};
@@ -213,7 +216,7 @@ class _AutoSyncPageState extends State<AutoSyncPage>
         }
       }
     } on StateError catch (error) {
-      reason = '${error.message}';
+      reason = error.message;
     } catch (error) {
       // 部分机型安全存储读取会抛平台异常，记下类型便于从用户日志定位
       debugPrint(
@@ -415,142 +418,128 @@ class _AutoSyncPageState extends State<AutoSyncPage>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             EntranceAnimation(index: 0, child: _overviewCard()),
-            const SizedBox(height: 20),
-            AppSectionHeader(title: context.l10n.flowQueueStatus),
-            EntranceAnimation(index: 1, child: _queueOverview()),
-            const SizedBox(height: 20),
-            AppSectionHeader(title: context.l10n.flowSyncSources),
-            if (_identityMissing) ...[
-              _IdentityBindCard(onBound: () => _load(silent: true)),
-              const SizedBox(height: AppDesignTokens.cardGap),
-            ],
-            for (final (index, platform) in SyncPlatform.values.indexed)
-              EntranceAnimation(
-                index: index + 2,
-                child: Padding(
-                  padding:
-                      const EdgeInsets.only(bottom: AppDesignTokens.cardGap),
-                  child: _sourceTile(platform),
-                ),
-              ),
-            EntranceAnimation(index: 5, child: _guideCard()),
+            const SizedBox(height: AppDesignTokens.sectionGap),
+            EntranceAnimation(index: 1, child: _credentialsGroup()),
+            const SizedBox(height: AppDesignTokens.sectionGap),
+            EntranceAnimation(index: 2, child: _sourcesGroup()),
+            const SizedBox(height: AppDesignTokens.sectionGap),
+            EntranceAnimation(index: 3, child: _queueAndRulesSection()),
           ],
         ),
       ),
     );
   }
 
-  /// 顶部概览：一眼看到开了几个、什么时候跑、每个数据源现在的状态。
+  /// 顶部紧凑概览：一眼看到开了几个、排队窗口与三端状态圆点。
   Widget _overviewCard() {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final enabled = _sources.values.where((s) => s.enabled).length;
     return AppCard(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(_loading && _sources.isEmpty ? '–' : '$enabled',
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Text(
+              _loading && _sources.isEmpty ? '–' : '$enabled',
               style: AppTheme.number(
-                  fontSize: 44,
-                  fontWeight: FontWeight.w800,
-                  height: 1,
-                  color: enabled > 0 ? scheme.primary : scheme.onSurface)),
-          const SizedBox(width: 4),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Text('/ ${SyncPlatform.values.length}',
-                style: AppTheme.number(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: scheme.onSurfaceVariant)),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 5),
+                fontSize: 32,
+                fontWeight: FontWeight.w800,
+                height: 1,
+                color: enabled > 0 ? scheme.primary : scheme.onSurface,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
               child: Text(
+                '/ ${SyncPlatform.values.length}',
+                style: AppTheme.number(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
                   _loading
                       ? context.l10n.flowLoading
                       : context.l10n.flowSourcesEnabled,
-                  style: theme.textTheme.bodyMedium
-                      ?.copyWith(color: scheme.onSurfaceVariant)),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
             ),
-          ),
-          Container(
-            width: 42,
-            height: 42,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: scheme.primaryContainer.withValues(alpha: 0.55),
-              borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: AppSurfaces.inset(context),
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusPill),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.wb_sunny_outlined,
+                    size: 14,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    '08:00–24:00',
+                    style: AppTheme.number(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            child:
-                Icon(Icons.autorenew_rounded, size: 24, color: scheme.primary),
-          ),
-        ]),
+          ],
+        ),
         if (_saving != null) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           const SmoothLinearProgressIndicator(allowWavy: true),
         ],
-        const SizedBox(height: 14),
-        Wrap(spacing: 6, runSpacing: 6, children: [
-          for (final platform in SyncPlatform.values) _sourceChip(platform),
-        ]),
-        const SizedBox(height: 14),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppSurfaces.inset(context),
-            borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
-          ),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Icon(Icons.wb_sunny_outlined,
-                  size: 16, color: scheme.onSurfaceVariant),
-              const SizedBox(width: 7),
-              Text('08:00–24:00',
-                  style: AppTheme.number(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: scheme.onSurface)),
-              const SizedBox(width: 8),
-              Flexible(
-                  child: Text(context.l10n.flowScheduledQueueWindow,
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: scheme.onSurfaceVariant))),
-            ]),
-            const SizedBox(height: 5),
-            Text('${context.l10n.flowChinaTimeUTC8OnceDailyQuick}\n${context.l10n.fullSyncApHint}',
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: scheme.onSurfaceVariant)),
-          ]),
-        ),
         const SizedBox(height: 10),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.verified_user_outlined,
-              size: 15, color: scheme.onSurfaceVariant),
-          const SizedBox(width: 6),
-          Expanded(
-              child: Text(
-                  context.l10n.flowCredentialsAreEncryptedAndHostedWhileEnabled,
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: scheme.onSurfaceVariant, height: 1.4))),
-        ]),
-        if (_sources.values.any(
-            (source) => source.task?.keepaliveExpiresAt != null)) ...[
-          const SizedBox(height: 6),
-          Text(context.l10n.autoSyncKeepalivePolicy,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: scheme.onSurfaceVariant, height: 1.4)),
-        ],
+        Row(
+          children: [
+            Expanded(
+              child: Wrap(
+                spacing: 10,
+                runSpacing: 6,
+                children: [
+                  for (final platform in SyncPlatform.values)
+                    _sourceDotLabel(platform),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              Icons.verified_user_outlined,
+              size: 14,
+              color: scheme.onSurfaceVariant,
+            ),
+          ],
+        ),
       ]),
     );
   }
 
-  /// 概览里每个数据源一枚小胶囊：开启绿、同步中主题色、等待上游橙、未开启灰。
-  Widget _sourceChip(SyncPlatform platform) {
+  /// 概览里每个数据源的简洁圆点标识：开启绿、同步中主题色、等待上游橙、未开启灰。
+  Widget _sourceDotLabel(SyncPlatform platform) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final state = _sources[platform] ?? const _SourceState();
@@ -564,47 +553,315 @@ class _AutoSyncPageState extends State<AutoSyncPage>
                     ? AppColors.warningOrange(theme.brightness)
                     : scheme.primary)
                 : AppColors.successForeground(theme.brightness);
-    return AnimatedContainer(
-      duration:
-          AppDesignTokens.motion(context, const Duration(milliseconds: 220)),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: state.enabled ? 0.12 : 0.08),
-        borderRadius: BorderRadius.circular(AppDesignTokens.radiusPill),
-      ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
         Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-        const SizedBox(width: 6),
-        Text(context.featureText(platform.label),
-            style: theme.textTheme.labelSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: state.enabled ? color : scheme.onSurfaceVariant)),
-      ]),
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 5),
+        Text(
+          context.featureText(platform.label),
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: state.enabled ? scheme.onSurface : scheme.onSurfaceVariant,
+          ),
+        ),
+      ],
     );
   }
 
-  /// 规则说明默认收起，内容一条不少。
-  Widget _guideCard() {
+  Widget _platformIconTile(SyncPlatform platform, {Color? color}) {
     final theme = Theme.of(context);
-    final style = theme.textTheme.bodySmall
-        ?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.7);
-    return CollapsibleCard(
-      title: context.l10n.flowAboutSync,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(context.l10n.flowUsersAreProcessedInDailyBatchesNew, style: style),
-        const SizedBox(height: 8),
-        Text(
-            _roundTimeoutMinutes == null
-                ? context.l10n.flowEachUserBatchHasAProcessingLimit
-                : context.l10n.flowAfterReadingCabinetScoresEachUserHas(
-                    (_roundTimeoutMinutes).toString()),
-            style: style),
-        const SizedBox(height: 8),
-        Text(context.l10n.flowLinkYourCabinetIdentityUsingAQR, style: style),
-      ]),
+    final scheme = theme.colorScheme;
+    final accent = color ?? scheme.primary;
+    final bgAlpha = theme.brightness == Brightness.dark ? 0.16 : 0.11;
+    return Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: bgAlpha),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      alignment: Alignment.center,
+      child: switch (platform) {
+        SyncPlatform.divingFish => FishIcon(size: 17, color: accent),
+        SyncPlatform.luoXue =>
+          Icon(Icons.ac_unit_rounded, size: 17, color: accent),
+        SyncPlatform.awmc =>
+          Icon(Icons.cloud_outlined, size: 17, color: accent),
+      },
+    );
+  }
+
+  /// 分组 1：前置凭据与身份（机台身份 + 水鱼授权 + 落雪个人密钥）。
+  Widget _credentialsGroup() {
+    final l10n = context.l10n;
+    final brightness = Theme.of(context).brightness;
+    final scheme = Theme.of(context).colorScheme;
+    final okColor = AppColors.successForeground(brightness);
+    final warnColor = AppColors.warningOrange(brightness);
+    final fishState = _sources[SyncPlatform.divingFish] ?? const _SourceState();
+    final lxState = _sources[SyncPlatform.luoXue] ?? const _SourceState();
+    final showBindForm = _identityMissing || _bindFormExpanded;
+    final showLxForm = !_loading && (lxState.missingKey || _editingLxKey);
+
+    return SettingsGroup(
+      title: l10n.autoSyncCredentialsGroup,
+      children: [
+        // 1. 机台身份（未绑定时自动展开，绑定后默认收起，点击可切换或重新绑定）
+        SettingsActionRow(
+          icon: Icons.qr_code_2_rounded,
+          iconColor: _identityMissing ? warnColor : okColor,
+          title: l10n.accountBindingCabinet,
+          subtitle: _identityMissing
+              ? l10n.flowLinkTheCabinetIdentityAboveToEnable
+              : l10n.autoSyncCabinetSharedHint,
+          showChevron: false,
+          onTap: () => setState(() => _bindFormExpanded = !_bindFormExpanded),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppBadge(
+                text: _identityMissing
+                    ? l10n.autoSyncCabinetPending
+                    : l10n.autoSyncCabinetReady,
+                background: (_identityMissing ? warnColor : okColor)
+                    .withValues(alpha: 0.13),
+                foreground: _identityMissing ? warnColor : okColor,
+                numeric: false,
+                fontSize: 11.5,
+              ),
+              const SizedBox(width: 4),
+              AnimatedRotation(
+                turns: showBindForm ? 0.5 : 0.0,
+                duration: AppDesignTokens.motion(
+                  context,
+                  const Duration(milliseconds: 220),
+                ),
+                curve: AppDesignTokens.emphasizedCurve,
+                child: Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: 20,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          footer: showBindForm
+              ? _insetPanel(
+                  _IdentityBindCard(
+                    onBound: () async {
+                      if (mounted) setState(() => _bindFormExpanded = false);
+                      await _load(silent: true);
+                    },
+                  ),
+                )
+              : null,
+        ),
+
+        // 2. 水鱼写入授权
+        SettingsActionRow(
+          leading: _platformIconTile(
+            SyncPlatform.divingFish,
+            color: fishState.fishWriteMissing ? warnColor : scheme.primary,
+          ),
+          title: l10n.flowDivingFishAuthorization,
+          subtitle: _loading
+              ? l10n.flowLoadingSyncStatus
+              : fishState.fishWriteMissing
+                  ? l10n.flowDivingFishWriteConsentRequiredMessage
+                  : (fishState.fishQq != null
+                      ? l10n.autoSyncFishAuthReady
+                      : l10n.flowNoP0AccountYetSignInThrough(
+                          appLocalizeLabel(SyncPlatform.divingFish.label),
+                        )),
+          showChevron: false,
+          trailing: fishState.fishQq == null
+              ? null
+              : SettingsInlinePillButton(
+                  label: fishState.fishWriteMissing
+                      ? l10n.flowGoAuthorizeDivingFishWrite
+                      : l10n.flowRecheckAuthorizationStatus,
+                  emphasized: fishState.fishWriteMissing,
+                  loading: _openingFishAuth || _loading,
+                  onTap: _saving != null || _openingFishAuth || _loading
+                      ? null
+                      : fishState.fishWriteMissing
+                          ? () => _openFishOAuth(fishState.fishQq!)
+                          : () {
+                              _fishWriteCache.remove(fishState.fishQq);
+                              _load();
+                            },
+                ),
+        ),
+
+        // 3. 落雪个人密钥
+        SettingsActionRow(
+          icon: Icons.key_rounded,
+          iconColor: lxState.missingKey && !_loading
+              ? warnColor
+              : scheme.primary,
+          title:
+              '${context.featureText(SyncPlatform.luoXue.label)} · ${l10n.flowPersonalKey}',
+          subtitle: _loading
+              ? l10n.flowLoadingSyncStatus
+              : lxState.hasPersonalKey
+                  ? l10n.autoSyncLxKeySet
+                  : l10n.autoSyncLxKeyMissing,
+          showChevron: false,
+          trailing: _loading
+              ? null
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (lxState.hasPersonalKey && !_editingLxKey) ...[
+                      IconButton(
+                        tooltip: l10n.flowClearPersonalApiKey,
+                        visualDensity: VisualDensity.compact,
+                        onPressed: _saving != null || _clearingLxKey
+                            ? null
+                            : _clearLxPersonalKey,
+                        icon: Icon(
+                          Icons.delete_outline_rounded,
+                          size: 19,
+                          color: scheme.error,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                    ],
+                    SettingsInlinePillButton(
+                      label: showLxForm
+                          ? (_editingLxKey
+                              ? l10n.featureCancel
+                              : l10n.autoSyncEnterKey)
+                          : l10n.settingsChangeAction,
+                      emphasized: lxState.missingKey && !_editingLxKey,
+                      onTap: _saving != null || _clearingLxKey
+                          ? null
+                          : _editingLxKey
+                              ? () => setState(() => _editingLxKey = false)
+                              : lxState.hasPersonalKey
+                                  ? () => setState(() => _editingLxKey = true)
+                                  : null,
+                    ),
+                  ],
+                ),
+          footer: showLxForm
+              ? _insetPanel(
+                  _PersonalKeyForm(
+                    key: ValueKey(
+                      '${SyncPlatform.luoXue.key}:${lxState.accountId}',
+                    ),
+                    platform: SyncPlatform.luoXue,
+                    accountId: lxState.accountId ?? '',
+                    onSaved: () async {
+                      if (mounted) setState(() => _editingLxKey = false);
+                      await _load(silent: true);
+                    },
+                  ),
+                )
+              : null,
+        ),
+      ],
+    );
+  }
+
+  /// 分组 2：三端自动同步开关列表（一行摘要，点击行展开明细与保活操作）。
+  Widget _sourcesGroup() {
+    return SettingsGroup(
+      title: context.l10n.flowSyncSources,
+      children: [
+        for (final platform in SyncPlatform.values) _sourceRow(platform),
+      ],
+    );
+  }
+
+  /// 队列看板与同步说明（均默认折叠，保持首屏清爽）。
+  Widget _queueAndRulesSection() {
+    final l10n = context.l10n;
+    final queue = _queue;
+    final queueSubtitle = queue?.maintenance == true
+        ? (queue!.queueWarning ?? '舞萌 DX 2027 更新维护中，自动同步已暂停。')
+        : _queueLoading
+            ? l10n.flowLoadingStatistics
+            : _queueError && queue == null
+                ? l10n.flowStatisticsUnavailableRetryingAutomatically
+                : '${l10n.flowQueuedUsers} ${queue?.waitingUsers ?? '–'} · '
+                    '${l10n.flowPendingTasks} ${queue?.waitingTasks ?? '–'} · '
+                    '${l10n.flowProcessing2} ${queue?.runningTasks ?? '–'}';
+
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+      height: 1.65,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsCollapsibleGroup(
+          groupTitle: l10n.autoSyncQueueAndRulesGroup,
+          icon: Icons.monitor_heart_outlined,
+          iconColor: queue?.maintenance == true
+              ? AppColors.warningOrange(theme.brightness)
+              : null,
+          title: l10n.flowQueueStatus,
+          subtitle: queueSubtitle,
+          initiallyExpanded: false,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+              child: _queueOverviewContent(),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppDesignTokens.cardGap),
+        SettingsCollapsibleGroup(
+          icon: Icons.info_outline_rounded,
+          title: l10n.flowAboutSync,
+          subtitle: l10n.autoSyncRulesSubtitle,
+          initiallyExpanded: false,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.flowUsersAreProcessedInDailyBatchesNew, style: style),
+                  const SizedBox(height: 8),
+                  Text(
+                    _roundTimeoutMinutes == null
+                        ? l10n.flowEachUserBatchHasAProcessingLimit
+                        : l10n.flowAfterReadingCabinetScoresEachUserHas(
+                            (_roundTimeoutMinutes).toString(),
+                          ),
+                    style: style,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(l10n.flowLinkYourCabinetIdentityUsingAQR, style: style),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${l10n.flowChinaTimeUTC8OnceDailyQuick}\n${l10n.fullSyncApHint}',
+                    style: style,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(l10n.flowCredentialsAreEncryptedAndHostedWhileEnabled,
+                      style: style),
+                  if (_sources.values
+                      .any((s) => s.task?.keepaliveExpiresAt != null)) ...[
+                    const SizedBox(height: 8),
+                    Text(l10n.autoSyncKeepalivePolicy, style: style),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -619,7 +876,9 @@ class _AutoSyncPageState extends State<AutoSyncPage>
         child: child,
       );
 
-  Widget _sourceTile(SyncPlatform platform) {
+  /// 单个数据源统一行：图标 + 名称/尾号与摘要 + 开关，按需展开明细与保活续期。
+  Widget _sourceRow(SyncPlatform platform) {
+    final l10n = context.l10n;
     final state = _sources[platform] ?? const _SourceState();
     final task = state.task;
     final theme = Theme.of(context);
@@ -628,223 +887,94 @@ class _AutoSyncPageState extends State<AutoSyncPage>
     final id = state.accountId ?? registration?.accountId;
     final accountLabel = id == null
         ? (state.ready
-            ? context.l10n.flowSyncCredentialsReady
-            : context.l10n.flowSyncSetupIncomplete)
-        : context.l10n.flowAccountEndingInP0(
-            (id.length <= 4 ? id : id.substring(id.length - 4)).toString());
+            ? l10n.flowSyncCredentialsReady
+            : l10n.flowSyncSetupIncomplete)
+        : l10n.flowAccountEndingInP0(
+            (id.length <= 4 ? id : id.substring(id.length - 4)).toString(),
+          );
     final disabled =
         _loading || _saving != null || (!state.enabled && !state.ready);
-    return AppCard(
-      padding: const EdgeInsets.all(14),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-                color: scheme.primaryContainer.withValues(alpha: 0.55),
-                borderRadius:
-                    BorderRadius.circular(AppDesignTokens.radiusSmall)),
-            alignment: Alignment.center,
-            child: switch (platform) {
-              SyncPlatform.divingFish =>
-                FishIcon(size: 24, color: scheme.primary),
-              SyncPlatform.luoXue =>
-                Icon(Icons.ac_unit_outlined, size: 24, color: scheme.primary),
-              SyncPlatform.awmc =>
-                Icon(Icons.cloud_outlined, size: 24, color: scheme.primary),
-            },
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-              child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(context.featureText(platform.label),
-                  style: theme.textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w600)),
-              const SizedBox(height: 3),
-              Text(_saving == platform ? context.l10n.flowSaving : accountLabel,
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: scheme.onSurfaceVariant)),
-            ],
-          )),
-          NoRipple(
-              child: Semantics(
-            label:
-                context.l10n.flowP0AutoSync(appLocalizeLabel(platform.label)),
-            child: AppSwitch(
-              value: state.enabled,
-              onChanged:
-                  disabled ? null : (value) => _setEnabled(platform, value),
-            ),
-          )),
-        ]),
-        const SizedBox(height: 12),
-        if (!_loading &&
-            platform == SyncPlatform.divingFish &&
-            state.fishWriteMissing &&
-            state.fishQq != null) ...[
-          _insetPanel(
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(
-                context.l10n.flowDivingFishWriteConsentRequiredMessage,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  FilledButton.tonalIcon(
-                    onPressed: _openingFishAuth
-                        ? null
-                        : () => _openFishOAuth(state.fishQq!),
-                    icon: const Icon(Icons.open_in_new, size: 16),
-                    label: Text(context.l10n.flowGoAuthorizeDivingFishWrite),
-                  ),
-                  TextButton(
-                    onPressed: _loading || _saving != null
-                        ? null
-                        : () {
-                            _fishWriteCache.remove(state.fishQq);
-                            _load();
-                          },
-                    child: Text(context.l10n.flowRecheckAuthorizationStatus),
-                  ),
-                ],
-              ),
-            ]),
-          ),
-          const SizedBox(height: 12),
-        ],
-        if (!_loading &&
-            platform == SyncPlatform.luoXue &&
-            (state.missingKey || _editingLxKey)) ...[
-          _insetPanel(Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _PersonalKeyForm(
-                key: ValueKey('${platform.key}:${state.accountId}'),
-                platform: platform,
-                accountId: state.accountId ?? '',
-                onSaved: () async {
-                  if (mounted) setState(() => _editingLxKey = false);
-                  await _load(silent: true);
-                },
-              ),
-              if (_editingLxKey) ...[
-                const SizedBox(height: 4),
-                TextButton(
-                  onPressed: () => setState(() => _editingLxKey = false),
-                  child: Text(context.l10n.featureCancel),
-                ),
-              ],
-            ],
-          )),
-          const SizedBox(height: 14),
-        ] else if (!_loading &&
-            platform == SyncPlatform.luoXue &&
-            state.hasPersonalKey) ...[
-          Row(
-            children: [
-              TextButton.icon(
-                onPressed: _saving != null || _clearingLxKey
-                    ? null
-                    : () => setState(() => _editingLxKey = true),
-                icon: const Icon(Icons.key_outlined, size: 16),
-                label: Text(context.l10n.flowChangePersonalApiKey),
-              ),
-              TextButton(
-                onPressed: _saving != null || _clearingLxKey
-                    ? null
-                    : _clearLxPersonalKey,
-                child: Text(context.l10n.flowClearPersonalApiKey),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-        ],
+
+    final String shortState;
+    if (_saving == platform) {
+      shortState = l10n.flowSaving;
+    } else if (_loading) {
+      shortState = l10n.flowLoadingSyncStatus;
+    } else if (state.error != null) {
+      shortState = l10n.flowStatusNotConfirmedYet;
+    } else if (task != null && task.enabled) {
+      if (task.queue?.maintenance == true) {
+        shortState = '维护暂停';
+      } else if (task.status == 'running') {
+        shortState = task.waiting
+            ? AutoSyncDisplay.waitReason(task.timing?.waitReason)
+            : l10n.flowSyncing2;
+      } else if ((task.queue?.userPosition ?? task.queue?.position) != null) {
+        shortState = l10n.flowP0QueueUserPositionP1(
+          (task.queue!.upcoming ? l10n.flowNextRound : l10n.flowThisRound)
+              .toString(),
+          (task.queue?.userPosition ?? task.queue?.position).toString(),
+        );
+      } else {
+        shortState = l10n.flowEnabledWaitingForSchedule;
+      }
+    } else if (task?.error == 'keepalive_expired') {
+      shortState = l10n.autoSyncKeepaliveExpired;
+    } else if (state.ready) {
+      shortState = l10n.flowOffEnableAnytime;
+    } else {
+      shortState = state.reason;
+    }
+
+    final expiresAt = task?.keepaliveExpiresAt;
+    final expiringSoon = expiresAt != null &&
+        expiresAt.difference(DateTime.now()) < const Duration(days: 3);
+    final expanded = _expandedSources.contains(platform);
+    final hasDetail = task?.lastResult != null ||
+        (state.enabled && state.error == null) ||
+        expiresAt != null;
+    final iconAccent = state.error != null
+        ? scheme.error
+        : state.enabled
+            ? (task?.status == 'running' && task!.waiting
+                ? AppColors.warningOrange(theme.brightness)
+                : task?.status == 'running'
+                    ? scheme.primary
+                    : AppColors.successForeground(theme.brightness))
+            : scheme.primary;
+
+    final footerChildren = <Widget>[
+      if (state.error != null) ...[
         _insetPanel(
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (state.error != null) ...[
-            _statusLabel(Icons.cloud_off_outlined,
-                context.l10n.flowStatusNotConfirmedYet, scheme.error),
-            const SizedBox(height: 6),
-            Text(state.error!,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: scheme.onSurfaceVariant)),
-          ] else if (task != null && task.enabled) ...[
-            if (task.queue?.maintenance == true) ...[
-              Text(task.queue!.queueWarning ?? '舞萌 DX 2027 更新维护中，自动同步已暂停。'),
-            ] else if (task.status == 'running') ...[
-              _runningStatus(task, platform),
-            ] else ...[
-              _statusLabel(
-                  Icons.schedule_rounded,
-                  (task.queue?.userPosition ?? task.queue?.position) != null
-                      ? context.l10n.flowP0QueueUserPositionP1(
-                          (task.queue!.upcoming
-                                  ? context.l10n.flowNextRound
-                                  : context.l10n.flowThisRound)
-                              .toString(),
-                          (task.queue?.userPosition ?? task.queue?.position)
-                              .toString())
-                      : context.l10n.flowEnabledWaitingForSchedule,
-                  scheme.primary),
-              const SizedBox(height: 7),
-              Text(
-                  task.queue != null && !task.queue!.upcoming
-                      ? context.l10n.flowRoundStartedP0(
-                          (_beijingTime(task.queue!.scheduledAt)).toString())
-                      : task.nextRunAt != null &&
-                              !task.nextRunAt!.isAfter(DateTime.now())
-                          ? context.l10n.flowWaitingToBeScheduled
-                          : context.l10n.flowNextRunP0(
-                              (_beijingTime(task.nextRunAt)).toString()),
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: scheme.onSurfaceVariant)),
-            ],
-          ] else if (task?.error == 'keepalive_expired') ...[
-            _statusLabel(Icons.event_busy_outlined,
-                context.l10n.autoSyncKeepaliveExpired, scheme.error),
-          ] else
-            Text(
-                _loading
-                    ? context.l10n.flowLoadingSyncStatus
-                    : state.ready
-                        ? context.l10n.flowOffEnableAnytime
-                        : state.reason,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: scheme.onSurfaceVariant, height: 1.5)),
-        ])),
-        if (task?.keepaliveExpiresAt case final DateTime expiresAt) ...[
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              _statusLabel(Icons.cloud_off_outlined,
+                  l10n.flowStatusNotConfirmedYet, scheme.error),
+              const SizedBox(height: 4),
               Text(
-                '${context.l10n.autoSyncKeepaliveDeadline} ${_beijingTime(expiresAt)}',
+                state.error!,
                 style: theme.textTheme.bodySmall
                     ?.copyWith(color: scheme.onSurfaceVariant),
               ),
-              OutlinedButton(
-                onPressed: _saving == null && !_loading
-                    ? () => _keepalive(platform)
-                    : null,
-                child: Text(context.l10n.autoSyncKeepaliveAction),
-              ),
             ],
           ),
-        ],
-        if (task?.lastResult != null ||
-            state.enabled && state.error == null) ...[
-          const SizedBox(height: 8),
-          _previousResult(
+        ),
+      ] else if (task?.queue?.maintenance == true) ...[
+        _insetPanel(
+          Text(
+            task!.queue!.queueWarning ?? '舞萌 DX 2027 更新维护中，自动同步已暂停。',
+            style: theme.textTheme.bodySmall,
+          ),
+        ),
+      ] else if (task != null && task.enabled && task.status == 'running') ...[
+        _insetPanel(_runningStatus(task, platform)),
+      ],
+      if ((expanded || expiringSoon) &&
+          (task?.lastResult != null || (state.enabled && state.error == null)))
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: _previousResult(
             task?.lastResult,
             nextRunAt: task != null &&
                     task.status != 'running' &&
@@ -854,32 +984,97 @@ class _AutoSyncPageState extends State<AutoSyncPage>
                 ? task.nextRunAt
                 : null,
           ),
-        ],
-        if (_service.refreshError(platform) case final String error) ...[
-          const SizedBox(height: 8),
-          Text(
-              ErrorRecovery.syncFailure(
-                  context.l10n.flowSyncSucceededButLocalRefreshWasIncomplete(
-                      ErrorRecovery.summary(error, context.l10n.helpReadError)),
-                  context.l10n, submitted: true),
-              style: theme.textTheme.bodySmall?.copyWith(color: scheme.error)),
-        ],
-        if (task?.queue?.longQueue == true && task?.queue?.maintenance != true) ...[
-          const SizedBox(height: 10),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(Icons.warning_amber_rounded,
-                size: 16, color: AppColors.warningOrange(theme.brightness)),
-            const SizedBox(width: 7),
-            Expanded(
+        ),
+      if ((expanded || expiringSoon) && expiresAt != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(
+            children: [
+              Expanded(
                 child: Text(
-                    task!.queue!.queueWarning ??
-                        context.l10n.flowTheQueueIsBusyYourRunMay,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppColors.warningOrange(theme.brightness),
-                        height: 1.5))),
-          ])
-        ]
-      ]),
+                  '${l10n.autoSyncKeepaliveDeadline} ${_beijingTime(expiresAt)}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: expiringSoon
+                        ? AppColors.warningOrange(theme.brightness)
+                        : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              SettingsInlinePillButton(
+                label: l10n.autoSyncKeepaliveAction,
+                emphasized: expiringSoon,
+                onTap: _saving == null && !_loading
+                    ? () => _keepalive(platform)
+                    : null,
+              ),
+            ],
+          ),
+        ),
+      if (_service.refreshError(platform) case final String error)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            ErrorRecovery.syncFailure(
+              l10n.flowSyncSucceededButLocalRefreshWasIncomplete(
+                ErrorRecovery.summary(error, l10n.helpReadError),
+              ),
+              l10n,
+              submitted: true,
+            ),
+            style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
+          ),
+        ),
+      if (task?.queue?.longQueue == true && task?.queue?.maintenance != true)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.warning_amber_rounded,
+                size: 16,
+                color: AppColors.warningOrange(theme.brightness),
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  task!.queue!.queueWarning ?? l10n.flowTheQueueIsBusyYourRunMay,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.warningOrange(theme.brightness),
+                    height: 1.45,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+    ];
+
+    final subtitleText = hasDetail && !expanded
+        ? '$accountLabel · $shortState · ${l10n.autoSyncTapDetails}'
+        : '$accountLabel · $shortState';
+
+    return SettingsSwitchRow(
+      icon: Icons.cloud_outlined,
+      leading: _platformIconTile(platform, color: iconAccent),
+      title: context.featureText(platform.label),
+      subtitle: subtitleText,
+      value: state.enabled,
+      onChanged: disabled ? null : (value) => _setEnabled(platform, value),
+      onRowTap: hasDetail
+          ? () => setState(() {
+                if (!_expandedSources.remove(platform)) {
+                  _expandedSources.add(platform);
+                }
+              })
+          : null,
+      footer: footerChildren.isEmpty
+          ? null
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: footerChildren,
+            ),
     );
   }
 
@@ -1038,7 +1233,7 @@ class _AutoSyncPageState extends State<AutoSyncPage>
     );
   }
 
-  Widget _queueOverview() {
+  Widget _queueOverviewContent() {
     final tasks = _sources.values
         .map((s) => s.task)
         .whereType<AutoSyncTask>()
@@ -1046,10 +1241,7 @@ class _AutoSyncPageState extends State<AutoSyncPage>
         .toList();
     final queue = _queue;
     if (queue?.maintenance == true) {
-      return AppCard(
-        padding: const EdgeInsets.all(16),
-        child: Text(queue!.queueWarning ?? '舞萌 DX 2027 更新维护中，自动同步已暂停。'),
-      );
+      return Text(queue!.queueWarning ?? '舞萌 DX 2027 更新维护中，自动同步已暂停。');
     }
     final current = queue?.currentQueue;
     // 同一个已结算批次只替换一次。
@@ -1065,11 +1257,9 @@ class _AutoSyncPageState extends State<AutoSyncPage>
         break;
       }
     }
-    return AppCard(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
             Row(children: [
               Expanded(
                   child: Text(
@@ -1148,7 +1338,7 @@ class _AutoSyncPageState extends State<AutoSyncPage>
                       ?.copyWith(color: scheme.onSurfaceVariant)),
             ],
           ],
-        ));
+        );
   }
 
   Widget _statusDot(bool failed, String label) {
@@ -1333,8 +1523,9 @@ class _IdentityBindCardState extends State<_IdentityBindCard> {
     } on FormatException {
       if (mounted) setState(() => _error = context.l10n.helpBind);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() => _error = context.l10n.flowLinkFailedCheckTheQRHasNot);
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -1343,51 +1534,44 @@ class _IdentityBindCardState extends State<_IdentityBindCard> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return AppCard(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(context.l10n.flowLinkCabinetIdentityFirst,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleSmall
-                  ?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 4),
-          Text(
-            context.l10n.flowRequestAndOpenALoginQRCode2,
-            style: TextStyle(
-                fontSize: 12.5, height: 1.5, color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 10),
-          QrQuickFillButtons(controller: _controller, enabled: !_saving),
-          const SizedBox(height: 10),
-          TextField(
-            controller: _controller,
-            enabled: !_saving,
-            autocorrect: false,
-            enableSuggestions: false,
-            style: const TextStyle(fontSize: 13),
-            decoration: InputDecoration(
-              labelText: context.l10n.flowCabinetLoginQRCode,
-              hintText: 'SGWCMAID...',
-              isDense: true,
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              errorText: _error,
-          errorMaxLines: 6,
-            ).insetLabel(context),
-            onSubmitted: (_) => _bind(),
-          ),
-          const SizedBox(height: 8),
-          FilledButton(
-            onPressed: _saving ? null : _bind,
-            child: Text(_saving
-                ? context.l10n.flowLinking2
-                : context.l10n.flowLinkCabinetIdentity),
-          ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          context.l10n.flowRequestAndOpenALoginQRCode2,
+          style: TextStyle(
+              fontSize: 12, height: 1.45, color: scheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 10),
+        QrQuickFillButtons(controller: _controller, enabled: !_saving),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _controller,
+          enabled: !_saving,
+          autocorrect: false,
+          enableSuggestions: false,
+          style: const TextStyle(fontSize: 13),
+          decoration: InputDecoration(
+            labelText: context.l10n.flowCabinetLoginQRCode,
+            hintText: 'SGWCMAID...',
+            isDense: true,
+            filled: true,
+            fillColor: AppSurfaces.card(context),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            errorText: _error,
+            errorMaxLines: 6,
+          ).insetLabel(context),
+          onSubmitted: (_) => _bind(),
+        ),
+        const SizedBox(height: 8),
+        FilledButton(
+          onPressed: _saving ? null : _bind,
+          child: Text(_saving
+              ? context.l10n.flowLinking2
+              : context.l10n.flowLinkCabinetIdentity),
+        ),
+      ],
     );
   }
 }
@@ -1432,6 +1616,7 @@ class _PersonalKeyFormState extends State<_PersonalKeyForm> {
     try {
       final source = AwmcQuickSyncService.sourceOf(widget.platform);
       final account = (await AccountStore.loadAll())[source.key];
+      if (!mounted) return;
       if (widget.accountId.isNotEmpty && account?.id != widget.accountId) {
         throw AutoSyncException(
             context.l10n.flowAccountChangedRefreshThisPageAndEnter);
@@ -1444,10 +1629,11 @@ class _PersonalKeyFormState extends State<_PersonalKeyForm> {
       AppToast.show(message, tone: AppToastTone.success);
       await widget.onSaved();
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         setState(() => _error = error is AutoSyncException
             ? error.message
             : context.l10n.flowCouldNotSaveYourPersonalKeyTry);
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -1467,7 +1653,7 @@ class _PersonalKeyFormState extends State<_PersonalKeyForm> {
       SyncPlatform.luoXue => context.l10n.flowAndScrollToTheBottomToGet,
       SyncPlatform.awmc => context.l10n.flowToGenerateOrRotateYourTokenAt,
     };
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(
           context.l10n.flowEnterYourP0PersonalKeyToo(
               (widget.platform.label).toString()),
@@ -1484,12 +1670,15 @@ class _PersonalKeyFormState extends State<_PersonalKeyForm> {
           after: guide,
           style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
         ),
-      TextButton.icon(
-        onPressed: () => ExternalLaunchUtil.open(Uri.parse(url)),
-        icon: const Icon(Icons.open_in_new, size: 16),
-        label: Text(widget.platform == SyncPlatform.divingFish
-            ? context.l10n.flowOpenDivingFish
-            : context.l10n.flowOpenKeyPage),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: () => ExternalLaunchUtil.open(Uri.parse(url)),
+          icon: const Icon(Icons.open_in_new, size: 16),
+          label: Text(widget.platform == SyncPlatform.divingFish
+              ? context.l10n.flowOpenDivingFish
+              : context.l10n.flowOpenKeyPage),
+        ),
       ),
       TextField(
         controller: _controller,
@@ -1507,6 +1696,8 @@ class _PersonalKeyFormState extends State<_PersonalKeyForm> {
               context.l10n.flowPasteYourAWMCNETScoreImportToken,
           },
           isDense: true,
+          filled: true,
+          fillColor: AppSurfaces.card(context),
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           errorText: _error,

@@ -8,8 +8,8 @@ import 'package:my_first_flutter_app/utils/ExternalLaunchUtil.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 import '../../widgets/EmptyState.dart';
+import '../../widgets/SettingsGroupUi.dart';
 import '../../utils/AppDesignTokens.dart';
-
 
 /// 舞萌服务器状态页面。
 ///
@@ -108,29 +108,33 @@ class _MaimaiServerStatusPageState extends State<MaimaiServerStatusPage> {
     return RefreshIndicator(
       onRefresh: _loadServerStatus,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        padding: const EdgeInsets.fromLTRB(
+          AppDesignTokens.gutter,
+          0,
+          AppDesignTokens.gutter,
+          24,
+        ),
         children: [
           TextButton.icon(
             onPressed: () => ExternalLaunchUtil.open(
               Uri.parse('https://mai.chongxi.us/'),
             ),
-            icon: const Icon(Icons.open_in_new_rounded, size: 17),
-            label:  Text(context.l10n.flowDataFromIsMaiDownByChongxi),
+            icon: const Icon(Icons.open_in_new_rounded, size: 16),
+            label: Text(context.l10n.flowDataFromIsMaiDownByChongxi),
             style: TextButton.styleFrom(
               alignment: Alignment.centerLeft,
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
             ),
           ),
+          const SizedBox(height: 4),
           _buildOverviewCard(status),
-          const SizedBox(height: 16),
-          Text(
-            context.l10n.flowServiceStatus,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+          const SizedBox(height: AppDesignTokens.sectionGap),
+          SettingsGroup(
+            title: context.l10n.flowServiceStatus,
+            children: [
+              for (final service in status.services) _buildServiceRow(service),
+            ],
           ),
-          const SizedBox(height: 8),
-          ...status.services.map(_buildServiceCard),
         ],
       ),
     );
@@ -139,257 +143,234 @@ class _MaimaiServerStatusPageState extends State<MaimaiServerStatusPage> {
   Widget _buildLoadingContent() {
     return SkeletonPulse(
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        padding: const EdgeInsets.fromLTRB(
+          AppDesignTokens.gutter,
+          0,
+          AppDesignTokens.gutter,
+          24,
+        ),
         children: [
           TextButton.icon(
             onPressed: null,
-            icon: const Icon(Icons.open_in_new_rounded, size: 17),
+            icon: const Icon(Icons.open_in_new_rounded, size: 16),
             label: Text(context.l10n.flowDataFromIsMaiDownByChongxi),
             style: TextButton.styleFrom(
               alignment: Alignment.centerLeft,
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
             ),
           ),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: AppSurfaces.card(context),
-              borderRadius: BorderRadius.circular(AppDesignTokens.radiusCard),
-            ),
-            child: const Column(
+          const SizedBox(height: 4),
+          const AppCard(
+            padding: EdgeInsets.all(16),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    SkeletonBox(width: 32, height: 32, radius: 16),
+                    SkeletonBox(width: 32, height: 32, radius: 10),
                     SizedBox(width: 12),
-                    Expanded(child: SkeletonBox(height: 22)),
+                    Expanded(child: SkeletonBox(height: 20)),
                     SizedBox(width: 12),
                     SkeletonBox(
-                      width: 68,
-                      height: 32,
+                      width: 60,
+                      height: 28,
                       radius: AppDesignTokens.radiusPill,
                     ),
                   ],
                 ),
-                SizedBox(height: 14),
+                SizedBox(height: 12),
                 SkeletonBox(height: 14),
-                SizedBox(height: 14),
+                SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    SkeletonBox(width: 96, height: 28, radius: 999),
-                    SkeletonBox(width: 84, height: 28, radius: 999),
-                    SkeletonBox(width: 78, height: 28, radius: 999),
-                    SkeletonBox(width: 78, height: 28, radius: 999),
+                    SkeletonBox(width: 92, height: 28, radius: 999),
+                    SkeletonBox(width: 80, height: 28, radius: 999),
+                    SkeletonBox(width: 74, height: 28, radius: 999),
                   ],
                 ),
-                SizedBox(height: 14),
+                SizedBox(height: 12),
                 SkeletonBox(width: 140, height: 12),
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          Text(
-            context.l10n.flowServiceStatus,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+          const SizedBox(height: AppDesignTokens.sectionGap),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
+            child: Text(
+              context.l10n.flowServiceStatus,
+              style: SettingsTypography.groupLabel(context),
+            ),
           ),
-          const SizedBox(height: 8),
-          for (var i = 0; i < 3; i++)
-            Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              decoration: BoxDecoration(
-                color: AppSurfaces.card(context),
-                borderRadius:
-                    BorderRadius.circular(AppDesignTokens.radiusMedium),
-              ),
-              child: const Row(
-                children: [
-                  SkeletonBox(width: 36, height: 36, radius: 18),
-                  SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+          AppCard(
+            radius: AppDesignTokens.radiusCard,
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (var i = 0; i < 3; i++) ...[
+                  if (i > 0) const SettingsDivider(),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    child: Row(
                       children: [
-                        SkeletonBox(width: 120, height: 14),
-                        SizedBox(height: 6),
-                        SkeletonBox(width: 76, height: 11),
+                        SkeletonBox(width: 32, height: 32, radius: 10),
+                        SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SkeletonBox(width: 120, height: 14),
+                              SizedBox(height: 6),
+                              SkeletonBox(width: 76, height: 11),
+                            ],
+                          ),
+                        ),
+                        SizedBox(width: 12),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            SkeletonBox(width: 44, height: 13),
+                            SizedBox(height: 6),
+                            SkeletonBox(width: 52, height: 11),
+                          ],
+                        ),
                       ],
                     ),
                   ),
-                  SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      SkeletonBox(width: 44, height: 14),
-                      SizedBox(height: 6),
-                      SkeletonBox(width: 52, height: 11),
-                    ],
-                  ),
                 ],
-              ),
+              ],
             ),
+          ),
         ],
       ),
     );
   }
 
   Widget _buildOverviewCard(MaimaiServerStatusEntity status) {
+    final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
     final color = _statusColor(status.status);
     final latency = status.latency.currentMs;
     final reports = status.reports;
     final statusLabel = status.statusText.isEmpty
-        ? (status.isHealthy ? context.l10n.flowHealthy : context.l10n.flowUnhealthy)
+        ? (status.isHealthy
+            ? context.l10n.flowHealthy
+            : context.l10n.flowUnhealthy)
         : status.statusText;
 
-    return Card(
-      margin: EdgeInsets.zero,
-      elevation: 0,
-      color: AppSurfaces.card(context),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppDesignTokens.radiusCard),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.dns_outlined, color: color, size: 30),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        status.verdictText,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
+    return AppCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              SettingsIconTile(icon: Icons.dns_outlined, color: color),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  status.verdictText,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
-                    ],
-                  ),
-                ),
-                _buildStatusChip(statusLabel, color),
-              ],
-            ),
-            if (status.summary.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              Text(
-                status.summary,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
-            ],
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _buildMetricChip(
-                  Icons.speed_outlined,
-                  latency == null ? context.l10n.flowLatency : context.l10n.flowLatencyP0Ms((latency).toString()),
-                  _latencyColor(latency),
-                ),
-                if (status.latency.loadText.isNotEmpty)
-                  _buildMetricChip(
-                    Icons.swap_vert_rounded,
-                    status.latency.loadText,
-                    Theme.of(context).colorScheme.primary,
-                  ),
-                _buildMetricChip(
-                  Icons.check_circle_outline,
-                  context.l10n.flowHealthyP0((reports.normalCount).toString()),
-                  AppColors.successGreen(Theme.of(context).brightness),
-                ),
-                _buildMetricChip(
-                  Icons.warning_amber_rounded,
-                  context.l10n.flowIssuesP0((reports.anomalyCount).toString()),
-                  AppColors.warningOrange(Theme.of(context).brightness),
-                ),
-              ],
-            ),
-            if (status.timestamp.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(
-                context.l10n.flowUpdatedP02((status.timestamp).toString()),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+              const SizedBox(width: 8),
+              AppBadge(
+                text: statusLabel,
+                background: color.withValues(alpha: 0.14),
+                foreground: color,
+                numeric: false,
+                fontSize: 12,
               ),
             ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildServiceCard(MaimaiServiceStatus service) {
-    final color = _statusColor(service.state);
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      elevation: 0,
-      color: AppSurfaces.card(context),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
-      ),
-      child: ListTile(
-        leading: CircleAvatar(
-          radius: 18,
-          backgroundColor: color.withValues(alpha: 0.14),
-          child: Icon(Icons.circle, color: color, size: 13),
-        ),
-        title: Text(service.name.isEmpty ? service.key : service.name),
-        subtitle:
-            service.durationText.isEmpty ? null : Text(service.durationText),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
+          ),
+          if (status.summary.isNotEmpty) ...[
+            const SizedBox(height: 10),
             Text(
-              service.stateText,
-              style: TextStyle(color: color, fontWeight: FontWeight.w600),
+              status.summary,
+              style: SettingsTypography.rowSubtitle(context),
             ),
-            if (service.latency != null)
-              Text(
-                '${service.latency} ms',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
           ],
-        ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _buildMetricChip(
+                Icons.speed_outlined,
+                latency == null
+                    ? context.l10n.flowLatency
+                    : context.l10n.flowLatencyP0Ms((latency).toString()),
+                _latencyColor(latency),
+              ),
+              if (status.latency.loadText.isNotEmpty)
+                _buildMetricChip(
+                  Icons.swap_vert_rounded,
+                  status.latency.loadText,
+                  scheme.primary,
+                ),
+              _buildMetricChip(
+                Icons.check_circle_outline,
+                context.l10n.flowHealthyP0((reports.normalCount).toString()),
+                AppColors.successGreen(brightness),
+              ),
+              _buildMetricChip(
+                Icons.warning_amber_rounded,
+                context.l10n.flowIssuesP0((reports.anomalyCount).toString()),
+                AppColors.warningOrange(brightness),
+              ),
+            ],
+          ),
+          if (status.timestamp.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              context.l10n.flowUpdatedP02((status.timestamp).toString()),
+              style: SettingsTypography.rowSubtitle(context),
+            ),
+          ],
+        ],
       ),
     );
   }
 
-  Widget _buildStatusChip(String text, Color color) {
-    final isSingleCharacter = text.runes.length <= 1;
-    return SizedBox(
-      width: isSingleCharacter ? 32 : 68,
-      height: 32,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.16),
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Center(
-          child: Text(
-            text,
-            maxLines: 1,
-            softWrap: false,
+  Widget _buildServiceRow(MaimaiServiceStatus service) {
+    final color = _statusColor(service.state);
+    final icon = switch (service.state) {
+      'ok' || 'normal' || 'up' => Icons.check_circle_outline_rounded,
+      'warning' || 'degraded' => Icons.warning_amber_rounded,
+      _ => Icons.error_outline_rounded,
+    };
+    return SettingsActionRow(
+      icon: icon,
+      iconColor: color,
+      title: service.name.isEmpty ? service.key : service.name,
+      subtitle: service.durationText.isEmpty ? null : service.durationText,
+      showChevron: false,
+      trailing: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(
+            service.stateText,
             style: TextStyle(
-              color: color,
-              fontSize: 14,
+              fontSize: 13,
               fontWeight: FontWeight.w700,
+              color: color,
             ),
           ),
-        ),
+          if (service.latency != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              '${service.latency} ms',
+              style: AppTheme.number(
+                fontSize: 11.5,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -401,13 +382,20 @@ class _MaimaiServerStatusPageState extends State<MaimaiServerStatusPage> {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 16, color: color),
+            Icon(icon, size: 15, color: color),
             const SizedBox(width: 5),
-            Text(text, style: TextStyle(color: color)),
+            Text(
+              text,
+              style: TextStyle(
+                color: color,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ],
         ),
       ),

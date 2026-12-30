@@ -1,7 +1,4 @@
-import '../../l10n/LocalizationsExtension.dart';
-import '../../utils/AppLanguagePreferences.dart';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,41 +6,41 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../l10n/LocalizationsExtension.dart';
 import '../../service/AWMC/AwmcGatewaySettings.dart';
+import '../../service/Community/CommentBlockStore.dart';
+import '../../service/LivePortrait/LivePortraitStore.dart';
+import '../../service/RankingList/RankingUploadGuard.dart';
+import '../../utils/AppDesignTokens.dart';
+import '../../utils/AppLanguagePreferences.dart';
 import '../../utils/AppModePreferences.dart';
 import '../../utils/AppScalePreferences.dart';
 import '../../utils/AppTheme.dart';
 import '../../utils/ConfettiPreferences.dart';
-import '../../utils/WavyProgressPreferences.dart';
-import '../../utils/ListSwipePreferences.dart';
 import '../../utils/ExportSettings.dart';
+import '../../utils/ListSwipePreferences.dart';
 import '../../utils/NavigationPreferences.dart';
-import '../../utils/ThemeManager.dart';
-import '../../utils/SystemWallpaperColor.dart';
 import '../../utils/RatingSegmentPreferences.dart';
 import '../../utils/SearchInteractionPreferences.dart';
-import '../../widgets/AnimatedChoiceBar.dart';
-import '../../widgets/BackgroundPageScaffold.dart';
-import '../../widgets/GuessSettingsUi.dart';
-import '../../widgets/ThemeAwareBackground.dart';
+import '../../utils/SystemWallpaperColor.dart';
+import '../../utils/ThemeManager.dart';
+import '../../utils/WavyProgressPreferences.dart';
 import '../../widgets/AppColorPickerDialog.dart';
+import '../../widgets/AppDialogs.dart';
+import '../../widgets/AppToast.dart';
+import '../../widgets/AppUi.dart';
+import '../../widgets/AppUpdateAutoInstallControl.dart';
+import '../../widgets/BackgroundPageScaffold.dart';
+import '../../widgets/ExpressiveLoadingIndicator.dart';
+import '../../widgets/SettingsGroupUi.dart';
+import '../../widgets/SmoothLinearProgressIndicator.dart';
+import '../../widgets/SongDetailDifficultySettings.dart';
+import '../../widgets/ThemeAwareBackground.dart';
 import '../../widgets/ThemePreferenceControls.dart';
 import '../App/OnboardingPage.dart';
+import '../Community/IssueCreatePage.dart';
 import 'LivePortraitPreviewPage.dart';
 import 'WallpaperCropPage.dart';
-import '../../utils/AppDesignTokens.dart';
-import '../../widgets/AppUi.dart';
-import '../../widgets/AppDialogs.dart';
-import '../../service/RankingList/RankingUploadGuard.dart';
-import '../Community/IssueCreatePage.dart';
-import '../../service/Community/CommentBlockStore.dart';
-import '../../widgets/AppToast.dart';
-import '../../widgets/AppSwitch.dart';
-import '../../widgets/AppUpdateAutoInstallControl.dart';
-import '../../widgets/SongDetailDifficultySettings.dart';
-import '../../widgets/SmoothLinearProgressIndicator.dart';
-
-import 'package:my_first_flutter_app/widgets/ExpressiveLoadingIndicator.dart';
 /// 设置页（独立页面，从首页主题弹窗"更多设置"进入）
 ///
 /// 提供：
@@ -297,75 +294,71 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  Widget _buildSearchInteractionSettings() {
+  List<Widget> _buildSearchInteractionRows() {
     final preferences = SearchInteractionPreferences.instance;
-    return ListenableBuilder(
-      listenable: preferences,
-      builder: (context, _) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(context.l10n.homeSearchScope, style: TextStyle(fontSize: 13.5)),
-          const SizedBox(height: 8),
-          AnimatedChoiceBar<HomeSearchScope>(
-            values: HomeSearchScope.values,
-            value: preferences.homeSearchScope,
-            label: (scope) => switch (scope) {
-              HomeSearchScope.feature => context.l10n.searchFeatures,
-              HomeSearchScope.song => context.l10n.searchSongs,
-              HomeSearchScope.both => context.l10n.searchBoth,
-            },
-            onChanged: preferences.loaded
-                ? (scope) {
-                    FocusManager.instance.primaryFocus?.unfocus();
-                    preferences.setHomeSearchScope(scope);
-                  }
-                : null,
-          ),
-          const SizedBox(height: 12),
-          Text(context.l10n.searchMode, style: TextStyle(fontSize: 13.5)),
-          const SizedBox(height: 8),
-          AnimatedChoiceBar<SearchInteractionMode>(
-            values: SearchInteractionMode.values,
-            value: preferences.mode,
-            label: (mode) => mode == SearchInteractionMode.inline
-                ? context.l10n.searchInline
-                : context.l10n.searchOverlay,
-            onChanged: preferences.loaded
-                ? (mode) {
-                    FocusManager.instance.primaryFocus?.unfocus();
-                    preferences.setMode(mode);
-                  }
-                : null,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            preferences.usesOverlay
-                ? context.l10n.searchOverlayHint
-                : context.l10n.searchInlineHint,
-            style: _hintStyle(),
-          ),
-          const SizedBox(height: 8),
-          AppSwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: preferences.showMatchInfo,
-            onChanged: preferences.loaded ? preferences.setShowMatchInfo : null,
-            secondary: Icon(Icons.manage_search_rounded,
-                color: Theme.of(context).colorScheme.primary),
-            title: Text(context.l10n.showMatchInfo),
-            subtitle: Text(context.l10n.showMatchInfoHint),
-          ),
-          AppSwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: preferences.avoidKeyboard,
-            onChanged: preferences.loaded ? preferences.setAvoidKeyboard : null,
-            secondary: Icon(Icons.keyboard_alt_outlined,
-                color: Theme.of(context).colorScheme.primary),
-            title: Text(context.l10n.searchAvoidKeyboard),
-            subtitle: Text(context.l10n.searchAvoidKeyboardHint),
-          ),
-        ],
+    return [
+      ListenableBuilder(
+        listenable: preferences,
+        builder: (context, _) => SettingsSegmentRow<HomeSearchScope>(
+          icon: Icons.search_rounded,
+          title: context.l10n.homeSearchScope,
+          values: HomeSearchScope.values,
+          value: preferences.homeSearchScope,
+          label: (scope) => switch (scope) {
+            HomeSearchScope.feature => context.l10n.searchFeatures,
+            HomeSearchScope.song => context.l10n.searchSongs,
+            HomeSearchScope.both => context.l10n.searchBoth,
+          },
+          onChanged: preferences.loaded
+              ? (scope) {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  preferences.setHomeSearchScope(scope);
+                }
+              : null,
+        ),
       ),
-    );
+      ListenableBuilder(
+        listenable: preferences,
+        builder: (context, _) => SettingsSegmentRow<SearchInteractionMode>(
+          icon: Icons.dashboard_customize_outlined,
+          title: context.l10n.searchMode,
+          values: SearchInteractionMode.values,
+          value: preferences.mode,
+          label: (mode) => mode == SearchInteractionMode.inline
+              ? context.l10n.searchInline
+              : context.l10n.searchOverlay,
+          onChanged: preferences.loaded
+              ? (mode) {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  preferences.setMode(mode);
+                }
+              : null,
+          hint: preferences.usesOverlay
+              ? context.l10n.searchOverlayHint
+              : context.l10n.searchInlineHint,
+        ),
+      ),
+      ListenableBuilder(
+        listenable: preferences,
+        builder: (context, _) => SettingsSwitchRow(
+          icon: Icons.manage_search_rounded,
+          title: context.l10n.showMatchInfo,
+          subtitle: context.l10n.showMatchInfoHint,
+          value: preferences.showMatchInfo,
+          onChanged: preferences.loaded ? preferences.setShowMatchInfo : null,
+        ),
+      ),
+      ListenableBuilder(
+        listenable: preferences,
+        builder: (context, _) => SettingsSwitchRow(
+          icon: Icons.keyboard_alt_outlined,
+          title: context.l10n.searchAvoidKeyboard,
+          subtitle: context.l10n.searchAvoidKeyboardHint,
+          value: preferences.avoidKeyboard,
+          onChanged: preferences.loaded ? preferences.setAvoidKeyboard : null,
+        ),
+      ),
+    ];
   }
 
   String _swipeActionLabel(BuildContext context, SongSearchSwipeAction action) =>
@@ -444,117 +437,70 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  Widget _buildListSwipeSettings() {
+  Widget _buildListSwipeRow() {
     final preferences = ListSwipePreferences.instance;
     return ListenableBuilder(
       listenable: preferences,
-      builder: (context, _) {
-        final scheme = Theme.of(context).colorScheme;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AppSwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: preferences.enabled,
-              onChanged: preferences.loaded ? preferences.setEnabled : null,
-              secondary: Icon(Icons.swipe_rounded, color: scheme.primary),
-              title: Text(context.l10n.listSwipeActionsTitle),
-              subtitle: Text(context.l10n.listSwipeActionsToggleHint),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              context.l10n.wavyProgressBarScopeTitle,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                color: scheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              context.l10n.listSwipeActionsScopeHint,
-              style: _hintStyle(),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildSongSearchSwipeSettings() {
-    final preferences = SearchInteractionPreferences.instance;
-    return ListenableBuilder(
-      listenable: preferences,
-      builder: (context, _) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(context.l10n.songSearchSwipeLeft,
-              style: const TextStyle(fontSize: 13.5)),
-          const SizedBox(height: 6),
-          AppDialogOption(
-            title: _swipeActionLabel(context, preferences.leftSwipeAction),
-            leading: Icon(_swipeActionIcon(preferences.leftSwipeAction)),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: preferences.loaded
-                ? () => _chooseSwipeAction(isLeft: true)
-                : null,
-          ),
-          const SizedBox(height: 12),
-          Text(context.l10n.songSearchSwipeRight,
-              style: const TextStyle(fontSize: 13.5)),
-          const SizedBox(height: 6),
-          AppDialogOption(
-            title: _swipeActionLabel(context, preferences.rightSwipeAction),
-            leading: Icon(_swipeActionIcon(preferences.rightSwipeAction)),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: preferences.loaded
-                ? () => _chooseSwipeAction(isLeft: false)
-                : null,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            context.l10n.songSearchSwipeSettingsHint,
-            style: _hintStyle(),
-          ),
-        ],
+      builder: (context, _) => SettingsSwitchRow(
+        icon: Icons.swipe_left_rounded,
+        title: context.l10n.listSwipeActionsTitle,
+        subtitle:
+            '${context.l10n.listSwipeActionsToggleHint} ${context.l10n.listSwipeActionsScopeHint}',
+        value: preferences.enabled,
+        onChanged: preferences.loaded ? preferences.setEnabled : null,
       ),
     );
   }
 
-  Widget _buildRatingSegmentSettings() {
+  List<Widget> _buildSongSearchSwipeRows() {
+    final preferences = SearchInteractionPreferences.instance;
+    return [
+      ListenableBuilder(
+        listenable: preferences,
+        builder: (context, _) => SettingsActionRow(
+          icon: _swipeActionIcon(preferences.leftSwipeAction),
+          title: context.l10n.songSearchSwipeLeft,
+          subtitle: context.l10n.songSearchSwipeSettingsHint,
+          valueText: _swipeActionLabel(context, preferences.leftSwipeAction),
+          enabled: preferences.loaded,
+          onTap: preferences.loaded ? () => _chooseSwipeAction(isLeft: true) : null,
+        ),
+      ),
+      ListenableBuilder(
+        listenable: preferences,
+        builder: (context, _) => SettingsActionRow(
+          icon: _swipeActionIcon(preferences.rightSwipeAction),
+          title: context.l10n.songSearchSwipeRight,
+          valueText: _swipeActionLabel(context, preferences.rightSwipeAction),
+          enabled: preferences.loaded,
+          onTap:
+              preferences.loaded ? () => _chooseSwipeAction(isLeft: false) : null,
+        ),
+      ),
+    ];
+  }
+
+  Widget _buildRatingSegmentRow() {
     final preferences = RatingSegmentPreferences.instance;
     return ListenableBuilder(
       listenable: preferences,
-      builder: (context, _) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AnimatedChoiceBar<RatingSegmentMode>(
-            values: RatingSegmentMode.values,
-            value: preferences.mode,
-            label: (mode) => mode == RatingSegmentMode.standard
-                ? context.l10n.ratingSegmentStandard
-                : context.l10n.ratingSegmentDetailed,
-            onChanged: preferences.loaded ? preferences.setMode : null,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            preferences.isDetailed
-                ? context.l10n.ratingSegmentDetailedHint
-                : context.l10n.ratingSegmentStandardHint,
-            style: _hintStyle(),
-          ),
-        ],
+      builder: (context, _) => SettingsSegmentRow<RatingSegmentMode>(
+        icon: Icons.stacked_line_chart_rounded,
+        title: context.l10n.ratingSegmentTitle,
+        values: RatingSegmentMode.values,
+        value: preferences.mode,
+        label: (mode) => mode == RatingSegmentMode.standard
+            ? context.l10n.ratingSegmentStandard
+            : context.l10n.ratingSegmentDetailed,
+        onChanged: preferences.loaded ? preferences.setMode : null,
+        hint: preferences.isDetailed
+            ? context.l10n.ratingSegmentDetailedHint
+            : context.l10n.ratingSegmentStandardHint,
       ),
     );
   }
 
   // ============ UI ============
-
-  TextStyle _hintStyle() => TextStyle(
-        fontSize: 12,
-        height: 1.45,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      );
 
   void _selectTab(int index) {
     if (index == _tab) return;
@@ -573,7 +519,11 @@ class _SettingsPageState extends State<SettingsPage> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(
-                AppDesignTokens.gutter, 4, AppDesignTokens.gutter, 8),
+              AppDesignTokens.gutter,
+              4,
+              AppDesignTokens.gutter,
+              8,
+            ),
             child: SegmentedTabs(
               height: 42,
               items: [
@@ -594,12 +544,15 @@ class _SettingsPageState extends State<SettingsPage> {
                 duration: motion,
                 curve: AppDesignTokens.emphasizedCurve,
                 tween: Tween(begin: 0.0, end: 1.0),
-                builder: (_, opacity, child) => Opacity(opacity: opacity, child: child),
+                builder: (_, opacity, child) =>
+                    Opacity(opacity: opacity, child: child),
                 child: ListView(
                   primary: false,
                   padding: EdgeInsets.fromLTRB(
-                    AppDesignTokens.gutter, 4, AppDesignTokens.gutter,
-                    16 + MediaQuery.paddingOf(context).bottom,
+                    AppDesignTokens.gutter,
+                    6,
+                    AppDesignTokens.gutter,
+                    20 + MediaQuery.paddingOf(context).bottom,
                   ),
                   children: [
                     switch (_tab) {
@@ -623,7 +576,7 @@ class _SettingsPageState extends State<SettingsPage> {
           for (final (index, section) in sections.indexed)
             Padding(
               padding: EdgeInsets.only(
-                bottom: index == sections.length - 1 ? 0 : AppDesignTokens.cardGap,
+                bottom: index == sections.length - 1 ? 0 : 18,
               ),
               child: section,
             ),
@@ -631,249 +584,278 @@ class _SettingsPageState extends State<SettingsPage> {
       );
 
   Widget _buildAppearanceTab() {
+    final l10n = context.l10n;
     final disabled = _backgroundsDisabled;
-    Widget backgroundControl(Widget child) => AbsorbPointer(
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final manager = ThemeManager();
+    final bgPath = manager.customBackgroundPath;
+
+    Widget dimIfDisabled(Widget child) => AbsorbPointer(
           absorbing: disabled,
           child: ExcludeFocus(
             excluding: disabled,
             child: AnimatedOpacity(
-              opacity: disabled ? 0.38 : 1,
+              opacity: disabled ? 0.42 : 1,
               duration:
                   AppDesignTokens.motion(context, AppDesignTokens.fastMotion),
               child: child,
             ),
           ),
         );
-    Widget advancedGroupHeading(IconData icon, String title) => Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Row(
-            children: [
-              Icon(icon, size: 18, color: Theme.of(context).colorScheme.primary),
-              const SizedBox(width: 8),
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-            ],
-          ),
-        );
+
     return _tabColumn([
-      _buildPreviewCard(),
-      GuessSettingSection(
-        card: true,
-        title: context.l10n.themeMode,
-        icon: Icons.contrast_rounded,
-        children: [ThemeModeControl()],
-      ),
-      GuessSettingSection(
-        card: true,
-        title: context.l10n.themeColor,
-        icon: Icons.palette_outlined,
-        children: [_buildColorPalette()],
-      ),
-      GuessSettingSection(
-        card: true,
-        title: context.l10n.backgroundImage,
-        icon: Icons.wallpaper_rounded,
+      _buildPreviewBanner(),
+      // 组 1：主题与显示
+      SettingsGroup(
+        title: l10n.settingsGroupThemeDisplay,
         children: [
-          if (AppModeScope.isSimpleOf(context))
-            Text(context.l10n.simpleModeBackgroundHiddenHint,
-                style: _hintStyle()),
-          if (disabled)
-            Text(context.l10n.pureBlackBackgroundDisabled, style: _hintStyle()),
-          backgroundControl(_buildBackgroundControls(enabled: !disabled)),
-          if (Platform.isAndroid) ...[
-            OutlinedButton.icon(
-              onPressed: _readingSystemWallpaperColor || _pickingImage
+          SettingsSegmentRow<ThemeMode>(
+            icon: Icons.contrast_rounded,
+            title: l10n.themeMode,
+            values: const [
+              ThemeMode.light,
+              ThemeMode.dark,
+              ThemeMode.system,
+            ],
+            value: manager.themeMode,
+            label: (mode) => switch (mode) {
+              ThemeMode.light => l10n.lightMode,
+              ThemeMode.dark => l10n.darkMode,
+              ThemeMode.system => l10n.followSystem,
+            },
+            onChanged: manager.setThemeMode,
+          ),
+          if (dark)
+            SettingsSwitchRow(
+              icon: Icons.dark_mode_rounded,
+              title: l10n.pureBlack,
+              subtitle: l10n.pureBlackHint,
+              value: manager.pureBlackEnabled,
+              onChanged: manager.setPureBlackEnabled,
+            ),
+          _buildColorPaletteRow(),
+          ListenableBuilder(
+            listenable: AppScalePreferences.instance,
+            builder: (context, _) {
+              final scalePrefs = AppScalePreferences.instance;
+              return SettingsSwitchRow(
+                icon: Icons.aspect_ratio_rounded,
+                title: l10n.displayScaleTitle,
+                subtitle: l10n.displayScaleHint,
+                value: scalePrefs.enabled,
+                onChanged: scalePrefs.loaded
+                    ? (enabled) {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        scalePrefs.setEnabled(enabled);
+                      }
+                    : null,
+              );
+            },
+          ),
+          ListenableBuilder(
+            listenable: AppModePreferences.instance,
+            builder: (context, _) {
+              final modePrefs = AppModePreferences.instance;
+              return SettingsSegmentRow<AppDisplayMode>(
+                icon: Icons.dashboard_customize_outlined,
+                title: l10n.displayModeTitle,
+                values: AppDisplayMode.values,
+                value: modePrefs.mode,
+                label: (mode) => mode == AppDisplayMode.standard
+                    ? l10n.displayModeStandard
+                    : l10n.displayModeSimple,
+                onChanged: modePrefs.loaded
+                    ? (mode) {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        modePrefs.setMode(mode);
+                      }
+                    : null,
+                hint: modePrefs.isSimple
+                    ? l10n.displayModeSimpleHint
+                    : l10n.displayModeStandardHint,
+              );
+            },
+          ),
+        ],
+      ),
+      // 组 2：背景与看板搭档
+      SettingsGroup(
+        title: l10n.settingsGroupBackgroundCompanion,
+        children: [
+          dimIfDisabled(_buildBackgroundRow(enabled: !disabled)),
+          if (!disabled && bgPath != null)
+            SettingsActionRow(
+              icon: Icons.restore_rounded,
+              title: l10n.restoreDefaults,
+              onTap: _resetBackground,
+            ),
+          if (Platform.isAndroid)
+            SettingsActionRow(
+              icon: Icons.palette_outlined,
+              title: _readingSystemWallpaperColor
+                  ? l10n.reading
+                  : l10n.useSystemWallpaperColor,
+              subtitle: l10n.systemWallpaperHint,
+              enabled: !_readingSystemWallpaperColor && !_pickingImage,
+              trailing: _readingSystemWallpaperColor
+                  ? const ExpressiveLoadingIndicator(size: 16)
+                  : null,
+              showChevron: !_readingSystemWallpaperColor,
+              onTap: _readingSystemWallpaperColor || _pickingImage
                   ? null
                   : _useSystemWallpaperColor,
-              icon: _readingSystemWallpaperColor
-                  ? const ExpressiveLoadingIndicator(size: 14)
-                  : const Icon(Icons.palette_outlined, size: 18),
-              label: Text(_readingSystemWallpaperColor
-                  ? context.l10n.reading
-                  : context.l10n.useSystemWallpaperColor),
             ),
-            Text(context.l10n.systemWallpaperHint, style: _hintStyle()),
-          ],
-          const BackgroundOverlayControl(),
-        ],
-      ),
-      GuessSettingSection(
-        card: true,
-        title: context.l10n.displayScaleSectionTitle,
-        icon: Icons.aspect_ratio_rounded,
-        children: const [DisplayScaleControl()],
-      ),
-      GuessSettingSection(
-        card: true,
-        title: context.l10n.livePortraitTitle,
-        icon: Icons.animation_rounded,
-        children: [
-          Text(
-            context.l10n.livePortraitSettingsHint,
-            style: _hintStyle(),
+          ListenableBuilder(
+            listenable: Listenable.merge([
+              manager.notifier,
+              manager.lightOverlayNotifier,
+              manager.pureBlackNotifier,
+            ]),
+            builder: (context, _) {
+              final overlayDisabled = dark && manager.pureBlackEnabled;
+              return SettingsSliderRow(
+                icon: Icons.opacity_rounded,
+                title: l10n.backgroundOpacity,
+                valueText: '${(manager.lightOverlayOpacity * 100).round()}%',
+                value: manager.lightOverlayOpacity,
+                min: 0,
+                max: 1,
+                divisions: 20,
+                onChanged:
+                    overlayDisabled ? null : manager.setLightOverlayOpacity,
+                hint: dark
+                    ? l10n.backgroundDarkHint
+                    : l10n.backgroundLightHint,
+              );
+            },
           ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: OutlinedButton.icon(
-              onPressed: () {
-                FocusManager.instance.primaryFocus?.unfocus();
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const LivePortraitPreviewPage(),
-                  ),
+          ValueListenableBuilder<LivePortraitCompanionState>(
+            valueListenable: LivePortraitStore.instance.companionNotifier,
+            builder: (context, companion, _) => SettingsSwitchRow(
+              icon: Icons.home_outlined,
+              title: l10n.livePortraitHomeCompanionTitle,
+              subtitle: l10n.livePortraitHomeCompanionSubtitle,
+              value: companion.enabled,
+              onChanged: (next) async {
+                await LivePortraitStore.instance.saveHomeCompanionEnabled(next);
+                if (!context.mounted) return;
+                AppToast.show(
+                  next
+                      ? context.l10n.livePortraitHomeCompanionEnabledToast
+                      : context.l10n.livePortraitHomeCompanionDisabledToast,
+                  tone: next ? AppToastTone.success : AppToastTone.info,
                 );
               },
-              icon: const Icon(Icons.play_circle_outline_rounded, size: 18),
-              label: Text(context.l10n.livePortraitOpenButton),
             ),
+          ),
+          SettingsActionRow(
+            icon: Icons.play_circle_outline_rounded,
+            title: l10n.livePortraitOpenButton,
+            subtitle: l10n.livePortraitSettingsHint,
+            onTap: () {
+              FocusManager.instance.primaryFocus?.unfocus();
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const LivePortraitPreviewPage(),
+                ),
+              );
+            },
           ),
         ],
       ),
-      CollapsibleCard(
-        title: context.l10n.settingsAdvancedAppearanceTitle,
-        subtitle: context.l10n.settingsAdvancedAppearanceSubtitle,
+      // 组 3：更多细节（折叠）
+      SettingsCollapsibleGroup(
+        groupTitle: l10n.settingsGroupMoreDetails,
+        icon: Icons.tune_rounded,
+        title: l10n.settingsAdvancedAppearanceTitle,
+        subtitle: l10n.settingsAdvancedAppearanceSubtitle,
         initiallyExpanded: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            advancedGroupHeading(
-              Icons.dashboard_customize_outlined,
-              context.l10n.displayModeTitle,
-            ),
-            const AppModeControl(),
-            const Divider(height: 24),
-            backgroundControl(
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  advancedGroupHeading(
-                    Icons.auto_awesome_outlined,
-                    context.l10n.decorationImage,
-                  ),
-                  _buildChiffonControls(enabled: !disabled),
-                ],
-              ),
-            ),
-            const Divider(height: 24),
-            advancedGroupHeading(
-              Icons.celebration_outlined,
-              context.l10n.confetti,
-            ),
-            ConfettiControls(),
-            const Divider(height: 24),
-            advancedGroupHeading(
-              Icons.waves_rounded,
-              context.l10n.wavyProgressBar,
-            ),
-            _buildWavyProgressSettings(),
-          ],
-        ),
+        children: [
+          dimIfDisabled(_buildChiffonRow(enabled: !disabled)),
+          const ConfettiControls(),
+          _buildWavyProgressRow(),
+        ],
       ),
     ]);
   }
 
-  Widget _buildInteractionTab() => _tabColumn([
-        const SongDetailDifficultySettings(),
-        const SongDetailDifficultyMemorySettings(),
-        GuessSettingSection(
-          card: true,
-          title: context.l10n.ratingSegmentTitle,
-          icon: Icons.stacked_line_chart_rounded,
-          children: [_buildRatingSegmentSettings()],
-        ),
-        GuessSettingSection(
-          card: true,
-          title: context.l10n.navigationExperience,
-          icon: Icons.navigation_outlined,
-          children: [NavigationControls()],
-        ),
-        GuessSettingSection(
-          card: true,
-          title: context.l10n.searchInteraction,
-          icon: Icons.search_rounded,
-          children: [_buildSearchInteractionSettings()],
-        ),
-        GuessSettingSection(
-          card: true,
-          title: context.l10n.songSearchSwipeSettingsTitle,
-          icon: Icons.swipe_rounded,
-          children: [_buildSongSearchSwipeSettings()],
-        ),
-        GuessSettingSection(
-          card: true,
-          title: context.l10n.listSwipeActionsTitle,
-          icon: Icons.swipe_left_rounded,
-          children: [_buildListSwipeSettings()],
-        ),
-      ]);
+  Widget _buildInteractionTab() {
+    final l10n = context.l10n;
+    return _tabColumn([
+      SettingsGroup(
+        title: l10n.settingsGroupSongDetail,
+        children: [
+          const SongDetailDifficultySettings(),
+          const SongDetailDifficultyMemorySettings(),
+          _buildRatingSegmentRow(),
+        ],
+      ),
+      SettingsGroup(
+        title: l10n.navigationExperience,
+        children: const [NavigationControls()],
+      ),
+      SettingsGroup(
+        title: l10n.settingsGroupSearchGesture,
+        children: [
+          ..._buildSearchInteractionRows(),
+          _buildListSwipeRow(),
+          ..._buildSongSearchSwipeRows(),
+        ],
+      ),
+    ]);
+  }
 
-  Widget _buildWavyProgressSettings() {
+  Widget _buildWavyProgressRow() {
     final preferences = WavyProgressPreferences.instance;
     return ListenableBuilder(
       listenable: preferences,
-      builder: (context, _) {
-        final scheme = Theme.of(context).colorScheme;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AppSwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: preferences.enabled,
-              onChanged: preferences.loaded ? preferences.setEnabled : null,
-              secondary: Icon(Icons.waves_rounded, color: scheme.primary),
-              title: Text(context.l10n.wavyProgressBar),
-              subtitle: Text(context.l10n.wavyProgressBarToggleHint),
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SettingsSwitchRow(
+            icon: Icons.waves_rounded,
+            title: context.l10n.wavyProgressBar,
+            subtitle: context.l10n.wavyProgressBarToggleHint,
+            value: preferences.enabled,
+            onChanged: preferences.loaded ? preferences.setEnabled : null,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(60, 0, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppSurfaces.inset(context),
+                    borderRadius:
+                        BorderRadius.circular(AppDesignTokens.radiusSmall),
+                  ),
+                  child: const SmoothLinearProgressIndicator(
+                    value: 0.68,
+                    minHeight: 5,
+                    allowWavy: true,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  context.l10n.wavyProgressBarScopeHint,
+                  style: SettingsTypography.rowSubtitle(context),
+                ),
+              ],
             ),
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppSurfaces.inset(context),
-                borderRadius:
-                    BorderRadius.circular(AppDesignTokens.radiusSmall),
-              ),
-              child: const SmoothLinearProgressIndicator(
-                value: 0.68,
-                minHeight: 5,
-                allowWavy: true,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              context.l10n.wavyProgressBarScopeTitle,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                color: scheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              context.l10n.wavyProgressBarScopeHint,
-              style: _hintStyle(),
-            ),
-          ],
-        );
-      },
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _buildBlockedUsersSection() => GuessSettingSection(
-        card: true,
+  Widget _buildBlockedUsersSection() => SettingsGroup(
         title: context.l10n.blockedUsersSection,
-        icon: Icons.block_outlined,
         children: [
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(context.l10n.participationTitle),
-            trailing: const Icon(Icons.chevron_right_rounded),
+          SettingsActionRow(
+            icon: Icons.leaderboard_outlined,
+            title: context.l10n.participationTitle,
             onTap: _showParticipation,
           ),
           ValueListenableBuilder<int>(
@@ -882,15 +864,14 @@ class _SettingsPageState extends State<SettingsPage> {
               future: CommentBlockStore.load(),
               builder: (context, snapshot) {
                 final count = snapshot.data?.length ?? 0;
-                return ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(context.l10n.blockedUsersEntry),
-                  subtitle: Text(
-                    count == 0
-                        ? context.l10n.blockedUsersEmpty
-                        : '$count · ${context.l10n.blockedUsersHint}',
-                  ),
-                  trailing: const Icon(Icons.chevron_right_rounded),
+                return SettingsActionRow(
+                  icon: Icons.block_outlined,
+                  title: context.l10n.blockedUsersEntry,
+                  subtitle: count == 0
+                      ? context.l10n.blockedUsersEmpty
+                      : context.l10n.blockedUsersHint,
+                  valueText: count == 0 ? null : '$count',
+                  valueNumeric: true,
                   onTap: _showBlockedUsers,
                 );
               },
@@ -953,58 +934,51 @@ class _SettingsPageState extends State<SettingsPage> {
       );
 
   Widget _buildOtherTab() => _tabColumn([
-        _buildLanguageSection(),
-        _buildBlockedUsersSection(),
-        if (Platform.isAndroid)
-          GuessSettingSection(
-            card: true,
-            title: context.l10n.appUpdate,
-            icon: Icons.system_update_rounded,
-            children: [AppUpdateAutoInstallControl()],
-          ),
-        GuessSettingSection(
-          card: true,
-          title: context.l10n.featureGuide,
-          icon: Icons.menu_book_outlined,
+        SettingsGroup(
+          title: context.l10n.settingsGroupGeneralUpdate,
           children: [
-            Text(context.l10n.featureGuideHint, style: _hintStyle()),
-            SizedBox(
-              height: 46,
-              child: FilledButton.tonal(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const OnboardingPage(),
-                    ),
-                  );
-                },
-                child: Text(context.l10n.reopenGuide),
-              ),
+            _buildLanguageRow(),
+            if (Platform.isAndroid)
+              const AppUpdateAutoInstallControl(embeddedInSettingsRow: true),
+            SettingsActionRow(
+              icon: Icons.menu_book_outlined,
+              title: context.l10n.featureGuide,
+              subtitle: context.l10n.featureGuideHint,
+              onTap: () {
+                FocusManager.instance.primaryFocus?.unfocus();
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const OnboardingPage(),
+                  ),
+                );
+              },
             ),
           ],
         ),
-        _buildExportSection(),
-        _buildAwmcGatewaySection(),
+        _buildBlockedUsersSection(),
+        SettingsGroup(
+          title: context.l10n.syncAndGateway,
+          children: [
+            _buildAwmcGatewayRow(),
+            _buildExportRow(),
+          ],
+        ),
       ]);
 
-  Widget _buildLanguageSection() {
+  Widget _buildLanguageRow() {
     final preferences = AppLanguagePreferences.instance;
     return ListenableBuilder(
       listenable: preferences,
-      builder: (context, _) => GuessSettingSection(
-        card: true,
-        title: context.l10n.language,
+      builder: (context, _) => SettingsActionRow(
         icon: Icons.language_rounded,
-        children: [
-          AppDialogOption(
-            title: preferences.language.nativeName ?? context.l10n.followSystem,
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: preferences.loaded ? _chooseLanguage : null,
-          ),
-          Text(context.l10n.languageDescription, style: _hintStyle()),
-          Text(context.l10n.languageTranslationDisclaimer,
-              style: _hintStyle()),
-        ],
+        title: context.l10n.language,
+        valueText: preferences.language.nativeName ?? context.l10n.followSystem,
+        footer: Text(
+          context.l10n.languageTranslationDisclaimer,
+          style: SettingsTypography.rowSubtitle(context),
+        ),
+        enabled: preferences.loaded,
+        onTap: preferences.loaded ? _chooseLanguage : null,
       ),
     );
   }
@@ -1068,80 +1042,93 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  /// 实时预览：直接用页面背景组件，背景图、覆层、装饰图和主题色都是真实效果。
-  Widget _buildPreviewCard() {
+  /// 紧凑实时预览横幅：真实背景组件缩略图 + 当前四色板。
+  Widget _buildPreviewBanner() {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
     Widget swatch(String label, Color color) => Expanded(
           child: Column(
             children: [
               Container(
-                height: 26,
+                height: 22,
                 decoration: BoxDecoration(
                   color: color,
-                  borderRadius:
-                      BorderRadius.circular(AppDesignTokens.radiusSmall),
-                  border: Border.all(color: scheme.outlineVariant),
+                  borderRadius: BorderRadius.circular(7),
+                  border: Border.all(
+                    color: scheme.outlineVariant.withValues(alpha: 0.8),
+                    width: 0.75,
+                  ),
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(label,
-                  style:
-                      TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+              const SizedBox(height: 3),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             ],
           ),
         );
     return AppCard(
-      padding: const EdgeInsets.all(10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      radius: AppDesignTokens.radiusCard,
+      padding: const EdgeInsets.all(12),
+      child: Row(
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
-            child: AspectRatio(
-              aspectRatio: 16 / 10,
+            child: SizedBox(
+              width: 108,
+              height: 70,
               child: ColoredBox(
                 color: scheme.surface,
                 child: ThemeAwareBackground(
                   child: Center(
                     child: Container(
-                      width: 210,
-                      padding: const EdgeInsets.all(14),
+                      width: 82,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         color: AppSurfaces.card(context),
-                        borderRadius:
-                            BorderRadius.circular(AppDesignTokens.radiusCard),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(context.l10n.preview,
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  color: scheme.onSurfaceVariant)),
-                          const SizedBox(height: 2),
+                          Text(
+                            l10n.preview,
+                            style: TextStyle(
+                              fontSize: 8.5,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 1),
                           Text(
                             'ChiffonMai',
+                            maxLines: 1,
+                            overflow: TextOverflow.clip,
                             style: TextStyle(
-                              fontSize: 20,
+                              fontSize: 10.5,
                               fontWeight: FontWeight.w800,
                               color: scheme.onSurface,
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 4),
                           Container(
-                            height: 32,
-                            alignment: Alignment.center,
+                            height: 10,
+                            width: 44,
                             decoration: BoxDecoration(
                               color: scheme.primary,
-                              borderRadius: BorderRadius.circular(
-                                  AppDesignTokens.radiusSmall),
+                              borderRadius: BorderRadius.circular(4),
                             ),
-                            child: Text(context.l10n.primaryButton,
-                                style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: scheme.onPrimary)),
                           ),
                         ],
                       ),
@@ -1151,28 +1138,47 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ),
           ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              swatch(context.l10n.primaryColor, scheme.primary),
-              const SizedBox(width: 8),
-              swatch(context.l10n.secondaryColor, scheme.secondary),
-              const SizedBox(width: 8),
-              swatch(context.l10n.tertiaryColor, scheme.tertiary),
-              const SizedBox(width: 8),
-              swatch(context.l10n.surfaceColor, scheme.surface),
-            ],
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.preview,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    swatch(l10n.primaryColor, scheme.primary),
+                    const SizedBox(width: 6),
+                    swatch(l10n.secondaryColor, scheme.secondary),
+                    const SizedBox(width: 6),
+                    swatch(l10n.tertiaryColor, scheme.tertiary),
+                    const SizedBox(width: 6),
+                    swatch(l10n.surfaceColor, scheme.surface),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildColorPalette() {
+  Widget _buildColorPaletteRow() {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
     final current = ThemeManager().seedColor;
     final customSelected = current != null &&
         !_presetColors.any((c) => c.toARGB32() == current.toARGB32());
+
     Widget dot(double size, Color color, bool selected, VoidCallback onTap) =>
         PressScale(
           child: GestureDetector(
@@ -1187,13 +1193,13 @@ class _SettingsPageState extends State<SettingsPage> {
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: selected ? scheme.onSurface : scheme.outlineVariant,
-                  width: selected ? 3 : 1,
+                  width: selected ? 2.5 : 1,
                 ),
               ),
               child: selected
                   ? Icon(
                       Icons.check_rounded,
-                      size: 20,
+                      size: 16,
                       color: ThemeData.estimateBrightnessForColor(color) ==
                               Brightness.dark
                           ? Colors.white
@@ -1203,260 +1209,210 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
         );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // 色点按可用宽度缩放，始终排在一行
-        LayoutBuilder(builder: (context, constraints) {
-          const gap = 8.0;
-          final count = _presetColors.length + (customSelected ? 1 : 0);
-          final size = ((constraints.maxWidth - gap * (count - 1)) / count)
-              .floorToDouble()
-              .clamp(24.0, 40.0);
-          return Wrap(
-            spacing: gap,
-            runSpacing: gap,
-            children: [
-              for (final (index, color) in _presetColors.indexed)
-                dot(
-                  size,
-                  color,
-                  // 没有自定义过时第一个就是默认色
-                  current == null
-                      ? index == 0
-                      : current.toARGB32() == color.toARGB32(),
-                  () async {
-                    await ThemeManager().setSeedColor(color);
-                    if (mounted) {
-                      AppToast.show(
-                        context.l10n.themeColorUpdated,
-                        tone: AppToastTone.success,
-                      );
-                    }
-                  },
-                ),
-              if (customSelected) dot(size, current, true, _pickCustomColor),
-            ],
-          );
-        }),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: _pickCustomColor,
-                icon: const Icon(Icons.colorize_rounded, size: 18),
-                label: Text(context.l10n.customColor),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: current == null ? null : _resetSeed,
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: Text(context.l10n.restoreDefaults),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
 
-  Widget _buildBackgroundControls({required bool enabled}) {
-    final scheme = Theme.of(context).colorScheme;
-    final bgPath = ThemeManager().customBackgroundPath;
-    Widget thumbnail() => Image.asset('assets/bg/background.webp',
-        fit: BoxFit.cover,
-        cacheWidth: 240,
-        gaplessPlayback: true,
-        errorBuilder: (_, __, ___) => ColoredBox(color: scheme.surface));
-    return Row(
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
-          child: SizedBox(
-            width: 72,
-            height: 100,
-            child: bgPath == null
-                ? thumbnail()
-                : Image.file(
-                    File(bgPath),
-                    key: ValueKey(bgPath),
-                    fit: BoxFit.cover,
-                    cacheWidth: 240,
-                    gaplessPlayback: true,
-                    errorBuilder: (_, __, ___) => thumbnail(),
-                  ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              Text(
-                bgPath == null
-                    ? context.l10n.builtInBackground
-                    : context.l10n.customBackground,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  color: scheme.onSurface,
+              const SettingsIconTile(icon: Icons.palette_outlined),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  l10n.themeColor,
+                  style: SettingsTypography.rowTitle(context),
                 ),
               ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed:
-                    !enabled || _pickingImage || _readingSystemWallpaperColor
-                        ? null
-                        : _pickBackground,
-                icon: _pickingImage
-                    ? const ExpressiveLoadingIndicator(size: 14)
-                    : const Icon(Icons.image_outlined, size: 18),
-                label: Text(_pickingImage
-                    ? context.l10n.processing
-                    : context.l10n.chooseFromGallery),
-              ),
-              const SizedBox(height: 6),
-              OutlinedButton.icon(
-                onPressed: !enabled || bgPath == null ? null : _resetBackground,
-                icon: const Icon(Icons.restore_rounded, size: 18),
-                label: Text(context.l10n.restoreDefaults),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildChiffonControls({required bool enabled}) {
-    final opacity = ThemeManager().chiffonOpacity;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        GuessSliderTile(
-          label: context.l10n.decorationOpacity,
-          valueText: '${(opacity * 100).round()}%',
-          value: opacity,
-          min: 0,
-          max: 1,
-          divisions: 20,
-          onChanged: enabled ? ThemeManager().setChiffonOpacity : null,
-          hint: context.l10n.decorationOpacityHint,
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: !enabled || opacity == 0.0
-                    ? null
-                    : () => ThemeManager().setChiffonOpacity(0.0),
-                icon: const Icon(Icons.visibility_off_outlined, size: 18),
-                label: Text(context.l10n.hide),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: !enabled
-                    ? null
-                    : () => ThemeManager().setChiffonOpacity(0.40),
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: Text(context.l10n.restoreDefaults),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  /// 导出说明。
-  ///
-  /// 这里**曾经**是「收藏夹导出后缀」的输入框，现已取消自定义：
-  /// 用户把后缀改成 `.json` / `.zip` 这类常见后缀后，系统会把本 App 记成
-  /// 该类型文件的默认/首要打开方式，等于劫持了这些后缀（见 ExportSettings 注释）。
-  /// 后缀固定为 `.cmf`，所以这里只剩一段只读说明，告诉用户文件落在哪。
-  Widget _buildExportSection() {
-    final scheme = Theme.of(context).colorScheme;
-    return GuessSettingSection(
-      card: true,
-      title: context.l10n.favoriteExportExtension,
-      icon: Icons.description_outlined,
-      // 固定值，只读展示（不让改，避免劫持常见后缀的打开方式）
-      trailing: AppBadge(
-        text: ExportSettings.favoriteExtensionWithDot,
-        background: scheme.primary.withValues(alpha: 0.12),
-        foreground: scheme.primary,
-        fontSize: 13,
-      ),
-      children: [
-        Text(
-          context.l10n
-              .exportDescription(ExportSettings.favoriteExtensionWithDot),
-          style: _hintStyle(),
-        ),
-      ],
-    );
-  }
-
-  // ============ 同步与网关 ============
-
-  /// AWMC 网关「同步前探活」超时设置。
-  Widget _buildAwmcGatewaySection() {
-    final scheme = Theme.of(context).colorScheme;
-    return GuessSettingSection(
-      card: true,
-      title: context.l10n.syncAndGateway,
-      icon: Icons.sync_alt_rounded,
-      children: [
-        Semantics(
-          button: true,
-          label: context.l10n.gatewayTimeoutSemantics(_awmcProbeTimeoutSeconds),
-          excludeSemantics: true,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _editAwmcProbeTimeout,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(14, 11, 10, 11),
-              decoration: BoxDecoration(
-                color: AppSurfaces.inset(context),
-                borderRadius:
-                    BorderRadius.circular(AppDesignTokens.radiusSmall),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      context.l10n.gatewayTimeout,
-                      style: TextStyle(fontSize: 13.5, color: scheme.onSurface),
-                    ),
-                  ),
-                  Text(
-                    context.l10n.secondsValue(_awmcProbeTimeoutSeconds),
-                    style: AppTheme.number(
-                      fontSize: 14,
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _pickCustomColor,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                  child: Text(
+                    l10n.customColor,
+                    style: TextStyle(
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w700,
                       color: scheme.primary,
                     ),
                   ),
-                  Icon(Icons.chevron_right_rounded,
-                      size: 20, color: scheme.onSurfaceVariant),
-                ],
+                ),
               ),
-            ),
+              if (current != null) ...[
+                Text(
+                  '·',
+                  style: TextStyle(color: scheme.outlineVariant),
+                ),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _resetSeed,
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                    child: Text(
+                      l10n.restoreDefaults,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
-        ),
-        Text(
-          context.l10n.gatewayTimeoutHint,
-          style: _hintStyle(),
-        ),
-      ],
+          const SizedBox(height: 10),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              const gap = 8.0;
+              final count = _presetColors.length + (customSelected ? 1 : 0);
+              final size = ((constraints.maxWidth - gap * (count - 1)) / count)
+                  .floorToDouble()
+                  .clamp(24.0, 34.0);
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final (index, color) in _presetColors.indexed)
+                    dot(
+                      size,
+                      color,
+                      current == null
+                          ? index == 0
+                          : current.toARGB32() == color.toARGB32(),
+                      () async {
+                        await ThemeManager().setSeedColor(color);
+                        if (!context.mounted) return;
+                        AppToast.show(
+                          context.l10n.themeColorUpdated,
+                          tone: AppToastTone.success,
+                        );
+                      },
+                    ),
+                  if (customSelected) dot(size, current, true, _pickCustomColor),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
+
+  Widget _buildBackgroundRow({required bool enabled}) {
+    final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
+    final bgPath = ThemeManager().customBackgroundPath;
+    Widget fallbackThumb() => Image.asset(
+          'assets/bg/background.webp',
+          fit: BoxFit.cover,
+          cacheWidth: 160,
+          gaplessPlayback: true,
+          errorBuilder: (_, __, ___) => ColoredBox(
+            color: scheme.primary.withValues(alpha: 0.14),
+            child: Icon(Icons.wallpaper_rounded, size: 18, color: scheme.primary),
+          ),
+        );
+    final subtitleParts = [
+      bgPath == null ? l10n.builtInBackground : l10n.customBackground,
+      if (AppModeScope.isSimpleOf(context)) l10n.simpleModeBackgroundHiddenHint,
+      if (!enabled) l10n.pureBlackBackgroundDisabled,
+    ];
+    final canPick = enabled && !_pickingImage && !_readingSystemWallpaperColor;
+    return SettingsActionRow(
+      leading: Container(
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: scheme.outlineVariant.withValues(alpha: 0.9),
+            width: 0.75,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: bgPath == null
+            ? fallbackThumb()
+            : Image.file(
+                File(bgPath),
+                key: ValueKey(bgPath),
+                fit: BoxFit.cover,
+                cacheWidth: 160,
+                gaplessPlayback: true,
+                errorBuilder: (_, __, ___) => fallbackThumb(),
+              ),
+      ),
+      title: l10n.backgroundImage,
+      subtitle: subtitleParts.join(' · '),
+      enabled: enabled,
+      showChevron: false,
+      trailing: _pickingImage
+          ? const ExpressiveLoadingIndicator(size: 16)
+          : SettingsInlinePillButton(
+              label: l10n.settingsChangeAction,
+              onTap: canPick ? _pickBackground : null,
+            ),
+      onTap: canPick ? _pickBackground : null,
+    );
+  }
+
+  Widget _buildChiffonRow({required bool enabled}) {
+    final l10n = context.l10n;
+    final opacity = ThemeManager().chiffonOpacity;
+    return SettingsSliderRow(
+      icon: Icons.auto_awesome_outlined,
+      title: l10n.decorationOpacity,
+      valueText: '${(opacity * 100).round()}%',
+      value: opacity,
+      min: 0,
+      max: 1,
+      divisions: 20,
+      onChanged: enabled ? ThemeManager().setChiffonOpacity : null,
+      hint: l10n.decorationOpacityHint,
+      footer: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          SettingsInlinePillButton(
+            label: l10n.hide,
+            onTap: !enabled || opacity == 0.0
+                ? null
+                : () => ThemeManager().setChiffonOpacity(0.0),
+          ),
+          const SizedBox(width: 8),
+          SettingsInlinePillButton(
+            label: l10n.restoreDefaults,
+            onTap: !enabled ? null : () => ThemeManager().setChiffonOpacity(0.40),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 收藏夹导出格式说明（固定 `.cmf`，只读徽章展示）。
+  Widget _buildExportRow() => SettingsActionRow(
+        icon: Icons.description_outlined,
+        title: context.l10n.favoriteExportExtension,
+        footer: Text(
+          context.l10n
+              .exportDescription(ExportSettings.favoriteExtensionWithDot),
+          style: SettingsTypography.rowSubtitle(context),
+        ),
+        valueBadge: ExportSettings.favoriteExtensionWithDot,
+        showChevron: false,
+      );
+
+  /// AWMC 网关「同步前探活」超时设置行。
+  Widget _buildAwmcGatewayRow() => SettingsActionRow(
+        icon: Icons.sync_alt_rounded,
+        title: context.l10n.gatewayTimeout,
+        subtitle: context.l10n.gatewayTimeoutHint,
+        valueText: context.l10n.secondsValue(_awmcProbeTimeoutSeconds),
+        valueNumeric: true,
+        valueAccent: true,
+        onTap: _editAwmcProbeTimeout,
+      );
 
   Future<void> _editAwmcProbeTimeout() async {
     final seconds = await showDialog<int>(

@@ -3528,14 +3528,7 @@ class _SongSearchPageState extends State<SongSearchPage> {
                   opacity: _isSearching ? 0.55 : 1,
                   duration: AppDesignTokens.motion(
                       context, AppDesignTokens.fastMotion),
-                  child: EntranceAnimation(
-                    key: ValueKey('$_resultsRevision-$_currentPage-${song.id}-$i'),
-                    index: i,
-                    stagger: const Duration(milliseconds: 25),
-                    duration: const Duration(milliseconds: 320),
-                    offset: const Offset(-10, 0),
-                    child: row,
-                  ),
+                  child: row,
                 ),
               );
             },
