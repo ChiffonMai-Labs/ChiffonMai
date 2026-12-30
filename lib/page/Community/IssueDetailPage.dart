@@ -54,6 +54,7 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
   AppError? _loadError;
   bool _voting = false;
   bool _sendingComment = false;
+  int? _deletingCommentId;
   bool _updatingState = false;
   bool _replyAsOfficial = false;
   bool _isAdmin = false;
@@ -379,6 +380,57 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
     );
   }
 
+  Future<void> _deleteMyComment(AppIssueComment cmt) async {
+    final issue = _detail?.issue;
+    if (issue == null || _deletingCommentId != null || _sendingComment) return;
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AppAlertDialog(
+        title: Text(l10n.issueCommentDeleteConfirmTitle),
+        content: Text(l10n.issueCommentDeleteConfirmBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.featureCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
+            child: Text(l10n.flowDelete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _deletingCommentId = cmt.id);
+    try {
+      final updated = await IssuesService.instance.deleteMyComment(
+        issue.id,
+        cmt.id,
+        anonymousAuthor: cmt.isMine && cmt.authorPlayerId == null,
+      );
+      if (!mounted) return;
+      setState(() {
+        _detail = updated;
+        if (_replyingTo?.id == cmt.id) _replyingTo = null;
+      });
+      AppToast.show(l10n.issueCommentDeletedToast, tone: AppToastTone.success);
+    } catch (e, stack) {
+      if (!mounted) return;
+      AppToast.showError(
+        e,
+        stack: stack,
+        stage: '删除评论',
+      );
+    } finally {
+      if (mounted) setState(() => _deletingCommentId = null);
+    }
+  }
+
   Future<void> _sendComment() async {
     final issue = _detail?.issue;
     if (issue == null || _sendingComment) return;
@@ -391,8 +443,11 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
     setState(() => _sendingComment = true);
     try {
       if (!(_isAdmin && _replyAsOfficial) && text.isNotEmpty) {
-        final err =
-            await CommentTextValidator.validate(text, allowWhereQuestion: true);
+        final err = await CommentTextValidator.validate(
+          text,
+          allowWhereQuestion: true,
+          allowCommunityMetaTerms: true,
+        );
         if (err != null) {
           if (mounted) {
             showBlockedContentToast(context, {context.l10n.flowComments: err});
@@ -1494,6 +1549,7 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
                   ),
                 ),
                 if (!cmt.isOfficial &&
+                    !cmt.isMine &&
                     (cmt.authorPlayerId == null ||
                         cmt.authorPlayerId != _myPlayerId)) ...[
                   const SizedBox(width: 4),
@@ -1577,31 +1633,63 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
               ),
             ],
             const SizedBox(height: 6),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: _sendingComment ? null : () => _startReply(cmt),
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                if (cmt.isMine && !cmt.isOfficial) ...[
+                  TextButton.icon(
+                    onPressed: (_deletingCommentId != null || _sendingComment)
+                        ? null
+                        : () => _deleteMyComment(cmt),
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      minimumSize: Size.zero,
+                      foregroundColor: scheme.error,
+                      splashFactory: NoSplash.splashFactory,
+                      overlayColor: Colors.transparent,
+                    ),
+                    icon: const Icon(Icons.delete_outline_rounded, size: 15),
+                    label: Text(
+                      l10n.flowDelete,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
-                  minimumSize: Size.zero,
-                  foregroundColor: scheme.onSurfaceVariant,
-                  splashFactory: NoSplash.splashFactory,
-                  overlayColor: Colors.transparent,
-                ),
-                icon: const Icon(Icons.reply_rounded, size: 15),
-                label: Text(
-                  l10n.issueCommentReplyAction,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                  const SizedBox(width: 4),
+                ],
+                TextButton.icon(
+                  onPressed: (_sendingComment || _deletingCommentId == cmt.id)
+                      ? null
+                      : () => _startReply(cmt),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    minimumSize: Size.zero,
+                    foregroundColor: scheme.onSurfaceVariant,
+                    splashFactory: NoSplash.splashFactory,
+                    overlayColor: Colors.transparent,
+                  ),
+                  icon: const Icon(Icons.reply_rounded, size: 15),
+                  label: Text(
+                    l10n.issueCommentReplyAction,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
           ],
         ),

@@ -262,6 +262,8 @@ class AppIssueComment {
   final int? authorAvatarId;
   final bool isOfficial;
   final bool isAuthor;
+  /// 当前设备或账号发表的非官方评论，与反馈提交者身份无关。
+  final bool isMine;
   final String body;
   final List<String> images;
   final int? replyToCommentId;
@@ -276,6 +278,7 @@ class AppIssueComment {
     this.authorAvatarId,
     this.isOfficial = false,
     this.isAuthor = false,
+    this.isMine = false,
     required this.body,
     this.images = const [],
     this.replyToCommentId,
@@ -297,6 +300,7 @@ class AppIssueComment {
       authorAvatarId: (json['authorAvatarId'] as num?)?.toInt(),
       isOfficial: json['isOfficial'] == true,
       isAuthor: json['isAuthor'] == true,
+      isMine: json['isMine'] == true,
       body: (json['body'] ?? '').toString(),
       images: images,
       replyToCommentId: (json['replyToCommentId'] as num?)?.toInt(),

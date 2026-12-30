@@ -10,7 +10,9 @@ import 'package:uuid/uuid.dart';
 import '../../api/ApiUrls.dart';
 import '../../constant/CacheKeyConstant.dart';
 import '../../entity/Community/AppIssue.dart';
+import '../../l10n/AppMessages.dart';
 import '../../utils/ApiClient.dart';
+import '../../utils/AppError.dart';
 import '../../utils/SecureCredentialStore.dart';
 import '../../utils/UserProfileNotifier.dart';
 import '../SongInfo/SongInfoService.dart';
@@ -513,6 +515,74 @@ class IssuesService {
         response,
         title: '删除反馈',
         stage: 'author_delete_issue',
+        source: 'chiffonmai',
+      );
+    }
+  }
+
+  /// 删除本人评论，返回删除后包含最新回复引用和计数的反馈详情。
+  Future<AppIssueDetail> deleteMyComment(
+    int issueId,
+    int commentId, {
+    bool anonymousAuthor = false,
+  }) async {
+    const stage = 'author_delete_issue_comment';
+    final title = appL10n.flowCouldNotDeleteComment;
+    try {
+      final playerId = anonymousAuthor
+          ? null
+          : (await resolveReporterIdentity()).playerId;
+      final headers = await _buildHeaders();
+      if (playerId != null) {
+        headers.addAll(await CommunityProfileAuthorization.ownerHeaders(playerId));
+      }
+      final uri = Uri.parse(
+        '${ApiUrls.IssuesBaseUrl}/$issueId/comments/$commentId',
+      ).replace(queryParameters: {if (playerId != null) 'playerId': playerId});
+      final response = await ApiClient.delete(uri, headers: headers);
+      if (response.statusCode != 200) {
+        throw ApiClient.parseError(
+          response,
+          title: title,
+          stage: stage,
+          source: 'chiffonmai',
+        );
+      }
+      try {
+        final data = jsonDecode(utf8.decode(response.bodyBytes));
+        if (data is! Map<String, dynamic> || data['success'] != true) {
+          throw ApiClient.parseError(
+            response,
+            title: title,
+            stage: stage,
+            source: 'chiffonmai',
+            fallbackCode: 'SRV-COMMENT-DELETE',
+          );
+        }
+        final detail = AppIssueDetail.fromJson(data);
+        if (data['deletedCommentId'] != commentId ||
+            detail.issue.id != issueId ||
+            data['comments'] is! List ||
+            detail.comments.any((comment) => comment.id == commentId)) {
+          throw const FormatException();
+        }
+        return detail;
+      } on AppError {
+        rethrow;
+      } catch (_) {
+        // 服务端可能已完成删除，先引导刷新核对，避免重复操作。
+        throw AppError(
+          code: 'SRV-COMMENT-DELETE',
+          userMessage: appL10n.helpDeleted,
+          retryable: false,
+        );
+      }
+    } catch (error, stack) {
+      throw AppErrorMapper.from(
+        error,
+        stack: stack,
+        title: title,
+        stage: stage,
         source: 'chiffonmai',
       );
     }

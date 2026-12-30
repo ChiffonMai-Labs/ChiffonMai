@@ -344,6 +344,7 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
         final result = await CommentTextValidator.validate(
           field.value,
           allowWhereQuestion: true,
+          allowCommunityMetaTerms: true,
         );
         if (!mounted) return;
         if (result != null) blocked[field.key] = result;

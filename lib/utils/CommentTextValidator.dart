@@ -117,13 +117,14 @@ class CommentTextValidator {
   static Future<BlockedContent?> validate(
     String text, {
     bool allowWhereQuestion = false,
+    bool allowCommunityMetaTerms = false,
   }) async {
     if (text.trim().isEmpty) return const BlockedContent({}, {});
     await _ensureInitialized();
     final words = <String>{
       ..._dictionaryWords(text),
       for (final match in _abbreviationBadWordRegex.allMatches(text)) match[0]!,
-      ..._customExactWords.where(text.contains),
+      if (!allowCommunityMetaTerms) ..._customExactWords.where(text.contains),
       if (!allowWhereQuestion)
         for (final pattern in _customPatterns)
           for (final match in pattern.allMatches(text))
