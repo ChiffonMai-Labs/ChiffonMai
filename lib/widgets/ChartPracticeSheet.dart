@@ -12,6 +12,31 @@ import 'AppUi.dart';
 import 'ChartTimedNotes.dart';
 import 'MarqueeText.dart';
 
+/// 打开拆谱练习（AB 循环 / 变速练段）底部面板。
+Future<void> showChartPracticeSheet(
+  BuildContext context, {
+  required SimaiPlayerController controller,
+  required ChartPracticeStore store,
+  required bool hasPv,
+  required VoidCallback onChanged,
+}) =>
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      builder: (_) => _PracticeSheet(
+        action: ChartPracticeAction(
+          style: const ButtonStyle(),
+          controller: controller,
+          store: store,
+          hasPv: hasPv,
+          onChanged: onChanged,
+        ),
+      ),
+    );
+
 class ChartPracticeAction extends StatelessWidget {
   const ChartPracticeAction(
       {super.key,
@@ -38,13 +63,13 @@ class ChartPracticeAction extends StatelessWidget {
                   isLabelVisible: controller.loop != null,
                   label: Text('${controller.rounds + 1}'),
                   child: const Icon(Icons.repeat_rounded, size: 20)),
-              onPressed: () => showModalBottomSheet<void>(
-                  context: context,
-                  useSafeArea: true,
-                  showDragHandle: true,
-                  isScrollControlled: true,
-                  backgroundColor: Theme.of(context).colorScheme.surface,
-                  builder: (_) => _PracticeSheet(action: this)),
+              onPressed: () => showChartPracticeSheet(
+                context,
+                controller: controller,
+                store: store,
+                hasPv: hasPv,
+                onChanged: onChanged,
+              ),
             )),
       );
 }

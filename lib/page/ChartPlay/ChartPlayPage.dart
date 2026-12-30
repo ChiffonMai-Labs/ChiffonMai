@@ -1,6 +1,11 @@
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'dart:async';
+import 'SlideRiskPage.dart';
+import '../../service/ChartPlay/SlideRiskCore.dart';
+import '../../service/ChartPlay/SlideRiskService.dart';
+import '../../service/ChartPlay/ChartRiskJudge.dart';
+import '../../utils/SlideRiskFormatter.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -35,13 +40,14 @@ import '../../widgets/AppToast.dart';
 import '../../widgets/ChartPlayCustomizationSheets.dart';
 import '../../widgets/DxRatingCoverImage.dart';
 import '../../widgets/ChartPlayMetronome.dart';
+import '../../widgets/ChartPlayToolsAction.dart';
 import '../../widgets/ChartTimedNotes.dart';
-import '../../widgets/ChartPracticeSheet.dart';
 import '../../service/ChartPlay/ChartPracticeStore.dart';
 import '../../service/Score/UserScoreSearchService.dart';
 import '../../utils/ChartDifficulty.dart';
 
 class ChartPlayPage extends StatefulWidget {
+  final RiskJump? riskJump;
   final String maidataContent;
   final String songTitle;
   final String songId;
@@ -61,6 +67,7 @@ class ChartPlayPage extends StatefulWidget {
   const ChartPlayPage({
     super.key,
     required this.maidataContent,
+    this.riskJump,
     required this.songTitle,
     required this.songId,
     required this.songType,
@@ -79,6 +86,140 @@ class ChartPlayPage extends StatefulWidget {
 class _ChartPlayPageState extends State<ChartPlayPage>
     with WidgetsBindingObserver {
   SimaiPlayerController? _controller;
+  String? _riskText;
+  String? _riskLevelText;
+  int? _riskDiffIndex;
+  bool _riskBusy = false, _enteredRisk = false, _riskAnalyzing = false;
+  ChartRiskReport? _analysis;
+  ChartRiskReport? _metronomeRiskSource;
+  Locale? _metronomeRiskLocale;
+  List<ChartMetronomeRiskMark> _metronomeRiskMarks = const [];
+
+  bool _canReview(SimaiPlayerController c) =>
+      mounted && !_isLeaving && !_inGameplay && c == _controller;
+
+  List<ChartMetronomeRiskMark> _resolveMetronomeRiskMarks(BuildContext context) {
+    final analysis = _analysis;
+    if (analysis == null) return const [];
+    final locale = Localizations.localeOf(context);
+    if (!identical(_metronomeRiskSource, analysis) ||
+        _metronomeRiskLocale != locale) {
+      _metronomeRiskSource = analysis;
+      _metronomeRiskLocale = locale;
+      _metronomeRiskMarks =
+          SlideRiskFormatter.toMetronomeMarks(context.l10n, analysis);
+    }
+    return _metronomeRiskMarks;
+  }
+
+  Future<void> _autoAnalyzeRisk(SimaiPlayerController c, String text) async {
+    if (_analysis != null || _riskAnalyzing || !_canReview(c)) return;
+    _riskAnalyzing = true;
+    try {
+      final results = await SlideRiskService.report(
+        text,
+        () => !_canReview(c),
+        parsed: c.chart,
+      );
+      if (!_canReview(c)) return;
+      setState(() => _analysis = results);
+    } catch (e) {
+      debugPrint('[ChartPlay] 后台风险分析跳过: $e');
+    } finally {
+      if (c == _controller) _riskAnalyzing = false;
+    }
+  }
+
+  Future<void> _review() async {
+    final c = _controller;
+    final text = _riskText;
+    if (c == null || text == null || !_canReview(c) || _riskBusy) return;
+    _riskBusy = true;
+    final playing = c.isPlaying;
+    try {
+      await c.pause();
+      if (!mounted || !_canReview(c)) return;
+      final jump = await Navigator.push<RiskJump>(
+          context,
+          MaterialPageRoute(
+              builder: (_) => SlideRiskPage(
+                  text: text,
+                  title: widget.songTitle,
+                  songId: _trimmedSongId,
+                  songType: widget.songType,
+                  levelText: _riskLevelText,
+                  difficultyIndex: _riskDiffIndex,
+                  chart: c.chart,
+                  initial: _analysis,
+                  onAnalyzed: (results) {
+                    if (_canReview(c)) setState(() => _analysis = results);
+                  })));
+      if (!mounted ||
+          !_canReview(c) ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      if (jump != null) {
+        await _seekRisk(c, jump);
+      } else if (playing &&
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        await c.play();
+      }
+    } catch (e, stack) {
+      if (_canReview(c)) AppToast.showError(e, stack: stack, stage: '打开谱面风险片段');
+    } finally {
+      _riskBusy = false;
+    }
+  }
+
+  Future<void> _seekRisk(SimaiPlayerController c, RiskJump jump) async {
+    if (!_canReview(c)) return;
+    final total = c.chartInfo.totalDuration;
+    if (!total.isFinite || total <= 0) return;
+    final start = (jump.start / riskHz - 1.5).clamp(0.0, total).toDouble();
+    final end = (jump.end / riskHz + 1.5).clamp(0.0, total).toDouble();
+    if (end <= start) return;
+    // 跳转风险片段时仅在内存临时展开节拍器，不覆写用户持久化偏好。
+    if (!_metronomeEnabled || !identical(_analysis, jump.results)) {
+      setState(() {
+        _analysis = jump.results;
+        _metronomeEnabled = true;
+      });
+    }
+    if (jump.loop) {
+      await c.startLoop(start, end, c.playbackRate, c.progressive,
+          twoBeats: c.leadIn);
+    } else {
+      if (c.loop != null) c.clearLoop();
+      await c.seek(start);
+      if (mounted &&
+          _canReview(c) &&
+          ModalRoute.of(context)?.isCurrent == true &&
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        await c.play();
+      }
+    }
+  }
+
+  Future<void> _enterRisk() async {
+    final c = _controller, jump = widget.riskJump;
+    if (_enteredRisk ||
+        jump == null ||
+        c == null ||
+        !_canReview(c) ||
+        _riskText == null) {
+      return;
+    }
+    _enteredRisk = true;
+    try {
+      await _seekRisk(c, jump);
+    } catch (e, stack) {
+      if (_canReview(c)) {
+        AppToast.showError(e, stack: stack, stage: '跳转到谱面风险片段');
+      }
+    }
+  }
+
   SimaiGameplayController? _gameplayController;
   SimaiVideoMetadata? _videoMetadata;
   SimaiVideoExportOptions _videoExportOptions = const SimaiVideoExportOptions();
@@ -1593,6 +1734,18 @@ class _ChartPlayPageState extends State<ChartPlayPage>
 
       late final SimaiPlayerController controller;
       setState(() {
+        _riskText = chartText;
+        _riskLevelText = resolvedInote == null
+            ? null
+            : simaiFile.getValue('lv_$resolvedInote')?.trim();
+        _riskDiffIndex = _isUtageChart
+            ? ChartDifficulty.utage
+            : ChartDifficulty.fromMaidataIndex(
+                int.tryParse(resolvedInote ?? '') ?? -1);
+        _riskAnalyzing = false;
+        _analysis = widget.riskJump?.results;
+        _metronomeRiskSource = null;
+        _metronomeRiskMarks = const [];
         _practice = practice;
         _practicePvHidden = practice.disablePv;
         _lastCorrection = practice.correction;
@@ -1975,6 +2128,13 @@ E
       late final SimaiPlayerController controller;
       if (!mounted || _isLeaving) return;
       setState(() {
+        _riskText = null;
+        _riskLevelText = null;
+        _riskDiffIndex = null;
+        _riskAnalyzing = false;
+        _analysis = null;
+        _metronomeRiskSource = null;
+        _metronomeRiskMarks = const [];
         _practice = null;
         _chartOffset = 0.0;
         _timedNotesController?.dispose();
@@ -2518,23 +2678,40 @@ E
               child: SimaiPlayerPage(
                 key: _playerKey,
                 controller: _controller!,
-                notesAction: _timedNotesController == null
-                    ? null
-                    : (style) => ChartTimedNotesAction(
-                          style: style,
-                          notesController: _timedNotesController!,
-                          canInteract: () =>
-                              mounted && !_isLeaving && !_inGameplay,
-                        ),
-                practiceAction: _practice == null
-                    ? null
-                    : (style) => ChartPracticeAction(
-                          style: style,
-                          controller: _controller!,
-                          store: _practice!,
-                          hasPv: _pvReady,
-                          onChanged: _practiceChanged,
-                        ),
+                onPreviewReady: () {
+                  unawaited(_enterRisk());
+                  final c = _controller;
+                  final text = _riskText;
+                  if (c != null && text != null) {
+                    unawaited(_autoAnalyzeRisk(c, text));
+                  }
+                },
+                toolsAction: (style, toggleSource) {
+                  final riskMarks = _resolveMetronomeRiskMarks(context);
+                  ChartRiskLevel? peakRisk;
+                  for (final m in riskMarks) {
+                    if (peakRisk == null || m.level.index < peakRisk.index) {
+                      peakRisk = m.level;
+                      if (peakRisk == ChartRiskLevel.high) break;
+                    }
+                  }
+                  return ChartPlayToolsAction(
+                    style: style,
+                    controller: _controller!,
+                    songTitle: widget.songTitle,
+                    notesController: _timedNotesController,
+                    practiceStore: _practice,
+                    hasPv: _pvReady,
+                    onPracticeChanged: _practiceChanged,
+                    canInteract: () =>
+                        mounted && !_isLeaving && !_inGameplay,
+                    hasRisk: _riskText != null,
+                    riskReport: _analysis,
+                    peakRisk: peakRisk,
+                    onOpenRisk: _review,
+                    onToggleSourceOverlay: toggleSource,
+                  );
+                },
                 previewTitle: _timedNotesController == null
                     ? null
                     : ChartTimedNotes(
@@ -2595,6 +2772,8 @@ E
                     enabled: _metronomeEnabled,
                     soundEnabled: _metronomeSoundEnabled,
                     speed: speed,
+                    riskMarks: _resolveMetronomeRiskMarks(context),
+                    onRiskTap: _riskText != null ? _review : null,
                     onEnabledChanged: (enabled) {
                       setState(() => _metronomeEnabled = enabled);
                       _scheduleSettingsSave();

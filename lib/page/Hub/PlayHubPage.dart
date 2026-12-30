@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../ChartPlay/SlideRiskPage.dart';
 import '../../l10n/LocalizationsExtension.dart';
 import '../../l10n/FeatureLocalizations.dart';
 import '../GuessChartGame/LocalSongQuizPage.dart';
@@ -10,6 +11,7 @@ import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppModePreferences.dart';
 import '../../utils/AppTheme.dart';
 import '../../widgets/AppUi.dart';
+import '../../widgets/FavoriteStarButton.dart';
 import '../GuessChartGame/GuessGameSettingsPage.dart';
 import '../GuessChartGame/GuessChartByInfoPage.dart';
 import '../GuessChartGame/GuessChartByAliaPage.dart';
@@ -194,6 +196,76 @@ void _showGuessChallengeSheet(BuildContext context) {
   );
 }
 
+Widget buildRiskTile(BuildContext context) => HubActionTile(
+  title: '谱面风险分析',
+  subtitle: '离线检测蹭星与内屏风险',
+  icon: Icons.radar_rounded,
+  isFavorited: _isPlayFavorited('谱面风险分析'),
+  onToggleFavorite: () => _togglePlayFavorite('谱面风险分析'),
+  onTap: () => _openPlayPage(context, const SlideRiskLibrary()),
+);
+
+/// 标准模式卡片流使用的谱面风险分析入口卡（与游玩中心其他 AppCard 同风格，保留收藏）。
+Widget buildPlayRiskCard(BuildContext context) {
+  final scheme = Theme.of(context).colorScheme;
+  final tint = AppColors.featureTint('谱面风险分析', Theme.of(context).brightness);
+  return AppCard(
+    padding: const EdgeInsets.fromLTRB(14, 13, 8, 13),
+    onTap: () => _openPlayPage(context, const SlideRiskLibrary()),
+    child: Row(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: tint.background,
+            borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+          ),
+          child: Icon(
+            Icons.radar_rounded,
+            size: 20,
+            color: tint.foreground,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                context.featureText('谱面风险分析'),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                context.featureText('离线检测蹭星与内屏风险'),
+                maxLines: 2,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+        FavoriteStarButton(
+          size: 20,
+          isFavorited: _isPlayFavorited('谱面风险分析'),
+          onTap: () => _togglePlayFavorite('谱面风险分析'),
+        ),
+        Icon(
+          Icons.chevron_right_rounded,
+          color: scheme.onSurfaceVariant,
+        ),
+      ],
+    ),
+  );
+}
+
 void _showMediaPlaySheet(BuildContext context) {
   showHubGroupSheet(
     context,
@@ -247,6 +319,7 @@ List<Widget> buildPlayHubSections(BuildContext context) {
           onToggleFavorite: () => _togglePlayFavorite('随身听'),
           onTap: () => _openPortablePlayer(context),
         ),
+        buildRiskTile(context),
         HubActionTile(
           title: '自定义谱面播放',
           subtitle: '播放本地自定义谱面',
@@ -697,6 +770,8 @@ class _PlayHubPageState extends State<PlayHubPage> {
                 buildPlayGuessHeroCard(context),
                 const SizedBox(height: AppDesignTokens.cardGap),
                 buildPlayMediaRow(context, _player),
+                const SizedBox(height: AppDesignTokens.cardGap),
+                buildPlayRiskCard(context),
               ],
       ),
     );

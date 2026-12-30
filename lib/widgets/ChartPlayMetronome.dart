@@ -11,13 +11,62 @@ import '../utils/AppDesignTokens.dart';
 import '../utils/AppTheme.dart';
 import '../utils/ChartBpmInfo.dart';
 
-enum _NoteAccent { tap, touch, sustain, breakNote }
+enum _NoteAccent { tap, touch, hold, star, breakNote, breakStar }
 
 typedef _RhythmMark = ({double time, _NoteAccent accent, bool simultaneous});
 typedef _BpmChangeMark = ({double time, double bpm, bool increased});
+typedef _HoldSpan = ({
+  double start,
+  double end,
+  bool isTouch,
+  bool isBreak,
+  int lane,
+});
+typedef _SlideSpan = ({
+  double headTime,
+  double moveStart,
+  double end,
+  bool isBreak,
+  bool hasHead,
+  int lane,
+});
 
 const Color _bpmIncreasedColor = Color(0xFFFF8A65);
 const Color _bpmDecreasedColor = Color(0xFF64B5F6);
+const Color _riskHighColor = Color(0xFFFF6B7A);
+const Color _riskWarningColor = Color(0xFFFFB74D);
+const Color _riskCautionColor = Color(0xFFFFD54F);
+// 节拍器深色轨道专用音符与滑条配色（与主线/风险底带保持清晰区分）。
+const Color _holdTapColor = Color(0xFFF06292);
+const Color _holdTouchColor = Color(0xFF4DB6AC);
+const Color _breakColor = Color(0xFFFF7043);
+const Color _starColor = Color(0xFF4DD0E1);
+const Color _eachStarColor = Color(0xFFFFD54F);
+const Color _slideColor = Color(0xFF4DD0E1);
+
+/// 节拍器轨道上的风险等级。
+enum ChartRiskLevel { high, warning, caution }
+
+/// 印在节拍器时间轴上的单个风险点或风险区间。
+class ChartMetronomeRiskMark {
+  const ChartMetronomeRiskMark({
+    required this.time,
+    required this.level,
+    required this.tag,
+    this.endTime,
+  });
+
+  final double time;
+  final double? endTime;
+  final ChartRiskLevel level;
+  final String tag;
+}
+
+Color _riskColorOf(ChartRiskLevel level) => switch (level) {
+      ChartRiskLevel.high => _riskHighColor,
+      ChartRiskLevel.warning => _riskWarningColor,
+      ChartRiskLevel.caution => _riskCautionColor,
+    };
 
 /// 同一时刻的音符共用一个标记。时间轴与谱面播放、BPM 区间使用同一份解析结果。
 class _RhythmTimeline {
@@ -49,21 +98,113 @@ class _RhythmTimeline {
     }
     bpmChanges = parsedBpmChanges;
     final notesAtTime = <double, _RhythmMark>{};
+    final rawHolds =
+        <({double start, double end, bool isTouch, bool isBreak})>[];
+    final rawSlides =
+        <({double headTime, double moveStart, double end, bool isBreak, bool hasHead})>[];
     for (final collection in chart.noteCollections) {
       if (collection.isEmpty || !collection.time.isFinite) continue;
       final time = collection.time;
       final existing = notesAtTime[time];
       var accent = existing?.accent ?? _NoteAccent.tap;
+      var hasVisibleHead = existing != null;
+      var visibleHeadCount = 0;
       for (final note in collection) {
-        final kind = _accentFor(note);
-        if (kind.index > accent.index) accent = kind;
+        if ((note.styles & NoteStyles.mine) != 0) continue;
+        final isBreak = note.type == NoteType.breakNote ||
+            (note.styles & NoteStyles.breakHead) != 0;
+        final isTouch = note.location.group != NoteGroup.tap;
+        // 录入 HOLD 持续条（含 TOUCH HOLD / BREAK HOLD）。
+        final length = note.length;
+        if (length != null && length.isFinite && length > 0.001) {
+          rawHolds.add((
+            start: time,
+            end: time + length,
+            isTouch: isTouch,
+            isBreak: isBreak,
+          ));
+        }
+        // 录入 SLIDE 等待延迟段与滑行持续条。
+        final hasHead = note.type != NoteType.forceInvalidate;
+        for (final path in note.slidePaths) {
+          final dur = path.duration;
+          if (!dur.isFinite || dur <= 0.001) continue;
+          final delay = path.delay.isFinite && path.delay > 0 ? path.delay : 0.0;
+          final moveStart = time + delay;
+          rawSlides.add((
+            headTime: time,
+            moveStart: moveStart,
+            end: moveStart + dur,
+            isBreak: path.type == NoteType.breakNote,
+            hasHead: hasHead,
+          ));
+        }
+        // 无星星头的纯滑轨不记入拍点与节拍音。
+        if (!hasHead) continue;
+        visibleHeadCount++;
+        final kind = _accentFor(note, isBreak: isBreak);
+        if (!hasVisibleHead || kind.index > accent.index) {
+          accent = kind;
+          hasVisibleHead = true;
+        }
       }
-      notesAtTime[time] = (
-        time: time,
-        accent: accent,
-        simultaneous: existing != null || collection.length > 1,
-      );
+      if (visibleHeadCount > 0) {
+        notesAtTime[time] = (
+          time: time,
+          accent: accent,
+          simultaneous: existing != null || visibleHeadCount > 1,
+        );
+      }
     }
+    rawHolds.sort((a, b) => a.start.compareTo(b.start));
+    final holdLaneEnds = <double>[double.negativeInfinity, double.negativeInfinity];
+    var maxHold = 0.0;
+    final assignedHolds = <_HoldSpan>[];
+    for (final h in rawHolds) {
+      var lane = holdLaneEnds[0] <= h.start
+          ? 0
+          : holdLaneEnds[1] <= h.start
+              ? 1
+              : (holdLaneEnds[0] <= holdLaneEnds[1] ? 0 : 1);
+      holdLaneEnds[lane] = h.end;
+      final span = h.end - h.start;
+      if (span > maxHold) maxHold = span;
+      assignedHolds.add((
+        start: h.start,
+        end: h.end,
+        isTouch: h.isTouch,
+        isBreak: h.isBreak,
+        lane: lane,
+      ));
+    }
+    holds = assignedHolds;
+    maxHoldSpan = maxHold;
+
+    rawSlides.sort((a, b) => a.headTime.compareTo(b.headTime));
+    final slideLaneEnds = <double>[double.negativeInfinity, double.negativeInfinity];
+    var maxSlide = 0.0;
+    final assignedSlides = <_SlideSpan>[];
+    for (final s in rawSlides) {
+      var lane = slideLaneEnds[0] <= s.headTime
+          ? 0
+          : slideLaneEnds[1] <= s.headTime
+              ? 1
+              : (slideLaneEnds[0] <= slideLaneEnds[1] ? 0 : 1);
+      slideLaneEnds[lane] = s.end;
+      final span = s.end - s.headTime;
+      if (span > maxSlide) maxSlide = span;
+      assignedSlides.add((
+        headTime: s.headTime,
+        moveStart: s.moveStart,
+        end: s.end,
+        isBreak: s.isBreak,
+        hasHead: s.hasHead,
+        lane: lane,
+      ));
+    }
+    slides = assignedSlides;
+    maxSlideSpan = maxSlide;
+
     marks = notesAtTime.values.toList()
       ..sort((a, b) => a.time.compareTo(b.time));
     final noteBeats = marks.map((mark) => _beatsAt(mark.time)).toList();
@@ -83,16 +224,18 @@ class _RhythmTimeline {
   final List<double> _beatsAtStart = [];
   late final List<_BpmChangeMark> bpmChanges;
   late final List<_RhythmMark> marks;
+  late final List<_HoldSpan> holds;
+  late final double maxHoldSpan;
+  late final List<_SlideSpan> slides;
+  late final double maxSlideSpan;
   late final List<String?> labels;
 
-  static _NoteAccent _accentFor(Note note) {
-    if (note.type == NoteType.breakNote ||
-        (note.styles & NoteStyles.breakHead) != 0) {
-      return _NoteAccent.breakNote;
-    }
-    if (note.length != null || note.slidePaths.isNotEmpty) {
-      return _NoteAccent.sustain;
-    }
+  static _NoteAccent _accentFor(Note note, {required bool isBreak}) {
+    final isStar = note.isStar;
+    if (isBreak && isStar) return _NoteAccent.breakStar;
+    if (isBreak) return _NoteAccent.breakNote;
+    if (isStar) return _NoteAccent.star;
+    if (note.length != null && note.length! > 0.001) return _NoteAccent.hold;
     return note.location.group == NoteGroup.tap
         ? _NoteAccent.tap
         : _NoteAccent.touch;
@@ -188,6 +331,34 @@ class _RhythmTimeline {
     }
     return low;
   }
+
+  int firstHoldAtOrAfter(double time) {
+    var low = 0;
+    var high = holds.length;
+    while (low < high) {
+      final mid = (low + high) ~/ 2;
+      if (holds[mid].start < time) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    return low;
+  }
+
+  int firstSlideAtOrAfter(double time) {
+    var low = 0;
+    var high = slides.length;
+    while (low < high) {
+      final mid = (low + high) ~/ 2;
+      if (slides[mid].headTime < time) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    return low;
+  }
 }
 
 typedef _RhythmLabelLayout = ({List<TextPainter?> labels, double edgePadding});
@@ -201,6 +372,8 @@ class ChartPlayMetronome extends StatefulWidget {
     required this.onEnabledChanged,
     required this.onSoundChanged,
     this.speed = 1.0,
+    this.riskMarks = const [],
+    this.onRiskTap,
   });
 
   final SimaiPlayerController controller;
@@ -211,6 +384,12 @@ class ChartPlayMetronome extends StatefulWidget {
 
   /// 节拍器轨道滚动流速倍率（合理范围 0.5 ~ 3.0，默认 1.0）。
   final double speed;
+
+  /// 需要直接印在节奏轨道上的风险点（按 time 升序）。
+  final List<ChartMetronomeRiskMark> riskMarks;
+
+  /// 点击顶栏风险计数胶囊时的回调（例如打开风险分析报告页）。
+  final VoidCallback? onRiskTap;
 
   @override
   State<ChartPlayMetronome> createState() => _ChartPlayMetronomeState();
@@ -241,6 +420,9 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
   List<TextPainter> _bpmLabels = const [];
   double? _bpmLabelPlaybackRate;
   TextScaler? _bpmLabelScaler;
+  final _riskLabels = <String, TextPainter>{};
+  TextScaler? _riskLabelScaler;
+  double _maxRiskSpan = 0;
 
   Future<void>? _soundLoad;
   AudioPlayer? _audio;
@@ -271,6 +453,7 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
     _timeline = _RhythmTimeline(widget.controller.chart);
+    _recomputeMaxRiskSpan();
     if (widget.enabled) _listen(widget.controller);
   }
 
@@ -326,6 +509,9 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
           }
         }
       }
+    }
+    if (!identical(oldWidget.riskMarks, widget.riskMarks)) {
+      _recomputeMaxRiskSpan();
     }
     if (widget.enabled &&
         widget.soundEnabled &&
@@ -393,7 +579,9 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
               : time - mark.time <= 0.035;
           if (crossed) {
             unawaited(_playClick(
-                mark.accent == _NoteAccent.breakNote || mark.simultaneous));
+                mark.accent == _NoteAccent.breakNote ||
+                    mark.accent == _NoteAccent.breakStar ||
+                    mark.simultaneous));
           }
         }
       }
@@ -473,6 +661,7 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
     _expandController.dispose();
     _clearLabels();
     _clearBpmLabels();
+    _clearRiskLabels();
     unawaited(_soundLoad?.then<void>((_) async {
       final player = _audio;
       if (player != null) await _disposeAudio(player);
@@ -496,6 +685,52 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
     _bpmLabels = const [];
     _bpmLabelPlaybackRate = null;
     _bpmLabelScaler = null;
+  }
+
+  void _clearRiskLabels() {
+    for (final label in _riskLabels.values) {
+      label.dispose();
+    }
+    _riskLabels.clear();
+    _riskLabelScaler = null;
+  }
+
+  void _recomputeMaxRiskSpan() {
+    var maxSpan = 0.0;
+    for (final mark in widget.riskMarks) {
+      final end = mark.endTime;
+      if (end != null && end > mark.time) {
+        final span = end - mark.time;
+        if (span > maxSpan) maxSpan = span;
+      }
+    }
+    _maxRiskSpan = maxSpan;
+  }
+
+  Map<String, TextPainter> _ensureRiskLabels(TextScaler scaler) {
+    if (_riskLabelScaler != scaler) {
+      _clearRiskLabels();
+      _riskLabelScaler = scaler;
+    }
+    for (final mark in widget.riskMarks) {
+      final key = '${mark.level.index}|${mark.tag}';
+      _riskLabels.putIfAbsent(
+        key,
+        () => TextPainter(
+          text: TextSpan(
+            text: mark.tag,
+            style: AppTheme.font(
+              fontSize: 9,
+              fontWeight: FontWeight.w700,
+              color: _riskColorOf(mark.level),
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+          textScaler: scaler,
+        )..layout(),
+      );
+    }
+    return _riskLabels;
   }
 
   List<TextPainter> _ensureBpmLabels(double playbackRate, TextScaler scaler) {
@@ -594,6 +829,20 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
       widget.controller.playbackRate,
       labelScaler,
     );
+    final riskMarks = widget.riskMarks;
+    final riskLabels = riskMarks.isEmpty
+        ? const <String, TextPainter>{}
+        : _ensureRiskLabels(labelScaler);
+    ChartRiskLevel? peakRisk;
+    if (riskMarks.isNotEmpty) {
+      peakRisk = ChartRiskLevel.caution;
+      for (final mark in riskMarks) {
+        if (mark.level.index < peakRisk!.index) {
+          peakRisk = mark.level;
+          if (peakRisk == ChartRiskLevel.high) break;
+        }
+      }
+    }
     final buttonMotion = AppDesignTokens.motion(
       context,
       const Duration(milliseconds: 200),
@@ -618,6 +867,7 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
                 child: AnimatedContainer(
                   duration: buttonMotion,
                   curve: Curves.easeOutCubic,
+                  height: 32,
                   decoration: BoxDecoration(
                     color: enabled
                         ? scheme.primary.withValues(alpha: 0.11)
@@ -631,10 +881,17 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
                         : null,
                     style: TextButton.styleFrom(
                       visualDensity: VisualDensity.compact,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      minimumSize: const Size(0, 32),
                       backgroundColor: Colors.transparent,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
                       foregroundColor:
                           enabled ? scheme.primary : scheme.onSurfaceVariant,
+                      textStyle: AppTheme.font(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        height: 1.0,
+                      ),
                       splashFactory: NoSplash.splashFactory,
                       overlayColor: Colors.transparent,
                     ),
@@ -656,7 +913,7 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
                             ? Icons.graphic_eq_rounded
                             : Icons.timer_outlined,
                         key: ValueKey<bool>(enabled),
-                        size: 19,
+                        size: 18,
                       ),
                     ),
                     label: Text(l10n.chartMetronome),
@@ -675,6 +932,65 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
                       position: rightControlsSlide,
                       child: Row(
                         children: [
+                          if (peakRisk != null) ...[
+                            Flexible(
+                              fit: FlexFit.loose,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Semantics(
+                                  button: widget.onRiskTap != null,
+                                  child: InkWell(
+                                    onTap: widget.onRiskTap,
+                                    borderRadius: BorderRadius.circular(
+                                        AppDesignTokens.radiusPill),
+                                    splashFactory: NoSplash.splashFactory,
+                                    highlightColor: Colors.transparent,
+                                    hoverColor: Colors.transparent,
+                                    focusColor: Colors.transparent,
+                                    child: Container(
+                                      height: 32,
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10),
+                                      decoration: BoxDecoration(
+                                        color: _riskColorOf(peakRisk)
+                                            .withValues(alpha: 0.16),
+                                        borderRadius: BorderRadius.circular(
+                                            AppDesignTokens.radiusPill),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.center,
+                                        children: [
+                                          Container(
+                                            width: 6.5,
+                                            height: 6.5,
+                                            decoration: BoxDecoration(
+                                              color: _riskColorOf(peakRisk),
+                                              shape: BoxShape.circle,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 5.5),
+                                          Text(
+                                            l10n.riskMetronomeCount(
+                                                riskMarks.length),
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              height: 1.0,
+                                              color: _riskColorOf(peakRisk),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
                           Expanded(
                             child: bpm == null
                                 ? const SizedBox.shrink()
@@ -737,7 +1053,9 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
                 opacity: _expandCurve,
                 child: SizedBox(
                   width: double.infinity,
-                  height: 58 + labelScaler.scale(10) - 10,
+                  height: (riskMarks.isNotEmpty ? 86 : 78) +
+                      labelScaler.scale(10) -
+                      10,
                   child: RepaintBoundary(
                     child: CustomPaint(
                       painter: _RhythmTrackPainter(
@@ -747,6 +1065,9 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
                         scheme: scheme,
                         layoutLabels: _layoutLabels,
                         bpmLabels: bpmLabels,
+                        riskMarks: riskMarks,
+                        riskLabels: riskLabels,
+                        maxRiskSpan: _maxRiskSpan,
                         speed: widget.speed,
                       ),
                     ),
@@ -768,6 +1089,9 @@ class _RhythmTrackPainter extends CustomPainter {
     required this.scheme,
     required this.layoutLabels,
     required this.bpmLabels,
+    required this.riskMarks,
+    required this.riskLabels,
+    required this.maxRiskSpan,
     required this.speed,
   }) : super(repaint: Listenable.merge([frames, controller.timeNotifier]));
 
@@ -777,19 +1101,66 @@ class _RhythmTrackPainter extends CustomPainter {
   final ColorScheme scheme;
   final _RhythmLabelLayout Function(double) layoutLabels;
   final List<TextPainter> bpmLabels;
+  final List<ChartMetronomeRiskMark> riskMarks;
+  final Map<String, TextPainter> riskLabels;
+  final double maxRiskSpan;
   final double speed;
 
-  // 复用静态画笔实例，消除 120Hz 重绘时每帧新建 Paint 的堆分配。
+  // 复用静态画笔与路径实例，消除 120Hz 重绘时每帧新建对象的堆分配。
   final Paint _notePaint = Paint();
   final Paint _guidePaint = Paint()..strokeWidth = 1;
   final Paint _bpmLinePaint = Paint()..strokeWidth = 1.5;
+  final Paint _riskPaint = Paint()..strokeWidth = 1.5;
+  final Paint _riskFillPaint = Paint()..style = PaintingStyle.fill;
+  final Paint _holdFillPaint = Paint()..style = PaintingStyle.fill;
+  final Paint _holdStrokePaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.1;
+  final Paint _slideFillPaint = Paint()..style = PaintingStyle.fill;
+  final Paint _slideStrokePaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.15
+    ..strokeCap = StrokeCap.round;
   final Paint _headPaint = Paint()
     ..strokeWidth = 1.4
     ..style = PaintingStyle.stroke;
+  final Path _starPath = Path();
+  final Path _chevronPath = Path();
+
+  void _buildStarPath(double cx, double cy, double outerR) {
+    _starPath.reset();
+    final innerR = outerR * 0.44;
+    for (var i = 0; i < 10; i++) {
+      final r = i.isEven ? outerR : innerR;
+      final angle = -math.pi / 2 + i * math.pi / 5;
+      final px = cx + r * math.cos(angle);
+      final py = cy + r * math.sin(angle);
+      if (i == 0) {
+        _starPath.moveTo(px, py);
+      } else {
+        _starPath.lineTo(px, py);
+      }
+    }
+    _starPath.close();
+  }
+
+  int _firstRiskAtOrAfter(double time) {
+    var low = 0;
+    var high = riskMarks.length;
+    while (low < high) {
+      final mid = (low + high) ~/ 2;
+      if (riskMarks[mid].time < time) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    return low;
+  }
 
   // 按真实变速区间绘制拍格。仅遍历可见部分，流速低时自动收起细分刻度。
-  void _paintBeatGrid(
-      Canvas canvas, Size size, double time, double headX, double scale) {
+  void _paintBeatGrid(Canvas canvas, Size size, double time, double headX,
+      double scale, double topY, double majorBottomY) {
     final segments = timeline.segments;
     if (segments.isEmpty) return;
     final left = time - headX / scale;
@@ -816,10 +1187,24 @@ class _RhythmTrackPainter extends CustomPainter {
         final x = headX + (at - time) * scale;
         final major = k % divisions == 0;
         _guidePaint.color =
-            scheme.onSurface.withValues(alpha: major ? .16 : .09);
-        canvas.drawLine(Offset(x, 3), Offset(x, major ? 35 : 9), _guidePaint);
+            scheme.onSurface.withValues(alpha: major ? .15 : .08);
+        canvas.drawLine(
+          Offset(x, topY),
+          Offset(x, major ? majorBottomY : topY + 5.5),
+          _guidePaint,
+        );
       }
     }
+  }
+
+  final _occupiedTop = <(double, double)>[];
+
+  bool _canPlaceTopLabel(double left, double right) {
+    for (final (l, r) in _occupiedTop) {
+      if (left < r + 4.0 && right > l - 4.0) return false;
+    }
+    _occupiedTop.add((left, right));
+    return true;
   }
 
   @override
@@ -828,7 +1213,9 @@ class _RhythmTrackPainter extends CustomPainter {
         ? controller.chartTime
         : controller.timeNotifier.value;
     if (!time.isFinite || size.width < 32) return;
-    const noteY = 23.0;
+    final hasRisks = riskMarks.isNotEmpty;
+    final noteY = hasRisks ? 40.0 : 35.0;
+    final topBandY = hasRisks ? 16.0 : 3.0;
     final headX = math.min(36.0, size.width * 0.14);
     final safeSpeed = speed.isFinite ? speed.clamp(0.5, 3.0).toDouble() : 1.0;
     final scale = (size.width - headX) * safeSpeed / 2.1;
@@ -841,15 +1228,209 @@ class _RhythmTrackPainter extends CustomPainter {
         rail, paint..color = scheme.onSurface.withValues(alpha: .055));
     canvas.drawRect(Rect.fromLTWH(0, 0, headX, size.height),
         paint..color = scheme.primary.withValues(alpha: .09));
-    _paintBeatGrid(canvas, size, time, headX, scale);
+    _paintBeatGrid(canvas, size, time, headX, scale, topBandY, noteY + 20.0);
+
+    // 风险区间底带绘在最下层，不遮挡 HOLD/SLIDE 滑条与音符圆点。
+    final riskStart = hasRisks
+        ? _firstRiskAtOrAfter(time - (headX + 80.0) / scale - maxRiskSpan)
+        : 0;
+    ChartRiskLevel? activeHeadRisk;
+    if (hasRisks) {
+      for (var i = riskStart; i < riskMarks.length; i++) {
+        final mark = riskMarks[i];
+        final x = headX + (mark.time - time) * scale;
+        if (x > size.width + 8.0) break;
+        final end = mark.endTime;
+        final endX = end != null && end > mark.time
+            ? headX + (end - time) * scale
+            : x;
+        if (endX < -8.0) continue;
+        final nearHead = (x - headX).abs() < 8.0 ||
+            (mark.time <= time && (end ?? mark.time) >= time);
+        if (nearHead &&
+            (activeHeadRisk == null ||
+                mark.level.index < activeHeadRisk.index)) {
+          activeHeadRisk = mark.level;
+        }
+        if (end != null && end > mark.time) {
+          final bandLeft = math.max(0.0, x);
+          final bandRight = math.min(size.width, endX);
+          if (bandRight > bandLeft + 1.0) {
+            final past = end < time;
+            _riskFillPaint.color =
+                _riskColorOf(mark.level).withValues(alpha: past ? 0.08 : 0.14);
+            canvas.drawRRect(
+              RRect.fromLTRBR(
+                bandLeft,
+                noteY - 9.0,
+                bandRight,
+                noteY + 9.0,
+                const Radius.circular(6),
+              ),
+              _riskFillPaint,
+            );
+          }
+        }
+      }
+    }
+
     final guide = _guidePaint..color = scheme.outlineVariant;
-    canvas.drawLine(const Offset(0, noteY), Offset(size.width, noteY), guide);
+    canvas.drawLine(Offset(0, noteY), Offset(size.width, noteY), guide);
+
+    // 第 2 层：HOLD 长按持续条带（位于主节拍线之上，支持重叠双轨）。
+    if (timeline.holds.isNotEmpty) {
+      final holdStart = timeline.firstHoldAtOrAfter(
+        time - (headX + 16.0) / scale - timeline.maxHoldSpan,
+      );
+      for (var i = holdStart; i < timeline.holds.length; i++) {
+        final h = timeline.holds[i];
+        final xStart = headX + (h.start - time) * scale;
+        if (xStart > size.width + 8.0) break;
+        final xEnd = headX + (h.end - time) * scale;
+        if (xEnd < -8.0) continue;
+        final cy = h.lane == 0 ? noteY - 16.5 : noteY - 10.5;
+        final past = h.end < time;
+        final baseColor = h.isBreak
+            ? _breakColor
+            : (h.isTouch ? _holdTouchColor : _holdTapColor);
+        // 起点垂线连向主线，表明此长按条属于哪个拍点。
+        if (xStart >= -4.0 && xStart <= size.width + 4.0) {
+          _holdStrokePaint.color = baseColor.withValues(alpha: past ? 0.18 : 0.42);
+          canvas.drawLine(Offset(xStart, cy + 2.5), Offset(xStart, noteY), _holdStrokePaint);
+        }
+        final left = math.max(-6.0, xStart);
+        final right = math.min(size.width + 6.0, math.max(xStart + 3.0, xEnd));
+        final rect = RRect.fromLTRBR(
+          left,
+          cy - 2.5,
+          right,
+          cy + 2.5,
+          const Radius.circular(2.5),
+        );
+        _holdFillPaint.color = baseColor.withValues(alpha: past ? 0.16 : 0.34);
+        canvas.drawRRect(rect, _holdFillPaint);
+        _holdStrokePaint.color = baseColor.withValues(alpha: past ? 0.32 : 0.85);
+        canvas.drawRRect(rect, _holdStrokePaint);
+        if (xEnd >= -4.0 && xEnd <= size.width + 4.0) {
+          _holdFillPaint.color = baseColor.withValues(alpha: past ? 0.38 : 0.95);
+          canvas.drawRRect(
+            RRect.fromLTRBR(
+              xEnd - 1.25,
+              cy - 3.5,
+              xEnd + 1.25,
+              cy + 3.5,
+              const Radius.circular(1.2),
+            ),
+            _holdFillPaint,
+          );
+        }
+      }
+    }
+
+    // 第 4 层：SLIDE 滑条等待延迟线与滑行持续条（位于主节拍线之下，支持重叠双轨）。
+    if (timeline.slides.isNotEmpty) {
+      final slideStart = timeline.firstSlideAtOrAfter(
+        time - (headX + 16.0) / scale - timeline.maxSlideSpan,
+      );
+      for (var i = slideStart; i < timeline.slides.length; i++) {
+        final s = timeline.slides[i];
+        final xHead = headX + (s.headTime - time) * scale;
+        if (xHead > size.width + 8.0) break;
+        final xEnd = headX + (s.end - time) * scale;
+        if (xEnd < -8.0) continue;
+        final xMove = headX + (s.moveStart - time) * scale;
+        final cy = s.lane == 0 ? noteY + 12.0 : noteY + 18.5;
+        final past = s.end < time;
+        final baseColor = s.isBreak ? _breakColor : _slideColor;
+
+        // 从星头引出虚线等待段，直观展示「拍完星头等多久才起滑」。
+        if (s.hasHead && xHead >= -4.0 && xHead <= size.width + 4.0) {
+          _slideStrokePaint.color =
+              baseColor.withValues(alpha: past ? 0.16 : 0.38);
+          canvas.drawLine(
+            Offset(xHead, noteY + 2.0),
+            Offset(xHead, cy),
+            _slideStrokePaint,
+          );
+        }
+        if (xMove > xHead + 3.0) {
+          _slideStrokePaint.color =
+              baseColor.withValues(alpha: past ? 0.20 : 0.54);
+          var dx = math.max(-6.0, xHead);
+          final dashEnd = math.min(size.width + 6.0, xMove);
+          while (dx < dashEnd) {
+            final segEnd = math.min(dx + 3.0, dashEnd);
+            canvas.drawLine(
+              Offset(dx, cy),
+              Offset(segEnd, cy),
+              _slideStrokePaint,
+            );
+            dx += 6.0;
+          }
+        }
+        if (xMove >= -4.0 && xMove <= size.width + 4.0) {
+          _slideFillPaint.color =
+              baseColor.withValues(alpha: past ? 0.35 : 0.90);
+          canvas.drawCircle(Offset(xMove, cy), 2.0, _slideFillPaint);
+        }
+
+        // 滑行持续段：半透明胶囊 + 描边 + 向右流动箭纹 + 终点竖帽。
+        final barLeft = math.max(-6.0, xMove);
+        final barRight = math.min(size.width + 6.0, math.max(xMove + 3.0, xEnd));
+        if (barRight > barLeft) {
+          final rect = RRect.fromLTRBR(
+            barLeft,
+            cy - 2.75,
+            barRight,
+            cy + 2.75,
+            const Radius.circular(2.75),
+          );
+          _slideFillPaint.color =
+              baseColor.withValues(alpha: past ? 0.14 : 0.28);
+          canvas.drawRRect(rect, _slideFillPaint);
+          _slideStrokePaint.color =
+              baseColor.withValues(alpha: past ? 0.30 : 0.82);
+          canvas.drawRRect(rect, _slideStrokePaint);
+
+          // 内部方向箭纹（每隔 10px 绘制一个精致 ›，避免短条拥挤）。
+          final innerStart = math.max(xMove + 5.0, 2.0);
+          final innerEnd = math.min(xEnd - 4.0, size.width - 2.0);
+          if (innerEnd - innerStart >= 6.0) {
+            _slideStrokePaint.color =
+                baseColor.withValues(alpha: past ? 0.28 : 0.88);
+            for (var ax = innerStart; ax <= innerEnd; ax += 10.0) {
+              _chevronPath.reset();
+              _chevronPath.moveTo(ax - 1.8, cy - 1.7);
+              _chevronPath.lineTo(ax + 0.8, cy);
+              _chevronPath.lineTo(ax - 1.8, cy + 1.7);
+              canvas.drawPath(_chevronPath, _slideStrokePaint);
+            }
+          }
+        }
+        if (xEnd >= -4.0 && xEnd <= size.width + 4.0) {
+          _slideFillPaint.color =
+              baseColor.withValues(alpha: past ? 0.38 : 0.96);
+          canvas.drawRRect(
+            RRect.fromLTRBR(
+              xEnd - 1.25,
+              cy - 3.6,
+              xEnd + 1.25,
+              cy + 3.6,
+              const Radius.circular(1.2),
+            ),
+            _slideFillPaint,
+          );
+        }
+      }
+    }
+
+    // 用区间表统一避让 BPM 与风险标签，避免右侧 BPM 标签阻塞左侧风险标签。
+    _occupiedTop.clear();
     final bpmChanges = timeline.bpmChanges;
     if (bpmChanges.isNotEmpty) {
       final bpmStart = timeline.firstBpmChangeAtOrAfter(
         time - (headX + 80.0) / scale,
       );
-      var lastBpmLabelRight = double.negativeInfinity;
       for (var i = bpmStart; i < bpmChanges.length; i++) {
         final change = bpmChanges[i];
         final x = headX + (change.time - time) * scale;
@@ -860,15 +1441,62 @@ class _RhythmTrackPainter extends CustomPainter {
         _bpmLinePaint.color = color.withValues(alpha: past ? 0.35 : 0.85);
         canvas.drawLine(
           Offset(x, 2.0),
-          Offset(x, size.height - 4.0),
+          Offset(x, size.height - 17.0),
           _bpmLinePaint,
         );
         if (i < bpmLabels.length) {
           final label = bpmLabels[i];
           final dx = x + 3.0;
-          if (dx >= lastBpmLabelRight + 4.0 && dx + label.width > 0.0) {
-            label.paint(canvas, Offset(dx, 1.0));
-            lastBpmLabelRight = dx + label.width;
+          if (dx + label.width > 0.0 &&
+              _canPlaceTopLabel(dx, dx + label.width)) {
+            label.paint(canvas, Offset(dx, hasRisks ? 3.5 : 1.0));
+          }
+        }
+      }
+    }
+    final topLabels = <(TextPainter label, double dx, double dy, Color bg)>[];
+    if (hasRisks) {
+      for (var i = riskStart; i < riskMarks.length; i++) {
+        final mark = riskMarks[i];
+        final x = headX + (mark.time - time) * scale;
+        if (x > size.width + 64.0) break;
+        if (x < -64.0) continue;
+        final past = mark.time < time;
+        final color = _riskColorOf(mark.level);
+        // 竖线止于底部细分数字上方，底部保留紧凑圆角锚点避免压字。
+        if (x >= -8.0 && x <= size.width + 8.0) {
+          _riskPaint.color = color.withValues(alpha: past ? 0.22 : 0.65);
+          canvas.drawLine(
+            Offset(x, 16.0),
+            Offset(x, size.height - 18.0),
+            _riskPaint,
+          );
+          _riskFillPaint.color = color.withValues(alpha: past ? 0.32 : 0.90);
+          canvas.drawRRect(
+            RRect.fromLTRBR(
+              x - 4.0,
+              size.height - 4.5,
+              x + 4.0,
+              size.height - 1.5,
+              const Radius.circular(1.5),
+            ),
+            _riskFillPaint,
+          );
+        }
+        final label = riskLabels['${mark.level.index}|${mark.tag}'];
+        if (label != null) {
+          final pillWidth = label.width + 8.0;
+          // 使用真实物理横坐标配合外层裁切，让标签与竖线同步滑入滑出。
+          final dx = x - pillWidth / 2;
+          if (dx + pillWidth > 0.0 &&
+              dx < size.width &&
+              _canPlaceTopLabel(dx, dx + pillWidth)) {
+            topLabels.add((
+              label,
+              dx,
+              2.0,
+              color.withValues(alpha: past ? 0.16 : 0.28),
+            ));
           }
         }
       }
@@ -891,58 +1519,133 @@ class _RhythmTrackPainter extends CustomPainter {
       final past = mark.time < time;
       final nearHead = (x - headX).abs() < 5;
       hit |= nearHead;
-      final accent = switch (mark.accent) {
-        _NoteAccent.tap => scheme.primary,
-        _NoteAccent.touch => scheme.secondary,
-        _NoteAccent.sustain => scheme.tertiary,
-        _NoteAccent.breakNote => scheme.error,
-      };
-      final radius = (math.min(nextGap, previousGap) * .35).clamp(1.5, 6.0);
+      final alpha = past && !nearHead ? 0.36 : 1.0;
+      final radius = (math.min(nextGap, previousGap) * .34).clamp(1.8, 5.8);
       final center = Offset(x, noteY);
-      paint.color = accent.withValues(alpha: past && !nearHead ? .35 : 1);
-      if (mark.simultaneous && radius > 3) {
-        paint
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2;
-        canvas.drawCircle(center, radius + 2, paint);
-        paint.style = PaintingStyle.fill;
-      }
-      if (mark.accent == _NoteAccent.breakNote) {
-        canvas.save();
-        canvas.translate(x, noteY);
-        canvas.rotate(math.pi / 4);
-        canvas.drawRect(
-            Rect.fromCenter(
-              center: Offset.zero,
-              width: radius * 1.65,
-              height: radius * 1.65,
-            ),
-            paint);
-        canvas.restore();
-      } else {
-        canvas.drawCircle(center, radius, paint);
+
+      switch (mark.accent) {
+        case _NoteAccent.star:
+        case _NoteAccent.breakStar:
+          final isBreakStar = mark.accent == _NoteAccent.breakStar;
+          final starR = isBreakStar
+              ? radius.clamp(5.0, 7.6)
+              : radius.clamp(4.4, 6.9);
+          final fillColor = isBreakStar
+              ? _breakColor
+              : (mark.simultaneous ? _eachStarColor : _starColor);
+          final strokeColor = isBreakStar
+              ? _eachStarColor
+              : (mark.simultaneous ? const Color(0xFFFFF8E1) : const Color(0xFFB2EBF2));
+          _buildStarPath(x, noteY, starR);
+          paint
+            ..style = PaintingStyle.fill
+            ..color = fillColor.withValues(alpha: alpha);
+          canvas.drawPath(_starPath, paint);
+          _holdStrokePaint.color = strokeColor.withValues(alpha: alpha * 0.85);
+          canvas.drawPath(_starPath, _holdStrokePaint);
+        case _NoteAccent.breakNote:
+          paint
+            ..style = PaintingStyle.fill
+            ..color = _breakColor.withValues(alpha: alpha);
+          if (mark.simultaneous && radius > 3) {
+            paint
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.2;
+            canvas.drawCircle(center, radius + 2.2, paint);
+            paint.style = PaintingStyle.fill;
+          }
+          canvas.save();
+          canvas.translate(x, noteY);
+          canvas.rotate(math.pi / 4);
+          canvas.drawRect(
+              Rect.fromCenter(
+                center: Offset.zero,
+                width: radius * 1.65,
+                height: radius * 1.65,
+              ),
+              paint);
+          canvas.restore();
+        case _NoteAccent.hold:
+          final holdColor = mark.simultaneous ? _eachStarColor : _holdTapColor;
+          paint
+            ..style = PaintingStyle.fill
+            ..color = holdColor.withValues(alpha: alpha);
+          canvas.drawCircle(center, radius, paint);
+          paint.color = scheme.surfaceContainerLowest.withValues(alpha: alpha * 0.85);
+          canvas.drawCircle(center, radius * 0.42, paint);
+        case _NoteAccent.touch:
+          final touchColor = _holdTouchColor;
+          paint
+            ..style = PaintingStyle.fill
+            ..color = touchColor.withValues(alpha: alpha * 0.25);
+          canvas.drawCircle(center, radius, paint);
+          paint
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5
+            ..color = touchColor.withValues(alpha: alpha);
+          canvas.drawCircle(center, radius, paint);
+          paint.style = PaintingStyle.fill;
+        case _NoteAccent.tap:
+          final tapColor = mark.simultaneous ? _eachStarColor : scheme.primary;
+          paint
+            ..style = PaintingStyle.fill
+            ..color = tapColor.withValues(alpha: alpha);
+          if (mark.simultaneous && radius > 3) {
+            paint
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.2;
+            canvas.drawCircle(center, radius + 2, paint);
+            paint.style = PaintingStyle.fill;
+          }
+          canvas.drawCircle(center, radius, paint);
       }
 
       final text = layout.labels[i];
       if (text != null) {
         text.paint(
           canvas,
-          Offset(x - text.width / 2, size.height - text.height - 7),
+          Offset(x - text.width / 2, size.height - text.height - 6),
         );
       }
     }
     final headPaint = _headPaint..color = scheme.primary;
     final center = Offset(headX, noteY);
+    if (activeHeadRisk != null) {
+      canvas.drawCircle(
+        center,
+        15,
+        paint..color = _riskColorOf(activeHeadRisk).withValues(alpha: .22),
+      );
+    }
     if (hit) {
       canvas.drawCircle(
           center, 13, paint..color = scheme.primary.withValues(alpha: .18));
     }
-    canvas.drawLine(Offset(headX, 0), Offset(headX, noteY - 9), headPaint);
-    canvas.drawLine(Offset(headX, noteY + 9), Offset(headX, 37), headPaint);
+    final headTop = hasRisks ? 17.0 : 4.0;
+    canvas.drawLine(Offset(headX, headTop), Offset(headX, noteY - 9), headPaint);
+    canvas.drawLine(Offset(headX, noteY + 9), Offset(headX, noteY + 22), headPaint);
     canvas.drawCircle(center, 9, headPaint);
     canvas.drawRRect(
-        RRect.fromLTRBR(headX - 4, 0, headX + 4, 4, const Radius.circular(1)),
+        RRect.fromLTRBR(headX - 3, headTop, headX + 3, headTop + 3,
+            const Radius.circular(1)),
         paint..color = scheme.primary);
+    // 顶部风险标签胶囊绘制在播放头之上，保证经过播放头时文字仍锐利可读。
+    for (final (label, dx, dy, bg) in topLabels) {
+      final pillWidth = label.width + 8.0;
+      _riskFillPaint.color = scheme.surfaceContainerLowest.withValues(alpha: 0.75);
+      canvas.drawRRect(
+        RRect.fromLTRBR(dx, dy, dx + pillWidth, dy + label.height + 3.0,
+            const Radius.circular(4)),
+        _riskFillPaint,
+      );
+      _riskFillPaint.color = bg;
+      canvas.drawRRect(
+        RRect.fromLTRBR(dx, dy, dx + pillWidth, dy + label.height + 3.0,
+            const Radius.circular(4)),
+        _riskFillPaint,
+      );
+      label.paint(canvas, Offset(dx + 4.0, dy + 1.5));
+    }
     canvas.restore();
   }
 
@@ -953,5 +1656,7 @@ class _RhythmTrackPainter extends CustomPainter {
       scheme != oldDelegate.scheme ||
       layoutLabels != oldDelegate.layoutLabels ||
       bpmLabels != oldDelegate.bpmLabels ||
+      !identical(riskMarks, oldDelegate.riskMarks) ||
+      riskLabels != oldDelegate.riskLabels ||
       speed != oldDelegate.speed;
 }

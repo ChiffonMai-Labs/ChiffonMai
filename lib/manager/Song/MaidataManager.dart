@@ -381,11 +381,13 @@ class MaidataManager {
         _legacySingleMaidata.containsKey(songId);
   }
 
-  int get cachedCount => {
+  Set<String> get cachedSongIds => {
         ..._memoryCache.keys,
         ..._diskCachedIds,
         ..._legacySingleMaidata.keys,
-      }.length;
+      };
+
+  int get cachedCount => cachedSongIds.length;
 
   bool get isCacheReady =>
       cachedCount > 0 || (_catalog != null && _catalog!.isNotEmpty);

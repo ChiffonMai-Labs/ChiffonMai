@@ -2054,6 +2054,25 @@ extension _SongInfoLayout on _SongInfoPageState {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
         child: _buildTagsSection(accentColor),
       ),
+      if (_maidataInoteByDiffIndex[_currentDiffIndex]
+          case final String text) ...[
+        const SizedBox(height: 12),
+        SlideRiskTile(
+          key: ValueKey((widget.songId, _currentDiffIndex, text)),
+          text: text,
+          id: widget.songId,
+          title: _songData!['basic_info']['title'].toString(),
+          type: _songData!['type'].toString(),
+          levelText: switch (_songData!['level']) {
+            final List levels when _currentDiffIndex < levels.length =>
+              widget.songId.trim() == '11879'
+                  ? '0'
+                  : levels[_currentDiffIndex]?.toString(),
+            _ => null,
+          },
+          index: _isUtageSong ? ChartDifficulty.utage : _currentDiffIndex,
+        ),
+      ],
     ];
   }
 

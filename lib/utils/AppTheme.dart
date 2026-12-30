@@ -848,6 +848,16 @@ class AppTheme {
 
 /// 主题感知的颜色访问器 — 新代码使用这些方法替代硬编码颜色
 class AppColors {
+  /// 等级只给数字着色，和身份徽章、谱面难度分开。
+  static Color experienceLevel(ColorScheme scheme, int level) {
+    final dark = scheme.brightness == Brightness.dark;
+    if (level >= 50) return dark ? const Color(0xffffcd78) : const Color(0xff925000);
+    if (level >= 30) return dark ? const Color(0xffdfbaff) : const Color(0xff7736a8);
+    if (level >= 20) return dark ? const Color(0xff99ceff) : const Color(0xff195ea0);
+    if (level >= 10) return dark ? const Color(0xff75dfc2) : const Color(0xff006c54);
+    return scheme.onSurfaceVariant;
+  }
+
   /// 全屏音乐播放器的独立配色，对齐参考图的深色背景与浅蓝控制按钮。
   static ColorScheme musicPlayerScheme(Brightness brightness) {
     final dark = brightness == Brightness.dark;
@@ -1006,6 +1016,30 @@ class AppColors {
       brightness == Brightness.dark
           ? const Color(0xFF9CC7F0)
           : const Color(0xFF1565C0);
+
+  /// 柔和警告底色（易蹭、慢星提醒等），配 [warningForeground] 使用
+  static Color warningSurface(Brightness brightness) =>
+      brightness == Brightness.dark
+          ? const Color(0xFF3E2D14)
+          : const Color(0xFFFFF3E0);
+
+  /// 柔和警告前景色
+  static Color warningForeground(Brightness brightness) =>
+      brightness == Brightness.dark
+          ? const Color(0xFFFFCC80)
+          : const Color(0xFFB45309);
+
+  /// 柔和风险底色（高风险冲突、未分配等），配 [dangerForeground] 使用
+  static Color dangerSurface(Brightness brightness) =>
+      brightness == Brightness.dark
+          ? const Color(0xFF421E24)
+          : const Color(0xFFFDECEE);
+
+  /// 柔和风险前景色
+  static Color dangerForeground(Brightness brightness) =>
+      brightness == Brightness.dark
+          ? const Color(0xFFFF9AA2)
+          : const Color(0xFFC62828);
 
   /// 排行榜前三名底色（暖色点缀，暗色主题下降饱和）
   static Color podiumSurface(Brightness brightness) =>

@@ -1882,8 +1882,13 @@ class SimaiPlayerPage extends StatefulWidget {
   final String? title;
   /// 竖屏预览标题栏扩展，不改变游玩和导出使用的曲名。
   final Widget? previewTitle;
+  /// 预览首帧就绪后触发（不阻塞加载）。
+  final VoidCallback? onPreviewReady;
   final Widget Function(ButtonStyle style)? notesAction;
   final Widget Function(ButtonStyle style)? practiceAction;
+  /// 合并后的竖屏顶栏「谱面工具」入口，传入时替换 notes / practice / 源码三枚独立按钮。
+  final Widget Function(ButtonStyle style, VoidCallback toggleSourceOverlay)?
+      toolsAction;
   final VoidCallback? onBack;
   final bool disposeController;
   final SimaiVideoMetadata? videoExportMetadata;
@@ -1924,8 +1929,10 @@ class SimaiPlayerPage extends StatefulWidget {
     this.gameplayController,
     this.title,
     this.previewTitle,
+    this.onPreviewReady,
     this.notesAction,
     this.practiceAction,
+    this.toolsAction,
     this.onBack,
     this.disposeController = true,
     this.videoExportMetadata,
@@ -2091,6 +2098,7 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
     if (!mounted || !_isLoading) return;
     setState(() => _isLoading = false);
     _startHideTimer();
+    widget.onPreviewReady?.call();
   }
 
   Future<void> _checkVideoExportSupport() async {
@@ -4205,7 +4213,8 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         elevation: 0,
-        leadingWidth: 58,
+        leadingWidth: 54,
+        titleSpacing: 4,
         leading: Navigator.canPop(context) || widget.onBack != null
             ? Padding(
                 padding: const EdgeInsets.only(left: 12),
@@ -4228,27 +4237,38 @@ class _SimaiPlayerPageState extends State<SimaiPlayerPage> {
               )
             : null,
         actions: [
-          if (widget.notesAction != null) ...[
-            Center(child: widget.notesAction!(barButtonStyle)),
-            const SizedBox(width: 8),
-          ],
-          if (widget.practiceAction != null) ...[
-            Center(child: widget.practiceAction!(barButtonStyle)),
-            const SizedBox(width: 8),
-          ],
-          Center(
-            child: SizedBox(
-              width: 38,
-              height: 38,
-              child: IconButton(
-                tooltip: 'Simai 源码',
-                style: barButtonStyle,
-                icon: const Icon(Icons.code_rounded, size: 20),
-                onPressed: () => _playerKey.currentState?.toggleSourceOverlay(),
+          if (widget.toolsAction != null) ...[
+            Center(
+              child: widget.toolsAction!(
+                barButtonStyle,
+                () => _playerKey.currentState?.toggleSourceOverlay(),
               ),
             ),
-          ),
-          const SizedBox(width: 8),
+            const SizedBox(width: 8),
+          ] else ...[
+            if (widget.notesAction != null) ...[
+              Center(child: widget.notesAction!(barButtonStyle)),
+              const SizedBox(width: 8),
+            ],
+            if (widget.practiceAction != null) ...[
+              Center(child: widget.practiceAction!(barButtonStyle)),
+              const SizedBox(width: 8),
+            ],
+            Center(
+              child: SizedBox(
+                width: 38,
+                height: 38,
+                child: IconButton(
+                  tooltip: 'Simai 源码',
+                  style: barButtonStyle,
+                  icon: const Icon(Icons.code_rounded, size: 20),
+                  onPressed: () =>
+                      _playerKey.currentState?.toggleSourceOverlay(),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
           Builder(
             builder: (context) => Center(
               child: SizedBox(

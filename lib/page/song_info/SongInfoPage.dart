@@ -40,6 +40,7 @@ import 'package:my_first_flutter_app/manager/LuoXue/LuoXueSongsManager.dart';
 import 'package:my_first_flutter_app/entity/DivingFish/Song.dart';
 import 'package:my_first_flutter_app/page/ChartPlay/SongMaidataPage.dart';
 import '../ChartPlay/ChartPlaybackPicker.dart';
+import '../ChartPlay/SlideRiskPage.dart' show SlideRiskTile;
 import '../../manager/Song/MaidataManager.dart';
 import 'package:my_first_flutter_app/service/SongInfo/SongInfoService.dart';
 import 'package:my_first_flutter_app/service/SongInfo/SongUnlockService.dart';

@@ -168,6 +168,8 @@ class PlayZoneHubPageState extends State<PlayZoneHubPage> {
           const SizedBox(height: AppDesignTokens.cardGap),
           buildPlayMediaRow(context, _player),
           const SizedBox(height: AppDesignTokens.cardGap),
+          buildPlayRiskCard(context),
+          const SizedBox(height: AppDesignTokens.cardGap),
           buildAttendanceMapsCard(context),
           const SizedBox(height: AppDesignTokens.cardGap),
           const FriendLinkCarousel(),
