@@ -28,6 +28,7 @@ import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 import '../../widgets/LxnsAssetImage.dart';
 import '../../widgets/NoRipple.dart';
+import '../../widgets/SettingsGroupUi.dart';
 import '../../widgets/SmoothLinearProgressIndicator.dart';
 import '../../widgets/SubMonitorPreviewCanvas.dart';
 import 'TrackStartPreviewPage.dart';
@@ -77,6 +78,7 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
   bool _loadingDraft = true;
   bool _onlyOwned = false;
   bool _sortDescending = false;
+  bool _travelParamsExpanded = false;
   int _activeTravelSlot = 0;
 
   List<SubMonitorPreset> _presets = const [];
@@ -895,12 +897,16 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
                         ),
                       ),
                       const SizedBox(height: 10),
+                      // 第二层：轻量图标+短标签工具带，区分开关态与操作/跳转态。
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(
                           children: [
-                            FilterPill(
-                              label: '嵌合参考线',
+                            _buildCanvasToolChip(
+                              context,
+                              icon: Icons.grid_on_rounded,
+                              label: '参考线',
+                              isToggle: true,
                               selected: _showOcclusionGuide,
                               onTap: () {
                                 setState(
@@ -910,16 +916,37 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
                                 _saveUiStateNow();
                               },
                             ),
-                            const SizedBox(width: 10),
-                            FilterPill(
-                              label: '全屏放大',
-                              selected: false,
+                            if (_ownedSnapshot != null) ...[
+                              const SizedBox(width: 5),
+                              _buildCanvasToolChip(
+                                context,
+                                icon: Icons.check_circle_outline_rounded,
+                                label: '仅已持有',
+                                isToggle: true,
+                                selected: _onlyOwned,
+                                onTap: () {
+                                  setState(() => _onlyOwned = !_onlyOwned);
+                                  _saveUiStateNow();
+                                },
+                              ),
+                            ],
+                            Container(
+                              width: 1,
+                              height: 22,
+                              margin: const EdgeInsets.symmetric(horizontal: 6),
+                              color: AppSurfaces.hairline(context),
+                            ),
+                            _buildCanvasToolChip(
+                              context,
+                              icon: Icons.open_in_full_rounded,
+                              label: '全屏',
                               onTap: _openFullscreen,
                             ),
-                            const SizedBox(width: 10),
-                            FilterPill(
-                              label: '主屏开场',
-                              selected: false,
+                            const SizedBox(width: 5),
+                            _buildCanvasToolChip(
+                              context,
+                              icon: Icons.smart_display_outlined,
+                              label: '开场',
                               onTap: () {
                                 Navigator.push(
                                   context,
@@ -933,16 +960,21 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
                                 );
                               },
                             ),
-                            const SizedBox(width: 10),
-                            FilterPill(
-                              label: '导入账号',
-                              selected: false,
+                            const SizedBox(width: 5),
+                            _buildCanvasToolChip(
+                              context,
+                              icon: Icons.person_outline_rounded,
+                              label: '导入',
                               onTap: _importFromAccount,
                             ),
-                            const SizedBox(width: 10),
-                            FilterPill(
-                              label: _fontPillLabel(fontSvc),
-                              selected: fontSvc.isLoaded,
+                            const SizedBox(width: 5),
+                            _buildCanvasToolChip(
+                              context,
+                              icon: fontSvc.isLoaded
+                                  ? Icons.check_rounded
+                                  : Icons.text_fields_rounded,
+                              label: _fontShortLabel(fontSvc),
+                              accent: fontSvc.isLoaded,
                               onTap: fontSvc.isDownloading
                                   ? null
                                   : fontSvc.isLoaded
@@ -952,17 +984,6 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
                                           )
                                       : _triggerFontDownload,
                             ),
-                            if (_ownedSnapshot != null) ...[
-                              const SizedBox(width: 10),
-                              FilterPill(
-                                label: '仅已持有',
-                                selected: _onlyOwned,
-                                onTap: () {
-                                  setState(() => _onlyOwned = !_onlyOwned);
-                                  _saveUiStateNow();
-                                },
-                              ),
-                            ],
                           ],
                         ),
                       ),
@@ -972,7 +993,7 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
                 Expanded(
                   child: Container(
                     decoration: BoxDecoration(
-                      color: AppSurfaces.card(context),
+                      color: cs.surface,
                       borderRadius: const BorderRadius.vertical(
                         top: Radius.circular(AppDesignTokens.radiusCard),
                       ),
@@ -980,7 +1001,8 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
                     clipBehavior: Clip.antiAlias,
                     child: Column(
                       children: [
-                        Padding(
+                        Container(
+                          color: AppSurfaces.card(context),
                           padding: const EdgeInsets.only(top: 4),
                           child: NoRipple(
                             child: UnderlineTabs(
@@ -989,6 +1011,10 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
                               onChanged: _selectTab,
                             ),
                           ),
+                        ),
+                        Container(
+                          height: 0.75,
+                          color: AppSurfaces.hairline(context),
                         ),
                         Expanded(
                           child: PageView(
@@ -1019,15 +1045,72 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
     );
   }
 
-  String _fontPillLabel(SubMonitorFontService svc) {
-    if (svc.isLoaded) return '机台字体 ✓';
+  String _fontShortLabel(SubMonitorFontService svc) {
+    if (svc.isLoaded) return '字体';
     if (svc.isDownloading) {
       final pct = svc.downloadProgress;
-      return pct == null
-          ? '字体下载中…'
-          : '下载 ${(pct * 100).round()}%';
+      return pct == null ? '下载中' : '${(pct * 100).round()}%';
     }
-    return '下载机台字体';
+    return '字体';
+  }
+
+  /// 画布下方轻量工具带：区分开关态（主色浅底+描边）与操作/跳转态（柔和凹槽）。
+  Widget _buildCanvasToolChip(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    VoidCallback? onTap,
+    bool isToggle = false,
+    bool selected = false,
+    bool accent = false,
+  }) {
+    final cs = Theme.of(context).colorScheme;
+    final active = (isToggle && selected) || accent;
+    final bgColor = active
+        ? cs.primary.withValues(alpha: 0.12)
+        : (isToggle ? Colors.transparent : AppSurfaces.inset(context));
+    final borderColor = active
+        ? cs.primary.withValues(alpha: 0.35)
+        : (isToggle ? cs.outlineVariant.withValues(alpha: 0.7) : Colors.transparent);
+    final fgColor = active
+        ? cs.primary
+        : (isToggle ? cs.onSurfaceVariant : cs.onSurface);
+    return PressScale(
+      scale: 0.95,
+      child: Material(
+        color: bgColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: borderColor, width: 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          splashFactory: NoSplash.splashFactory,
+          highlightColor: Colors.transparent,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 15, color: fgColor),
+                const SizedBox(width: 4),
+                Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: fgColor,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildFramesTab(BuildContext context) {
@@ -1509,141 +1592,174 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
     return CustomScrollView(
       slivers: [
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
+          padding: const EdgeInsets.fromLTRB(
+            AppDesignTokens.gutter,
+            14,
+            AppDesignTokens.gutter,
+            12,
+          ),
           sliver: SliverToBoxAdapter(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildSectionLabel(context, '玩家信息'),
-                Row(
+                SettingsGroup(
+                  title: '玩家信息',
                   children: [
-                    Expanded(
-                      flex: 3,
-                      child: TextField(
-                        controller: _nameCtrl,
-                        decoration: _labeledInputDecoration(
-                          context,
-                          labelText: '玩家昵称（机台将转为全角）',
-                        ),
-                        onChanged: (v) => _updateConfig(
-                          _config.copyWith(playerName: v),
-                          coalesce: true,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      flex: 2,
-                      child: TextField(
-                        controller: _ratingCtrl,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(5),
+                    Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                flex: 3,
+                                child: TextField(
+                                  controller: _nameCtrl,
+                                  decoration: _labeledInputDecoration(
+                                    context,
+                                    labelText: '玩家昵称（机台将转为全角）',
+                                  ),
+                                  onChanged: (v) => _updateConfig(
+                                    _config.copyWith(playerName: v),
+                                    coalesce: true,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                flex: 2,
+                                child: TextField(
+                                  controller: _ratingCtrl,
+                                  keyboardType: TextInputType.number,
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                    LengthLimitingTextInputFormatter(5),
+                                  ],
+                                  decoration: _labeledInputDecoration(
+                                    context,
+                                    labelText: 'Rating (0–99999)',
+                                  ),
+                                  onChanged: (v) {
+                                    final parsed = int.tryParse(v.trim());
+                                    if (parsed != null) {
+                                      final clamped = parsed.clamp(0, 99999);
+                                      _updateConfig(
+                                        _config.copyWith(rating: clamped),
+                                        coalesce: true,
+                                      );
+                                    }
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          const SettingsDivider(indented: false),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _buildDialogPickerField(
+                                  context,
+                                  labelText: '友人对战阶级',
+                                  displayText: _classRankNames[
+                                      _config.classRank.clamp(0, 25)],
+                                  leading: Image.asset(
+                                    'assets/submonitor/UI_CMN_Class_S_${_config.classRank.clamp(0, 25).toString().padLeft(2, '0')}.webp',
+                                    width: 44,
+                                    height: 26,
+                                    fit: BoxFit.contain,
+                                  ),
+                                  onTap: () => _pickClassRank(context),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: _buildDialogPickerField(
+                                  context,
+                                  labelText: '段位徽章',
+                                  displayText:
+                                      _daniNames[_config.daniRank.clamp(0, 23)],
+                                  leading: Image.asset(
+                                    'assets/submonitor/UI_CMN_DaniPlate_${_config.daniRank.clamp(0, 23).toString().padLeft(2, '0')}.webp',
+                                    width: 48,
+                                    height: 22,
+                                    fit: BoxFit.contain,
+                                  ),
+                                  onTap: () => _pickDaniRank(context),
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
-                        decoration: _labeledInputDecoration(
-                          context,
-                          labelText: 'Rating (0–99999)',
-                        ),
-                        onChanged: (v) {
-                          final parsed = int.tryParse(v.trim());
-                          if (parsed != null) {
-                            final clamped = parsed.clamp(0, 99999);
-                            _updateConfig(
-                              _config.copyWith(rating: clamped),
-                              coalesce: true,
-                            );
-                          }
-                        },
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
-                Row(
+                const SizedBox(height: AppDesignTokens.sectionGap),
+                SettingsGroup(
+                  title: '称号',
                   children: [
-                    Expanded(
-                      child: _buildDialogPickerField(
-                        context,
-                        labelText: '友人对战阶级',
-                        displayText:
-                            _classRankNames[_config.classRank.clamp(0, 25)],
-                        leading: Image.asset(
-                          'assets/submonitor/UI_CMN_Class_S_${_config.classRank.clamp(0, 25).toString().padLeft(2, '0')}.webp',
-                          width: 44,
-                          height: 26,
-                          fit: BoxFit.contain,
-                        ),
-                        onTap: () => _pickClassRank(context),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _buildDialogPickerField(
-                        context,
-                        labelText: '段位徽章',
-                        displayText: _daniNames[_config.daniRank.clamp(0, 23)],
-                        leading: Image.asset(
-                          'assets/submonitor/UI_CMN_DaniPlate_${_config.daniRank.clamp(0, 23).toString().padLeft(2, '0')}.webp',
-                          width: 48,
-                          height: 22,
-                          fit: BoxFit.contain,
-                        ),
-                        onTap: () => _pickDaniRank(context),
+                    Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TextField(
+                            controller: _trophyCtrl,
+                            decoration: _labeledInputDecoration(
+                              context,
+                              labelText: '称号文案',
+                            ),
+                            onChanged: (v) => _updateConfig(
+                              _config.copyWith(trophyText: v),
+                              coalesce: true,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          NoRipple(
+                            child: SegmentedTabs(
+                              height: 40,
+                              items: const [
+                                SegmentedTabItem('普通'),
+                                SegmentedTabItem('铜'),
+                                SegmentedTabItem('银'),
+                                SegmentedTabItem('金'),
+                                SegmentedTabItem('虹'),
+                              ],
+                              selectedIndex: _config.trophyColor.index,
+                              onChanged: (idx) => _updateConfig(
+                                _config.copyWith(
+                                  trophyColor:
+                                      SubMonitorTrophyColor.values[idx],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          TextField(
+                            controller: _trophySearchCtrl,
+                            textAlignVertical: TextAlignVertical.center,
+                            decoration: _searchInputDecoration(
+                              context,
+                              hintText: '搜索游戏称号图鉴快速套用（支持 #ID / 条件）…',
+                              query: _trophyQuery,
+                              onClear: () {
+                                _trophySearchCtrl.clear();
+                                setState(() => _trophyQuery = '');
+                                _scheduleCollectionSearch('trophies', '');
+                              },
+                            ),
+                            onChanged: (v) {
+                              setState(() => _trophyQuery = v);
+                              _scheduleCollectionSearch('trophies', v);
+                            },
+                          ),
+                        ],
                       ),
                     ),
                   ],
-                ),
-                const SizedBox(height: 22),
-                _buildSectionLabel(context, '称号'),
-                TextField(
-                  controller: _trophyCtrl,
-                  decoration: _labeledInputDecoration(
-                    context,
-                    labelText: '称号文案',
-                  ),
-                  onChanged: (v) => _updateConfig(
-                    _config.copyWith(trophyText: v),
-                    coalesce: true,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                NoRipple(
-                  child: SegmentedTabs(
-                    height: 40,
-                    items: const [
-                      SegmentedTabItem('普通'),
-                      SegmentedTabItem('铜'),
-                      SegmentedTabItem('银'),
-                      SegmentedTabItem('金'),
-                      SegmentedTabItem('虹'),
-                    ],
-                    selectedIndex: _config.trophyColor.index,
-                    onChanged: (idx) => _updateConfig(
-                      _config.copyWith(
-                        trophyColor: SubMonitorTrophyColor.values[idx],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _trophySearchCtrl,
-                  textAlignVertical: TextAlignVertical.center,
-                  decoration: _searchInputDecoration(
-                    context,
-                    hintText: '搜索游戏称号图鉴快速套用（支持 #ID / 条件）…',
-                    query: _trophyQuery,
-                    onClear: () {
-                      _trophySearchCtrl.clear();
-                      setState(() => _trophyQuery = '');
-                      _scheduleCollectionSearch('trophies', '');
-                    },
-                  ),
-                  onChanged: (v) {
-                    setState(() => _trophyQuery = v);
-                    _scheduleCollectionSearch('trophies', v);
-                  },
                 ),
               ],
             ),
@@ -1666,145 +1782,144 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
               switchOutCurve: Curves.easeInCubic,
               child: !showTrophyResults
                   ? const SizedBox.shrink(key: ValueKey('trophies_hidden'))
-                  : Column(
-                      key: ValueKey(
-                        'trophies|$_trophyQuery|${_loadingTypes.contains('trophies')}|${trophies.length}|${_collectionResultRev['trophies'] ?? 0}',
+                  : Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppDesignTokens.gutter,
+                        0,
+                        AppDesignTokens.gutter,
+                        12,
                       ),
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _searchRefreshProgressBar(
-                          context,
-                          _loadingTypes.contains('trophies') &&
-                              trophies.isNotEmpty,
-                        ),
-                        Container(
-                          height: 1,
-                          color: AppSurfaces.hairline(context),
-                        ),
-                        if (trophies.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            child: Center(
-                              child: Text(
-                                _loadingTypes.contains('trophies')
-                                    ? '正在检索称号…'
-                                    : '没有匹配的称号',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(color: cs.onSurfaceVariant),
-                              ),
+                      child: AppCard(
+                        padding: EdgeInsets.zero,
+                        child: Column(
+                          key: ValueKey(
+                            'trophies|$_trophyQuery|${_loadingTypes.contains('trophies')}|${trophies.length}|${_collectionResultRev['trophies'] ?? 0}',
+                          ),
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _searchRefreshProgressBar(
+                              context,
+                              _loadingTypes.contains('trophies') &&
+                                  trophies.isNotEmpty,
                             ),
-                          )
-                        else
-                          () {
-                            final visibleTrophies =
-                                trophies.take(40).toList(growable: false);
-                            final token =
-                                'trophies|$_trophyQuery|${_collectionResultRev['trophies'] ?? 0}';
-                            return Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                for (var idx = 0;
-                                    idx < visibleTrophies.length;
-                                    idx++) ...[
-                                  if (idx > 0)
-                                    Divider(
-                                      height: 1,
-                                      indent: 16,
-                                      endIndent: 16,
-                                      color: AppSurfaces.hairline(context),
-                                    ),
-                                  _trophyEntrance.wrap(
-                                    token,
-                                    idx,
-                                    maxAnimatedIndex: 10,
-                                    ListTile(
-                                      contentPadding:
-                                          const EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                        vertical: 6,
-                                      ),
-                                      title: Text(
-                                        visibleTrophies[idx].name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      subtitle: visibleTrophies[idx]
-                                                  .description
-                                                  ?.isNotEmpty ==
-                                              true
-                                          ? Text(
-                                              visibleTrophies[idx].description!,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            )
-                                          : null,
-                                      trailing: Text(
-                                        '#${visibleTrophies[idx].id}',
-                                        style: AppTheme.number(
-                                          fontSize: 12,
-                                          color: cs.onSurfaceVariant,
+                            if (trophies.isEmpty)
+                              Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 16),
+                                child: Center(
+                                  child: Text(
+                                    _loadingTypes.contains('trophies')
+                                        ? '正在检索称号…'
+                                        : '没有匹配的称号',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(color: cs.onSurfaceVariant),
+                                  ),
+                                ),
+                              )
+                            else
+                              () {
+                                final visibleTrophies =
+                                    trophies.take(40).toList(growable: false);
+                                final token =
+                                    'trophies|$_trophyQuery|${_collectionResultRev['trophies'] ?? 0}';
+                                return Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    for (var idx = 0;
+                                        idx < visibleTrophies.length;
+                                        idx++) ...[
+                                      if (idx > 0)
+                                        const SettingsDivider(indented: false),
+                                      _trophyEntrance.wrap(
+                                        token,
+                                        idx,
+                                        maxAnimatedIndex: 10,
+                                        ListTile(
+                                          contentPadding:
+                                              const EdgeInsets.symmetric(
+                                            horizontal: 16,
+                                            vertical: 4,
+                                          ),
+                                          title: Text(
+                                            visibleTrophies[idx].name,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: SettingsTypography.rowTitle(
+                                              context,
+                                            ),
+                                          ),
+                                          subtitle: visibleTrophies[idx]
+                                                      .description
+                                                      ?.isNotEmpty ==
+                                                  true
+                                              ? Text(
+                                                  visibleTrophies[idx]
+                                                      .description!,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: SettingsTypography
+                                                      .rowSubtitle(context),
+                                                )
+                                              : null,
+                                          trailing: Text(
+                                            '#${visibleTrophies[idx].id}',
+                                            style: AppTheme.number(
+                                              fontSize: 12,
+                                              color: cs.onSurfaceVariant,
+                                            ),
+                                          ),
+                                          onTap: () {
+                                            FocusManager.instance.primaryFocus
+                                                ?.unfocus();
+                                            final t = visibleTrophies[idx];
+                                            final col =
+                                                SubMonitorTrophyColor.fromCode(
+                                              t.color,
+                                            );
+                                            _updateConfig(
+                                              _config.copyWith(
+                                                trophyText: t.name,
+                                                trophyColor: col,
+                                              ),
+                                              syncControllers: true,
+                                            );
+                                          },
                                         ),
                                       ),
-                                      onTap: () {
-                                        FocusManager.instance.primaryFocus
-                                            ?.unfocus();
-                                        final t = visibleTrophies[idx];
-                                        final col =
-                                            SubMonitorTrophyColor.fromCode(
-                                          t.color,
-                                        );
-                                        _updateConfig(
-                                          _config.copyWith(
-                                            trophyText: t.name,
-                                            trophyColor: col,
-                                          ),
-                                          syncControllers: true,
-                                        );
-                                      },
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            );
-                          }(),
-                      ],
+                                    ],
+                                  ],
+                                );
+                              }(),
+                          ],
+                        ),
+                      ),
                     ),
             ),
           ),
         ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+          padding: const EdgeInsets.fromLTRB(
+            AppDesignTokens.gutter,
+            2,
+            AppDesignTokens.gutter,
+            28,
+          ),
           sliver: SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: SettingsGroup(
+              title: '附加显示',
               children: [
-                _buildSectionLabel(context, '附加显示'),
-                Container(
-                  decoration: BoxDecoration(
-                    color: AppSurfaces.inset(context),
-                    borderRadius: BorderRadius.circular(
-                      AppDesignTokens.radiusMedium,
-                    ),
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  child: Column(
-                    children: [
-                      AppSwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('显示圈子横幅'),
-                        subtitle: const Text('位于姓名框下方，用于测试人物避让'),
-                        value: _config.showCircle,
-                        onChanged: (v) =>
-                            _updateConfig(_config.copyWith(showCircle: v)),
-                      ),
-                      if (_config.showCircle) ...[
-                        const SizedBox(height: 10),
-                        Row(
+                SettingsSwitchRow(
+                  icon: Icons.emoji_events_outlined,
+                  title: '显示圈子横幅',
+                  subtitle: '位于姓名框下方，用于测试人物避让',
+                  value: _config.showCircle,
+                  onChanged: (v) =>
+                      _updateConfig(_config.copyWith(showCircle: v)),
+                  footer: _config.showCircle
+                      ? Row(
                           children: [
                             Expanded(
                               flex: 3,
@@ -1813,7 +1928,6 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
                                 decoration: _labeledInputDecoration(
                                   context,
                                   labelText: '圈子名称',
-                                  fillColor: AppSurfaces.card(context),
                                 ),
                                 onChanged: (v) => _updateConfig(
                                   _config.copyWith(circleName: v),
@@ -1821,7 +1935,7 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: 10),
                             Expanded(
                               flex: 2,
                               child: _buildDialogPickerField(
@@ -1829,7 +1943,6 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
                                 labelText: '等级框',
                                 displayText:
                                     'Rank ${_config.circleRank.clamp(1, 9)}',
-                                fillColor: AppSurfaces.card(context),
                                 leading: Image.asset(
                                   'assets/submonitor/UI_CMN_CircleRank_${_config.circleRank.clamp(1, 9).toString().padLeft(2, '0')}.png',
                                   width: 48,
@@ -1840,20 +1953,18 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
                               ),
                             ),
                           ],
-                        ),
-                        const SizedBox(height: 14),
-                      ],
-                      Divider(height: 16, color: AppSurfaces.hairline(context)),
-                      AppSwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('机台右上角状态（在线 / 币数 / 版本）'),
-                        value: _config.showArcadeHud,
-                        onChanged: (v) =>
-                            _updateConfig(_config.copyWith(showArcadeHud: v)),
-                      ),
-                      if (_config.showArcadeHud) ...[
-                        const SizedBox(height: 10),
-                        Row(
+                        )
+                      : null,
+                ),
+                SettingsSwitchRow(
+                  icon: Icons.display_settings_outlined,
+                  title: '机台右上角状态',
+                  subtitle: '在线标识 · 投币数 · 版本号',
+                  value: _config.showArcadeHud,
+                  onChanged: (v) =>
+                      _updateConfig(_config.copyWith(showArcadeHud: v)),
+                  footer: _config.showArcadeHud
+                      ? Row(
                           children: [
                             Expanded(
                               flex: 3,
@@ -1862,7 +1973,6 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
                                 decoration: _labeledInputDecoration(
                                   context,
                                   labelText: '版本文本',
-                                  fillColor: AppSurfaces.card(context),
                                 ),
                                 onChanged: (v) => _updateConfig(
                                   _config.copyWith(versionLabel: v),
@@ -1870,23 +1980,19 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: 10),
                             Expanded(
                               flex: 2,
                               child: _buildDialogPickerField(
                                 context,
                                 labelText: '投币数',
                                 displayText: '${_config.credits.clamp(0, 9)} 币',
-                                fillColor: AppSurfaces.card(context),
                                 onTap: () => _pickCredits(context),
                               ),
                             ),
                           ],
-                        ),
-                        const SizedBox(height: 14),
-                      ],
-                    ],
-                  ),
+                        )
+                      : null,
                 ),
               ],
             ),
@@ -1911,7 +2017,7 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -1931,86 +2037,195 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
                   },
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
+              // 紧凑摘要条：默认折叠等级滑块与转生下拉，把竖屏高度优先让给伙伴列表。
               Row(
                 children: [
-                  Text(
-                    'Lv.${activeSlot.clampedLevel}',
-                    style: AppTheme.number(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: cs.onSurface,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
                   Expanded(
-                    child: Slider(
-                      min: 1,
-                      max: 9999,
-                      value: activeSlot.clampedLevel.clamp(1, 9999).toDouble(),
-                      onChanged: (v) {
-                        final list = _config.travelSlots.toList();
-                        list[_activeTravelSlot] = activeSlot.copyWith(
-                          level: v.round(),
-                        );
-                        _updateConfig(
-                          _config.copyWith(travelSlots: list),
-                          coalesce: true,
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  SizedBox(
-                    width: 116,
-                    child: _buildDialogPickerField(
-                      context,
-                      labelText: '转生',
-                      displayText: activeSlot.clampedReborn == 0
-                          ? '未转生'
-                          : '${activeSlot.clampedReborn} 转',
-                      leading: activeSlot.clampedReborn > 0
-                          ? Image.asset(
-                              'assets/submonitor/UI_CMN_Chara_RebornStar.png',
-                              width: 18,
-                              height: 18,
-                            )
-                          : null,
-                      onTap: () => _pickTravelReborn(
-                        context,
-                        activeSlot.clampedReborn.clamp(0, 10),
-                        (v) => updateActiveSlot(activeSlot.copyWith(reborn: v)),
+                    child: PressScale(
+                      scale: 0.985,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => setState(
+                          () => _travelParamsExpanded = !_travelParamsExpanded,
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppSurfaces.inset(context),
+                            borderRadius: BorderRadius.circular(
+                              AppDesignTokens.radiusSmall,
+                            ),
+                            border: Border.all(
+                              color: cs.outlineVariant,
+                              width: 0.8,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              if (activeSlot.clampedReborn > 0) ...[
+                                Image.asset(
+                                  'assets/submonitor/UI_CMN_Chara_RebornStar.png',
+                                  width: 16,
+                                  height: 16,
+                                ),
+                                const SizedBox(width: 6),
+                              ],
+                              Expanded(
+                                child: Text(
+                                  'Lv.${activeSlot.clampedLevel} · ${activeSlot.clampedReborn == 0 ? '未转生' : '${activeSlot.clampedReborn} 转'}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTheme.number(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: cs.onSurface,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                _travelParamsExpanded ? '收起' : '调整等级',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: cs.primary,
+                                ),
+                              ),
+                              const SizedBox(width: 2),
+                              AnimatedRotation(
+                                turns: _travelParamsExpanded ? 0.5 : 0,
+                                duration: AppDesignTokens.motion(
+                                  context,
+                                  AppDesignTokens.fastMotion,
+                                ),
+                                curve: Curves.easeOutCubic,
+                                child: Icon(
+                                  Icons.expand_more_rounded,
+                                  size: 18,
+                                  color: cs.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
+                  if (activeSlot.characterId > 0) ...[
+                    const SizedBox(width: 8),
+                    _TransientCheckActionPill(
+                      label: '清空槽位',
+                      onTap: () => updateActiveSlot(
+                        const SubMonitorTravelSlot(characterId: 0, level: 99),
+                      ),
+                    ),
+                  ],
                 ],
               ),
-              const SizedBox(height: 10),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final lv in const [1, 9, 49, 99, 299, 999, 9999]) ...[
-                      FilterPill(
-                        label: 'Lv.$lv',
-                        selected: activeSlot.clampedLevel == lv,
-                        onTap: () => updateActiveSlot(
-                          activeSlot.copyWith(level: lv),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                    if (activeSlot.characterId > 0)
-                      _TransientCheckActionPill(
-                        label: '清空槽位',
-                        onTap: () => updateActiveSlot(
-                          const SubMonitorTravelSlot(characterId: 0, level: 99),
-                        ),
-                      ),
-                  ],
+              AnimatedSize(
+                duration: AppDesignTokens.motion(
+                  context,
+                  AppDesignTokens.fastMotion,
                 ),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: _travelParamsExpanded
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  'Lv.${activeSlot.clampedLevel}',
+                                  style: AppTheme.number(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    color: cs.onSurface,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Slider(
+                                    min: 1,
+                                    max: 9999,
+                                    value: activeSlot.clampedLevel
+                                        .clamp(1, 9999)
+                                        .toDouble(),
+                                    onChanged: (v) {
+                                      final list = _config.travelSlots.toList();
+                                      list[_activeTravelSlot] =
+                                          activeSlot.copyWith(level: v.round());
+                                      _updateConfig(
+                                        _config.copyWith(travelSlots: list),
+                                        coalesce: true,
+                                      );
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                SizedBox(
+                                  width: 116,
+                                  child: _buildDialogPickerField(
+                                    context,
+                                    labelText: '转生',
+                                    displayText: activeSlot.clampedReborn == 0
+                                        ? '未转生'
+                                        : '${activeSlot.clampedReborn} 转',
+                                    leading: activeSlot.clampedReborn > 0
+                                        ? Image.asset(
+                                            'assets/submonitor/UI_CMN_Chara_RebornStar.png',
+                                            width: 18,
+                                            height: 18,
+                                          )
+                                        : null,
+                                    onTap: () => _pickTravelReborn(
+                                      context,
+                                      activeSlot.clampedReborn.clamp(0, 10),
+                                      (v) => updateActiveSlot(
+                                          activeSlot.copyWith(reborn: v)),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  for (final lv in const [
+                                    1,
+                                    9,
+                                    49,
+                                    99,
+                                    299,
+                                    999,
+                                    9999,
+                                  ]) ...[
+                                    FilterPill(
+                                      label: 'Lv.$lv',
+                                      selected: activeSlot.clampedLevel == lv,
+                                      onTap: () => updateActiveSlot(
+                                        activeSlot.copyWith(level: lv),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : const SizedBox.shrink(),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
               TextField(
                 controller: _buddySearchCtrl,
                 textAlignVertical: TextAlignVertical.center,
