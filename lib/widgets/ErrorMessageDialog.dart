@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../l10n/FeatureLocalizations.dart';
 import '../l10n/LocalizationsExtension.dart';
+import '../page/System/LogViewerPage.dart';
 import '../service/System/LogExportService.dart';
 import '../utils/AppDesignTokens.dart';
 import '../utils/AppError.dart';
@@ -127,16 +128,23 @@ class _DiagnosticErrorDialogState extends State<_DiagnosticErrorDialog> {
         context,
         subDir: '日志',
         title: context.l10n.flowChooseWhereToSaveLogs,
+        allowPrivateFallback: false,
       );
       if (!confirmed || !mounted) return;
 
       final file = await LogExportService.instance.export();
       if (!mounted) return;
+      final decodedLast = Uri.decodeFull(file.path).split('/').last;
+      final fileName = file.path.startsWith('content://')
+          ? (decodedLast.toLowerCase().endsWith('.txt')
+              ? decodedLast
+              : 'chiffonmai-log.txt')
+          : file.uri.pathSegments.last;
       await showExportSuccessDialog(
         context,
         title: context.l10n.flowLogsExported,
         filePath: file.path,
-        fileName: file.uri.pathSegments.last,
+        fileName: fileName,
       );
     } catch (e, st) {
       if (mounted) {
@@ -318,19 +326,51 @@ class _DiagnosticErrorDialogState extends State<_DiagnosticErrorDialog> {
             const SizedBox(height: 4),
             Align(
               alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: _exportingLogs ? null : _exportLogs,
-                icon: const Icon(Icons.description_outlined, size: 15),
-                label: Text(l10n.errExportFullLogs),
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  minimumSize: const Size(0, 32),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  textStyle: AppTheme.font(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+              child: Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                alignment: WrapAlignment.end,
+                children: [
+                  TextButton.icon(
+                    onPressed: () {
+                      FocusManager.instance.primaryFocus?.unfocus();
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const LogViewerPage(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.article_outlined, size: 15),
+                    label: Text(l10n.logViewerOpen),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: const Size(0, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      splashFactory: NoSplash.splashFactory,
+                      overlayColor: Colors.transparent,
+                      textStyle: AppTheme.font(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
-                ),
+                  TextButton.icon(
+                    onPressed: _exportingLogs ? null : _exportLogs,
+                    icon: const Icon(Icons.description_outlined, size: 15),
+                    label: Text(l10n.errExportFullLogs),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: const Size(0, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      splashFactory: NoSplash.splashFactory,
+                      overlayColor: Colors.transparent,
+                      textStyle: AppTheme.font(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

@@ -11,6 +11,30 @@ import '../../utils/ExportPathUtil.dart';
 import '../../utils/SensitiveRedactor.dart';
 import '../../utils/WindowDiagnostics.dart';
 
+/// 一次采集的只读报告，查看和导出共用相同的分段与换行。
+@immutable
+class LogReportSnapshot {
+  final DateTime generatedAt;
+  final List<String> headerLines;
+  final List<String> currentSessionLines;
+  final List<String> previousSessionLines;
+
+  const LogReportSnapshot({
+    required this.generatedAt,
+    required this.headerLines,
+    required this.currentSessionLines,
+    required this.previousSessionLines,
+  });
+
+  String get fullText => (StringBuffer()
+        ..writeln(headerLines.join('\n'))
+        ..writeln('--- 上次会话末尾日志（如有） ---')
+        ..writeln(previousSessionLines.join('\n'))
+        ..writeln('--- 本次最近日志 ---')
+        ..writeln(currentSessionLines.join('\n')))
+      .toString();
+}
+
 /// 轻量日志环形缓存。只保留最近 2000 行，用户主动点击时写到公开目录。
 class LogExportService {
   LogExportService._();
@@ -243,38 +267,47 @@ class LogExportService {
     };
   }
 
-  Future<File> export({void Function(String path)? onFallback}) async {
+  Future<LogReportSnapshot> buildReportSnapshot() async {
     await _ready;
-    await _persist();
+    try {
+      await _persist();
+    } catch (_) {
+      // 持久化失败时仍可查看内存里的日志。
+    }
     final info = await PackageInfo.fromPlatform();
     final prefs = await SharedPreferences.getInstance();
-    final report = StringBuffer()
-      ..writeln('ChiffonMai 日志导出')
-      ..writeln('时间: ${DateTime.now().toIso8601String()}')
-      ..writeln('版本: ${info.version}+${info.buildNumber}')
-      ..writeln('本次启动: ${_startedAt.toIso8601String()}')
-      ..writeln(
-          '平台: ${Platform.operatingSystem} ${Platform.operatingSystemVersion}')
-      ..writeln('生命周期: ${WidgetsBinding.instance.lifecycleState}')
-      ..writeln('允许帧调度: ${WidgetsBinding.instance.framesEnabled}')
-      ..writeln(
-          '导航样式: ${prefs.getString('navigation_bar_style') ?? 'standard'}')
-      ..writeln(
-          '页面动画: ${prefs.getBool('navigation_transition_enabled') ?? true}')
-      ..writeln(
-          '沉浸式状态栏: ${prefs.getBool('immersive_status_bar_enabled') ?? false}');
-    for (final view in PlatformDispatcher.instance.views) {
-      report.writeln('窗口: ${WindowDiagnostics.view(view)}');
+    final generatedAt = DateTime.now();
+    final previous = const LineSplitter().convert(_previousSession);
+    while (previous.isNotEmpty && previous.last.isEmpty) {
+      previous.removeLast();
     }
-    report
-      ..writeln('说明: 此文件是应用日志；Android 原生 Surface/Vulkan/系统窗口问题仍需完整 adb logcat。')
-      ..writeln('--- 上次会话末尾日志（如有） ---')
-      ..writeln(_previousSession)
-      ..writeln('--- 本次最近日志 ---')
-      ..writeln(_lines.join('\n'));
+    return LogReportSnapshot(
+      generatedAt: generatedAt,
+      headerLines: List.unmodifiable([
+        'ChiffonMai 日志导出',
+        '时间: ${generatedAt.toIso8601String()}',
+        '版本: ${info.version}+${info.buildNumber}',
+        '本次启动: ${_startedAt.toIso8601String()}',
+        '平台: ${Platform.operatingSystem} ${Platform.operatingSystemVersion}',
+        '生命周期: ${WidgetsBinding.instance.lifecycleState}',
+        '允许帧调度: ${WidgetsBinding.instance.framesEnabled}',
+        '导航样式: ${prefs.getString('navigation_bar_style') ?? 'standard'}',
+        '页面动画: ${prefs.getBool('navigation_transition_enabled') ?? true}',
+        '沉浸式状态栏: ${prefs.getBool('immersive_status_bar_enabled') ?? false}',
+        for (final view in PlatformDispatcher.instance.views)
+          '窗口: ${WindowDiagnostics.view(view)}',
+        '说明: 此文件是应用日志；Android 原生 Surface/Vulkan/系统窗口问题仍需完整 adb logcat。',
+      ]),
+      previousSessionLines: List.unmodifiable(previous),
+      currentSessionLines: List.unmodifiable(_lines),
+    );
+  }
+
+  Future<File> export({void Function(String path)? onFallback}) async {
+    final snapshot = await buildReportSnapshot();
     return ExportPathUtil.writeExportTextFile(
-        fileName: 'chiffonmai-log-${DateTime.now().millisecondsSinceEpoch}.txt',
-        content: report.toString(),
+        fileName: 'chiffonmai-log-${snapshot.generatedAt.millisecondsSinceEpoch}.txt',
+        content: snapshot.fullText,
         subDir: '日志',
         onFallback: onFallback,
         allowPrivateFallback: false);
