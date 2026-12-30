@@ -8,12 +8,27 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../l10n/AppMessages.dart';
 import 'AppError.dart';
+import 'AppTaskActivity.dart';
 import 'CoverUtil.dart';
 import 'ExportDiagnostics.dart';
 import 'ExportImageTheme.dart';
 import 'ExportPathUtil.dart';
 import 'ExportUserInfoWidget.dart';
 import 'ImageEncodeUtil.dart';
+import 'PhotoLibrary.dart';
+
+class GallerySaveResult {
+  /// iOS 返回逻辑文件名，Android 可能返回内容 URI，不保证能通过文件系统读取。
+  final File file;
+  final bool savedToGallery;
+  final bool usedPrivateFallback;
+
+  const GallerySaveResult(
+    this.file, {
+    required this.savedToGallery,
+    required this.usedPrivateFallback,
+  });
+}
 
 /// 通用长图海报离线渲染与相册/目录保存工具，供各模块图片导出服务共用。
 class PosterExportUtil {
@@ -24,7 +39,7 @@ class PosterExportUtil {
           ? ExportImageTheme.dark
           : ExportImageTheme.light;
 
-  /// 任意一项权限已授予或本次获准，就可以写相册。
+  /// 兼容已有导出流程，返回读取权限状态。Android 10 起可直接写入自己的图片。
   ///
   /// iOS 固定返回 false：先存到应用文档，再由 `BackgroundExport` 写入照片图库。
   /// [includeVideos] 为 true 时一并申请视频权限（Best50、成绩进度、歌曲信息等导出沿用）。
@@ -36,11 +51,16 @@ class PosterExportUtil {
       Permission.photos,
       if (includeVideos) Permission.videos,
     ];
-    for (final permission in permissions) {
-      if (await permission.status.isGranted) return true;
+    try {
+      for (final permission in permissions) {
+        if (await permission.status.isGranted) return true;
+      }
+      final results = await permissions.request();
+      return results.values.any((status) => status.isGranted);
+    } catch (e) {
+      debugPrint('[PosterExport] 无法获取存储权限状态: $e');
+      return false;
     }
-    final results = await permissions.request();
-    return results.values.any((status) => status.isGranted);
   }
 
   static Future<void> precacheCovers(
@@ -149,10 +169,34 @@ class PosterExportUtil {
         );
   }
 
+  /// 直接保存图片并报告实际去向。iOS 由照片图库管理文件，临时副本会被清理。
+  static Future<GallerySaveResult> saveGalleryImage(
+    Uint8List bytes, {
+    required String fileName,
+    String logTag = 'GallerySave',
+    ExportDiagnostics? log,
+  }) =>
+      AppTaskActivity.run(() async {
+        if (Platform.isIOS) {
+          try {
+            await PhotoLibrary.saveBytes(bytes, fileName);
+          } catch (e) {
+            throw AppError(
+              code: 'EXP-PHOTO-LIBRARY',
+              stage: '保存到照片图库',
+              userMessage: PhotoLibrary.failureMessage(e),
+            );
+          }
+          return GallerySaveResult(File(fileName),
+              savedToGallery: true, usedPrivateFallback: false);
+        }
+        return _saveGalleryOrFile(bytes, fileName, true, logTag, log);
+      });
+
   /// 保存到系统相册，失败时直接写 `Pictures` 目录，仍不可写再写应用文档目录。
   ///
   /// 与 [saveImageBytes] 只差回退位置：这些导出一直以 `Pictures` 兜底，iOS 上存在
-  /// 文档根目录。没有任何可用目录时抛 `EXP-NO-STORAGE-DIR`，写文件失败原样抛出。
+  /// 文档根目录，供后台导出服务稍后写入照片图库。
   /// [log] 非空时记录各保存阶段，供导出诊断定位卡点。
   static Future<File> saveImageToGallery(
     Uint8List bytes,
@@ -163,28 +207,57 @@ class PosterExportUtil {
     ExportDiagnostics? log,
   }) async {
     final fileName = _timestampedName(filePrefix, extension);
+    final result =
+        await _saveGalleryOrFile(bytes, fileName, hasPermission, logTag, log);
+    return result.file;
+  }
+
+  static Future<GallerySaveResult> _saveGalleryOrFile(
+    Uint8List bytes,
+    String fileName,
+    bool hasPermission,
+    String logTag,
+    ExportDiagnostics? log,
+  ) async {
     final saved = await _saveViaMediaStore(bytes, fileName, hasPermission,
         logTag: logTag, log: log);
-    if (saved != null) return saved;
-
-    final directory =
-        (hasPermission ? await _writablePictures(logTag, log) : null) ??
-            await _privateDirectory(logTag);
-    if (directory == null) {
-      throw AppError(
-        code: 'EXP-NO-STORAGE-DIR',
-        stage: '选择导出目录',
-        userMessage: appL10n.errExportNoStorageDir,
-        suggestion: appL10n.errSuggestionCheckStorage,
-      );
+    if (saved != null) {
+      return GallerySaveResult(saved,
+          savedToGallery: true, usedPrivateFallback: false);
     }
-    if (!directory.existsSync()) directory.createSync(recursive: true);
-    final file = File('${directory.path}/$fileName');
-    await _step(log, '备用路径文件写入', () => file.writeAsBytes(bytes));
-    await _step(
-        log, '相册扫描 MediaScanner', () => ExportPathUtil.notifyMediaScanner(file));
-    debugPrint('[$logTag] 图片已写入文件: ${file.path}');
-    return file;
+
+    Future<GallerySaveResult> write(Directory directory, bool gallery) async {
+      if (!await directory.exists()) await directory.create(recursive: true);
+      final file = File('${directory.path}${Platform.pathSeparator}$fileName');
+      await _step(log, '备用路径文件写入', () => file.writeAsBytes(bytes, flush: true));
+      if (gallery) {
+        await _step(log, '相册扫描 MediaScanner',
+            () => ExportPathUtil.notifyMediaScanner(file));
+      }
+      return GallerySaveResult(file,
+          savedToGallery: gallery, usedPrivateFallback: !gallery);
+    }
+
+    if (Platform.isAndroid) {
+      try {
+        final pictures = await _writablePictures(logTag, log);
+        if (pictures != null) return await write(pictures, true);
+      } catch (e) {
+        debugPrint('[$logTag] Pictures 写入失败: $e');
+      }
+    }
+    try {
+      final directory = await _privateDirectory(logTag);
+      if (directory != null) return await write(directory, false);
+    } catch (e) {
+      debugPrint('[$logTag] 应用目录写入失败: $e');
+    }
+    throw AppError(
+      code: 'EXP-NO-STORAGE-DIR',
+      stage: '保存图片',
+      userMessage: appL10n.errExportNoStorageDir,
+      suggestion: appL10n.errSuggestionCheckStorage,
+    );
   }
 
   static String _timestampedName(String prefix, String extension) =>
@@ -194,7 +267,7 @@ class PosterExportUtil {
           ExportDiagnostics? log, String stage, Future<T> Function() action) =>
       log == null ? action() : log.step(stage, action);
 
-  /// 通过 MediaStore 写入相册并通知扫描；非 Android、无权限或写入失败时返回 null。
+  /// 保留旧权限参数以兼容调用方，是否可写由 MediaStore 判定。
   static Future<File?> _saveViaMediaStore(
     Uint8List bytes,
     String fileName,
@@ -202,7 +275,7 @@ class PosterExportUtil {
     required String logTag,
     ExportDiagnostics? log,
   }) async {
-    if (!Platform.isAndroid || !hasPermission) return null;
+    if (!Platform.isAndroid) return null;
     String? galleryPath;
     try {
       const channel = MethodChannel('com.example.app/media_store');
@@ -217,10 +290,11 @@ class PosterExportUtil {
       debugPrint('[$logTag] MediaStore 保存失败: $e');
     }
     log?.note('MediaStore写入返回=${galleryPath ?? "空，改走文件写入"}');
-    if (galleryPath == null) return null;
+    if (galleryPath == null || galleryPath.trim().isEmpty) return null;
     final file = File(galleryPath);
-    await _step(
-        log, '相册扫描 MediaScanner', () => ExportPathUtil.notifyMediaScanner(file));
+    if (galleryPath.startsWith('content://')) return file;
+    await _step(log, '相册扫描 MediaScanner',
+        () => ExportPathUtil.notifyMediaScanner(file));
     return file;
   }
 

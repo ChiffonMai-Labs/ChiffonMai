@@ -43,7 +43,6 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.IOException
-import java.io.OutputStream
 import java.util.WeakHashMap
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
@@ -450,6 +449,31 @@ class MainActivity : AudioServiceActivity() {
             .setMethodCallHandler { call, result ->
                 if (call.method == "openFolder") {
                     result.success(openExportFolder(call.argument<String>("path")))
+                } else if (call.method == "saveToDownloads") {
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                        result.success(null)
+                        return@setMethodCallHandler
+                    }
+                    val bytes = call.argument<ByteArray>("bytes")
+                    val fileName = call.argument<String>("fileName")
+                    val subDir = call.argument<String>("subDir")
+                    val mimeType = call.argument<String>("mimeType")
+                    if (bytes == null || fileName == null || !isExportSegment(fileName) ||
+                        subDir?.split('/')?.any { !isExportSegment(it) } == true
+                    ) {
+                        result.error("INVALID_ARGUMENTS", "请检查导出文件名和目录后重试。", null)
+                        return@setMethodCallHandler
+                    }
+                    val root = "${Environment.DIRECTORY_DOWNLOADS}/ChiffonMai"
+                    val directory = if (subDir == null) root else "$root/$subDir"
+                    galleryWriter.execute {
+                        val path = writeMediaStoreFile(
+                            MediaStore.Downloads.EXTERNAL_CONTENT_URI, bytes, fileName,
+                            mimeType?.takeIf { it.isNotBlank() } ?: exportMimeType(fileName),
+                            directory
+                        )
+                        runOnUiThread { result.success(path) }
+                    }
                 } else {
                     result.notImplemented()
                 }
@@ -581,14 +605,16 @@ class MainActivity : AudioServiceActivity() {
                     // MediaStore 的查询和写入可能较慢，放到后台串行执行。
                     galleryWriter.execute {
                         val path = saveImageToGallery(imageBytes, fileName)
-                        if (path != null) {
-                            result.success(path)
-                        } else {
-                            result.error("FAILED", "Failed to save image", null)
+                        runOnUiThread {
+                            if (path != null) {
+                                result.success(path)
+                            } else {
+                                result.error("FAILED", "无法保存到相册，请检查存储空间后重试。", null)
+                            }
                         }
                     }
                 } else {
-                    result.error("INVALID_ARGUMENTS", "Missing arguments", null)
+                    result.error("INVALID_ARGUMENTS", "缺少图片或文件名，请重新导出。", null)
                 }
             } else {
                 result.notImplemented()
@@ -1519,61 +1545,79 @@ class MainActivity : AudioServiceActivity() {
         }
     }
 
-    private fun saveImageToGallery(imageBytes: ByteArray, fileName: String): String? {
-        try {
-            // 根据文件扩展名判断 MIME 类型
-            val mimeType = when {
-                fileName.lowercase().endsWith(".jpg") || fileName.lowercase().endsWith(".jpeg") -> "image/jpeg"
-                else -> "image/png"
-            }
+    private fun isExportSegment(name: String): Boolean =
+        name.isNotBlank() && name.trim() == name && name != "." && name != ".." &&
+            name.none { it == '/' || it == '\\' || it.isISOControl() || it in ":*?\"<>|" }
 
-            val contentValues = ContentValues().apply {
-                put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
-                put(MediaStore.Images.Media.MIME_TYPE, mimeType)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures")
-                    put(MediaStore.Images.Media.IS_PENDING, 1)
-                }
-            }
-
-            val contentResolver = applicationContext.contentResolver
-            var uri: Uri? = null
-
-            uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                contentResolver.insert(MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), contentValues)
-            } else {
-                contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
-            }
-
-            if (uri != null) {
-                // 直接写入原始字节，不重新编码，保留 Dart 侧的 JPEG/PNG 编码结果
-                contentResolver.openOutputStream(uri)?.use { outputStream ->
-                    outputStream.write(imageBytes)
-                }
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    contentValues.clear()
-                    contentValues.put(MediaStore.Images.Media.IS_PENDING, 0)
-                    contentResolver.update(uri, contentValues, null, null)
-                }
-
-                return getPathFromUri(applicationContext, uri)
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
+    private fun exportMimeType(fileName: String): String =
+        when (fileName.substringAfterLast('.', "").lowercase()) {
+            "txt", "log" -> "text/plain"
+            "json", "cmf" -> "application/json"
+            "zip", "adx" -> "application/zip"
+            "png" -> "image/png"
+            "jpg", "jpeg" -> "image/jpeg"
+            else -> "application/octet-stream"
         }
-        return null
+
+    private fun saveImageToGallery(imageBytes: ByteArray, fileName: String): String? {
+        val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        } else {
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        }
+        val mimeType = if (exportMimeType(fileName) == "image/jpeg") "image/jpeg" else "image/png"
+        return writeMediaStoreFile(collection, imageBytes, fileName, mimeType, Environment.DIRECTORY_PICTURES)
     }
 
-    private fun getPathFromUri(context: Context, uri: Uri): String? {
-        val projection = arrayOf(MediaStore.Images.Media.DATA)
-        val cursor = context.contentResolver.query(uri, projection, null, null, null)
-        cursor?.use {
-            if (it.moveToFirst()) {
-                val columnIndex = it.getColumnIndexOrThrow(MediaStore.Images.Media.DATA)
-                return it.getString(columnIndex)
+    private fun writeMediaStoreFile(
+        collection: Uri,
+        bytes: ByteArray,
+        fileName: String,
+        mimeType: String,
+        directory: String
+    ): String? {
+        val resolver = applicationContext.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                put(MediaStore.MediaColumns.RELATIVE_PATH, directory)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
         }
-        return uri.toString()
+        val uri = try {
+            resolver.insert(collection, values) ?: return null
+        } catch (_: Exception) {
+            return null
+        }
+
+        try {
+            // 直接写入原始字节，关闭输出流后再发布，避免其他应用看到未完成的文件。
+            val stream = resolver.openOutputStream(uri) ?: throw IOException("无法打开输出流")
+            stream.use { it.write(bytes) }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                values.clear()
+                values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+                check(resolver.update(uri, values, null, null) > 0)
+            }
+        } catch (_: Exception) {
+            runCatching { resolver.delete(uri, null, null) }
+            return null
+        }
+        return getPathFromUri(applicationContext, uri)
+    }
+
+    private fun getPathFromUri(context: Context, uri: Uri): String {
+        // 文件已发布，部分系统不提供真实路径，仍以内容 URI 表示成功。
+        val column = MediaStore.Images.Media.DATA
+        val path = try {
+            context.contentResolver.query(uri, arrayOf(column), null, null, null)?.use {
+                val index = it.getColumnIndex(column)
+                if (index >= 0 && it.moveToFirst()) it.getString(index) else null
+            }
+        } catch (_: Exception) {
+            null
+        }
+        return path?.takeIf { it.isNotBlank() } ?: uri.toString()
     }
 }

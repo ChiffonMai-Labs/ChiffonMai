@@ -362,14 +362,15 @@ extension _SongInfoActions on _SongInfoPageState {
   // 保存封面到相册
   Future<void> _saveCoverToGallery(String songId, String title) async {
     try {
-      // 请求存储权限
-      final hasPermission = Platform.isIOS ||
-          (await _requestStoragePermission()).isGranted;
-      if (!mounted) return;
-      if (!hasPermission) {
-        AppToast.show(context.l10n.flowStoragePermissionIsRequiredToSaveImages,
-            tone: AppToastTone.warning);
-        return;
+      // Android 10+ 写本应用图片到 MediaStore 无需前置读取权限。
+      if (!Platform.isAndroid && !Platform.isIOS) {
+        final hasPermission = (await _requestStoragePermission()).isGranted;
+        if (!mounted) return;
+        if (!hasPermission) {
+          AppToast.show(context.l10n.flowStoragePermissionIsRequiredToSaveImages,
+              tone: AppToastTone.warning);
+          return;
+        }
       }
 
       // 获取封面图片数据
@@ -446,37 +447,26 @@ extension _SongInfoActions on _SongInfoPageState {
         return;
       }
 
-      // 保存到相册
-      Directory? directory;
-      if (hasPermission) {
-        try {
-          String picturesPath = '/storage/emulated/0/Pictures';
-          directory = Directory(picturesPath);
-          if (!directory.existsSync()) {
-            directory.createSync(recursive: true);
-          }
-        } catch (e) {
-          directory = null;
-        }
-      }
-
-      if (directory == null) {
-        directory = await getApplicationDocumentsDirectory();
-      }
-
-      String fileName =
+      final fileName =
           '${title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')}_${DateTime.now().millisecondsSinceEpoch}.png';
-      final file = File('${directory.path}/$fileName');
-      await file.writeAsBytes(bytes);
-
-      // 通知系统相册
-      if (Platform.isAndroid) {
-        await MediaScanner.loadMedia(path: file.path);
-      }
+      final result = await PosterExportUtil.saveGalleryImage(
+        bytes,
+        fileName: fileName,
+        logTag: 'SongCoverSave',
+      );
 
       if (mounted) {
-        AppToast.show(context.l10n.flowCoverArtSavedToPhotos,
-            tone: AppToastTone.success);
+        if (result.usedPrivateFallback) {
+          AppToast.show(
+            context.l10n.flowImageSavedToPrivateDir(result.file.path),
+            tone: AppToastTone.warning,
+          );
+        } else {
+          AppToast.show(
+            context.l10n.flowCoverArtSavedToPhotos,
+            tone: AppToastTone.success,
+          );
+        }
       }
     } catch (e, stack) {
       if (mounted) {

@@ -4,9 +4,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:media_scanner/media_scanner.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:permission_handler/permission_handler.dart';
 
 import 'package:my_first_flutter_app/constant/VersionListConstant.dart';
 import 'package:my_first_flutter_app/utils/StringUtil.dart';
@@ -15,6 +12,7 @@ import '../../widgets/AnimatedChoiceBar.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/PhotoLibrary.dart';
+import '../../utils/PosterExportUtil.dart';
 import '../../widgets/AppToast.dart';
 import '../../widgets/AppDialogs.dart';
 
@@ -58,65 +56,34 @@ class ImagePreviewDialog extends StatelessWidget {
     required this.versionName,
   });
 
-  Future<bool> _requestStoragePermission() async {
-    if (Platform.isAndroid) {
-      final current = await [
-        Permission.storage,
-        Permission.photos,
-        Permission.videos,
-      ].request();
-      return current.values.any((status) => status.isGranted);
-    }
-    return (await Permission.storage.request()).isGranted;
-  }
-
   Future<void> _saveImage(BuildContext context) async {
     try {
-      if (!Platform.isIOS && !await _requestStoragePermission()) {
-        if (context.mounted) {
-          _showMessage(
-            context,
-            context.l10n.flowStoragePermissionIsNeededToSaveVersion,
-            tone: AppToastTone.warning,
-          );
-        }
-        return;
-      }
-
       final data = await rootBundle.load(imagePath);
       final bytes =
           data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-      if (Platform.isIOS) {
-        await PhotoLibrary.saveBytes(bytes, Uri.file(imagePath).pathSegments.last);
-        if (context.mounted) {
+      final safeName = versionName.replaceAll(RegExp(r'[^\w\-一-龥]+'), '_');
+      final fileName = Platform.isIOS
+          ? Uri.file(imagePath).pathSegments.last
+          : 'maimai_${safeName}_${DateTime.now().millisecondsSinceEpoch}.png';
+      final result = await PosterExportUtil.saveGalleryImage(
+        bytes,
+        fileName: fileName,
+        logTag: 'VersionViewSave',
+      );
+      if (context.mounted) {
+        if (result.usedPrivateFallback) {
+          _showMessage(
+            context,
+            context.l10n.flowImageSavedToPrivateDir(result.file.path),
+            tone: AppToastTone.warning,
+          );
+        } else {
           _showMessage(
             context,
             context.l10n.flowImageSavedToGallery,
             tone: AppToastTone.success,
           );
         }
-        return;
-      }
-      final directory = Platform.isAndroid
-          ? Directory('/storage/emulated/0/Pictures')
-          : await getApplicationDocumentsDirectory();
-      if (!await directory.exists()) {
-        await directory.create(recursive: true);
-      }
-      final safeName = versionName.replaceAll(RegExp(r'[^\w\-一-龥]+'), '_');
-      final file = File(
-        '${directory.path}/maimai_${safeName}_${DateTime.now().millisecondsSinceEpoch}.png',
-      );
-      await file.writeAsBytes(bytes);
-      if (Platform.isAndroid) {
-        await MediaScanner.loadMedia(path: file.path);
-      }
-      if (context.mounted) {
-        _showMessage(
-          context,
-          context.l10n.flowImageSavedToGallery,
-          tone: AppToastTone.success,
-        );
       }
     } catch (error) {
       if (context.mounted) {

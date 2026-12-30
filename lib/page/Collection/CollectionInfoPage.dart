@@ -6,9 +6,6 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/services.dart';
-import 'package:permission_handler/permission_handler.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:media_scanner/media_scanner.dart';
 import '../../service/AWMC/AwmcCabinetData.dart';
 import '../../service/Collection/CollectionInfoService.dart';
 import '../../service/Collection/CollectionProgressService.dart';
@@ -19,6 +16,7 @@ import '../../entity/LuoXue/Collection.dart';
 import '../../utils/LuoXueToDivingFishUtil.dart';
 import '../../utils/CollectionsImageUtil.dart';
 import '../../utils/PhotoLibrary.dart';
+import '../../utils/PosterExportUtil.dart';
 import '../../utils/CoverUtil.dart';
 import '../../utils/StringUtil.dart';
 import '../../utils/TranslationUtil.dart';
@@ -84,36 +82,6 @@ class _CollectionInfoPageState extends State<CollectionInfoPage> {
     }
   }
 
-  // 请求存储权限
-  Future<bool> _requestStoragePermission() async {
-    if (Platform.isAndroid) {
-      PermissionStatus storageStatus = await Permission.storage.status;
-      PermissionStatus photosStatus = await Permission.photos.status;
-      PermissionStatus videosStatus = await Permission.videos.status;
-
-      if (storageStatus.isGranted ||
-          photosStatus.isGranted ||
-          videosStatus.isGranted) {
-        return true;
-      }
-
-      Map<Permission, PermissionStatus> statuses = await [
-        Permission.storage,
-        Permission.photos,
-        Permission.videos,
-      ].request();
-
-      bool storageGranted = statuses[Permission.storage]?.isGranted ?? false;
-      bool photosGranted = statuses[Permission.photos]?.isGranted ?? false;
-      bool videosGranted = statuses[Permission.videos]?.isGranted ?? false;
-
-      return storageGranted || photosGranted || videosGranted;
-    } else {
-      PermissionStatus status = await Permission.storage.request();
-      return status.isGranted;
-    }
-  }
-
   // 保存图片到相册
   Future<void> _saveImageToGallery() async {
     String? imageUrl = _getImageUrl();
@@ -130,55 +98,28 @@ class _CollectionInfoPageState extends State<CollectionInfoPage> {
     });
 
     try {
-      final hasPermission = Platform.isIOS || await _requestStoragePermission();
-      if (!mounted) return;
-      if (!hasPermission) {
-        showAppNoticeDialog(context,
-            title: context.l10n.flowPermissionRequired,
-            message: context.l10n.flowStoragePermissionIsNeededToSaveImages,
-            tone: AppDialogTone.warning);
-        return;
-      }
-
       // 保存也复用收藏品缓存，避免同一张图片再次从第三方下载。
       Uint8List imageBytes = await lxnsAssetCacheManager.readBytes(imageUrl);
-      if (Platform.isIOS) {
-        await PhotoLibrary.saveBytes(imageBytes, 'collection.png');
-        if (mounted) {
+      final fileName =
+          'collection_${_collection!.id}_${DateTime.now().millisecondsSinceEpoch}.png';
+      final result = await PosterExportUtil.saveGalleryImage(
+        imageBytes,
+        fileName: Platform.isIOS ? 'collection.png' : fileName,
+        logTag: 'CollectionInfoSave',
+      );
+
+      if (mounted) {
+        if (result.usedPrivateFallback) {
+          _showToast(
+            context.l10n.flowImageSavedToPrivateDir(result.file.path),
+            tone: AppToastTone.warning,
+          );
+        } else {
           _showToast(
             context.l10n.flowImageSavedToGallery,
             tone: AppToastTone.success,
           );
         }
-        return;
-      }
-
-      // 保存到相册
-      Directory? directory;
-      if (Platform.isAndroid) {
-        String picturesPath = '/storage/emulated/0/Pictures';
-        directory = Directory(picturesPath);
-        if (!directory.existsSync()) {
-          directory.createSync(recursive: true);
-        }
-      } else {
-        directory = await getApplicationDocumentsDirectory();
-      }
-
-      final file = File(
-          '${directory.path}/collection_${_collection!.id}_${DateTime.now().millisecondsSinceEpoch}.png');
-      await file.writeAsBytes(imageBytes);
-
-      // 通知系统刷新相册
-      if (Platform.isAndroid) {
-        await MediaScanner.loadMedia(path: file.path);
-      }
-
-      if (mounted) {
-        _showToast(
-          context.l10n.flowImageSavedToGallery,
-          tone: AppToastTone.success,
-        );
       }
     } catch (e) {
       debugPrint('保存图片失败: $e');

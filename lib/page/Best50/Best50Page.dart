@@ -1511,7 +1511,8 @@ class _B50PageState extends State<B50Page> {
       debugPrint('Step 1 completed: hasPermission = $hasPermission');
       if (!mounted) return;
 
-      if (!hasPermission) {
+      // Android 10+ 写入本应用生成的图片到 MediaStore 无需前置读取权限。
+      if (!hasPermission && !Platform.isAndroid) {
         showAppNoticeDialog(context,
             title: context.l10n.flowPermissionRequired,
             message: context.l10n.flowStoragePermissionIsRequiredToExportImages,

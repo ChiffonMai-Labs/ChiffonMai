@@ -284,7 +284,8 @@ class _IdealBest50PageState extends State<IdealBest50Page> {
 
     final hasPermission = await _requestStoragePermission();
     if (!mounted) return;
-    if (!hasPermission) {
+    // Android 10+ 写入本应用生成的图片到 MediaStore 无需前置读取权限。
+    if (!hasPermission && !Platform.isAndroid) {
       _showMessage(context.l10n.flowPermissionRequired,
           context.l10n.flowStoragePermissionIsRequiredToExportImages);
       return;

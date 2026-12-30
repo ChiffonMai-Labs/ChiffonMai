@@ -719,7 +719,8 @@ class _DiffBest50PageState extends State<DiffBest50Page> {
       // 先请求存储权限
       bool hasPermission = await _requestStoragePermission();
       if (!mounted) return;
-      if (!hasPermission) {
+      // Android 10+ 写入本应用生成的图片到 MediaStore 无需前置读取权限。
+      if (!hasPermission && !Platform.isAndroid) {
         showAppNoticeDialog(context,
             title: context.l10n.flowPermissionRequired,
             message: context.l10n.flowStoragePermissionIsRequiredToExportImages,

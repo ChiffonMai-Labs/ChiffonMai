@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'AppTaskActivity.dart';
@@ -22,7 +23,7 @@ import '../utils/AppError.dart';
 /// 目录策略（按优先级）：
 ///   1. 外部存储 `Download/ChiffonMai`（Android 最常见、最好找）
 ///   2. 外部存储 `Documents/ChiffonMai`
-///   3. 桌面端系统下载目录 `Downloads/ChiffonMai`
+///   3. Android 字节与文本导出尝试系统下载集合，桌面端使用系统下载目录
 ///   4. 兜底：应用文档目录 `ChiffonMai`（iOS / 权限全部失败时）
 class ExportPathUtil {
   ExportPathUtil._();
@@ -93,12 +94,14 @@ class ExportPathUtil {
     BuildContext context, {
     String? subDir,
     String title = '选择保存位置',
+    bool allowPrivateFallback = true,
   }) async {
     final choice = await showDialog<_ExportPathChoice>(
       context: context,
       builder: (_) => _ExportPathPickerDialog(
         title: title,
         subDir: subDir,
+        allowPrivateFallback: allowPrivateFallback,
       ),
     );
     if (choice == null) return false;
@@ -133,9 +136,15 @@ class ExportPathUtil {
       ]) {
         final dir = Directory(candidate);
         // 只复用已存在的目录，绝不凭空创建外部存储根目录
-        if (!await dir.exists()) continue;
-        if (await _isWritable(dir)) return dir;
+        try {
+          if (!await dir.exists()) continue;
+          if (await _isWritable(dir)) return dir;
+        } catch (_) {
+          continue;
+        }
       }
+      // Android 的 path_provider 下载目录可能属于应用私有存储。
+      return null;
     }
 
     // 2) 桌面端 / 其他平台：交给 path_provider 决定系统下载目录
@@ -174,15 +183,17 @@ class ExportPathUtil {
     void Function(String fallbackPath)? onFallback,
     bool allowPrivateFallback = true,
   }) async {
-    Directory build(Directory root) {
-      final parts = <String>[
+    return await _resolveDirectDir(subDir) ??
+        await _fallbackDir(subDir, onFallback, allowPrivateFallback);
+  }
+
+  static Directory _appDir(Directory root, String? subDir) => Directory([
         root.path,
         appFolderName,
         if (subDir != null && subDir.isNotEmpty) subDir,
-      ];
-      return Directory(parts.join(Platform.pathSeparator));
-    }
+      ].join(Platform.pathSeparator));
 
+  static Future<Directory?> _resolveDirectDir(String? subDir) async {
     await _loadCustomRoot();
     if (_customRoot != null) {
       final custom = Directory(_customRoot!);
@@ -201,17 +212,25 @@ class ExportPathUtil {
     _cachedRoot ??= await _resolvePublicRoot();
 
     if (_cachedRoot != null) {
-      final dir = build(_cachedRoot!);
+      final dir = _appDir(_cachedRoot!, subDir);
       try {
         if (!await dir.exists()) await dir.create(recursive: true);
         if (await _isWritable(dir)) return dir;
       } catch (e) {
-        debugPrint('[ExportPathUtil] 公开目录创建/写入失败，回退私有目录: $e');
+        debugPrint('[ExportPathUtil] 公开目录创建/写入失败: $e');
       }
       // 缓存失效（权限被回收等），下次重新探测
       _cachedRoot = null;
     }
 
+    return null;
+  }
+
+  static Future<Directory> _fallbackDir(
+    String? subDir,
+    void Function(String)? onFallback,
+    bool allowPrivateFallback,
+  ) async {
     if (!allowPrivateFallback) {
       throw AppError(
         code: 'EXP-PUBLIC-DIR-UNWRITABLE',
@@ -221,7 +240,7 @@ class ExportPathUtil {
       );
     }
     final docs = await getApplicationDocumentsDirectory();
-    final fallback = build(docs);
+    final fallback = _appDir(docs, subDir);
     if (!await fallback.exists()) await fallback.create(recursive: true);
     // Android 的应用文档目录位于 Android/data/<包名>/files 下，文件管理器一般看不到，
     // 所以必须提示用户；iOS 的 Documents 本身就能通过「文件」App 访问，不算异常。
@@ -229,18 +248,53 @@ class ExportPathUtil {
     return fallback;
   }
 
+  /// Android 10 及以上通过系统下载集合写入，返回路径也可能是内容 URI。
+  static Future<File?> saveToAndroidDownloads({
+    required List<int> bytes,
+    required String fileName,
+    String? subDir,
+    String? mimeType,
+  }) async {
+    if (!Platform.isAndroid) return null;
+    try {
+      const channel = MethodChannel('com.example.app/export_files');
+      final path = await channel.invokeMethod<String>('saveToDownloads', {
+        'bytes': bytes is Uint8List ? bytes : Uint8List.fromList(bytes),
+        'fileName': fileName,
+        'subDir': subDir,
+        'mimeType': mimeType,
+      });
+      return path == null || path.trim().isEmpty ? null : File(path);
+    } catch (e) {
+      debugPrint('[ExportPathUtil] 系统下载目录保存失败: $e');
+      return null;
+    }
+  }
+
   /// 把字节写进公开导出目录，并通知系统媒体库刷新。
   ///
-  /// 返回落盘后的 [File]。文件名冲突时直接覆盖（导出语义通常是「重新导出一次」）。
+  /// 直接写文件时覆盖同名文件，系统下载集合可能自动重命名。
   static Future<File> writeExportFile({
     required String fileName,
     required List<int> bytes,
     String? subDir,
     void Function(String fallbackPath)? onFallback,
+    bool allowPrivateFallback = true,
   }) =>
       AppTaskActivity.run(() async {
-        final dir =
-            await resolveExportDir(subDir: subDir, onFallback: onFallback);
+        var dir = await _resolveDirectDir(subDir);
+        if (dir == null && Platform.isAndroid && _customRoot == null) {
+          final saved = await saveToAndroidDownloads(
+            bytes: bytes,
+            fileName: fileName,
+            subDir: subDir,
+          );
+          if (saved != null) {
+            await notifyMediaScanner(saved);
+            return saved;
+          }
+        }
+        dir ??= await _fallbackDir(subDir, onFallback, allowPrivateFallback);
         final file = File('${dir.path}${Platform.pathSeparator}$fileName');
         await file.writeAsBytes(bytes, flush: true);
         await notifyMediaScanner(file);
@@ -248,7 +302,6 @@ class ExportPathUtil {
         return file;
       });
 
-  /// 同 [writeExportFile]，但写入文本。
   /// 按流导出大文件，失败时删除临时文件，完整写入后才发布最终文件。
   static Future<File> writeExportStream({
     required String fileName,
@@ -330,20 +383,17 @@ class ExportPathUtil {
     void Function(String fallbackPath)? onFallback,
     bool allowPrivateFallback = true,
   }) =>
-      AppTaskActivity.run(() async {
-        final dir = await resolveExportDir(
-            subDir: subDir,
-            onFallback: onFallback,
-            allowPrivateFallback: allowPrivateFallback);
-        final file = File('${dir.path}${Platform.pathSeparator}$fileName');
-        await file.writeAsString(content, flush: true);
-        await notifyMediaScanner(file);
-        debugPrint('[ExportPathUtil] 导出成功 → ${file.path}');
-        return file;
-      });
+      writeExportFile(
+        fileName: fileName,
+        bytes: utf8.encode(content),
+        subDir: subDir,
+        onFallback: onFallback,
+        allowPrivateFallback: allowPrivateFallback,
+      );
 
   /// 通知系统扫描新文件，否则部分文件管理器要等重启才能看到。
   static Future<void> notifyMediaScanner(File file) async {
+    if (file.path.startsWith('content://')) return;
     if (!Platform.isAndroid) return;
     try {
       await MediaScanner.loadMedia(path: file.path);
@@ -376,9 +426,11 @@ class _ExportPathChoice {
 class _ExportPathPickerDialog extends StatefulWidget {
   final String title;
   final String? subDir;
+  final bool allowPrivateFallback;
 
   const _ExportPathPickerDialog({
     required this.title,
+    required this.allowPrivateFallback,
     this.subDir,
   });
 
@@ -397,22 +449,34 @@ class _ExportPathPickerDialogState extends State<_ExportPathPickerDialog> {
   }
 
   Future<void> _resolveCurrentPath() async {
+    final sub = widget.subDir;
+    final suffix =
+        sub == null || sub.isEmpty ? '' : '${Platform.pathSeparator}$sub';
+    String? path;
     try {
       await ExportPathUtil._loadCustomRoot();
-      final defaultRoot = await ExportPathUtil._resolvePublicRoot();
-      final docs = await getApplicationDocumentsDirectory();
-      final currentRoot = ExportPathUtil._customRoot == null
-          ? '${(defaultRoot ?? docs).path}${Platform.pathSeparator}${ExportPathUtil.appFolderName}'
-          : ExportPathUtil._customRoot!;
-      final sub = widget.subDir;
-      final suffix =
-          sub == null || sub.isEmpty ? '' : '${Platform.pathSeparator}$sub';
-      if (!mounted) return;
-      setState(() => _currentPath = '$currentRoot$suffix');
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _currentPath = '');
+      final custom = ExportPathUtil._customRoot;
+      if (custom != null && custom.isNotEmpty) {
+        path = '$custom$suffix';
+      } else {
+        final root = await ExportPathUtil._resolvePublicRoot();
+        if (root != null) path = ExportPathUtil._appDir(root, sub).path;
+      }
+    } catch (e) {
+      debugPrint('[ExportPathUtil] 解析公开保存位置失败: $e');
     }
+    if (path == null && Platform.isAndroid) {
+      path = 'Download/${ExportPathUtil.appFolderName}$suffix (MediaStore)';
+    } else if (path == null && widget.allowPrivateFallback) {
+      try {
+        final docs = await getApplicationDocumentsDirectory();
+        path = ExportPathUtil._appDir(docs, sub).path;
+      } catch (e) {
+        debugPrint('[ExportPathUtil] 读取文档目录失败: $e');
+      }
+    }
+    if (!mounted) return;
+    setState(() => _currentPath = path ?? '暂无法访问默认公开目录，请选择其他文件夹');
   }
 
   @override
@@ -453,7 +517,8 @@ class _ExportPathPickerDialogState extends State<_ExportPathPickerDialog> {
               }
             } catch (e) {
               if (mounted) {
-                AppToast.showError(e, stage: '选择导出目录',
+                AppToast.showError(e,
+                    stage: '选择导出目录',
                     summary: l10nSnapshot.flowCouldNotChooseSaveFolderP0);
               }
             }
@@ -461,8 +526,8 @@ class _ExportPathPickerDialogState extends State<_ExportPathPickerDialog> {
           child: Text(l10n.flowChooseAnotherFolder),
         ),
         FilledButton(
-          onPressed: () => Navigator.of(context)
-              .pop(const _ExportPathChoice.defaultPath()),
+          onPressed: () =>
+              Navigator.of(context).pop(const _ExportPathChoice.defaultPath()),
           child: Text(l10n.flowUseDefaultPath),
         ),
       ],
