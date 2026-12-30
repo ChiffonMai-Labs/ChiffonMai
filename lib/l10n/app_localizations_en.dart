@@ -20517,4 +20517,787 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsAdvancedAppearanceSubtitle =>
       'Display mode · Decoration · Confetti & wavy progress';
+
+  @override
+  String get constantTable => 'Chart table';
+
+  @override
+  String get ocrUploadRejected =>
+      'Upload failed. Select a JPG or PNG image and try again.';
+
+  @override
+  String get lxLocal => 'LXNS local history';
+
+  @override
+  String get lxKey => 'LXNS developer API key';
+
+  @override
+  String get lxSaved => 'Leave blank to use saved key';
+
+  @override
+  String get lxRecent => 'Recent plays';
+
+  @override
+  String get lxVersion => 'Version ID (blank to check all CN versions)';
+
+  @override
+  String get lxHint =>
+      'Only your active LXNS account is queried. The key is stored securely and sent only to LXNS. History stays on this device. Recent plays returns up to 50 per sync. Sync individual charts from song details.';
+
+  @override
+  String get lxClear =>
+      'Remove this account’s developer key and all local LXNS history? Regular scores will be kept.';
+
+  @override
+  String get lxAccess =>
+      'Check the developer key and allow third-party access to scores and history on LXNS, then retry.';
+
+  @override
+  String get lxAccount =>
+      'Switch to your LXNS account in score sync and reopen this page.';
+
+  @override
+  String get lxNetwork =>
+      'Could not fetch history. Check your connection and version ID, then sync again later.';
+
+  @override
+  String get lxStorage =>
+      'Storage unavailable. Check free space and reopen this page to verify your records.';
+
+  @override
+  String get lxUploaded => 'Uploaded';
+
+  @override
+  String get lxPlayed => 'Played';
+
+  @override
+  String get xpInteraction =>
+      'Open Growth Center the same day to claim +3 for a new comment and +2 for a new rating, once each per day. Repeated comments and ratings on the same chart do not count again.';
+
+  @override
+  String get exportChartRates => 'Show achievement per chart';
+
+  @override
+  String get exportChartRatesHint =>
+      '10 per row with scores below covers. Unplayed charts show —.';
+
+  @override
+  String get muriInner => 'Early trigger';
+
+  @override
+  String get muriOuter => 'Outer button';
+
+  @override
+  String get muriTail => 'Tail collision';
+
+  @override
+  String get muriHands => 'Multi-touch';
+
+  @override
+  String get muriOverlap => 'Overlap';
+
+  @override
+  String get muriDynamic => 'Conflicts';
+
+  @override
+  String get muriStatic => 'Warnings';
+
+  @override
+  String get muriStars => 'Slides';
+
+  @override
+  String get muriDynamicHelp =>
+      'Simulated with typical play motions. Tap a tag to filter.';
+
+  @override
+  String get muriStaticHelp =>
+      'Timing and sensor warnings that may overlap with conflicts.';
+
+  @override
+  String get muriAll => 'All actions';
+
+  @override
+  String get muriShift => 'Timing shift';
+
+  @override
+  String get muriPlan => 'Solutions';
+
+  @override
+  String get muriLeft => 'Left';
+
+  @override
+  String get muriRight => 'Right';
+
+  @override
+  String get muriBoth => 'Both';
+
+  @override
+  String get muriUnassigned => 'Unassigned';
+
+  @override
+  String get muriDetour => 'Reroute';
+
+  @override
+  String get muriButton => 'Outer button';
+
+  @override
+  String get muriLate => 'Delay slide';
+
+  @override
+  String get muriPlanHelp =>
+      'Tries outer buttons, delayed slides, timing shifts, and reroutes to avoid conflicts. Practice within your speed and reach.';
+
+  @override
+  String get muriAdjusted => 'Suggested fixes';
+
+  @override
+  String get muriUnsolved => 'Still conflicting';
+
+  @override
+  String get riskTitle => 'Chart risk analysis';
+
+  @override
+  String get riskSubtitle =>
+      'Offline check for collisions, early slides, and tips';
+
+  @override
+  String get riskSearch => 'Search local charts by title or ID';
+
+  @override
+  String get riskEmpty => 'No cached charts yet';
+
+  @override
+  String get riskError => 'Unable to analyze this chart';
+
+  @override
+  String get riskNoStars => 'This chart has no slides';
+
+  @override
+  String get riskHigh => 'High risk';
+
+  @override
+  String get riskNear => 'Likely conflict';
+
+  @override
+  String get riskLow => 'Tight';
+
+  @override
+  String get riskClear => 'No clear risk';
+
+  @override
+  String get riskUnknown => 'Unassessed';
+
+  @override
+  String get riskPeak => 'Peak risk';
+
+  @override
+  String get riskCount => 'Early finishes by default';
+
+  @override
+  String get riskPartial => 'Incomplete simulations';
+
+  @override
+  String get riskTail => 'Tail collision';
+
+  @override
+  String get riskSlow => 'Slow slide warning';
+
+  @override
+  String get riskDefault => 'Early in default simulation';
+
+  @override
+  String get riskExtra => 'Sensitivity trials only';
+
+  @override
+  String get riskRoute => 'Sensor order (… skipped)';
+
+  @override
+  String get riskHint =>
+      'Checks early slide finishes under the default model and softens slow slides into warnings. Extra contact and timing trials mark 6+ triggers as likely conflict and fewer as tight. Tail checks look for hits within 150 ms after entering sensor A. For practice reference only.';
+
+  @override
+  String get riskMarkers => 'Mark risky slide ends during playback';
+
+  @override
+  String get riskShowAll => 'Show all slides';
+
+  @override
+  String get riskNone => 'No risky sections to mark';
+
+  @override
+  String get riskEarly => 'Up to this much early';
+
+  @override
+  String get riskTrials => 'Triggered';
+
+  @override
+  String get riskCause => 'Possible conflict';
+
+  @override
+  String get riskMixed => 'Multiple contacts';
+
+  @override
+  String get riskTips => 'Show practice tips';
+
+  @override
+  String get riskDelay => 'Finish on time and delay the start by';
+
+  @override
+  String get riskButton =>
+      'Try the outer button to avoid inner screen triggers.';
+
+  @override
+  String get riskJump => 'Jump here';
+
+  @override
+  String get riskTabOverview => 'Overview';
+
+  @override
+  String get riskTabSolutions => 'Solutions';
+
+  @override
+  String get riskTabStars => 'Slides';
+
+  @override
+  String get riskAnalyzing => 'Analyzing chart paths offline…';
+
+  @override
+  String get riskErrorHint =>
+      'Check that the cached chart is intact and try again.';
+
+  @override
+  String get riskEmptyHint =>
+      'Open a chart from song details once, then refresh here.';
+
+  @override
+  String get riskSearchEmpty => 'No matching local charts';
+
+  @override
+  String get riskSearchEmptyHint => 'Try another keyword or clear your search.';
+
+  @override
+  String get riskPickDifficulty => 'Choose a difficulty to check';
+
+  @override
+  String get riskClearTitle => 'No clear conflicts found';
+
+  @override
+  String get riskClearSummary =>
+      'Typical motions did not trigger early finishes or overlaps.';
+
+  @override
+  String riskClearWithHints(int count) {
+    return 'No direct conflicts. $count sensitivity reminders below.';
+  }
+
+  @override
+  String riskFoundTitle(int count) {
+    return '$count spots to watch';
+  }
+
+  @override
+  String get riskFoundSummary =>
+      'Tap \"Jump here\" to see markers directly on the metronome track.';
+
+  @override
+  String get riskStatConflicts => 'Conflicts';
+
+  @override
+  String get riskStatRiskyStars => 'Risky slides';
+
+  @override
+  String get riskStatFixes => 'Fixes';
+
+  @override
+  String get riskSecondaryTitle => 'Extra warnings & tight spots';
+
+  @override
+  String riskSecondarySubtitle(int count) {
+    return '$count items · tight timing or extreme reach only';
+  }
+
+  @override
+  String get riskViewDetails => 'View detection details';
+
+  @override
+  String get riskHideDetails => 'Hide details';
+
+  @override
+  String get riskPracticeTip => 'Practice tip';
+
+  @override
+  String get riskModelInfoTitle => 'Model & methodology';
+
+  @override
+  String get riskRetry => 'Retry';
+
+  @override
+  String get riskLoop => 'Loop';
+
+  @override
+  String get riskAll => 'All';
+
+  @override
+  String get riskOnlyRisky => 'Risky only';
+
+  @override
+  String get riskIncludeTight => 'Include tight';
+
+  @override
+  String riskStarBadge(int num) {
+    return '★$num';
+  }
+
+  @override
+  String riskMetronomeCount(int count) {
+    return '$count risks';
+  }
+
+  @override
+  String get riskTagEarly => 'Early';
+
+  @override
+  String get riskTagOuter => 'Outer';
+
+  @override
+  String get riskTagTail => 'Tail';
+
+  @override
+  String get riskTagHands => 'Hands';
+
+  @override
+  String get riskTagOverlap => 'Stack';
+
+  @override
+  String get riskTagSlow => 'Slow';
+
+  @override
+  String get riskTagTight => 'Tight';
+
+  @override
+  String riskHeadlineSlideEarly(int star, String path, int ms) {
+    return 'Slide ★$star ($path) may finish ~$ms ms early';
+  }
+
+  @override
+  String riskHeadlineSlideSlow(int star, String path, int ms) {
+    return 'Slow slide ★$star ($path) may still finish ~$ms ms early';
+  }
+
+  @override
+  String riskHeadlineTail(String target) {
+    return '$target may collide with a slide tail';
+  }
+
+  @override
+  String riskHeadlineOuter(String target) {
+    return 'Outer button press for $target may eat a later note';
+  }
+
+  @override
+  String riskHeadlineHands(int hands) {
+    return 'Needs $hands hands at once here';
+  }
+
+  @override
+  String riskHeadlineOverlap(String target) {
+    return '$target overlaps on the same spot and may drop or lag';
+  }
+
+  @override
+  String riskHeadlineStarTail(int star, String path) {
+    return 'Slide ★$star ($path) has a tail collision risk';
+  }
+
+  @override
+  String riskDetailAffected(String target) {
+    return 'Affects: $target';
+  }
+
+  @override
+  String riskDetailTrigger(String source) {
+    return 'Cause: $source';
+  }
+
+  @override
+  String riskDetailEarlyMs(int ms) {
+    return 'Up to $ms ms early';
+  }
+
+  @override
+  String riskDetailLateMs(int ms) {
+    return 'Gap ~$ms ms';
+  }
+
+  @override
+  String riskDetailTailAreas(int lane, int ms) {
+    return 'Hit within $ms ms after sensor A$lane';
+  }
+
+  @override
+  String riskDetailTrials(int total, int hits) {
+    return 'Triggered $hits of $total motion trials';
+  }
+
+  @override
+  String riskDetailRoute(String route) {
+    return 'Sensor order: $route';
+  }
+
+  @override
+  String get riskAdviceButton => 'Use the outer button to avoid inner triggers';
+
+  @override
+  String riskAdviceDelay(int ms) {
+    return 'Keep the finish time and start ~$ms ms later';
+  }
+
+  @override
+  String riskAdviceShift(String ms) {
+    return 'Try shifting timing by $ms ms';
+  }
+
+  @override
+  String get riskAdviceDetour =>
+      'Reroute outward to avoid the conflicting zone';
+
+  @override
+  String get riskTileSafe => 'No clear conflicts found';
+
+  @override
+  String riskTileFound(int high) {
+    return '$high high-risk spots';
+  }
+
+  @override
+  String riskTileFoundBoth(int high, int warn) {
+    return '$high high-risk · $warn warnings';
+  }
+
+  @override
+  String riskTileWarn(int warn) {
+    return '$warn tight warnings';
+  }
+
+  @override
+  String get riskTileBadgeSafe => 'Clear';
+
+  @override
+  String riskTileBadgeCount(int count) {
+    return '$count found';
+  }
+
+  @override
+  String riskHandsCount(int hands) {
+    return '${hands}H';
+  }
+
+  @override
+  String get riskNoFixes => 'No adjustments needed';
+
+  @override
+  String get riskNoFixesHint =>
+      'Remaining conflicts had no safer alternative under current rules.';
+
+  @override
+  String get riskNoRemaining => 'No remaining conflicts after adjustments';
+
+  @override
+  String get riskNoUnassigned => 'All actions assigned to left or right hand';
+
+  @override
+  String get riskNoRiskyStars => 'No risky or colliding slides found';
+
+  @override
+  String riskNoteKey(String index) {
+    return 'Btn $index';
+  }
+
+  @override
+  String riskNoteHold(String index) {
+    return 'Hold $index';
+  }
+
+  @override
+  String riskNoteTouch(String zone) {
+    return 'Touch $zone';
+  }
+
+  @override
+  String riskNoteTouchHold(String zone) {
+    return 'Touch hold $zone';
+  }
+
+  @override
+  String riskNoteSlide(String path) {
+    return 'Slide $path';
+  }
+
+  @override
+  String get riskSourceLicenses => 'References & licenses';
+
+  @override
+  String get riskResetSearch => 'Clear search';
+
+  @override
+  String get riskStatTotalStars => 'Total';
+
+  @override
+  String get riskStatHigh => 'High';
+
+  @override
+  String get riskStatNear => 'Likely';
+
+  @override
+  String get riskStatLow => 'Tight';
+
+  @override
+  String get riskStatTail => 'Tail';
+
+  @override
+  String get lxLimited => 'Too many requests. Sync again later.';
+
+  @override
+  String get lxPartial => 'Available data saved. Retry these versions later';
+
+  @override
+  String get lxEmpty => 'No records returned. Local history was kept.';
+
+  @override
+  String get chartToolsTitle => 'Chart tools';
+
+  @override
+  String get chartToolsPracticeSubtitle => 'AB loop & speed practice';
+
+  @override
+  String chartToolsLoopRound(int round) {
+    return 'Loop round $round';
+  }
+
+  @override
+  String get chartToolsNotesSubtitle => 'Save notes by section';
+
+  @override
+  String chartToolsNotesCount(int count) {
+    return '$count notes saved';
+  }
+
+  @override
+  String get chartToolsSourceTitle => 'Simai source';
+
+  @override
+  String get chartToolsSourceSubtitle => 'Overlay chart text on screen';
+
+  @override
+  String get homeThemeDialogSubtitle =>
+      'Quick appearance switches. More options in Settings.';
+
+  @override
+  String get recentPlayTitle => 'Recent plays';
+
+  @override
+  String get recentPlaySubtitle => 'View your last 50 LXNS play records';
+
+  @override
+  String get recentPlayTabRecent50 => 'Recent 50';
+
+  @override
+  String get recentPlayTabHistory => 'Upload history';
+
+  @override
+  String get recentPlayNeedLuoxueTitle => 'Switch to LXNS first';
+
+  @override
+  String get recentPlayNeedLuoxueHint =>
+      'Recent play records come from LXNS. Switch your data source to LXNS on Home and sync first.';
+
+  @override
+  String get recentPlayEmptyTitle => 'No play records yet';
+
+  @override
+  String get recentPlayEmptyHint =>
+      'No recent plays found (LXNS caches up to 50 incrementally synced plays). Try refreshing later, or check single-chart history on the song detail page.';
+
+  @override
+  String get recentPlayPrivacyAction => 'Use own key';
+
+  @override
+  String get recentPlayPersonalKeyTitle => 'Personal LXNS developer key';
+
+  @override
+  String get recentPlayPersonalKeyHint =>
+      'Stored only in secure device storage. Connects directly to LXNS without going through our server or backups. Shared with Rating history.';
+
+  @override
+  String get recentPlayPersonalKeySaved =>
+      'Personal key saved (leave blank to keep it)';
+
+  @override
+  String get recentPlayPersonalKeyInputLabel => 'LXNS developer API key';
+
+  @override
+  String get recentPlayPersonalKeyClear => 'Clear key';
+
+  @override
+  String get recentPlayPersonalKeyCleared => 'Personal key cleared';
+
+  @override
+  String get recentPlayPersonalKeySavedToast => 'Personal key saved';
+
+  @override
+  String get recentPlayCacheHint =>
+      'Showing local cache. Pull down or tap Refresh to update.';
+
+  @override
+  String recentPlayServerCacheHint(String time) {
+    return 'Updated $time (cached)';
+  }
+
+  @override
+  String recentPlayPlayedAt(String time) {
+    return 'Played $time';
+  }
+
+  @override
+  String recentPlayUploadedAt(String time) {
+    return 'Uploaded $time';
+  }
+
+  @override
+  String get recentPlayUsingPersonalKey => 'Connected directly with your key';
+
+  @override
+  String recentPlayCountSummary(int count) {
+    return '$count records';
+  }
+
+  @override
+  String get recentPlaySaveAndRefresh => 'Save & refresh';
+
+  @override
+  String get recentPlayRefreshTooltip => 'Refresh records';
+
+  @override
+  String get b50HistoryImportImage => 'Import image';
+
+  @override
+  String get b50HistoryImportJson => 'Import JSON';
+
+  @override
+  String get b50HistoryExportJson => 'Copy JSON';
+
+  @override
+  String get b50HistoryExportJsonCopied => 'Best50 history JSON copied';
+
+  @override
+  String get b50HistoryBadgeImage => 'Image';
+
+  @override
+  String get b50HistoryBadgeStructured => 'Full data';
+
+  @override
+  String get b50HistoryLosslessDetectedTitle =>
+      'ChiffonMai lossless image detected';
+
+  @override
+  String b50HistoryLosslessDetectedBody(int rating, int sdCount, int dxCount) {
+    return 'Restored Rating $rating ($sdCount ST/Old, $dxCount New) losslessly. Save it as a full history snapshot.';
+  }
+
+  @override
+  String get b50HistoryImportImageDialogTitle => 'Archive Best50 image';
+
+  @override
+  String get b50HistoryImportImageHint =>
+      'Saves the original image locally for sharp viewing anytime. Works with exports from any tool.';
+
+  @override
+  String get b50HistoryDateLabel => 'Date';
+
+  @override
+  String get b50HistoryRatingOptionalLabel => 'Total Rating (optional)';
+
+  @override
+  String get b50HistoryNoteOptionalLabel => 'Note (optional)';
+
+  @override
+  String get b50HistoryImageSaved => 'Best50 image archived';
+
+  @override
+  String get b50HistoryLosslessSaved =>
+      'Restored and saved full Best50 snapshot';
+
+  @override
+  String get b50HistoryJsonImported => 'Best50 history imported';
+
+  @override
+  String get b50HistoryJsonPasteTitle => 'Import Best50 JSON';
+
+  @override
+  String get b50HistoryJsonPasteHint =>
+      'Paste snapshot JSON copied from ChiffonMai or pick a local .json file.';
+
+  @override
+  String get b50HistoryPickJsonFile => 'Choose JSON file';
+
+  @override
+  String get b50HistoryImageMissing =>
+      'Archived image is missing or was removed';
+
+  @override
+  String get b50HistoryImportFailed =>
+      'Import failed. Check the file format and try again.';
+
+  @override
+  String get b50HistorySaveAction => 'Save record';
+
+  @override
+  String get b50HistoryRatingUnknown => 'No Rating';
+
+  @override
+  String get b50HistoryImportJsonLabel => 'Snapshot JSON';
+
+  @override
+  String get livePortraitActionIdle => 'Idle';
+
+  @override
+  String get livePortraitActionWelcome => 'Greeting';
+
+  @override
+  String get livePortraitActionFun => 'Happy';
+
+  @override
+  String get livePortraitActionSad => 'Sad';
+
+  @override
+  String get livePortraitVoiceLibraryButton => 'Voices';
+
+  @override
+  String livePortraitVoiceCountBadge(int count) {
+    return 'Voiced · $count clips';
+  }
+
+  @override
+  String get livePortraitVoiceSheetTitle => 'Partner voice lines';
+
+  @override
+  String get livePortraitVoiceSheetSubtitle =>
+      'Tap any line to preview it with a matching reaction';
+
+  @override
+  String get livePortraitVoiceGroupGreeting => 'Greeting & bonding';
+
+  @override
+  String get livePortraitVoiceGroupGenre => 'Genre announcements';
+
+  @override
+  String get livePortraitVoiceGroupGameplay => 'Start & gameplay cues';
+
+  @override
+  String get livePortraitVoiceGroupSystem => 'Cabinet guides & daily lines';
+
+  @override
+  String livePortraitVoiceCueItem(int index, String code) {
+    return 'Voice #$index ($code)';
+  }
 }

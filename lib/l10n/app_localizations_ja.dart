@@ -19778,4 +19778,761 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsAdvancedAppearanceSubtitle => '表示モード · 装飾画像 · 紙吹雪・波形バー';
+
+  @override
+  String get constantTable => '定数表';
+
+  @override
+  String get ocrUploadRejected => '画像を送信できませんでした。JPG または PNG を選び直してください。';
+
+  @override
+  String get lxLocal => '落雪の端末内履歴';
+
+  @override
+  String get lxKey => '落雪の開発者 API キー';
+
+  @override
+  String get lxSaved => '保存したキーを使う場合は空欄';
+
+  @override
+  String get lxRecent => '最近のプレイ';
+
+  @override
+  String get lxVersion => 'バージョン番号（空欄で中国版を順次確認）';
+
+  @override
+  String get lxHint =>
+      '現在の落雪アカウントのみ対象です。キーは安全に端末に保存し、落雪にのみ送信します。履歴は端末内のみです。最近のプレイは1回最大50件です。譜面別履歴は楽曲詳細で同期できます。';
+
+  @override
+  String get lxClear => 'このアカウントの開発者キーと端末内の落雪履歴をすべて削除しますか？通常のスコアは残ります。';
+
+  @override
+  String get lxAccess => '開発者キーを確認し、落雪でスコアと履歴への第三者アクセスを許可して再試行してください。';
+
+  @override
+  String get lxAccount => 'スコア同期で自分の落雪アカウントに切り替え、この画面を開き直してください。';
+
+  @override
+  String get lxNetwork => '履歴を取得できません。接続とバージョン番号を確認し、後で再同期してください。';
+
+  @override
+  String get lxStorage => '保存領域を確認し、画面を開き直して履歴を確認してください。';
+
+  @override
+  String get lxUploaded => 'アップロード';
+
+  @override
+  String get lxPlayed => 'プレイ';
+
+  @override
+  String get xpInteraction =>
+      '当日に成長センターを開くと、新規コメントで+3、新規評価で+2（各1日1回）。同じコメントや同じ譜面への再評価は対象外です。';
+
+  @override
+  String get exportChartRates => '譜面ごとの達成率を表示';
+
+  @override
+  String get exportChartRatesHint => '1行10枚、ジャケットの下に達成率を表示。未プレイは — で表示';
+
+  @override
+  String get muriInner => '早判定';
+
+  @override
+  String get muriOuter => '外周誤反応';
+
+  @override
+  String get muriTail => '巻き込み';
+
+  @override
+  String get muriHands => '多押し';
+
+  @override
+  String get muriOverlap => '重なり';
+
+  @override
+  String get muriDynamic => '主要な干渉';
+
+  @override
+  String get muriStatic => '事前警告';
+
+  @override
+  String get muriStars => '星ごと';
+
+  @override
+  String get muriDynamicHelp => '標準的な動きでシミュレーション。下のラベルで絞り込めます。';
+
+  @override
+  String get muriStaticHelp => '譜面時間とセンサーから事前警告します。主要な干渉と重複する場合があります。';
+
+  @override
+  String get muriAll => '全動作';
+
+  @override
+  String get muriShift => 'タイミング調整';
+
+  @override
+  String get muriPlan => '対策案';
+
+  @override
+  String get muriLeft => '左手';
+
+  @override
+  String get muriRight => '右手';
+
+  @override
+  String get muriBoth => '両手';
+
+  @override
+  String get muriUnassigned => '未割当';
+
+  @override
+  String get muriDetour => '迂回';
+
+  @override
+  String get muriButton => '外ボタン';
+
+  @override
+  String get muriLate => '開始を遅らせる';
+
+  @override
+  String get muriPlanHelp => '外ボタン・遅らせ・タイミング調整・迂回で干渉回避を試みます。速さや手の届く範囲にご注意ください。';
+
+  @override
+  String get muriAdjusted => 'おすすめ調整';
+
+  @override
+  String get muriUnsolved => '残る干渉';
+
+  @override
+  String get riskTitle => '譜面リスク分析';
+
+  @override
+  String get riskSubtitle => '巻き込み・早判定・対策をオフライン確認';
+
+  @override
+  String get riskSearch => '端末内の曲名・ID を検索';
+
+  @override
+  String get riskEmpty => 'キャッシュ済みの譜面がありません';
+
+  @override
+  String get riskError => 'この譜面を分析できません';
+
+  @override
+  String get riskNoStars => 'この譜面にスライドはありません';
+
+  @override
+  String get riskHigh => '高リスク';
+
+  @override
+  String get riskNear => '誤反応しやすい';
+
+  @override
+  String get riskLow => '低許容度';
+
+  @override
+  String get riskClear => '大きなリスクなし';
+
+  @override
+  String get riskUnknown => '判定不可';
+
+  @override
+  String get riskPeak => '最大リスク';
+
+  @override
+  String get riskCount => '標準判定で早く完了';
+
+  @override
+  String get riskPartial => '一部の条件で判定不可';
+
+  @override
+  String get riskTail => '巻き込み注意';
+
+  @override
+  String get riskSlow => '遅い星の警告';
+
+  @override
+  String get riskDefault => '標準判定で早く完了';
+
+  @override
+  String get riskExtra => '追加試行のみで発生';
+
+  @override
+  String get riskRoute => '判定順（… は飛ばした区間）';
+
+  @override
+  String get riskHint =>
+      '標準モデルで早判定を確認し、遅い星は警告にします。接触範囲とタイミングを変えた試行で6回以上なら「誤反応しやすい」、それ以外は「低許容度」です。A 区通過後 150 ms 以内の打鍵も確認します。練習の目安です。';
+
+  @override
+  String get riskMarkers => '再生時に要注意スライドの終点を表示';
+
+  @override
+  String get riskShowAll => '全スライドを表示';
+
+  @override
+  String get riskNone => '表示できる危険箇所はありません';
+
+  @override
+  String get riskEarly => '最大早判定';
+
+  @override
+  String get riskTrials => '発生';
+
+  @override
+  String get riskCause => '干渉候補';
+
+  @override
+  String get riskMixed => '複数の接触';
+
+  @override
+  String get riskTips => '巻き込み対策のヒントを表示';
+
+  @override
+  String get riskDelay => '終点時刻を保って開始を遅らせる目安';
+
+  @override
+  String get riskButton => '外ボタンを使って内画面の誤反応を避けられます。';
+
+  @override
+  String get riskJump => 'ここから再生';
+
+  @override
+  String get riskTabOverview => 'リスク概要';
+
+  @override
+  String get riskTabSolutions => '対策案';
+
+  @override
+  String get riskTabStars => '星ごと';
+
+  @override
+  String get riskAnalyzing => '譜面の軌道をオフライン分析中…';
+
+  @override
+  String get riskErrorHint => '譜面ファイルが揃っているか確認して再試行してください。';
+
+  @override
+  String get riskEmptyHint => '楽曲詳細で譜面を一度再生してから、ここで更新してください。';
+
+  @override
+  String get riskSearchEmpty => '一致する譜面が見つかりません';
+
+  @override
+  String get riskSearchEmptyHint => '別のキーワードを試すか、検索をクリアしてください。';
+
+  @override
+  String get riskPickDifficulty => '確認する難易度を選択';
+
+  @override
+  String get riskClearTitle => '明らかな無理配置は見つかりません';
+
+  @override
+  String get riskClearSummary => '標準的な動きでは早判定や重なりは検出されませんでした。';
+
+  @override
+  String riskClearWithHints(int count) {
+    return '直接の干渉はありません。下に許容度の参考警告が $count 件あります。';
+  }
+
+  @override
+  String riskFoundTitle(int count) {
+    return '注意が必要な箇所が $count 件';
+  }
+
+  @override
+  String get riskFoundSummary => '「ここから再生」を押すと、メトロノーム上に位置を表示します。';
+
+  @override
+  String get riskStatConflicts => '主要な干渉';
+
+  @override
+  String get riskStatRiskyStars => '注意の星';
+
+  @override
+  String get riskStatFixes => '対策候補';
+
+  @override
+  String get riskSecondaryTitle => '補足警告と許容度の注意';
+
+  @override
+  String riskSecondarySubtitle(int count) {
+    return '$count 件 · 厳しめの条件や事前計算で検出';
+  }
+
+  @override
+  String get riskViewDetails => '判定の詳細を見る';
+
+  @override
+  String get riskHideDetails => '詳細を閉じる';
+
+  @override
+  String get riskPracticeTip => '練習のヒント';
+
+  @override
+  String get riskModelInfoTitle => '検出ルールとモデル説明';
+
+  @override
+  String get riskRetry => '再分析';
+
+  @override
+  String get riskLoop => 'ループ';
+
+  @override
+  String get riskAll => 'すべて';
+
+  @override
+  String get riskOnlyRisky => '注意の星のみ';
+
+  @override
+  String get riskIncludeTight => '低許容度も含む';
+
+  @override
+  String riskStarBadge(int num) {
+    return '★$num';
+  }
+
+  @override
+  String riskMetronomeCount(int count) {
+    return '$count件の注意';
+  }
+
+  @override
+  String get riskTagEarly => '早判定';
+
+  @override
+  String get riskTagOuter => '外周';
+
+  @override
+  String get riskTagTail => '巻込';
+
+  @override
+  String get riskTagHands => '多押';
+
+  @override
+  String get riskTagOverlap => '重複';
+
+  @override
+  String get riskTagSlow => '遅星';
+
+  @override
+  String get riskTagTight => '注意';
+
+  @override
+  String riskHeadlineSlideEarly(int star, String path, int ms) {
+    return '★$star（$path）が約 $ms ms 早く完了する可能性';
+  }
+
+  @override
+  String riskHeadlineSlideSlow(int star, String path, int ms) {
+    return '遅い星 ★$star（$path）が約 $ms ms 早く完了する可能性';
+  }
+
+  @override
+  String riskHeadlineTail(String target) {
+    return '$target がスライド終端に巻き込まれる可能性';
+  }
+
+  @override
+  String riskHeadlineOuter(String target) {
+    return '$target の外ボタン入力が次のノーツを吸う可能性';
+  }
+
+  @override
+  String riskHeadlineHands(int hands) {
+    return '同時に $hands 本の手が必要になります';
+  }
+
+  @override
+  String riskHeadlineOverlap(String target) {
+    return '$target が同じ位置で重なり、抜けや遅れの原因になります';
+  }
+
+  @override
+  String riskHeadlineStarTail(int star, String path) {
+    return '★$star（$path）に巻き込みの注意';
+  }
+
+  @override
+  String riskDetailAffected(String target) {
+    return '対象：$target';
+  }
+
+  @override
+  String riskDetailTrigger(String source) {
+    return '原因：$source';
+  }
+
+  @override
+  String riskDetailEarlyMs(int ms) {
+    return '最大 $ms ms 早い';
+  }
+
+  @override
+  String riskDetailLateMs(int ms) {
+    return '間隔 約 $ms ms';
+  }
+
+  @override
+  String riskDetailTailAreas(int lane, int ms) {
+    return 'A$lane 通過後 $ms ms 以内に打鍵';
+  }
+
+  @override
+  String riskDetailTrials(int total, int hits) {
+    return '$total 試行中 $hits 回発生';
+  }
+
+  @override
+  String riskDetailRoute(String route) {
+    return '判定順：$route';
+  }
+
+  @override
+  String get riskAdviceButton => '外ボタンで叩いて内画面の誤反応を回避';
+
+  @override
+  String riskAdviceDelay(int ms) {
+    return '終点は保ちつつ開始を約 $ms ms 遅らせる';
+  }
+
+  @override
+  String riskAdviceShift(String ms) {
+    return 'タイミングを $ms ms 調整してみる';
+  }
+
+  @override
+  String get riskAdviceDetour => '外側に迂回して干渉するセンサーを避ける';
+
+  @override
+  String get riskTileSafe => '明らかな無理配置なし';
+
+  @override
+  String riskTileFound(int high) {
+    return '高リスク $high 件';
+  }
+
+  @override
+  String riskTileFoundBoth(int high, int warn) {
+    return '高リスク $high 件 · 注意 $warn 件';
+  }
+
+  @override
+  String riskTileWarn(int warn) {
+    return '注意 $warn 件';
+  }
+
+  @override
+  String get riskTileBadgeSafe => '安全';
+
+  @override
+  String riskTileBadgeCount(int count) {
+    return '$count 件';
+  }
+
+  @override
+  String riskHandsCount(int hands) {
+    return '$hands手';
+  }
+
+  @override
+  String get riskNoFixes => '調整が必要な動作はありません';
+
+  @override
+  String get riskNoFixesHint => '干渉が残る場合、現在のルールでは回避案が見つかっていません。';
+
+  @override
+  String get riskNoRemaining => '調整後の残り干渉はありません';
+
+  @override
+  String get riskNoUnassigned => 'すべての動作に左右手を割り当て済みです';
+
+  @override
+  String get riskNoRiskyStars => '注意が必要なスライドはありません';
+
+  @override
+  String riskNoteKey(String index) {
+    return '$index番ボタン';
+  }
+
+  @override
+  String riskNoteHold(String index) {
+    return '$index番ホールド';
+  }
+
+  @override
+  String riskNoteTouch(String zone) {
+    return '$zone タッチ';
+  }
+
+  @override
+  String riskNoteTouchHold(String zone) {
+    return '$zone タッチホールド';
+  }
+
+  @override
+  String riskNoteSlide(String path) {
+    return '$path スライド';
+  }
+
+  @override
+  String get riskSourceLicenses => '検出の参考元とライセンス';
+
+  @override
+  String get riskResetSearch => '検索をクリア';
+
+  @override
+  String get riskStatTotalStars => '総星数';
+
+  @override
+  String get riskStatHigh => '高リスク';
+
+  @override
+  String get riskStatNear => '誤反応';
+
+  @override
+  String get riskStatLow => '低許容';
+
+  @override
+  String get riskStatTail => '巻込注意';
+
+  @override
+  String get lxLimited => 'しばらくしてから再同期してください。';
+
+  @override
+  String get lxPartial => '取得済みの履歴を保存しました。後で次のバージョンを再試行してください';
+
+  @override
+  String get lxEmpty => '記録が見つかりません。端末内の履歴は保持されています。';
+
+  @override
+  String get chartToolsTitle => '譜面ツール';
+
+  @override
+  String get chartToolsPracticeSubtitle => 'AB ループ・速度変更練習';
+
+  @override
+  String chartToolsLoopRound(int round) {
+    return 'ループ $round 周目';
+  }
+
+  @override
+  String get chartToolsNotesSubtitle => '区間ごとに運指をメモ';
+
+  @override
+  String chartToolsNotesCount(int count) {
+    return '$count 件メモ済み';
+  }
+
+  @override
+  String get chartToolsSourceTitle => 'Simai ソース';
+
+  @override
+  String get chartToolsSourceSubtitle => '盤面に譜面データを重ね表示';
+
+  @override
+  String get homeThemeDialogSubtitle => 'よく使う外観を素早く切替。詳細はシステム設定へ';
+
+  @override
+  String get recentPlayTitle => '最近のプレイ';
+
+  @override
+  String get recentPlaySubtitle => 'LXNS の直近 50 曲のプレイ履歴を表示';
+
+  @override
+  String get recentPlayTabRecent50 => '直近 50 曲';
+
+  @override
+  String get recentPlayTabHistory => '送信履歴';
+
+  @override
+  String get recentPlayNeedLuoxueTitle => '先に LXNS へ切り替えてください';
+
+  @override
+  String get recentPlayNeedLuoxueHint =>
+      '最近のプレイ履歴は LXNS から取得します。ホームでデータソースを「LXNS」に切り替え、同期してからご覧ください。';
+
+  @override
+  String get recentPlayEmptyTitle => 'プレイ履歴がありません';
+
+  @override
+  String get recentPlayEmptyHint =>
+      '直近のプレイ記録が見つかりません（LXNS は増分同期された直近 50 曲のみ保持します）。時間をおいて更新するか、単曲の送信履歴は楽曲詳細からご確認ください。';
+
+  @override
+  String get recentPlayPrivacyAction => '自分のキーで接続';
+
+  @override
+  String get recentPlayPersonalKeyTitle => 'LXNS 開発者キー';
+
+  @override
+  String get recentPlayPersonalKeyHint =>
+      '端末の安全なストレージにのみ保存され、サーバーやバックアップを経由せず LXNS に直接接続します。「Rating履歴」と共通です。';
+
+  @override
+  String get recentPlayPersonalKeySaved => 'キーを保存済み（空欄のまま保存すると維持）';
+
+  @override
+  String get recentPlayPersonalKeyInputLabel => 'LXNS 開発者 API キー';
+
+  @override
+  String get recentPlayPersonalKeyClear => 'キーを削除';
+
+  @override
+  String get recentPlayPersonalKeyCleared => 'キーを削除しました';
+
+  @override
+  String get recentPlayPersonalKeySavedToast => 'キーを保存しました';
+
+  @override
+  String get recentPlayCacheHint => 'ローカルキャッシュを表示中。引っ張るか更新ボタンで最新化できます。';
+
+  @override
+  String recentPlayServerCacheHint(String time) {
+    return '$time 更新（キャッシュ）';
+  }
+
+  @override
+  String recentPlayPlayedAt(String time) {
+    return 'プレイ $time';
+  }
+
+  @override
+  String recentPlayUploadedAt(String time) {
+    return '送信 $time';
+  }
+
+  @override
+  String get recentPlayUsingPersonalKey => '自分のキーで直接接続中';
+
+  @override
+  String recentPlayCountSummary(int count) {
+    return '$count 件の記録';
+  }
+
+  @override
+  String get recentPlaySaveAndRefresh => '保存して更新';
+
+  @override
+  String get recentPlayRefreshTooltip => '記録を更新';
+
+  @override
+  String get b50HistoryImportImage => '画像を追加';
+
+  @override
+  String get b50HistoryImportJson => 'JSON を読込';
+
+  @override
+  String get b50HistoryExportJson => 'JSON をコピー';
+
+  @override
+  String get b50HistoryExportJsonCopied => 'Best50 履歴 JSON をコピーしました';
+
+  @override
+  String get b50HistoryBadgeImage => '画像保存';
+
+  @override
+  String get b50HistoryBadgeStructured => '完全データ';
+
+  @override
+  String get b50HistoryLosslessDetectedTitle => 'ChiffonMai の可逆画像を検出しました';
+
+  @override
+  String b50HistoryLosslessDetectedBody(int rating, int sdCount, int dxCount) {
+    return 'Rating $rating（旧曲 $sdCount 曲 / 新曲 $dxCount 曲）をそのまま復元できます。完全な履歴スナップショットとして保存しますか？';
+  }
+
+  @override
+  String get b50HistoryImportImageDialogTitle => '過去の Best50 画像を保存';
+
+  @override
+  String get b50HistoryImportImageHint =>
+      '元の画像を端末に保存していつでも高画質で見返せます。他ツール製の画像にも対応しています。';
+
+  @override
+  String get b50HistoryDateLabel => '記録日';
+
+  @override
+  String get b50HistoryRatingOptionalLabel => '合計 Rating（任意）';
+
+  @override
+  String get b50HistoryNoteOptionalLabel => 'メモ（任意）';
+
+  @override
+  String get b50HistoryImageSaved => 'Best50 画像を保存しました';
+
+  @override
+  String get b50HistoryLosslessSaved => 'Best50 履歴を復元して保存しました';
+
+  @override
+  String get b50HistoryJsonImported => 'Best50 履歴を読み込みました';
+
+  @override
+  String get b50HistoryJsonPasteTitle => 'Best50 JSON を読み込む';
+
+  @override
+  String get b50HistoryJsonPasteHint =>
+      'アプリからコピーした JSON を貼り付けるか、.json ファイルを選択してください。';
+
+  @override
+  String get b50HistoryPickJsonFile => 'JSON ファイルを選択';
+
+  @override
+  String get b50HistoryImageMissing => '保存した画像が見つかりません';
+
+  @override
+  String get b50HistoryImportFailed => '読み込みに失敗しました。形式を確認して再試行してください。';
+
+  @override
+  String get b50HistorySaveAction => '記録を保存';
+
+  @override
+  String get b50HistoryRatingUnknown => 'Rating 未入力';
+
+  @override
+  String get b50HistoryImportJsonLabel => 'スナップショット JSON';
+
+  @override
+  String get livePortraitActionIdle => '待機';
+
+  @override
+  String get livePortraitActionWelcome => 'あいさつ';
+
+  @override
+  String get livePortraitActionFun => 'よろこび';
+
+  @override
+  String get livePortraitActionSad => 'しょんぼり';
+
+  @override
+  String get livePortraitVoiceLibraryButton => 'ボイス';
+
+  @override
+  String livePortraitVoiceCountBadge(int count) {
+    return 'ボイスあり · $count 件';
+  }
+
+  @override
+  String get livePortraitVoiceSheetTitle => 'パートナーボイス試聴';
+
+  @override
+  String get livePortraitVoiceSheetSubtitle => 'タップしたボイスに合わせてリアクションします';
+
+  @override
+  String get livePortraitVoiceGroupGreeting => '登場・なかよしボイス';
+
+  @override
+  String get livePortraitVoiceGroupGenre => 'ジャンル紹介';
+
+  @override
+  String get livePortraitVoiceGroupGameplay => '開始・プレイ中ボイス';
+
+  @override
+  String get livePortraitVoiceGroupSystem => '案内・日常セリフ';
+
+  @override
+  String livePortraitVoiceCueItem(int index, String code) {
+    return 'ボイス #$index（$code）';
+  }
 }

@@ -6006,5 +6006,439 @@
   "livePortraitLocalSectionTitle": "內建與本機匯入",
   "livePortraitVoiceUpdateHint": "語音有更新",
   "settingsAdvancedAppearanceTitle": "進階外觀與實驗性動效",
-  "settingsAdvancedAppearanceSubtitle": "介面模式 · 裝飾圖 · 紙屑與波浪進度條"
+  "settingsAdvancedAppearanceSubtitle": "介面模式 · 裝飾圖 · 紙屑與波浪進度條",
+  "constantTable": "定數表",
+  "ocrUploadRejected": "圖片未能上傳。請重新選擇 JPG 或 PNG 圖片後再試。",
+  "lxLocal": "落雪本機紀錄",
+  "lxKey": "落雪開發者 API 金鑰",
+  "lxSaved": "已儲存金鑰，留空沿用",
+  "lxRecent": "最近遊玩",
+  "lxVersion": "版本編號（留空逐一查詢國服版本）",
+  "lxHint": "僅查詢目前落雪帳號。金鑰由系統安全儲存，僅傳給落雪。紀錄只存本機。最近遊玩每次最多取回 50 筆，單譜面紀錄可在歌曲詳情同步。",
+  "lxClear": "清除此帳號的落雪開發者金鑰和全部落雪本機紀錄？一般成績會保留。",
+  "lxAccess": "請核對落雪開發者金鑰，並在落雪允許第三方讀取成績和紀錄後重試。",
+  "lxAccount": "請先在同步成績中切換到自己的落雪帳號，再重新開啟此頁。",
+  "lxNetwork": "暫時無法取得落雪紀錄。請檢查網路和版本編號，稍後再點同步。",
+  "lxStorage": "無法完成本機讀寫。請檢查剩餘空間，重新開啟此頁核對紀錄。",
+  "lxUploaded": "上傳於",
+  "lxPlayed": "遊玩於",
+  "xpInteraction": "當天開啟成長中心可結算新留言 +3、新評分 +2，每項每天一次。相同留言和同一譜面不重複計分。",
+  "exportChartRates": "顯示每張譜面的達成率",
+  "exportChartRatesHint": "每行 10 張，曲繪下方顯示達成率，未遊玩顯示 —",
+  "muriInner": "提前觸發",
+  "muriOuter": "外鍵誤觸",
+  "muriTail": "星星撞尾",
+  "muriHands": "手數不足",
+  "muriOverlap": "同鍵疊壓",
+  "muriDynamic": "核心衝突",
+  "muriStatic": "潛在預警",
+  "muriStars": "逐星明細",
+  "muriDynamicHelp": "按常見手法模擬判定。點下方標籤篩選類型。",
+  "muriStaticHelp": "按譜面時間與觸區提前提醒，可能與核心衝突重複。",
+  "muriAll": "全部動作",
+  "muriShift": "調整時機",
+  "muriPlan": "防蹭解法",
+  "muriLeft": "左手",
+  "muriRight": "右手",
+  "muriBoth": "雙手",
+  "muriUnassigned": "未能分配",
+  "muriDetour": "路徑繞行",
+  "muriButton": "改用外鍵",
+  "muriLate": "晚起滑",
+  "muriPlanHelp": "系統嘗試用改按外鍵、晚起滑、微調時機或繞行來避開衝突，結果僅供參考，請結合實際手速與跨度練習。",
+  "muriAdjusted": "推薦調整",
+  "muriUnsolved": "仍有衝突",
+  "riskTitle": "譜面風險分析",
+  "riskSubtitle": "離線檢測撞尾、早滑與防蹭參考",
+  "riskSearch": "搜尋本機譜面的曲名或 ID",
+  "riskEmpty": "還沒有已快取的譜面",
+  "riskError": "暫時無法分析這份譜面",
+  "riskNoStars": "這張譜面沒有滑動星星",
+  "riskHigh": "高風險",
+  "riskNear": "容易誤觸",
+  "riskLow": "低容錯",
+  "riskClear": "無明顯風險",
+  "riskUnknown": "未能判定",
+  "riskPeak": "最高風險",
+  "riskCount": "預設判定提前完成",
+  "riskPartial": "部分模擬未能判定",
+  "riskTail": "可能撞尾",
+  "riskSlow": "慢星警告",
+  "riskDefault": "預設判定提前完成",
+  "riskExtra": "僅容錯模擬觸發",
+  "riskRoute": "判定順序（… 為跳區）",
+  "riskHint": "預設模型檢查提前完成，慢星降為提醒。其餘模擬微調了接觸範圍與時機，觸發 6 次及以上標為「容易誤觸」，其餘標為「低容錯」。撞尾另查滑軌經過 A 區後 150 毫秒內的按鍵，結果僅供練習參考。",
+  "riskMarkers": "播放時標出風險星星終點",
+  "riskShowAll": "顯示全部星星",
+  "riskNone": "沒有可標出的風險片段",
+  "riskEarly": "最多提早",
+  "riskTrials": "觸發",
+  "riskCause": "可能衝突",
+  "riskMixed": "多個觸點共同影響",
+  "riskTips": "顯示防蹭練習建議",
+  "riskDelay": "保持收尾時間，嘗試晚起滑",
+  "riskButton": "可改用外鍵處理該音符，避開內螢幕誤觸。",
+  "riskJump": "跳過去看",
+  "riskTabOverview": "風險總覽",
+  "riskTabSolutions": "防蹭解法",
+  "riskTabStars": "逐星明細",
+  "riskAnalyzing": "正在離線分析譜面軌跡…",
+  "riskErrorHint": "請確認本機譜面完整後再試一次。",
+  "riskEmptyHint": "先在歌曲詳情開啟一次譜面播放，回到這裡重新整理就能檢測。",
+  "riskSearchEmpty": "沒找到符合的本機譜面",
+  "riskSearchEmptyHint": "試試換個關鍵字，或清空搜尋查看全部。",
+  "riskPickDifficulty": "選擇要檢測的譜面難度",
+  "riskClearTitle": "未檢出明顯無理配置",
+  "riskClearSummary": "按常見手法模擬未發現提前觸發或按鍵衝突，可以放心練習。",
+  "riskClearWithHints": "未發現直接衝突，下方有 {count} 條容錯提醒可供參考。",
+  "@riskClearWithHints": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "riskFoundTitle": "檢出 {count} 處需要留意",
+  "@riskFoundTitle": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "riskFoundSummary": "點擊「跳過去看」，節拍器軌道上會同步標出對應位置。",
+  "riskStatConflicts": "核心衝突",
+  "riskStatRiskyStars": "易蹭星星",
+  "riskStatFixes": "可參考解法",
+  "riskSecondaryTitle": "補充預警與容錯提示",
+  "riskSecondarySubtitle": "{count} 項 · 僅在極端手感或靜態時間上偏緊",
+  "@riskSecondarySubtitle": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "riskViewDetails": "查看判定細節",
+  "riskHideDetails": "收起判定細節",
+  "riskPracticeTip": "練習建議",
+  "riskModelInfoTitle": "檢測原理與模型說明",
+  "riskRetry": "重新分析",
+  "riskLoop": "循環",
+  "riskAll": "全部",
+  "riskOnlyRisky": "僅風險星",
+  "riskIncludeTight": "含容錯提醒",
+  "riskStarBadge": "★{num}",
+  "@riskStarBadge": {
+    "placeholders": {
+      "num": { "type": "int" }
+    }
+  },
+  "riskMetronomeCount": "{count} 處風險",
+  "@riskMetronomeCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "riskTagEarly": "早滑",
+  "riskTagOuter": "外鍵",
+  "riskTagTail": "撞尾",
+  "riskTagHands": "多押",
+  "riskTagOverlap": "疊鍵",
+  "riskTagSlow": "慢星",
+  "riskTagTight": "易蹭",
+  "riskHeadlineSlideEarly": "第 {star} 顆星星（{path}）容易提前約 {ms} ms 判定",
+  "@riskHeadlineSlideEarly": {
+    "placeholders": {
+      "star": { "type": "int" },
+      "path": { "type": "String" },
+      "ms": { "type": "int" }
+    }
+  },
+  "riskHeadlineSlideSlow": "第 {star} 顆星星（{path}）容錯偏鬆，仍可能提前約 {ms} ms",
+  "@riskHeadlineSlideSlow": {
+    "placeholders": {
+      "star": { "type": "int" },
+      "path": { "type": "String" },
+      "ms": { "type": "int" }
+    }
+  },
+  "riskHeadlineTail": "{target} 可能撞到星星尾段",
+  "@riskHeadlineTail": {
+    "placeholders": {
+      "target": { "type": "String" }
+    }
+  },
+  "riskHeadlineOuter": "{target} 的外鍵補按可能誤吃後續音符",
+  "@riskHeadlineOuter": {
+    "placeholders": {
+      "target": { "type": "String" }
+    }
+  },
+  "riskHeadlineHands": "此處同時需要 {hands} 隻手，容易顧不過來",
+  "@riskHeadlineHands": {
+    "placeholders": {
+      "hands": { "type": "int" }
+    }
+  },
+  "riskHeadlineOverlap": "{target} 存在同位置疊壓，容易漏判或偏晚",
+  "@riskHeadlineOverlap": {
+    "placeholders": {
+      "target": { "type": "String" }
+    }
+  },
+  "riskHeadlineStarTail": "第 {star} 顆星星（{path}）有撞尾風險",
+  "@riskHeadlineStarTail": {
+    "placeholders": {
+      "star": { "type": "int" },
+      "path": { "type": "String" }
+    }
+  },
+  "riskDetailAffected": "涉及：{target}",
+  "@riskDetailAffected": {
+    "placeholders": {
+      "target": { "type": "String" }
+    }
+  },
+  "riskDetailTrigger": "原因：{source}",
+  "@riskDetailTrigger": {
+    "placeholders": {
+      "source": { "type": "String" }
+    }
+  },
+  "riskDetailEarlyMs": "可能提前 {ms} ms",
+  "@riskDetailEarlyMs": {
+    "placeholders": {
+      "ms": { "type": "int" }
+    }
+  },
+  "riskDetailLateMs": "間隔約 {ms} ms",
+  "@riskDetailLateMs": {
+    "placeholders": {
+      "ms": { "type": "int" }
+    }
+  },
+  "riskDetailTailAreas": "經過 A{lane} 後 {ms} ms 內有按鍵",
+  "@riskDetailTailAreas": {
+    "placeholders": {
+      "lane": { "type": "int" },
+      "ms": { "type": "int" }
+    }
+  },
+  "riskDetailTrials": "{total} 組手感模擬中觸發 {hits} 組",
+  "@riskDetailTrials": {
+    "placeholders": {
+      "total": { "type": "int" },
+      "hits": { "type": "int" }
+    }
+  },
+  "riskDetailRoute": "判定路線：{route}",
+  "@riskDetailRoute": {
+    "placeholders": {
+      "route": { "type": "String" }
+    }
+  },
+  "riskAdviceButton": "改用外鍵拍打，避開內螢幕誤觸",
+  "riskAdviceDelay": "保持收尾時間，嘗試晚起滑約 {ms} ms",
+  "@riskAdviceDelay": {
+    "placeholders": {
+      "ms": { "type": "int" }
+    }
+  },
+  "riskAdviceShift": "嘗試微調該音符時機 {ms} ms",
+  "@riskAdviceShift": {
+    "placeholders": {
+      "ms": { "type": "String" }
+    }
+  },
+  "riskAdviceDetour": "嘗試沿外側繞行避開衝突觸區",
+  "riskTileSafe": "未檢出明顯無理配置",
+  "riskTileFound": "檢出 {high} 處高風險",
+  "@riskTileFound": {
+    "placeholders": {
+      "high": { "type": "int" }
+    }
+  },
+  "riskTileFoundBoth": "檢出 {high} 處高風險 · {warn} 處提醒",
+  "@riskTileFoundBoth": {
+    "placeholders": {
+      "high": { "type": "int" },
+      "warn": { "type": "int" }
+    }
+  },
+  "riskTileWarn": "檢出 {warn} 處易蹭提醒",
+  "@riskTileWarn": {
+    "placeholders": {
+      "warn": { "type": "int" }
+    }
+  },
+  "riskTileBadgeSafe": "無風險",
+  "riskTileBadgeCount": "{count} 處風險",
+  "@riskTileBadgeCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "riskHandsCount": "{hands} 手",
+  "@riskHandsCount": {
+    "placeholders": {
+      "hands": { "type": "int" }
+    }
+  },
+  "riskNoFixes": "目前沒有需要調整的動作",
+  "riskNoFixesHint": "若仍有衝突，說明在現有規則下暫未找到更穩的避讓方式。",
+  "riskNoRemaining": "太好了，調整後沒有剩餘衝突",
+  "riskNoUnassigned": "所有動作都已順利分配左右手",
+  "riskNoRiskyStars": "沒有發現高風險或撞尾的星星",
+  "riskNoteKey": "{index}號鍵",
+  "@riskNoteKey": {
+    "placeholders": {
+      "index": { "type": "String" }
+    }
+  },
+  "riskNoteHold": "{index}號鍵長按",
+  "@riskNoteHold": {
+    "placeholders": {
+      "index": { "type": "String" }
+    }
+  },
+  "riskNoteTouch": "{zone} 觸區",
+  "@riskNoteTouch": {
+    "placeholders": {
+      "zone": { "type": "String" }
+    }
+  },
+  "riskNoteTouchHold": "{zone} 觸區長按",
+  "@riskNoteTouchHold": {
+    "placeholders": {
+      "zone": { "type": "String" }
+    }
+  },
+  "riskNoteSlide": "{path} 滑軌",
+  "@riskNoteSlide": {
+    "placeholders": {
+      "path": { "type": "String" }
+    }
+  },
+  "riskSourceLicenses": "檢測參考與開源聲明",
+  "riskResetSearch": "清空搜尋",
+  "riskStatTotalStars": "總星數",
+  "riskStatHigh": "高風險",
+  "riskStatNear": "易誤觸",
+  "riskStatLow": "低容錯",
+  "riskStatTail": "可能撞尾",
+  "lxLimited": "落雪請求過於頻繁，請稍後再同步。",
+  "lxPartial": "已保留查到的紀錄，請稍後單獨重試以下版本",
+  "lxEmpty": "本次未查到新紀錄，已保留本機歷史。",
+  "chartToolsTitle": "譜面工具",
+  "chartToolsPracticeSubtitle": "AB 循環 · 變速練段",
+  "chartToolsLoopRound": "循環第 {round} 輪",
+  "@chartToolsLoopRound": {
+    "placeholders": {
+      "round": { "type": "int" }
+    }
+  },
+  "chartToolsNotesSubtitle": "按時間段記錄手法",
+  "chartToolsNotesCount": "已記錄 {count} 條",
+  "@chartToolsNotesCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "chartToolsSourceTitle": "Simai 源碼",
+  "chartToolsSourceSubtitle": "在盤面疊加譜面源碼",
+  "homeThemeDialogSubtitle": "常用外觀快速切換，更多細節見系統設定",
+  "recentPlayTitle": "最近遊玩",
+  "recentPlaySubtitle": "查看落雪最近 50 局遊玩記錄",
+  "recentPlayTabRecent50": "最近 50 局",
+  "recentPlayTabHistory": "歷史上傳",
+  "recentPlayNeedLuoxueTitle": "請先切換至落雪資料來源",
+  "recentPlayNeedLuoxueHint": "最近遊玩記錄來自落雪查分器。請在首頁切換資料來源為「落雪」並完成同步後再查看。",
+  "recentPlayEmptyTitle": "暫無遊玩記錄",
+  "recentPlayEmptyHint": "還沒有查到最近的成績記錄（落雪僅快取增量同步後的最近 50 局），可稍後重新整理；單張譜面的上傳歷史可在歌曲詳情頁查看。",
+  "recentPlayPrivacyAction": "自備金鑰直連",
+  "recentPlayPersonalKeyTitle": "自備落雪開發者金鑰",
+  "recentPlayPersonalKeyHint": "僅儲存在本機安全儲存空間中，直連落雪查分器，不經過伺服器，也不參與備份。與「Rating 歷史」內的金鑰互通。",
+  "recentPlayPersonalKeySaved": "已儲存自備金鑰（留空點儲存可保持不變）",
+  "recentPlayPersonalKeyInputLabel": "落雪開發者 API 金鑰",
+  "recentPlayPersonalKeyClear": "清除金鑰",
+  "recentPlayPersonalKeyCleared": "已清除自備金鑰",
+  "recentPlayPersonalKeySavedToast": "已儲存自備金鑰",
+  "recentPlayCacheHint": "目前顯示本機快取，下拉或點右上角可重新整理",
+  "recentPlayServerCacheHint": "更新於 {time}（短快取）",
+  "@recentPlayServerCacheHint": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "recentPlayPlayedAt": "遊玩 {time}",
+  "@recentPlayPlayedAt": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "recentPlayUploadedAt": "上傳 {time}",
+  "@recentPlayUploadedAt": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "recentPlayUsingPersonalKey": "已使用自備金鑰直連",
+  "recentPlayCountSummary": "共 {count} 筆記錄",
+  "@recentPlayCountSummary": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "recentPlaySaveAndRefresh": "儲存並重新整理",
+  "recentPlayRefreshTooltip": "重新整理記錄",
+  "b50HistoryImportImage": "匯入圖片",
+  "b50HistoryImportJson": "匯入 JSON",
+  "b50HistoryExportJson": "複製 JSON",
+  "b50HistoryExportJsonCopied": "已複製 Best50 歷史 JSON",
+  "b50HistoryBadgeImage": "圖片封存",
+  "b50HistoryBadgeStructured": "完整資料",
+  "b50HistoryLosslessDetectedTitle": "偵測到 ChiffonMai 無損匯出圖",
+  "b50HistoryLosslessDetectedBody": "已從圖片中無損還原 Rating {rating}（舊曲 {sdCount} 首 / 新曲 {dxCount} 首），可直接儲存為完整歷史快照。",
+  "@b50HistoryLosslessDetectedBody": {
+    "placeholders": {
+      "rating": { "type": "int" },
+      "sdCount": { "type": "int" },
+      "dxCount": { "type": "int" }
+    }
+  },
+  "b50HistoryImportImageDialogTitle": "封存歷史 Best50 圖片",
+  "b50HistoryImportImageHint": "將選中的圖片原樣儲存在本機，隨時點擊高畫質回看，相容所有平台匯出的舊圖。",
+  "b50HistoryDateLabel": "記錄日期",
+  "b50HistoryRatingOptionalLabel": "總 Rating（選填）",
+  "b50HistoryNoteOptionalLabel": "備註（選填）",
+  "b50HistoryImageSaved": "已匯入歷史 Best50 圖片",
+  "b50HistoryLosslessSaved": "已無損還原並儲存 Best50 歷史",
+  "b50HistoryJsonImported": "已匯入 Best50 歷史記錄",
+  "b50HistoryJsonPasteTitle": "匯入 Best50 歷史 JSON",
+  "b50HistoryJsonPasteHint": "貼上從本應用複製的快照 JSON，或直接選擇本機 .json 檔案匯入。",
+  "b50HistoryPickJsonFile": "選擇 JSON 檔案",
+  "b50HistoryImageMissing": "原封存圖片不存在，可能已被清理",
+  "b50HistoryImportFailed": "匯入失敗，請確認檔案格式有效後再試",
+  "b50HistorySaveAction": "儲存記錄",
+  "b50HistoryRatingUnknown": "未填 Rating",
+  "b50HistoryImportJsonLabel": "快照 JSON 內容",
+  "livePortraitActionIdle": "待機",
+  "livePortraitActionWelcome": "打招呼",
+  "livePortraitActionFun": "開心互動",
+  "livePortraitActionSad": "難過",
+  "livePortraitVoiceLibraryButton": "語音庫",
+  "livePortraitVoiceCountBadge": "已配音 · {count} 條",
+  "@livePortraitVoiceCountBadge": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "livePortraitVoiceSheetTitle": "搭檔語音試聽",
+  "livePortraitVoiceSheetSubtitle": "點擊任意一條試聽，搭檔會同步做出互動反應",
+  "livePortraitVoiceGroupGreeting": "登場與親密互動",
+  "livePortraitVoiceGroupGenre": "選曲分類播報",
+  "livePortraitVoiceGroupGameplay": "開局與判定語音",
+  "livePortraitVoiceGroupSystem": "機台引導與日常台詞",
+  "livePortraitVoiceCueItem": "語音 #{index}（{code}）",
+  "@livePortraitVoiceCueItem": {
+    "placeholders": {
+      "index": { "type": "int" },
+      "code": { "type": "String" }
+    }
+  }
 }

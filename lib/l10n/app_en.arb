@@ -6006,5 +6006,439 @@
   "livePortraitLocalSectionTitle": "Built-in & local",
   "livePortraitVoiceUpdateHint": "Audio update",
   "settingsAdvancedAppearanceTitle": "Advanced appearance & effects",
-  "settingsAdvancedAppearanceSubtitle": "Display mode · Decoration · Confetti & wavy progress"
+  "settingsAdvancedAppearanceSubtitle": "Display mode · Decoration · Confetti & wavy progress",
+  "constantTable": "Chart table",
+  "ocrUploadRejected": "Upload failed. Select a JPG or PNG image and try again.",
+  "lxLocal": "LXNS local history",
+  "lxKey": "LXNS developer API key",
+  "lxSaved": "Leave blank to use saved key",
+  "lxRecent": "Recent plays",
+  "lxVersion": "Version ID (blank to check all CN versions)",
+  "lxHint": "Only your active LXNS account is queried. The key is stored securely and sent only to LXNS. History stays on this device. Recent plays returns up to 50 per sync. Sync individual charts from song details.",
+  "lxClear": "Remove this account’s developer key and all local LXNS history? Regular scores will be kept.",
+  "lxAccess": "Check the developer key and allow third-party access to scores and history on LXNS, then retry.",
+  "lxAccount": "Switch to your LXNS account in score sync and reopen this page.",
+  "lxNetwork": "Could not fetch history. Check your connection and version ID, then sync again later.",
+  "lxStorage": "Storage unavailable. Check free space and reopen this page to verify your records.",
+  "lxUploaded": "Uploaded",
+  "lxPlayed": "Played",
+  "xpInteraction": "Open Growth Center the same day to claim +3 for a new comment and +2 for a new rating, once each per day. Repeated comments and ratings on the same chart do not count again.",
+  "exportChartRates": "Show achievement per chart",
+  "exportChartRatesHint": "10 per row with scores below covers. Unplayed charts show —.",
+  "muriInner": "Early trigger",
+  "muriOuter": "Outer button",
+  "muriTail": "Tail collision",
+  "muriHands": "Multi-touch",
+  "muriOverlap": "Overlap",
+  "muriDynamic": "Conflicts",
+  "muriStatic": "Warnings",
+  "muriStars": "Slides",
+  "muriDynamicHelp": "Simulated with typical play motions. Tap a tag to filter.",
+  "muriStaticHelp": "Timing and sensor warnings that may overlap with conflicts.",
+  "muriAll": "All actions",
+  "muriShift": "Timing shift",
+  "muriPlan": "Solutions",
+  "muriLeft": "Left",
+  "muriRight": "Right",
+  "muriBoth": "Both",
+  "muriUnassigned": "Unassigned",
+  "muriDetour": "Reroute",
+  "muriButton": "Outer button",
+  "muriLate": "Delay slide",
+  "muriPlanHelp": "Tries outer buttons, delayed slides, timing shifts, and reroutes to avoid conflicts. Practice within your speed and reach.",
+  "muriAdjusted": "Suggested fixes",
+  "muriUnsolved": "Still conflicting",
+  "riskTitle": "Chart risk analysis",
+  "riskSubtitle": "Offline check for collisions, early slides, and tips",
+  "riskSearch": "Search local charts by title or ID",
+  "riskEmpty": "No cached charts yet",
+  "riskError": "Unable to analyze this chart",
+  "riskNoStars": "This chart has no slides",
+  "riskHigh": "High risk",
+  "riskNear": "Likely conflict",
+  "riskLow": "Tight",
+  "riskClear": "No clear risk",
+  "riskUnknown": "Unassessed",
+  "riskPeak": "Peak risk",
+  "riskCount": "Early finishes by default",
+  "riskPartial": "Incomplete simulations",
+  "riskTail": "Tail collision",
+  "riskSlow": "Slow slide warning",
+  "riskDefault": "Early in default simulation",
+  "riskExtra": "Sensitivity trials only",
+  "riskRoute": "Sensor order (… skipped)",
+  "riskHint": "Checks early slide finishes under the default model and softens slow slides into warnings. Extra contact and timing trials mark 6+ triggers as likely conflict and fewer as tight. Tail checks look for hits within 150 ms after entering sensor A. For practice reference only.",
+  "riskMarkers": "Mark risky slide ends during playback",
+  "riskShowAll": "Show all slides",
+  "riskNone": "No risky sections to mark",
+  "riskEarly": "Up to this much early",
+  "riskTrials": "Triggered",
+  "riskCause": "Possible conflict",
+  "riskMixed": "Multiple contacts",
+  "riskTips": "Show practice tips",
+  "riskDelay": "Finish on time and delay the start by",
+  "riskButton": "Try the outer button to avoid inner screen triggers.",
+  "riskJump": "Jump here",
+  "riskTabOverview": "Overview",
+  "riskTabSolutions": "Solutions",
+  "riskTabStars": "Slides",
+  "riskAnalyzing": "Analyzing chart paths offline…",
+  "riskErrorHint": "Check that the cached chart is intact and try again.",
+  "riskEmptyHint": "Open a chart from song details once, then refresh here.",
+  "riskSearchEmpty": "No matching local charts",
+  "riskSearchEmptyHint": "Try another keyword or clear your search.",
+  "riskPickDifficulty": "Choose a difficulty to check",
+  "riskClearTitle": "No clear conflicts found",
+  "riskClearSummary": "Typical motions did not trigger early finishes or overlaps.",
+  "riskClearWithHints": "No direct conflicts. {count} sensitivity reminders below.",
+  "@riskClearWithHints": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "riskFoundTitle": "{count} spots to watch",
+  "@riskFoundTitle": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "riskFoundSummary": "Tap \"Jump here\" to see markers directly on the metronome track.",
+  "riskStatConflicts": "Conflicts",
+  "riskStatRiskyStars": "Risky slides",
+  "riskStatFixes": "Fixes",
+  "riskSecondaryTitle": "Extra warnings & tight spots",
+  "riskSecondarySubtitle": "{count} items · tight timing or extreme reach only",
+  "@riskSecondarySubtitle": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "riskViewDetails": "View detection details",
+  "riskHideDetails": "Hide details",
+  "riskPracticeTip": "Practice tip",
+  "riskModelInfoTitle": "Model & methodology",
+  "riskRetry": "Retry",
+  "riskLoop": "Loop",
+  "riskAll": "All",
+  "riskOnlyRisky": "Risky only",
+  "riskIncludeTight": "Include tight",
+  "riskStarBadge": "★{num}",
+  "@riskStarBadge": {
+    "placeholders": {
+      "num": { "type": "int" }
+    }
+  },
+  "riskMetronomeCount": "{count} risks",
+  "@riskMetronomeCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "riskTagEarly": "Early",
+  "riskTagOuter": "Outer",
+  "riskTagTail": "Tail",
+  "riskTagHands": "Hands",
+  "riskTagOverlap": "Stack",
+  "riskTagSlow": "Slow",
+  "riskTagTight": "Tight",
+  "riskHeadlineSlideEarly": "Slide ★{star} ({path}) may finish ~{ms} ms early",
+  "@riskHeadlineSlideEarly": {
+    "placeholders": {
+      "star": { "type": "int" },
+      "path": { "type": "String" },
+      "ms": { "type": "int" }
+    }
+  },
+  "riskHeadlineSlideSlow": "Slow slide ★{star} ({path}) may still finish ~{ms} ms early",
+  "@riskHeadlineSlideSlow": {
+    "placeholders": {
+      "star": { "type": "int" },
+      "path": { "type": "String" },
+      "ms": { "type": "int" }
+    }
+  },
+  "riskHeadlineTail": "{target} may collide with a slide tail",
+  "@riskHeadlineTail": {
+    "placeholders": {
+      "target": { "type": "String" }
+    }
+  },
+  "riskHeadlineOuter": "Outer button press for {target} may eat a later note",
+  "@riskHeadlineOuter": {
+    "placeholders": {
+      "target": { "type": "String" }
+    }
+  },
+  "riskHeadlineHands": "Needs {hands} hands at once here",
+  "@riskHeadlineHands": {
+    "placeholders": {
+      "hands": { "type": "int" }
+    }
+  },
+  "riskHeadlineOverlap": "{target} overlaps on the same spot and may drop or lag",
+  "@riskHeadlineOverlap": {
+    "placeholders": {
+      "target": { "type": "String" }
+    }
+  },
+  "riskHeadlineStarTail": "Slide ★{star} ({path}) has a tail collision risk",
+  "@riskHeadlineStarTail": {
+    "placeholders": {
+      "star": { "type": "int" },
+      "path": { "type": "String" }
+    }
+  },
+  "riskDetailAffected": "Affects: {target}",
+  "@riskDetailAffected": {
+    "placeholders": {
+      "target": { "type": "String" }
+    }
+  },
+  "riskDetailTrigger": "Cause: {source}",
+  "@riskDetailTrigger": {
+    "placeholders": {
+      "source": { "type": "String" }
+    }
+  },
+  "riskDetailEarlyMs": "Up to {ms} ms early",
+  "@riskDetailEarlyMs": {
+    "placeholders": {
+      "ms": { "type": "int" }
+    }
+  },
+  "riskDetailLateMs": "Gap ~{ms} ms",
+  "@riskDetailLateMs": {
+    "placeholders": {
+      "ms": { "type": "int" }
+    }
+  },
+  "riskDetailTailAreas": "Hit within {ms} ms after sensor A{lane}",
+  "@riskDetailTailAreas": {
+    "placeholders": {
+      "lane": { "type": "int" },
+      "ms": { "type": "int" }
+    }
+  },
+  "riskDetailTrials": "Triggered {hits} of {total} motion trials",
+  "@riskDetailTrials": {
+    "placeholders": {
+      "total": { "type": "int" },
+      "hits": { "type": "int" }
+    }
+  },
+  "riskDetailRoute": "Sensor order: {route}",
+  "@riskDetailRoute": {
+    "placeholders": {
+      "route": { "type": "String" }
+    }
+  },
+  "riskAdviceButton": "Use the outer button to avoid inner triggers",
+  "riskAdviceDelay": "Keep the finish time and start ~{ms} ms later",
+  "@riskAdviceDelay": {
+    "placeholders": {
+      "ms": { "type": "int" }
+    }
+  },
+  "riskAdviceShift": "Try shifting timing by {ms} ms",
+  "@riskAdviceShift": {
+    "placeholders": {
+      "ms": { "type": "String" }
+    }
+  },
+  "riskAdviceDetour": "Reroute outward to avoid the conflicting zone",
+  "riskTileSafe": "No clear conflicts found",
+  "riskTileFound": "{high} high-risk spots",
+  "@riskTileFound": {
+    "placeholders": {
+      "high": { "type": "int" }
+    }
+  },
+  "riskTileFoundBoth": "{high} high-risk · {warn} warnings",
+  "@riskTileFoundBoth": {
+    "placeholders": {
+      "high": { "type": "int" },
+      "warn": { "type": "int" }
+    }
+  },
+  "riskTileWarn": "{warn} tight warnings",
+  "@riskTileWarn": {
+    "placeholders": {
+      "warn": { "type": "int" }
+    }
+  },
+  "riskTileBadgeSafe": "Clear",
+  "riskTileBadgeCount": "{count} found",
+  "@riskTileBadgeCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "riskHandsCount": "{hands}H",
+  "@riskHandsCount": {
+    "placeholders": {
+      "hands": { "type": "int" }
+    }
+  },
+  "riskNoFixes": "No adjustments needed",
+  "riskNoFixesHint": "Remaining conflicts had no safer alternative under current rules.",
+  "riskNoRemaining": "No remaining conflicts after adjustments",
+  "riskNoUnassigned": "All actions assigned to left or right hand",
+  "riskNoRiskyStars": "No risky or colliding slides found",
+  "riskNoteKey": "Btn {index}",
+  "@riskNoteKey": {
+    "placeholders": {
+      "index": { "type": "String" }
+    }
+  },
+  "riskNoteHold": "Hold {index}",
+  "@riskNoteHold": {
+    "placeholders": {
+      "index": { "type": "String" }
+    }
+  },
+  "riskNoteTouch": "Touch {zone}",
+  "@riskNoteTouch": {
+    "placeholders": {
+      "zone": { "type": "String" }
+    }
+  },
+  "riskNoteTouchHold": "Touch hold {zone}",
+  "@riskNoteTouchHold": {
+    "placeholders": {
+      "zone": { "type": "String" }
+    }
+  },
+  "riskNoteSlide": "Slide {path}",
+  "@riskNoteSlide": {
+    "placeholders": {
+      "path": { "type": "String" }
+    }
+  },
+  "riskSourceLicenses": "References & licenses",
+  "riskResetSearch": "Clear search",
+  "riskStatTotalStars": "Total",
+  "riskStatHigh": "High",
+  "riskStatNear": "Likely",
+  "riskStatLow": "Tight",
+  "riskStatTail": "Tail",
+  "lxLimited": "Too many requests. Sync again later.",
+  "lxPartial": "Available data saved. Retry these versions later",
+  "lxEmpty": "No records returned. Local history was kept.",
+  "chartToolsTitle": "Chart tools",
+  "chartToolsPracticeSubtitle": "AB loop & speed practice",
+  "chartToolsLoopRound": "Loop round {round}",
+  "@chartToolsLoopRound": {
+    "placeholders": {
+      "round": { "type": "int" }
+    }
+  },
+  "chartToolsNotesSubtitle": "Save notes by section",
+  "chartToolsNotesCount": "{count} notes saved",
+  "@chartToolsNotesCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "chartToolsSourceTitle": "Simai source",
+  "chartToolsSourceSubtitle": "Overlay chart text on screen",
+  "homeThemeDialogSubtitle": "Quick appearance switches. More options in Settings.",
+  "recentPlayTitle": "Recent plays",
+  "recentPlaySubtitle": "View your last 50 LXNS play records",
+  "recentPlayTabRecent50": "Recent 50",
+  "recentPlayTabHistory": "Upload history",
+  "recentPlayNeedLuoxueTitle": "Switch to LXNS first",
+  "recentPlayNeedLuoxueHint": "Recent play records come from LXNS. Switch your data source to LXNS on Home and sync first.",
+  "recentPlayEmptyTitle": "No play records yet",
+  "recentPlayEmptyHint": "No recent plays found (LXNS caches up to 50 incrementally synced plays). Try refreshing later, or check single-chart history on the song detail page.",
+  "recentPlayPrivacyAction": "Use own key",
+  "recentPlayPersonalKeyTitle": "Personal LXNS developer key",
+  "recentPlayPersonalKeyHint": "Stored only in secure device storage. Connects directly to LXNS without going through our server or backups. Shared with Rating history.",
+  "recentPlayPersonalKeySaved": "Personal key saved (leave blank to keep it)",
+  "recentPlayPersonalKeyInputLabel": "LXNS developer API key",
+  "recentPlayPersonalKeyClear": "Clear key",
+  "recentPlayPersonalKeyCleared": "Personal key cleared",
+  "recentPlayPersonalKeySavedToast": "Personal key saved",
+  "recentPlayCacheHint": "Showing local cache. Pull down or tap Refresh to update.",
+  "recentPlayServerCacheHint": "Updated {time} (cached)",
+  "@recentPlayServerCacheHint": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "recentPlayPlayedAt": "Played {time}",
+  "@recentPlayPlayedAt": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "recentPlayUploadedAt": "Uploaded {time}",
+  "@recentPlayUploadedAt": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "recentPlayUsingPersonalKey": "Connected directly with your key",
+  "recentPlayCountSummary": "{count} records",
+  "@recentPlayCountSummary": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "recentPlaySaveAndRefresh": "Save & refresh",
+  "recentPlayRefreshTooltip": "Refresh records",
+  "b50HistoryImportImage": "Import image",
+  "b50HistoryImportJson": "Import JSON",
+  "b50HistoryExportJson": "Copy JSON",
+  "b50HistoryExportJsonCopied": "Best50 history JSON copied",
+  "b50HistoryBadgeImage": "Image",
+  "b50HistoryBadgeStructured": "Full data",
+  "b50HistoryLosslessDetectedTitle": "ChiffonMai lossless image detected",
+  "b50HistoryLosslessDetectedBody": "Restored Rating {rating} ({sdCount} ST/Old, {dxCount} New) losslessly. Save it as a full history snapshot.",
+  "@b50HistoryLosslessDetectedBody": {
+    "placeholders": {
+      "rating": { "type": "int" },
+      "sdCount": { "type": "int" },
+      "dxCount": { "type": "int" }
+    }
+  },
+  "b50HistoryImportImageDialogTitle": "Archive Best50 image",
+  "b50HistoryImportImageHint": "Saves the original image locally for sharp viewing anytime. Works with exports from any tool.",
+  "b50HistoryDateLabel": "Date",
+  "b50HistoryRatingOptionalLabel": "Total Rating (optional)",
+  "b50HistoryNoteOptionalLabel": "Note (optional)",
+  "b50HistoryImageSaved": "Best50 image archived",
+  "b50HistoryLosslessSaved": "Restored and saved full Best50 snapshot",
+  "b50HistoryJsonImported": "Best50 history imported",
+  "b50HistoryJsonPasteTitle": "Import Best50 JSON",
+  "b50HistoryJsonPasteHint": "Paste snapshot JSON copied from ChiffonMai or pick a local .json file.",
+  "b50HistoryPickJsonFile": "Choose JSON file",
+  "b50HistoryImageMissing": "Archived image is missing or was removed",
+  "b50HistoryImportFailed": "Import failed. Check the file format and try again.",
+  "b50HistorySaveAction": "Save record",
+  "b50HistoryRatingUnknown": "No Rating",
+  "b50HistoryImportJsonLabel": "Snapshot JSON",
+  "livePortraitActionIdle": "Idle",
+  "livePortraitActionWelcome": "Greeting",
+  "livePortraitActionFun": "Happy",
+  "livePortraitActionSad": "Sad",
+  "livePortraitVoiceLibraryButton": "Voices",
+  "livePortraitVoiceCountBadge": "Voiced · {count} clips",
+  "@livePortraitVoiceCountBadge": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "livePortraitVoiceSheetTitle": "Partner voice lines",
+  "livePortraitVoiceSheetSubtitle": "Tap any line to preview it with a matching reaction",
+  "livePortraitVoiceGroupGreeting": "Greeting & bonding",
+  "livePortraitVoiceGroupGenre": "Genre announcements",
+  "livePortraitVoiceGroupGameplay": "Start & gameplay cues",
+  "livePortraitVoiceGroupSystem": "Cabinet guides & daily lines",
+  "livePortraitVoiceCueItem": "Voice #{index} ({code})",
+  "@livePortraitVoiceCueItem": {
+    "placeholders": {
+      "index": { "type": "int" },
+      "code": { "type": "String" }
+    }
+  }
 }

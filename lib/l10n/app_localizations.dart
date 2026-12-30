@@ -34122,6 +34122,1344 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'界面模式 · 装饰图 · 纸屑与波浪进度条'**
   String get settingsAdvancedAppearanceSubtitle;
+
+  /// No description provided for @constantTable.
+  ///
+  /// In zh, this message translates to:
+  /// **'定数表'**
+  String get constantTable;
+
+  /// No description provided for @ocrUploadRejected.
+  ///
+  /// In zh, this message translates to:
+  /// **'图片未能上传。请重新选择 JPG 或 PNG 图片后再试。'**
+  String get ocrUploadRejected;
+
+  /// No description provided for @lxLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'落雪本地历史'**
+  String get lxLocal;
+
+  /// No description provided for @lxKey.
+  ///
+  /// In zh, this message translates to:
+  /// **'落雪开发者 API 密钥'**
+  String get lxKey;
+
+  /// No description provided for @lxSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存密钥，留空沿用'**
+  String get lxSaved;
+
+  /// No description provided for @lxRecent.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近游玩'**
+  String get lxRecent;
+
+  /// No description provided for @lxVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本编号（留空逐个查询国服版本）'**
+  String get lxVersion;
+
+  /// No description provided for @lxHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅查询当前落雪账号。密钥保存在系统安全存储中，只发给落雪。历史仅存本机。最近游玩每次最多取回 50 条，单谱面历史可在歌曲详情中同步。'**
+  String get lxHint;
+
+  /// No description provided for @lxClear.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除此账号的落雪开发者密钥和全部落雪本地历史？普通成绩记录会保留。'**
+  String get lxClear;
+
+  /// No description provided for @lxAccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'请核对落雪开发者密钥，并在落雪允许第三方读取成绩和历史后重试。'**
+  String get lxAccess;
+
+  /// No description provided for @lxAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先在同步成绩中切换到本人的落雪账号，再重新打开此页。'**
+  String get lxAccount;
+
+  /// No description provided for @lxNetwork.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法获取落雪历史。请检查网络和版本编号，稍后再点同步。'**
+  String get lxNetwork;
+
+  /// No description provided for @lxStorage.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法完成本地读写。请检查剩余空间，重新打开此页核对记录。'**
+  String get lxStorage;
+
+  /// No description provided for @lxUploaded.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传于'**
+  String get lxUploaded;
+
+  /// No description provided for @lxPlayed.
+  ///
+  /// In zh, this message translates to:
+  /// **'游玩于'**
+  String get lxPlayed;
+
+  /// No description provided for @xpInteraction.
+  ///
+  /// In zh, this message translates to:
+  /// **'当天打开成长中心可结算新评论 +3、新评分 +2，每项每天一次。相同评论和同一谱面不重复计分。'**
+  String get xpInteraction;
+
+  /// No description provided for @exportChartRates.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示每张谱面的达成率'**
+  String get exportChartRates;
+
+  /// No description provided for @exportChartRatesHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'每行 10 张，曲绘下方显示达成率，未游玩显示 —'**
+  String get exportChartRatesHint;
+
+  /// No description provided for @muriInner.
+  ///
+  /// In zh, this message translates to:
+  /// **'提前触发'**
+  String get muriInner;
+
+  /// No description provided for @muriOuter.
+  ///
+  /// In zh, this message translates to:
+  /// **'外键误触'**
+  String get muriOuter;
+
+  /// No description provided for @muriTail.
+  ///
+  /// In zh, this message translates to:
+  /// **'星星撞尾'**
+  String get muriTail;
+
+  /// No description provided for @muriHands.
+  ///
+  /// In zh, this message translates to:
+  /// **'手数不足'**
+  String get muriHands;
+
+  /// No description provided for @muriOverlap.
+  ///
+  /// In zh, this message translates to:
+  /// **'同键叠压'**
+  String get muriOverlap;
+
+  /// No description provided for @muriDynamic.
+  ///
+  /// In zh, this message translates to:
+  /// **'核心冲突'**
+  String get muriDynamic;
+
+  /// No description provided for @muriStatic.
+  ///
+  /// In zh, this message translates to:
+  /// **'潜在预警'**
+  String get muriStatic;
+
+  /// No description provided for @muriStars.
+  ///
+  /// In zh, this message translates to:
+  /// **'逐星明细'**
+  String get muriStars;
+
+  /// No description provided for @muriDynamicHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'按常见手法模拟判定。点下方标签筛选类型。'**
+  String get muriDynamicHelp;
+
+  /// No description provided for @muriStaticHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'按谱面时间与触区提前提醒，可能与核心冲突重复。'**
+  String get muriStaticHelp;
+
+  /// No description provided for @muriAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部动作'**
+  String get muriAll;
+
+  /// No description provided for @muriShift.
+  ///
+  /// In zh, this message translates to:
+  /// **'调整时机'**
+  String get muriShift;
+
+  /// No description provided for @muriPlan.
+  ///
+  /// In zh, this message translates to:
+  /// **'防蹭解法'**
+  String get muriPlan;
+
+  /// No description provided for @muriLeft.
+  ///
+  /// In zh, this message translates to:
+  /// **'左手'**
+  String get muriLeft;
+
+  /// No description provided for @muriRight.
+  ///
+  /// In zh, this message translates to:
+  /// **'右手'**
+  String get muriRight;
+
+  /// No description provided for @muriBoth.
+  ///
+  /// In zh, this message translates to:
+  /// **'双手'**
+  String get muriBoth;
+
+  /// No description provided for @muriUnassigned.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能分配'**
+  String get muriUnassigned;
+
+  /// No description provided for @muriDetour.
+  ///
+  /// In zh, this message translates to:
+  /// **'路径绕行'**
+  String get muriDetour;
+
+  /// No description provided for @muriButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'改用外键'**
+  String get muriButton;
+
+  /// No description provided for @muriLate.
+  ///
+  /// In zh, this message translates to:
+  /// **'晚起滑'**
+  String get muriLate;
+
+  /// No description provided for @muriPlanHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统尝试用改按外键、晚起滑、微调时机或绕行来避开冲突，结果仅供参考，请结合实际手速与跨度练习。'**
+  String get muriPlanHelp;
+
+  /// No description provided for @muriAdjusted.
+  ///
+  /// In zh, this message translates to:
+  /// **'推荐调整'**
+  String get muriAdjusted;
+
+  /// No description provided for @muriUnsolved.
+  ///
+  /// In zh, this message translates to:
+  /// **'仍有冲突'**
+  String get muriUnsolved;
+
+  /// No description provided for @riskTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'谱面风险分析'**
+  String get riskTitle;
+
+  /// No description provided for @riskSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线检测撞尾、早滑与防蹭参考'**
+  String get riskSubtitle;
+
+  /// No description provided for @riskSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索本地谱面的曲名或 ID'**
+  String get riskSearch;
+
+  /// No description provided for @riskEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有已缓存的谱面'**
+  String get riskEmpty;
+
+  /// No description provided for @riskError.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法分析这份谱面'**
+  String get riskError;
+
+  /// No description provided for @riskNoStars.
+  ///
+  /// In zh, this message translates to:
+  /// **'这张谱面没有滑动星星'**
+  String get riskNoStars;
+
+  /// No description provided for @riskHigh.
+  ///
+  /// In zh, this message translates to:
+  /// **'高风险'**
+  String get riskHigh;
+
+  /// No description provided for @riskNear.
+  ///
+  /// In zh, this message translates to:
+  /// **'容易误触'**
+  String get riskNear;
+
+  /// No description provided for @riskLow.
+  ///
+  /// In zh, this message translates to:
+  /// **'低容错'**
+  String get riskLow;
+
+  /// No description provided for @riskClear.
+  ///
+  /// In zh, this message translates to:
+  /// **'无明显风险'**
+  String get riskClear;
+
+  /// No description provided for @riskUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能判定'**
+  String get riskUnknown;
+
+  /// No description provided for @riskPeak.
+  ///
+  /// In zh, this message translates to:
+  /// **'最高风险'**
+  String get riskPeak;
+
+  /// No description provided for @riskCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认判定提前完成'**
+  String get riskCount;
+
+  /// No description provided for @riskPartial.
+  ///
+  /// In zh, this message translates to:
+  /// **'部分模拟未能判定'**
+  String get riskPartial;
+
+  /// No description provided for @riskTail.
+  ///
+  /// In zh, this message translates to:
+  /// **'可能撞尾'**
+  String get riskTail;
+
+  /// No description provided for @riskSlow.
+  ///
+  /// In zh, this message translates to:
+  /// **'慢星警告'**
+  String get riskSlow;
+
+  /// No description provided for @riskDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认判定提前完成'**
+  String get riskDefault;
+
+  /// No description provided for @riskExtra.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅容错模拟触发'**
+  String get riskExtra;
+
+  /// No description provided for @riskRoute.
+  ///
+  /// In zh, this message translates to:
+  /// **'判定顺序（… 为跳区）'**
+  String get riskRoute;
+
+  /// No description provided for @riskHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认模型检查提前完成，慢星降为提醒。其余模拟微调了接触范围与时机，触发 6 次及以上标为「容易误触」，其余标为「低容错」。撞尾单独检查滑轨经过 A 区后 150 毫秒内的按键，结果仅供练习参考。'**
+  String get riskHint;
+
+  /// No description provided for @riskMarkers.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放时标出风险星星终点'**
+  String get riskMarkers;
+
+  /// No description provided for @riskShowAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示全部星星'**
+  String get riskShowAll;
+
+  /// No description provided for @riskNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有可标出的风险片段'**
+  String get riskNone;
+
+  /// No description provided for @riskEarly.
+  ///
+  /// In zh, this message translates to:
+  /// **'最早提前'**
+  String get riskEarly;
+
+  /// No description provided for @riskTrials.
+  ///
+  /// In zh, this message translates to:
+  /// **'触发'**
+  String get riskTrials;
+
+  /// No description provided for @riskCause.
+  ///
+  /// In zh, this message translates to:
+  /// **'可能冲突'**
+  String get riskCause;
+
+  /// No description provided for @riskMixed.
+  ///
+  /// In zh, this message translates to:
+  /// **'多个触点共同影响'**
+  String get riskMixed;
+
+  /// No description provided for @riskTips.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示防蹭练习建议'**
+  String get riskTips;
+
+  /// No description provided for @riskDelay.
+  ///
+  /// In zh, this message translates to:
+  /// **'保持收尾时间，尝试晚起滑'**
+  String get riskDelay;
+
+  /// No description provided for @riskButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'可改用外键处理该音符，避开内屏误触。'**
+  String get riskButton;
+
+  /// No description provided for @riskJump.
+  ///
+  /// In zh, this message translates to:
+  /// **'跳过去看'**
+  String get riskJump;
+
+  /// No description provided for @riskTabOverview.
+  ///
+  /// In zh, this message translates to:
+  /// **'风险总览'**
+  String get riskTabOverview;
+
+  /// No description provided for @riskTabSolutions.
+  ///
+  /// In zh, this message translates to:
+  /// **'防蹭解法'**
+  String get riskTabSolutions;
+
+  /// No description provided for @riskTabStars.
+  ///
+  /// In zh, this message translates to:
+  /// **'逐星明细'**
+  String get riskTabStars;
+
+  /// No description provided for @riskAnalyzing.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在离线分析谱面轨迹…'**
+  String get riskAnalyzing;
+
+  /// No description provided for @riskErrorHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请确认本地谱面完整后再试一次。'**
+  String get riskErrorHint;
+
+  /// No description provided for @riskEmptyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'先在歌曲详情打开一次谱面播放，回到这里刷新就能检测。'**
+  String get riskEmptyHint;
+
+  /// No description provided for @riskSearchEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'没找到匹配的本地谱面'**
+  String get riskSearchEmpty;
+
+  /// No description provided for @riskSearchEmptyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'试试换个关键词，或清空搜索查看全部。'**
+  String get riskSearchEmptyHint;
+
+  /// No description provided for @riskPickDifficulty.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择要检测的谱面难度'**
+  String get riskPickDifficulty;
+
+  /// No description provided for @riskClearTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'未检出明显无理配置'**
+  String get riskClearTitle;
+
+  /// No description provided for @riskClearSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'按常见手法模拟未发现提前触发或按键冲突，可以放心练习。'**
+  String get riskClearSummary;
+
+  /// No description provided for @riskClearWithHints.
+  ///
+  /// In zh, this message translates to:
+  /// **'未发现直接冲突，下方有 {count} 条容错提醒可供参考。'**
+  String riskClearWithHints(int count);
+
+  /// No description provided for @riskFoundTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'检出 {count} 处需要留意'**
+  String riskFoundTitle(int count);
+
+  /// No description provided for @riskFoundSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'点击「跳过去看」，节拍器轨道上会同步标出对应位置。'**
+  String get riskFoundSummary;
+
+  /// No description provided for @riskStatConflicts.
+  ///
+  /// In zh, this message translates to:
+  /// **'核心冲突'**
+  String get riskStatConflicts;
+
+  /// No description provided for @riskStatRiskyStars.
+  ///
+  /// In zh, this message translates to:
+  /// **'易蹭星星'**
+  String get riskStatRiskyStars;
+
+  /// No description provided for @riskStatFixes.
+  ///
+  /// In zh, this message translates to:
+  /// **'可参考解法'**
+  String get riskStatFixes;
+
+  /// No description provided for @riskSecondaryTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'补充预警与容错提示'**
+  String get riskSecondaryTitle;
+
+  /// No description provided for @riskSecondarySubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 项 · 仅在极端手感或静态时间上偏紧'**
+  String riskSecondarySubtitle(int count);
+
+  /// No description provided for @riskViewDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看判定细节'**
+  String get riskViewDetails;
+
+  /// No description provided for @riskHideDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起判定细节'**
+  String get riskHideDetails;
+
+  /// No description provided for @riskPracticeTip.
+  ///
+  /// In zh, this message translates to:
+  /// **'练习建议'**
+  String get riskPracticeTip;
+
+  /// No description provided for @riskModelInfoTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'检测原理与模型说明'**
+  String get riskModelInfoTitle;
+
+  /// No description provided for @riskRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新分析'**
+  String get riskRetry;
+
+  /// No description provided for @riskLoop.
+  ///
+  /// In zh, this message translates to:
+  /// **'循环'**
+  String get riskLoop;
+
+  /// No description provided for @riskAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get riskAll;
+
+  /// No description provided for @riskOnlyRisky.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅风险星'**
+  String get riskOnlyRisky;
+
+  /// No description provided for @riskIncludeTight.
+  ///
+  /// In zh, this message translates to:
+  /// **'含容错提醒'**
+  String get riskIncludeTight;
+
+  /// No description provided for @riskStarBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'★{num}'**
+  String riskStarBadge(int num);
+
+  /// No description provided for @riskMetronomeCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 处风险'**
+  String riskMetronomeCount(int count);
+
+  /// No description provided for @riskTagEarly.
+  ///
+  /// In zh, this message translates to:
+  /// **'早滑'**
+  String get riskTagEarly;
+
+  /// No description provided for @riskTagOuter.
+  ///
+  /// In zh, this message translates to:
+  /// **'外键'**
+  String get riskTagOuter;
+
+  /// No description provided for @riskTagTail.
+  ///
+  /// In zh, this message translates to:
+  /// **'撞尾'**
+  String get riskTagTail;
+
+  /// No description provided for @riskTagHands.
+  ///
+  /// In zh, this message translates to:
+  /// **'多押'**
+  String get riskTagHands;
+
+  /// No description provided for @riskTagOverlap.
+  ///
+  /// In zh, this message translates to:
+  /// **'叠键'**
+  String get riskTagOverlap;
+
+  /// No description provided for @riskTagSlow.
+  ///
+  /// In zh, this message translates to:
+  /// **'慢星'**
+  String get riskTagSlow;
+
+  /// No description provided for @riskTagTight.
+  ///
+  /// In zh, this message translates to:
+  /// **'易蹭'**
+  String get riskTagTight;
+
+  /// No description provided for @riskHeadlineSlideEarly.
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {star} 颗星星（{path}）容易提前约 {ms} ms 判定'**
+  String riskHeadlineSlideEarly(int star, String path, int ms);
+
+  /// No description provided for @riskHeadlineSlideSlow.
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {star} 颗星星（{path}）容错偏松，仍可能提前约 {ms} ms'**
+  String riskHeadlineSlideSlow(int star, String path, int ms);
+
+  /// No description provided for @riskHeadlineTail.
+  ///
+  /// In zh, this message translates to:
+  /// **'{target} 可能撞到星星尾段'**
+  String riskHeadlineTail(String target);
+
+  /// No description provided for @riskHeadlineOuter.
+  ///
+  /// In zh, this message translates to:
+  /// **'{target} 的外键补按可能误吃后续音符'**
+  String riskHeadlineOuter(String target);
+
+  /// No description provided for @riskHeadlineHands.
+  ///
+  /// In zh, this message translates to:
+  /// **'此处同时需要 {hands} 只手，容易顾不过来'**
+  String riskHeadlineHands(int hands);
+
+  /// No description provided for @riskHeadlineOverlap.
+  ///
+  /// In zh, this message translates to:
+  /// **'{target} 存在同位置叠压，容易漏判或偏晚'**
+  String riskHeadlineOverlap(String target);
+
+  /// No description provided for @riskHeadlineStarTail.
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {star} 颗星星（{path}）有撞尾风险'**
+  String riskHeadlineStarTail(int star, String path);
+
+  /// No description provided for @riskDetailAffected.
+  ///
+  /// In zh, this message translates to:
+  /// **'涉及：{target}'**
+  String riskDetailAffected(String target);
+
+  /// No description provided for @riskDetailTrigger.
+  ///
+  /// In zh, this message translates to:
+  /// **'原因：{source}'**
+  String riskDetailTrigger(String source);
+
+  /// No description provided for @riskDetailEarlyMs.
+  ///
+  /// In zh, this message translates to:
+  /// **'可能提前 {ms} ms'**
+  String riskDetailEarlyMs(int ms);
+
+  /// No description provided for @riskDetailLateMs.
+  ///
+  /// In zh, this message translates to:
+  /// **'间隔约 {ms} ms'**
+  String riskDetailLateMs(int ms);
+
+  /// No description provided for @riskDetailTailAreas.
+  ///
+  /// In zh, this message translates to:
+  /// **'经过 A{lane} 后 {ms} ms 内有按键'**
+  String riskDetailTailAreas(int lane, int ms);
+
+  /// No description provided for @riskDetailTrials.
+  ///
+  /// In zh, this message translates to:
+  /// **'{total} 组手感模拟中触发 {hits} 组'**
+  String riskDetailTrials(int total, int hits);
+
+  /// No description provided for @riskDetailRoute.
+  ///
+  /// In zh, this message translates to:
+  /// **'判定路线：{route}'**
+  String riskDetailRoute(String route);
+
+  /// No description provided for @riskAdviceButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'改用外键拍打，避开内屏误触'**
+  String get riskAdviceButton;
+
+  /// No description provided for @riskAdviceDelay.
+  ///
+  /// In zh, this message translates to:
+  /// **'保持收尾时间，尝试晚起滑约 {ms} ms'**
+  String riskAdviceDelay(int ms);
+
+  /// No description provided for @riskAdviceShift.
+  ///
+  /// In zh, this message translates to:
+  /// **'尝试微调该音符时机 {ms} ms'**
+  String riskAdviceShift(String ms);
+
+  /// No description provided for @riskAdviceDetour.
+  ///
+  /// In zh, this message translates to:
+  /// **'尝试沿外侧绕行避开冲突触区'**
+  String get riskAdviceDetour;
+
+  /// No description provided for @riskTileSafe.
+  ///
+  /// In zh, this message translates to:
+  /// **'未检出明显无理配置'**
+  String get riskTileSafe;
+
+  /// No description provided for @riskTileFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'检出 {high} 处高风险'**
+  String riskTileFound(int high);
+
+  /// No description provided for @riskTileFoundBoth.
+  ///
+  /// In zh, this message translates to:
+  /// **'检出 {high} 处高风险 · {warn} 处提醒'**
+  String riskTileFoundBoth(int high, int warn);
+
+  /// No description provided for @riskTileWarn.
+  ///
+  /// In zh, this message translates to:
+  /// **'检出 {warn} 处易蹭提醒'**
+  String riskTileWarn(int warn);
+
+  /// No description provided for @riskTileBadgeSafe.
+  ///
+  /// In zh, this message translates to:
+  /// **'无风险'**
+  String get riskTileBadgeSafe;
+
+  /// No description provided for @riskTileBadgeCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 处风险'**
+  String riskTileBadgeCount(int count);
+
+  /// No description provided for @riskHandsCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{hands} 手'**
+  String riskHandsCount(int hands);
+
+  /// No description provided for @riskNoFixes.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前没有需要调整的动作'**
+  String get riskNoFixes;
+
+  /// No description provided for @riskNoFixesHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'若仍有冲突，说明在现有规则下暂未找到更稳的避让方式。'**
+  String get riskNoFixesHint;
+
+  /// No description provided for @riskNoRemaining.
+  ///
+  /// In zh, this message translates to:
+  /// **'太好了，调整后没有剩余冲突'**
+  String get riskNoRemaining;
+
+  /// No description provided for @riskNoUnassigned.
+  ///
+  /// In zh, this message translates to:
+  /// **'所有动作都已顺利分配左右手'**
+  String get riskNoUnassigned;
+
+  /// No description provided for @riskNoRiskyStars.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有发现高风险或撞尾的星星'**
+  String get riskNoRiskyStars;
+
+  /// No description provided for @riskNoteKey.
+  ///
+  /// In zh, this message translates to:
+  /// **'{index}号键'**
+  String riskNoteKey(String index);
+
+  /// No description provided for @riskNoteHold.
+  ///
+  /// In zh, this message translates to:
+  /// **'{index}号键长按'**
+  String riskNoteHold(String index);
+
+  /// No description provided for @riskNoteTouch.
+  ///
+  /// In zh, this message translates to:
+  /// **'{zone} 触区'**
+  String riskNoteTouch(String zone);
+
+  /// No description provided for @riskNoteTouchHold.
+  ///
+  /// In zh, this message translates to:
+  /// **'{zone} 触区长按'**
+  String riskNoteTouchHold(String zone);
+
+  /// No description provided for @riskNoteSlide.
+  ///
+  /// In zh, this message translates to:
+  /// **'{path} 滑轨'**
+  String riskNoteSlide(String path);
+
+  /// No description provided for @riskSourceLicenses.
+  ///
+  /// In zh, this message translates to:
+  /// **'检测参考与开源声明'**
+  String get riskSourceLicenses;
+
+  /// No description provided for @riskResetSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'清空搜索'**
+  String get riskResetSearch;
+
+  /// No description provided for @riskStatTotalStars.
+  ///
+  /// In zh, this message translates to:
+  /// **'总星数'**
+  String get riskStatTotalStars;
+
+  /// No description provided for @riskStatHigh.
+  ///
+  /// In zh, this message translates to:
+  /// **'高风险'**
+  String get riskStatHigh;
+
+  /// No description provided for @riskStatNear.
+  ///
+  /// In zh, this message translates to:
+  /// **'易误触'**
+  String get riskStatNear;
+
+  /// No description provided for @riskStatLow.
+  ///
+  /// In zh, this message translates to:
+  /// **'低容错'**
+  String get riskStatLow;
+
+  /// No description provided for @riskStatTail.
+  ///
+  /// In zh, this message translates to:
+  /// **'可能撞尾'**
+  String get riskStatTail;
+
+  /// No description provided for @lxLimited.
+  ///
+  /// In zh, this message translates to:
+  /// **'落雪请求过于频繁，请稍后再同步。'**
+  String get lxLimited;
+
+  /// No description provided for @lxPartial.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保留查询到的记录，请稍后单独重试这些版本'**
+  String get lxPartial;
+
+  /// No description provided for @lxEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'本次没有查到新记录，已保留本机历史。'**
+  String get lxEmpty;
+
+  /// No description provided for @chartToolsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'谱面工具'**
+  String get chartToolsTitle;
+
+  /// No description provided for @chartToolsPracticeSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'AB 循环 · 变速练段'**
+  String get chartToolsPracticeSubtitle;
+
+  /// No description provided for @chartToolsLoopRound.
+  ///
+  /// In zh, this message translates to:
+  /// **'循环第 {round} 轮'**
+  String chartToolsLoopRound(int round);
+
+  /// No description provided for @chartToolsNotesSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'按时间段记录手法'**
+  String get chartToolsNotesSubtitle;
+
+  /// No description provided for @chartToolsNotesCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'已记录 {count} 条'**
+  String chartToolsNotesCount(int count);
+
+  /// No description provided for @chartToolsSourceTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'Simai 源码'**
+  String get chartToolsSourceTitle;
+
+  /// No description provided for @chartToolsSourceSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'在盘面叠加谱面源码'**
+  String get chartToolsSourceSubtitle;
+
+  /// No description provided for @homeThemeDialogSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'常用外观快捷切换，更多细节见系统设置'**
+  String get homeThemeDialogSubtitle;
+
+  /// No description provided for @recentPlayTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近游玩'**
+  String get recentPlayTitle;
+
+  /// No description provided for @recentPlaySubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看落雪最近 50 局游玩记录'**
+  String get recentPlaySubtitle;
+
+  /// No description provided for @recentPlayTabRecent50.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近 50 局'**
+  String get recentPlayTabRecent50;
+
+  /// No description provided for @recentPlayTabHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'历史上传'**
+  String get recentPlayTabHistory;
+
+  /// No description provided for @recentPlayNeedLuoxueTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先切换至落雪数据源'**
+  String get recentPlayNeedLuoxueTitle;
+
+  /// No description provided for @recentPlayNeedLuoxueHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近游玩记录来自落雪查分器。请在首页切换数据源为「落雪」并完成同步后再查看。'**
+  String get recentPlayNeedLuoxueHint;
+
+  /// No description provided for @recentPlayEmptyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无游玩记录'**
+  String get recentPlayEmptyTitle;
+
+  /// No description provided for @recentPlayEmptyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有查到最近的成绩记录（落雪仅缓存增量同步后的最近 50 局），可稍后刷新；单张谱面的上传历史可在歌曲详情页查看。'**
+  String get recentPlayEmptyHint;
+
+  /// No description provided for @recentPlayPrivacyAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'自备密钥直连'**
+  String get recentPlayPrivacyAction;
+
+  /// No description provided for @recentPlayPersonalKeyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'自备落雪开发者密钥'**
+  String get recentPlayPersonalKeyTitle;
+
+  /// No description provided for @recentPlayPersonalKeyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅保存在本机安全存储中，直连落雪查分器，不经过服务器，也不参与备份。与「Rating 历史」里的密钥互通。'**
+  String get recentPlayPersonalKeyHint;
+
+  /// No description provided for @recentPlayPersonalKeySaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存自备密钥（留空点保存可保持不变）'**
+  String get recentPlayPersonalKeySaved;
+
+  /// No description provided for @recentPlayPersonalKeyInputLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'落雪开发者 API 密钥'**
+  String get recentPlayPersonalKeyInputLabel;
+
+  /// No description provided for @recentPlayPersonalKeyClear.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除密钥'**
+  String get recentPlayPersonalKeyClear;
+
+  /// No description provided for @recentPlayPersonalKeyCleared.
+  ///
+  /// In zh, this message translates to:
+  /// **'已清除自备密钥'**
+  String get recentPlayPersonalKeyCleared;
+
+  /// No description provided for @recentPlayPersonalKeySavedToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存自备密钥'**
+  String get recentPlayPersonalKeySavedToast;
+
+  /// No description provided for @recentPlayCacheHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前展示本机缓存，下拉或点右上角可刷新'**
+  String get recentPlayCacheHint;
+
+  /// No description provided for @recentPlayServerCacheHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新于 {time}（短缓存）'**
+  String recentPlayServerCacheHint(String time);
+
+  /// No description provided for @recentPlayPlayedAt.
+  ///
+  /// In zh, this message translates to:
+  /// **'游玩 {time}'**
+  String recentPlayPlayedAt(String time);
+
+  /// No description provided for @recentPlayUploadedAt.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传 {time}'**
+  String recentPlayUploadedAt(String time);
+
+  /// No description provided for @recentPlayUsingPersonalKey.
+  ///
+  /// In zh, this message translates to:
+  /// **'已使用自备密钥直连'**
+  String get recentPlayUsingPersonalKey;
+
+  /// No description provided for @recentPlayCountSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {count} 条记录'**
+  String recentPlayCountSummary(int count);
+
+  /// No description provided for @recentPlaySaveAndRefresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存并刷新'**
+  String get recentPlaySaveAndRefresh;
+
+  /// No description provided for @recentPlayRefreshTooltip.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新记录'**
+  String get recentPlayRefreshTooltip;
+
+  /// No description provided for @b50HistoryImportImage.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入图片'**
+  String get b50HistoryImportImage;
+
+  /// No description provided for @b50HistoryImportJson.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入 JSON'**
+  String get b50HistoryImportJson;
+
+  /// No description provided for @b50HistoryExportJson.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制 JSON'**
+  String get b50HistoryExportJson;
+
+  /// No description provided for @b50HistoryExportJsonCopied.
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制 Best50 历史 JSON'**
+  String get b50HistoryExportJsonCopied;
+
+  /// No description provided for @b50HistoryBadgeImage.
+  ///
+  /// In zh, this message translates to:
+  /// **'图片归档'**
+  String get b50HistoryBadgeImage;
+
+  /// No description provided for @b50HistoryBadgeStructured.
+  ///
+  /// In zh, this message translates to:
+  /// **'完整数据'**
+  String get b50HistoryBadgeStructured;
+
+  /// No description provided for @b50HistoryLosslessDetectedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'检测到 ChiffonMai 无损导出图'**
+  String get b50HistoryLosslessDetectedTitle;
+
+  /// No description provided for @b50HistoryLosslessDetectedBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'已从图片中无损还原 Rating {rating}（旧曲 {sdCount} 首 / 新曲 {dxCount} 首），可直接保存为完整历史快照。'**
+  String b50HistoryLosslessDetectedBody(int rating, int sdCount, int dxCount);
+
+  /// No description provided for @b50HistoryImportImageDialogTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'归档历史 Best50 图片'**
+  String get b50HistoryImportImageDialogTitle;
+
+  /// No description provided for @b50HistoryImportImageHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'将选中的图片原样保存在本机，随时点击高清回看，兼容所有平台导出的旧图。'**
+  String get b50HistoryImportImageHint;
+
+  /// No description provided for @b50HistoryDateLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'记录日期'**
+  String get b50HistoryDateLabel;
+
+  /// No description provided for @b50HistoryRatingOptionalLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'总 Rating（可选）'**
+  String get b50HistoryRatingOptionalLabel;
+
+  /// No description provided for @b50HistoryNoteOptionalLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'备注（可选）'**
+  String get b50HistoryNoteOptionalLabel;
+
+  /// No description provided for @b50HistoryImageSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导入历史 Best50 图片'**
+  String get b50HistoryImageSaved;
+
+  /// No description provided for @b50HistoryLosslessSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已无损还原并保存 Best50 历史'**
+  String get b50HistoryLosslessSaved;
+
+  /// No description provided for @b50HistoryJsonImported.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导入 Best50 历史记录'**
+  String get b50HistoryJsonImported;
+
+  /// No description provided for @b50HistoryJsonPasteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入 Best50 历史 JSON'**
+  String get b50HistoryJsonPasteTitle;
+
+  /// No description provided for @b50HistoryJsonPasteHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'粘贴从本应用复制的快照 JSON，或直接选择本地 .json 文件导入。'**
+  String get b50HistoryJsonPasteHint;
+
+  /// No description provided for @b50HistoryPickJsonFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择 JSON 文件'**
+  String get b50HistoryPickJsonFile;
+
+  /// No description provided for @b50HistoryImageMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'原归档图片不存在，可能已被清理'**
+  String get b50HistoryImageMissing;
+
+  /// No description provided for @b50HistoryImportFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入失败，请确认文件格式有效后重试'**
+  String get b50HistoryImportFailed;
+
+  /// No description provided for @b50HistorySaveAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存记录'**
+  String get b50HistorySaveAction;
+
+  /// No description provided for @b50HistoryRatingUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'未填 Rating'**
+  String get b50HistoryRatingUnknown;
+
+  /// No description provided for @b50HistoryImportJsonLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'快照 JSON 内容'**
+  String get b50HistoryImportJsonLabel;
+
+  /// No description provided for @livePortraitActionIdle.
+  ///
+  /// In zh, this message translates to:
+  /// **'待机'**
+  String get livePortraitActionIdle;
+
+  /// No description provided for @livePortraitActionWelcome.
+  ///
+  /// In zh, this message translates to:
+  /// **'打招呼'**
+  String get livePortraitActionWelcome;
+
+  /// No description provided for @livePortraitActionFun.
+  ///
+  /// In zh, this message translates to:
+  /// **'开心互动'**
+  String get livePortraitActionFun;
+
+  /// No description provided for @livePortraitActionSad.
+  ///
+  /// In zh, this message translates to:
+  /// **'难过'**
+  String get livePortraitActionSad;
+
+  /// No description provided for @livePortraitVoiceLibraryButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'语音库'**
+  String get livePortraitVoiceLibraryButton;
+
+  /// No description provided for @livePortraitVoiceCountBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'已配音 · {count} 条'**
+  String livePortraitVoiceCountBadge(int count);
+
+  /// No description provided for @livePortraitVoiceSheetTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'搭档语音试听'**
+  String get livePortraitVoiceSheetTitle;
+
+  /// No description provided for @livePortraitVoiceSheetSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'点击任意一条试听，搭档会同步做出互动反应'**
+  String get livePortraitVoiceSheetSubtitle;
+
+  /// No description provided for @livePortraitVoiceGroupGreeting.
+  ///
+  /// In zh, this message translates to:
+  /// **'登场与亲密互动'**
+  String get livePortraitVoiceGroupGreeting;
+
+  /// No description provided for @livePortraitVoiceGroupGenre.
+  ///
+  /// In zh, this message translates to:
+  /// **'选曲分类播报'**
+  String get livePortraitVoiceGroupGenre;
+
+  /// No description provided for @livePortraitVoiceGroupGameplay.
+  ///
+  /// In zh, this message translates to:
+  /// **'开局与判定语音'**
+  String get livePortraitVoiceGroupGameplay;
+
+  /// No description provided for @livePortraitVoiceGroupSystem.
+  ///
+  /// In zh, this message translates to:
+  /// **'机台引导与日常台词'**
+  String get livePortraitVoiceGroupSystem;
+
+  /// No description provided for @livePortraitVoiceCueItem.
+  ///
+  /// In zh, this message translates to:
+  /// **'语音 #{index}（{code}）'**
+  String livePortraitVoiceCueItem(int index, String code);
 }
 
 class _AppLocalizationsDelegate

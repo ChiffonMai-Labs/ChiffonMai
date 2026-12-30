@@ -6006,5 +6006,439 @@
   "livePortraitLocalSectionTitle": "内蔵・ローカル",
   "livePortraitVoiceUpdateHint": "音声更新あり",
   "settingsAdvancedAppearanceTitle": "高度な外観とエフェクト",
-  "settingsAdvancedAppearanceSubtitle": "表示モード · 装飾画像 · 紙吹雪・波形バー"
+  "settingsAdvancedAppearanceSubtitle": "表示モード · 装飾画像 · 紙吹雪・波形バー",
+  "constantTable": "定数表",
+  "ocrUploadRejected": "画像を送信できませんでした。JPG または PNG を選び直してください。",
+  "lxLocal": "落雪の端末内履歴",
+  "lxKey": "落雪の開発者 API キー",
+  "lxSaved": "保存したキーを使う場合は空欄",
+  "lxRecent": "最近のプレイ",
+  "lxVersion": "バージョン番号（空欄で中国版を順次確認）",
+  "lxHint": "現在の落雪アカウントのみ対象です。キーは安全に端末に保存し、落雪にのみ送信します。履歴は端末内のみです。最近のプレイは1回最大50件です。譜面別履歴は楽曲詳細で同期できます。",
+  "lxClear": "このアカウントの開発者キーと端末内の落雪履歴をすべて削除しますか？通常のスコアは残ります。",
+  "lxAccess": "開発者キーを確認し、落雪でスコアと履歴への第三者アクセスを許可して再試行してください。",
+  "lxAccount": "スコア同期で自分の落雪アカウントに切り替え、この画面を開き直してください。",
+  "lxNetwork": "履歴を取得できません。接続とバージョン番号を確認し、後で再同期してください。",
+  "lxStorage": "保存領域を確認し、画面を開き直して履歴を確認してください。",
+  "lxUploaded": "アップロード",
+  "lxPlayed": "プレイ",
+  "xpInteraction": "当日に成長センターを開くと、新規コメントで+3、新規評価で+2（各1日1回）。同じコメントや同じ譜面への再評価は対象外です。",
+  "exportChartRates": "譜面ごとの達成率を表示",
+  "exportChartRatesHint": "1行10枚、ジャケットの下に達成率を表示。未プレイは — で表示",
+  "muriInner": "早判定",
+  "muriOuter": "外周誤反応",
+  "muriTail": "巻き込み",
+  "muriHands": "多押し",
+  "muriOverlap": "重なり",
+  "muriDynamic": "主要な干渉",
+  "muriStatic": "事前警告",
+  "muriStars": "星ごと",
+  "muriDynamicHelp": "標準的な動きでシミュレーション。下のラベルで絞り込めます。",
+  "muriStaticHelp": "譜面時間とセンサーから事前警告します。主要な干渉と重複する場合があります。",
+  "muriAll": "全動作",
+  "muriShift": "タイミング調整",
+  "muriPlan": "対策案",
+  "muriLeft": "左手",
+  "muriRight": "右手",
+  "muriBoth": "両手",
+  "muriUnassigned": "未割当",
+  "muriDetour": "迂回",
+  "muriButton": "外ボタン",
+  "muriLate": "開始を遅らせる",
+  "muriPlanHelp": "外ボタン・遅らせ・タイミング調整・迂回で干渉回避を試みます。速さや手の届く範囲にご注意ください。",
+  "muriAdjusted": "おすすめ調整",
+  "muriUnsolved": "残る干渉",
+  "riskTitle": "譜面リスク分析",
+  "riskSubtitle": "巻き込み・早判定・対策をオフライン確認",
+  "riskSearch": "端末内の曲名・ID を検索",
+  "riskEmpty": "キャッシュ済みの譜面がありません",
+  "riskError": "この譜面を分析できません",
+  "riskNoStars": "この譜面にスライドはありません",
+  "riskHigh": "高リスク",
+  "riskNear": "誤反応しやすい",
+  "riskLow": "低許容度",
+  "riskClear": "大きなリスクなし",
+  "riskUnknown": "判定不可",
+  "riskPeak": "最大リスク",
+  "riskCount": "標準判定で早く完了",
+  "riskPartial": "一部の条件で判定不可",
+  "riskTail": "巻き込み注意",
+  "riskSlow": "遅い星の警告",
+  "riskDefault": "標準判定で早く完了",
+  "riskExtra": "追加試行のみで発生",
+  "riskRoute": "判定順（… は飛ばした区間）",
+  "riskHint": "標準モデルで早判定を確認し、遅い星は警告にします。接触範囲とタイミングを変えた試行で6回以上なら「誤反応しやすい」、それ以外は「低許容度」です。A 区通過後 150 ms 以内の打鍵も確認します。練習の目安です。",
+  "riskMarkers": "再生時に要注意スライドの終点を表示",
+  "riskShowAll": "全スライドを表示",
+  "riskNone": "表示できる危険箇所はありません",
+  "riskEarly": "最大早判定",
+  "riskTrials": "発生",
+  "riskCause": "干渉候補",
+  "riskMixed": "複数の接触",
+  "riskTips": "巻き込み対策のヒントを表示",
+  "riskDelay": "終点時刻を保って開始を遅らせる目安",
+  "riskButton": "外ボタンを使って内画面の誤反応を避けられます。",
+  "riskJump": "ここから再生",
+  "riskTabOverview": "リスク概要",
+  "riskTabSolutions": "対策案",
+  "riskTabStars": "星ごと",
+  "riskAnalyzing": "譜面の軌道をオフライン分析中…",
+  "riskErrorHint": "譜面ファイルが揃っているか確認して再試行してください。",
+  "riskEmptyHint": "楽曲詳細で譜面を一度再生してから、ここで更新してください。",
+  "riskSearchEmpty": "一致する譜面が見つかりません",
+  "riskSearchEmptyHint": "別のキーワードを試すか、検索をクリアしてください。",
+  "riskPickDifficulty": "確認する難易度を選択",
+  "riskClearTitle": "明らかな無理配置は見つかりません",
+  "riskClearSummary": "標準的な動きでは早判定や重なりは検出されませんでした。",
+  "riskClearWithHints": "直接の干渉はありません。下に許容度の参考警告が {count} 件あります。",
+  "@riskClearWithHints": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "riskFoundTitle": "注意が必要な箇所が {count} 件",
+  "@riskFoundTitle": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "riskFoundSummary": "「ここから再生」を押すと、メトロノーム上に位置を表示します。",
+  "riskStatConflicts": "主要な干渉",
+  "riskStatRiskyStars": "注意の星",
+  "riskStatFixes": "対策候補",
+  "riskSecondaryTitle": "補足警告と許容度の注意",
+  "riskSecondarySubtitle": "{count} 件 · 厳しめの条件や事前計算で検出",
+  "@riskSecondarySubtitle": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "riskViewDetails": "判定の詳細を見る",
+  "riskHideDetails": "詳細を閉じる",
+  "riskPracticeTip": "練習のヒント",
+  "riskModelInfoTitle": "検出ルールとモデル説明",
+  "riskRetry": "再分析",
+  "riskLoop": "ループ",
+  "riskAll": "すべて",
+  "riskOnlyRisky": "注意の星のみ",
+  "riskIncludeTight": "低許容度も含む",
+  "riskStarBadge": "★{num}",
+  "@riskStarBadge": {
+    "placeholders": {
+      "num": { "type": "int" }
+    }
+  },
+  "riskMetronomeCount": "{count}件の注意",
+  "@riskMetronomeCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "riskTagEarly": "早判定",
+  "riskTagOuter": "外周",
+  "riskTagTail": "巻込",
+  "riskTagHands": "多押",
+  "riskTagOverlap": "重複",
+  "riskTagSlow": "遅星",
+  "riskTagTight": "注意",
+  "riskHeadlineSlideEarly": "★{star}（{path}）が約 {ms} ms 早く完了する可能性",
+  "@riskHeadlineSlideEarly": {
+    "placeholders": {
+      "star": { "type": "int" },
+      "path": { "type": "String" },
+      "ms": { "type": "int" }
+    }
+  },
+  "riskHeadlineSlideSlow": "遅い星 ★{star}（{path}）が約 {ms} ms 早く完了する可能性",
+  "@riskHeadlineSlideSlow": {
+    "placeholders": {
+      "star": { "type": "int" },
+      "path": { "type": "String" },
+      "ms": { "type": "int" }
+    }
+  },
+  "riskHeadlineTail": "{target} がスライド終端に巻き込まれる可能性",
+  "@riskHeadlineTail": {
+    "placeholders": {
+      "target": { "type": "String" }
+    }
+  },
+  "riskHeadlineOuter": "{target} の外ボタン入力が次のノーツを吸う可能性",
+  "@riskHeadlineOuter": {
+    "placeholders": {
+      "target": { "type": "String" }
+    }
+  },
+  "riskHeadlineHands": "同時に {hands} 本の手が必要になります",
+  "@riskHeadlineHands": {
+    "placeholders": {
+      "hands": { "type": "int" }
+    }
+  },
+  "riskHeadlineOverlap": "{target} が同じ位置で重なり、抜けや遅れの原因になります",
+  "@riskHeadlineOverlap": {
+    "placeholders": {
+      "target": { "type": "String" }
+    }
+  },
+  "riskHeadlineStarTail": "★{star}（{path}）に巻き込みの注意",
+  "@riskHeadlineStarTail": {
+    "placeholders": {
+      "star": { "type": "int" },
+      "path": { "type": "String" }
+    }
+  },
+  "riskDetailAffected": "対象：{target}",
+  "@riskDetailAffected": {
+    "placeholders": {
+      "target": { "type": "String" }
+    }
+  },
+  "riskDetailTrigger": "原因：{source}",
+  "@riskDetailTrigger": {
+    "placeholders": {
+      "source": { "type": "String" }
+    }
+  },
+  "riskDetailEarlyMs": "最大 {ms} ms 早い",
+  "@riskDetailEarlyMs": {
+    "placeholders": {
+      "ms": { "type": "int" }
+    }
+  },
+  "riskDetailLateMs": "間隔 約 {ms} ms",
+  "@riskDetailLateMs": {
+    "placeholders": {
+      "ms": { "type": "int" }
+    }
+  },
+  "riskDetailTailAreas": "A{lane} 通過後 {ms} ms 以内に打鍵",
+  "@riskDetailTailAreas": {
+    "placeholders": {
+      "lane": { "type": "int" },
+      "ms": { "type": "int" }
+    }
+  },
+  "riskDetailTrials": "{total} 試行中 {hits} 回発生",
+  "@riskDetailTrials": {
+    "placeholders": {
+      "total": { "type": "int" },
+      "hits": { "type": "int" }
+    }
+  },
+  "riskDetailRoute": "判定順：{route}",
+  "@riskDetailRoute": {
+    "placeholders": {
+      "route": { "type": "String" }
+    }
+  },
+  "riskAdviceButton": "外ボタンで叩いて内画面の誤反応を回避",
+  "riskAdviceDelay": "終点は保ちつつ開始を約 {ms} ms 遅らせる",
+  "@riskAdviceDelay": {
+    "placeholders": {
+      "ms": { "type": "int" }
+    }
+  },
+  "riskAdviceShift": "タイミングを {ms} ms 調整してみる",
+  "@riskAdviceShift": {
+    "placeholders": {
+      "ms": { "type": "String" }
+    }
+  },
+  "riskAdviceDetour": "外側に迂回して干渉するセンサーを避ける",
+  "riskTileSafe": "明らかな無理配置なし",
+  "riskTileFound": "高リスク {high} 件",
+  "@riskTileFound": {
+    "placeholders": {
+      "high": { "type": "int" }
+    }
+  },
+  "riskTileFoundBoth": "高リスク {high} 件 · 注意 {warn} 件",
+  "@riskTileFoundBoth": {
+    "placeholders": {
+      "high": { "type": "int" },
+      "warn": { "type": "int" }
+    }
+  },
+  "riskTileWarn": "注意 {warn} 件",
+  "@riskTileWarn": {
+    "placeholders": {
+      "warn": { "type": "int" }
+    }
+  },
+  "riskTileBadgeSafe": "安全",
+  "riskTileBadgeCount": "{count} 件",
+  "@riskTileBadgeCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "riskHandsCount": "{hands}手",
+  "@riskHandsCount": {
+    "placeholders": {
+      "hands": { "type": "int" }
+    }
+  },
+  "riskNoFixes": "調整が必要な動作はありません",
+  "riskNoFixesHint": "干渉が残る場合、現在のルールでは回避案が見つかっていません。",
+  "riskNoRemaining": "調整後の残り干渉はありません",
+  "riskNoUnassigned": "すべての動作に左右手を割り当て済みです",
+  "riskNoRiskyStars": "注意が必要なスライドはありません",
+  "riskNoteKey": "{index}番ボタン",
+  "@riskNoteKey": {
+    "placeholders": {
+      "index": { "type": "String" }
+    }
+  },
+  "riskNoteHold": "{index}番ホールド",
+  "@riskNoteHold": {
+    "placeholders": {
+      "index": { "type": "String" }
+    }
+  },
+  "riskNoteTouch": "{zone} タッチ",
+  "@riskNoteTouch": {
+    "placeholders": {
+      "zone": { "type": "String" }
+    }
+  },
+  "riskNoteTouchHold": "{zone} タッチホールド",
+  "@riskNoteTouchHold": {
+    "placeholders": {
+      "zone": { "type": "String" }
+    }
+  },
+  "riskNoteSlide": "{path} スライド",
+  "@riskNoteSlide": {
+    "placeholders": {
+      "path": { "type": "String" }
+    }
+  },
+  "riskSourceLicenses": "検出の参考元とライセンス",
+  "riskResetSearch": "検索をクリア",
+  "riskStatTotalStars": "総星数",
+  "riskStatHigh": "高リスク",
+  "riskStatNear": "誤反応",
+  "riskStatLow": "低許容",
+  "riskStatTail": "巻込注意",
+  "lxLimited": "しばらくしてから再同期してください。",
+  "lxPartial": "取得済みの履歴を保存しました。後で次のバージョンを再試行してください",
+  "lxEmpty": "記録が見つかりません。端末内の履歴は保持されています。",
+  "chartToolsTitle": "譜面ツール",
+  "chartToolsPracticeSubtitle": "AB ループ・速度変更練習",
+  "chartToolsLoopRound": "ループ {round} 周目",
+  "@chartToolsLoopRound": {
+    "placeholders": {
+      "round": { "type": "int" }
+    }
+  },
+  "chartToolsNotesSubtitle": "区間ごとに運指をメモ",
+  "chartToolsNotesCount": "{count} 件メモ済み",
+  "@chartToolsNotesCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "chartToolsSourceTitle": "Simai ソース",
+  "chartToolsSourceSubtitle": "盤面に譜面データを重ね表示",
+  "homeThemeDialogSubtitle": "よく使う外観を素早く切替。詳細はシステム設定へ",
+  "recentPlayTitle": "最近のプレイ",
+  "recentPlaySubtitle": "LXNS の直近 50 曲のプレイ履歴を表示",
+  "recentPlayTabRecent50": "直近 50 曲",
+  "recentPlayTabHistory": "送信履歴",
+  "recentPlayNeedLuoxueTitle": "先に LXNS へ切り替えてください",
+  "recentPlayNeedLuoxueHint": "最近のプレイ履歴は LXNS から取得します。ホームでデータソースを「LXNS」に切り替え、同期してからご覧ください。",
+  "recentPlayEmptyTitle": "プレイ履歴がありません",
+  "recentPlayEmptyHint": "直近のプレイ記録が見つかりません（LXNS は増分同期された直近 50 曲のみ保持します）。時間をおいて更新するか、単曲の送信履歴は楽曲詳細からご確認ください。",
+  "recentPlayPrivacyAction": "自分のキーで接続",
+  "recentPlayPersonalKeyTitle": "LXNS 開発者キー",
+  "recentPlayPersonalKeyHint": "端末の安全なストレージにのみ保存され、サーバーやバックアップを経由せず LXNS に直接接続します。「Rating履歴」と共通です。",
+  "recentPlayPersonalKeySaved": "キーを保存済み（空欄のまま保存すると維持）",
+  "recentPlayPersonalKeyInputLabel": "LXNS 開発者 API キー",
+  "recentPlayPersonalKeyClear": "キーを削除",
+  "recentPlayPersonalKeyCleared": "キーを削除しました",
+  "recentPlayPersonalKeySavedToast": "キーを保存しました",
+  "recentPlayCacheHint": "ローカルキャッシュを表示中。引っ張るか更新ボタンで最新化できます。",
+  "recentPlayServerCacheHint": "{time} 更新（キャッシュ）",
+  "@recentPlayServerCacheHint": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "recentPlayPlayedAt": "プレイ {time}",
+  "@recentPlayPlayedAt": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "recentPlayUploadedAt": "送信 {time}",
+  "@recentPlayUploadedAt": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "recentPlayUsingPersonalKey": "自分のキーで直接接続中",
+  "recentPlayCountSummary": "{count} 件の記録",
+  "@recentPlayCountSummary": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "recentPlaySaveAndRefresh": "保存して更新",
+  "recentPlayRefreshTooltip": "記録を更新",
+  "b50HistoryImportImage": "画像を追加",
+  "b50HistoryImportJson": "JSON を読込",
+  "b50HistoryExportJson": "JSON をコピー",
+  "b50HistoryExportJsonCopied": "Best50 履歴 JSON をコピーしました",
+  "b50HistoryBadgeImage": "画像保存",
+  "b50HistoryBadgeStructured": "完全データ",
+  "b50HistoryLosslessDetectedTitle": "ChiffonMai の可逆画像を検出しました",
+  "b50HistoryLosslessDetectedBody": "Rating {rating}（旧曲 {sdCount} 曲 / 新曲 {dxCount} 曲）をそのまま復元できます。完全な履歴スナップショットとして保存しますか？",
+  "@b50HistoryLosslessDetectedBody": {
+    "placeholders": {
+      "rating": { "type": "int" },
+      "sdCount": { "type": "int" },
+      "dxCount": { "type": "int" }
+    }
+  },
+  "b50HistoryImportImageDialogTitle": "過去の Best50 画像を保存",
+  "b50HistoryImportImageHint": "元の画像を端末に保存していつでも高画質で見返せます。他ツール製の画像にも対応しています。",
+  "b50HistoryDateLabel": "記録日",
+  "b50HistoryRatingOptionalLabel": "合計 Rating（任意）",
+  "b50HistoryNoteOptionalLabel": "メモ（任意）",
+  "b50HistoryImageSaved": "Best50 画像を保存しました",
+  "b50HistoryLosslessSaved": "Best50 履歴を復元して保存しました",
+  "b50HistoryJsonImported": "Best50 履歴を読み込みました",
+  "b50HistoryJsonPasteTitle": "Best50 JSON を読み込む",
+  "b50HistoryJsonPasteHint": "アプリからコピーした JSON を貼り付けるか、.json ファイルを選択してください。",
+  "b50HistoryPickJsonFile": "JSON ファイルを選択",
+  "b50HistoryImageMissing": "保存した画像が見つかりません",
+  "b50HistoryImportFailed": "読み込みに失敗しました。形式を確認して再試行してください。",
+  "b50HistorySaveAction": "記録を保存",
+  "b50HistoryRatingUnknown": "Rating 未入力",
+  "b50HistoryImportJsonLabel": "スナップショット JSON",
+  "livePortraitActionIdle": "待機",
+  "livePortraitActionWelcome": "あいさつ",
+  "livePortraitActionFun": "よろこび",
+  "livePortraitActionSad": "しょんぼり",
+  "livePortraitVoiceLibraryButton": "ボイス",
+  "livePortraitVoiceCountBadge": "ボイスあり · {count} 件",
+  "@livePortraitVoiceCountBadge": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "livePortraitVoiceSheetTitle": "パートナーボイス試聴",
+  "livePortraitVoiceSheetSubtitle": "タップしたボイスに合わせてリアクションします",
+  "livePortraitVoiceGroupGreeting": "登場・なかよしボイス",
+  "livePortraitVoiceGroupGenre": "ジャンル紹介",
+  "livePortraitVoiceGroupGameplay": "開始・プレイ中ボイス",
+  "livePortraitVoiceGroupSystem": "案内・日常セリフ",
+  "livePortraitVoiceCueItem": "ボイス #{index}（{code}）",
+  "@livePortraitVoiceCueItem": {
+    "placeholders": {
+      "index": { "type": "int" },
+      "code": { "type": "String" }
+    }
+  }
 }

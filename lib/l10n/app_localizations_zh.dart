@@ -19398,6 +19398,760 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsAdvancedAppearanceSubtitle => '界面模式 · 装饰图 · 纸屑与波浪进度条';
+
+  @override
+  String get constantTable => '定数表';
+
+  @override
+  String get ocrUploadRejected => '图片未能上传。请重新选择 JPG 或 PNG 图片后再试。';
+
+  @override
+  String get lxLocal => '落雪本地历史';
+
+  @override
+  String get lxKey => '落雪开发者 API 密钥';
+
+  @override
+  String get lxSaved => '已保存密钥，留空沿用';
+
+  @override
+  String get lxRecent => '最近游玩';
+
+  @override
+  String get lxVersion => '版本编号（留空逐个查询国服版本）';
+
+  @override
+  String get lxHint =>
+      '仅查询当前落雪账号。密钥保存在系统安全存储中，只发给落雪。历史仅存本机。最近游玩每次最多取回 50 条，单谱面历史可在歌曲详情中同步。';
+
+  @override
+  String get lxClear => '清除此账号的落雪开发者密钥和全部落雪本地历史？普通成绩记录会保留。';
+
+  @override
+  String get lxAccess => '请核对落雪开发者密钥，并在落雪允许第三方读取成绩和历史后重试。';
+
+  @override
+  String get lxAccount => '请先在同步成绩中切换到本人的落雪账号，再重新打开此页。';
+
+  @override
+  String get lxNetwork => '暂时无法获取落雪历史。请检查网络和版本编号，稍后再点同步。';
+
+  @override
+  String get lxStorage => '无法完成本地读写。请检查剩余空间，重新打开此页核对记录。';
+
+  @override
+  String get lxUploaded => '上传于';
+
+  @override
+  String get lxPlayed => '游玩于';
+
+  @override
+  String get xpInteraction => '当天打开成长中心可结算新评论 +3、新评分 +2，每项每天一次。相同评论和同一谱面不重复计分。';
+
+  @override
+  String get exportChartRates => '显示每张谱面的达成率';
+
+  @override
+  String get exportChartRatesHint => '每行 10 张，曲绘下方显示达成率，未游玩显示 —';
+
+  @override
+  String get muriInner => '提前触发';
+
+  @override
+  String get muriOuter => '外键误触';
+
+  @override
+  String get muriTail => '星星撞尾';
+
+  @override
+  String get muriHands => '手数不足';
+
+  @override
+  String get muriOverlap => '同键叠压';
+
+  @override
+  String get muriDynamic => '核心冲突';
+
+  @override
+  String get muriStatic => '潜在预警';
+
+  @override
+  String get muriStars => '逐星明细';
+
+  @override
+  String get muriDynamicHelp => '按常见手法模拟判定。点下方标签筛选类型。';
+
+  @override
+  String get muriStaticHelp => '按谱面时间与触区提前提醒，可能与核心冲突重复。';
+
+  @override
+  String get muriAll => '全部动作';
+
+  @override
+  String get muriShift => '调整时机';
+
+  @override
+  String get muriPlan => '防蹭解法';
+
+  @override
+  String get muriLeft => '左手';
+
+  @override
+  String get muriRight => '右手';
+
+  @override
+  String get muriBoth => '双手';
+
+  @override
+  String get muriUnassigned => '未能分配';
+
+  @override
+  String get muriDetour => '路径绕行';
+
+  @override
+  String get muriButton => '改用外键';
+
+  @override
+  String get muriLate => '晚起滑';
+
+  @override
+  String get muriPlanHelp => '系统尝试用改按外键、晚起滑、微调时机或绕行来避开冲突，结果仅供参考，请结合实际手速与跨度练习。';
+
+  @override
+  String get muriAdjusted => '推荐调整';
+
+  @override
+  String get muriUnsolved => '仍有冲突';
+
+  @override
+  String get riskTitle => '谱面风险分析';
+
+  @override
+  String get riskSubtitle => '离线检测撞尾、早滑与防蹭参考';
+
+  @override
+  String get riskSearch => '搜索本地谱面的曲名或 ID';
+
+  @override
+  String get riskEmpty => '还没有已缓存的谱面';
+
+  @override
+  String get riskError => '暂时无法分析这份谱面';
+
+  @override
+  String get riskNoStars => '这张谱面没有滑动星星';
+
+  @override
+  String get riskHigh => '高风险';
+
+  @override
+  String get riskNear => '容易误触';
+
+  @override
+  String get riskLow => '低容错';
+
+  @override
+  String get riskClear => '无明显风险';
+
+  @override
+  String get riskUnknown => '未能判定';
+
+  @override
+  String get riskPeak => '最高风险';
+
+  @override
+  String get riskCount => '默认判定提前完成';
+
+  @override
+  String get riskPartial => '部分模拟未能判定';
+
+  @override
+  String get riskTail => '可能撞尾';
+
+  @override
+  String get riskSlow => '慢星警告';
+
+  @override
+  String get riskDefault => '默认判定提前完成';
+
+  @override
+  String get riskExtra => '仅容错模拟触发';
+
+  @override
+  String get riskRoute => '判定顺序（… 为跳区）';
+
+  @override
+  String get riskHint =>
+      '默认模型检查提前完成，慢星降为提醒。其余模拟微调了接触范围与时机，触发 6 次及以上标为「容易误触」，其余标为「低容错」。撞尾单独检查滑轨经过 A 区后 150 毫秒内的按键，结果仅供练习参考。';
+
+  @override
+  String get riskMarkers => '播放时标出风险星星终点';
+
+  @override
+  String get riskShowAll => '显示全部星星';
+
+  @override
+  String get riskNone => '没有可标出的风险片段';
+
+  @override
+  String get riskEarly => '最早提前';
+
+  @override
+  String get riskTrials => '触发';
+
+  @override
+  String get riskCause => '可能冲突';
+
+  @override
+  String get riskMixed => '多个触点共同影响';
+
+  @override
+  String get riskTips => '显示防蹭练习建议';
+
+  @override
+  String get riskDelay => '保持收尾时间，尝试晚起滑';
+
+  @override
+  String get riskButton => '可改用外键处理该音符，避开内屏误触。';
+
+  @override
+  String get riskJump => '跳过去看';
+
+  @override
+  String get riskTabOverview => '风险总览';
+
+  @override
+  String get riskTabSolutions => '防蹭解法';
+
+  @override
+  String get riskTabStars => '逐星明细';
+
+  @override
+  String get riskAnalyzing => '正在离线分析谱面轨迹…';
+
+  @override
+  String get riskErrorHint => '请确认本地谱面完整后再试一次。';
+
+  @override
+  String get riskEmptyHint => '先在歌曲详情打开一次谱面播放，回到这里刷新就能检测。';
+
+  @override
+  String get riskSearchEmpty => '没找到匹配的本地谱面';
+
+  @override
+  String get riskSearchEmptyHint => '试试换个关键词，或清空搜索查看全部。';
+
+  @override
+  String get riskPickDifficulty => '选择要检测的谱面难度';
+
+  @override
+  String get riskClearTitle => '未检出明显无理配置';
+
+  @override
+  String get riskClearSummary => '按常见手法模拟未发现提前触发或按键冲突，可以放心练习。';
+
+  @override
+  String riskClearWithHints(int count) {
+    return '未发现直接冲突，下方有 $count 条容错提醒可供参考。';
+  }
+
+  @override
+  String riskFoundTitle(int count) {
+    return '检出 $count 处需要留意';
+  }
+
+  @override
+  String get riskFoundSummary => '点击「跳过去看」，节拍器轨道上会同步标出对应位置。';
+
+  @override
+  String get riskStatConflicts => '核心冲突';
+
+  @override
+  String get riskStatRiskyStars => '易蹭星星';
+
+  @override
+  String get riskStatFixes => '可参考解法';
+
+  @override
+  String get riskSecondaryTitle => '补充预警与容错提示';
+
+  @override
+  String riskSecondarySubtitle(int count) {
+    return '$count 项 · 仅在极端手感或静态时间上偏紧';
+  }
+
+  @override
+  String get riskViewDetails => '查看判定细节';
+
+  @override
+  String get riskHideDetails => '收起判定细节';
+
+  @override
+  String get riskPracticeTip => '练习建议';
+
+  @override
+  String get riskModelInfoTitle => '检测原理与模型说明';
+
+  @override
+  String get riskRetry => '重新分析';
+
+  @override
+  String get riskLoop => '循环';
+
+  @override
+  String get riskAll => '全部';
+
+  @override
+  String get riskOnlyRisky => '仅风险星';
+
+  @override
+  String get riskIncludeTight => '含容错提醒';
+
+  @override
+  String riskStarBadge(int num) {
+    return '★$num';
+  }
+
+  @override
+  String riskMetronomeCount(int count) {
+    return '$count 处风险';
+  }
+
+  @override
+  String get riskTagEarly => '早滑';
+
+  @override
+  String get riskTagOuter => '外键';
+
+  @override
+  String get riskTagTail => '撞尾';
+
+  @override
+  String get riskTagHands => '多押';
+
+  @override
+  String get riskTagOverlap => '叠键';
+
+  @override
+  String get riskTagSlow => '慢星';
+
+  @override
+  String get riskTagTight => '易蹭';
+
+  @override
+  String riskHeadlineSlideEarly(int star, String path, int ms) {
+    return '第 $star 颗星星（$path）容易提前约 $ms ms 判定';
+  }
+
+  @override
+  String riskHeadlineSlideSlow(int star, String path, int ms) {
+    return '第 $star 颗星星（$path）容错偏松，仍可能提前约 $ms ms';
+  }
+
+  @override
+  String riskHeadlineTail(String target) {
+    return '$target 可能撞到星星尾段';
+  }
+
+  @override
+  String riskHeadlineOuter(String target) {
+    return '$target 的外键补按可能误吃后续音符';
+  }
+
+  @override
+  String riskHeadlineHands(int hands) {
+    return '此处同时需要 $hands 只手，容易顾不过来';
+  }
+
+  @override
+  String riskHeadlineOverlap(String target) {
+    return '$target 存在同位置叠压，容易漏判或偏晚';
+  }
+
+  @override
+  String riskHeadlineStarTail(int star, String path) {
+    return '第 $star 颗星星（$path）有撞尾风险';
+  }
+
+  @override
+  String riskDetailAffected(String target) {
+    return '涉及：$target';
+  }
+
+  @override
+  String riskDetailTrigger(String source) {
+    return '原因：$source';
+  }
+
+  @override
+  String riskDetailEarlyMs(int ms) {
+    return '可能提前 $ms ms';
+  }
+
+  @override
+  String riskDetailLateMs(int ms) {
+    return '间隔约 $ms ms';
+  }
+
+  @override
+  String riskDetailTailAreas(int lane, int ms) {
+    return '经过 A$lane 后 $ms ms 内有按键';
+  }
+
+  @override
+  String riskDetailTrials(int total, int hits) {
+    return '$total 组手感模拟中触发 $hits 组';
+  }
+
+  @override
+  String riskDetailRoute(String route) {
+    return '判定路线：$route';
+  }
+
+  @override
+  String get riskAdviceButton => '改用外键拍打，避开内屏误触';
+
+  @override
+  String riskAdviceDelay(int ms) {
+    return '保持收尾时间，尝试晚起滑约 $ms ms';
+  }
+
+  @override
+  String riskAdviceShift(String ms) {
+    return '尝试微调该音符时机 $ms ms';
+  }
+
+  @override
+  String get riskAdviceDetour => '尝试沿外侧绕行避开冲突触区';
+
+  @override
+  String get riskTileSafe => '未检出明显无理配置';
+
+  @override
+  String riskTileFound(int high) {
+    return '检出 $high 处高风险';
+  }
+
+  @override
+  String riskTileFoundBoth(int high, int warn) {
+    return '检出 $high 处高风险 · $warn 处提醒';
+  }
+
+  @override
+  String riskTileWarn(int warn) {
+    return '检出 $warn 处易蹭提醒';
+  }
+
+  @override
+  String get riskTileBadgeSafe => '无风险';
+
+  @override
+  String riskTileBadgeCount(int count) {
+    return '$count 处风险';
+  }
+
+  @override
+  String riskHandsCount(int hands) {
+    return '$hands 手';
+  }
+
+  @override
+  String get riskNoFixes => '当前没有需要调整的动作';
+
+  @override
+  String get riskNoFixesHint => '若仍有冲突，说明在现有规则下暂未找到更稳的避让方式。';
+
+  @override
+  String get riskNoRemaining => '太好了，调整后没有剩余冲突';
+
+  @override
+  String get riskNoUnassigned => '所有动作都已顺利分配左右手';
+
+  @override
+  String get riskNoRiskyStars => '没有发现高风险或撞尾的星星';
+
+  @override
+  String riskNoteKey(String index) {
+    return '$index号键';
+  }
+
+  @override
+  String riskNoteHold(String index) {
+    return '$index号键长按';
+  }
+
+  @override
+  String riskNoteTouch(String zone) {
+    return '$zone 触区';
+  }
+
+  @override
+  String riskNoteTouchHold(String zone) {
+    return '$zone 触区长按';
+  }
+
+  @override
+  String riskNoteSlide(String path) {
+    return '$path 滑轨';
+  }
+
+  @override
+  String get riskSourceLicenses => '检测参考与开源声明';
+
+  @override
+  String get riskResetSearch => '清空搜索';
+
+  @override
+  String get riskStatTotalStars => '总星数';
+
+  @override
+  String get riskStatHigh => '高风险';
+
+  @override
+  String get riskStatNear => '易误触';
+
+  @override
+  String get riskStatLow => '低容错';
+
+  @override
+  String get riskStatTail => '可能撞尾';
+
+  @override
+  String get lxLimited => '落雪请求过于频繁，请稍后再同步。';
+
+  @override
+  String get lxPartial => '已保留查询到的记录，请稍后单独重试这些版本';
+
+  @override
+  String get lxEmpty => '本次没有查到新记录，已保留本机历史。';
+
+  @override
+  String get chartToolsTitle => '谱面工具';
+
+  @override
+  String get chartToolsPracticeSubtitle => 'AB 循环 · 变速练段';
+
+  @override
+  String chartToolsLoopRound(int round) {
+    return '循环第 $round 轮';
+  }
+
+  @override
+  String get chartToolsNotesSubtitle => '按时间段记录手法';
+
+  @override
+  String chartToolsNotesCount(int count) {
+    return '已记录 $count 条';
+  }
+
+  @override
+  String get chartToolsSourceTitle => 'Simai 源码';
+
+  @override
+  String get chartToolsSourceSubtitle => '在盘面叠加谱面源码';
+
+  @override
+  String get homeThemeDialogSubtitle => '常用外观快捷切换，更多细节见系统设置';
+
+  @override
+  String get recentPlayTitle => '最近游玩';
+
+  @override
+  String get recentPlaySubtitle => '查看落雪最近 50 局游玩记录';
+
+  @override
+  String get recentPlayTabRecent50 => '最近 50 局';
+
+  @override
+  String get recentPlayTabHistory => '历史上传';
+
+  @override
+  String get recentPlayNeedLuoxueTitle => '请先切换至落雪数据源';
+
+  @override
+  String get recentPlayNeedLuoxueHint =>
+      '最近游玩记录来自落雪查分器。请在首页切换数据源为「落雪」并完成同步后再查看。';
+
+  @override
+  String get recentPlayEmptyTitle => '暂无游玩记录';
+
+  @override
+  String get recentPlayEmptyHint =>
+      '还没有查到最近的成绩记录（落雪仅缓存增量同步后的最近 50 局），可稍后刷新；单张谱面的上传历史可在歌曲详情页查看。';
+
+  @override
+  String get recentPlayPrivacyAction => '自备密钥直连';
+
+  @override
+  String get recentPlayPersonalKeyTitle => '自备落雪开发者密钥';
+
+  @override
+  String get recentPlayPersonalKeyHint =>
+      '仅保存在本机安全存储中，直连落雪查分器，不经过服务器，也不参与备份。与「Rating 历史」里的密钥互通。';
+
+  @override
+  String get recentPlayPersonalKeySaved => '已保存自备密钥（留空点保存可保持不变）';
+
+  @override
+  String get recentPlayPersonalKeyInputLabel => '落雪开发者 API 密钥';
+
+  @override
+  String get recentPlayPersonalKeyClear => '清除密钥';
+
+  @override
+  String get recentPlayPersonalKeyCleared => '已清除自备密钥';
+
+  @override
+  String get recentPlayPersonalKeySavedToast => '已保存自备密钥';
+
+  @override
+  String get recentPlayCacheHint => '当前展示本机缓存，下拉或点右上角可刷新';
+
+  @override
+  String recentPlayServerCacheHint(String time) {
+    return '更新于 $time（短缓存）';
+  }
+
+  @override
+  String recentPlayPlayedAt(String time) {
+    return '游玩 $time';
+  }
+
+  @override
+  String recentPlayUploadedAt(String time) {
+    return '上传 $time';
+  }
+
+  @override
+  String get recentPlayUsingPersonalKey => '已使用自备密钥直连';
+
+  @override
+  String recentPlayCountSummary(int count) {
+    return '共 $count 条记录';
+  }
+
+  @override
+  String get recentPlaySaveAndRefresh => '保存并刷新';
+
+  @override
+  String get recentPlayRefreshTooltip => '刷新记录';
+
+  @override
+  String get b50HistoryImportImage => '导入图片';
+
+  @override
+  String get b50HistoryImportJson => '导入 JSON';
+
+  @override
+  String get b50HistoryExportJson => '复制 JSON';
+
+  @override
+  String get b50HistoryExportJsonCopied => '已复制 Best50 历史 JSON';
+
+  @override
+  String get b50HistoryBadgeImage => '图片归档';
+
+  @override
+  String get b50HistoryBadgeStructured => '完整数据';
+
+  @override
+  String get b50HistoryLosslessDetectedTitle => '检测到 ChiffonMai 无损导出图';
+
+  @override
+  String b50HistoryLosslessDetectedBody(int rating, int sdCount, int dxCount) {
+    return '已从图片中无损还原 Rating $rating（旧曲 $sdCount 首 / 新曲 $dxCount 首），可直接保存为完整历史快照。';
+  }
+
+  @override
+  String get b50HistoryImportImageDialogTitle => '归档历史 Best50 图片';
+
+  @override
+  String get b50HistoryImportImageHint => '将选中的图片原样保存在本机，随时点击高清回看，兼容所有平台导出的旧图。';
+
+  @override
+  String get b50HistoryDateLabel => '记录日期';
+
+  @override
+  String get b50HistoryRatingOptionalLabel => '总 Rating（可选）';
+
+  @override
+  String get b50HistoryNoteOptionalLabel => '备注（可选）';
+
+  @override
+  String get b50HistoryImageSaved => '已导入历史 Best50 图片';
+
+  @override
+  String get b50HistoryLosslessSaved => '已无损还原并保存 Best50 历史';
+
+  @override
+  String get b50HistoryJsonImported => '已导入 Best50 历史记录';
+
+  @override
+  String get b50HistoryJsonPasteTitle => '导入 Best50 历史 JSON';
+
+  @override
+  String get b50HistoryJsonPasteHint => '粘贴从本应用复制的快照 JSON，或直接选择本地 .json 文件导入。';
+
+  @override
+  String get b50HistoryPickJsonFile => '选择 JSON 文件';
+
+  @override
+  String get b50HistoryImageMissing => '原归档图片不存在，可能已被清理';
+
+  @override
+  String get b50HistoryImportFailed => '导入失败，请确认文件格式有效后重试';
+
+  @override
+  String get b50HistorySaveAction => '保存记录';
+
+  @override
+  String get b50HistoryRatingUnknown => '未填 Rating';
+
+  @override
+  String get b50HistoryImportJsonLabel => '快照 JSON 内容';
+
+  @override
+  String get livePortraitActionIdle => '待机';
+
+  @override
+  String get livePortraitActionWelcome => '打招呼';
+
+  @override
+  String get livePortraitActionFun => '开心互动';
+
+  @override
+  String get livePortraitActionSad => '难过';
+
+  @override
+  String get livePortraitVoiceLibraryButton => '语音库';
+
+  @override
+  String livePortraitVoiceCountBadge(int count) {
+    return '已配音 · $count 条';
+  }
+
+  @override
+  String get livePortraitVoiceSheetTitle => '搭档语音试听';
+
+  @override
+  String get livePortraitVoiceSheetSubtitle => '点击任意一条试听，搭档会同步做出互动反应';
+
+  @override
+  String get livePortraitVoiceGroupGreeting => '登场与亲密互动';
+
+  @override
+  String get livePortraitVoiceGroupGenre => '选曲分类播报';
+
+  @override
+  String get livePortraitVoiceGroupGameplay => '开局与判定语音';
+
+  @override
+  String get livePortraitVoiceGroupSystem => '机台引导与日常台词';
+
+  @override
+  String livePortraitVoiceCueItem(int index, String code) {
+    return '语音 #$index（$code）';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -38799,4 +39553,759 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settingsAdvancedAppearanceSubtitle => '介面模式 · 裝飾圖 · 紙屑與波浪進度條';
+
+  @override
+  String get constantTable => '定數表';
+
+  @override
+  String get ocrUploadRejected => '圖片未能上傳。請重新選擇 JPG 或 PNG 圖片後再試。';
+
+  @override
+  String get lxLocal => '落雪本機紀錄';
+
+  @override
+  String get lxKey => '落雪開發者 API 金鑰';
+
+  @override
+  String get lxSaved => '已儲存金鑰，留空沿用';
+
+  @override
+  String get lxRecent => '最近遊玩';
+
+  @override
+  String get lxVersion => '版本編號（留空逐一查詢國服版本）';
+
+  @override
+  String get lxHint =>
+      '僅查詢目前落雪帳號。金鑰由系統安全儲存，僅傳給落雪。紀錄只存本機。最近遊玩每次最多取回 50 筆，單譜面紀錄可在歌曲詳情同步。';
+
+  @override
+  String get lxClear => '清除此帳號的落雪開發者金鑰和全部落雪本機紀錄？一般成績會保留。';
+
+  @override
+  String get lxAccess => '請核對落雪開發者金鑰，並在落雪允許第三方讀取成績和紀錄後重試。';
+
+  @override
+  String get lxAccount => '請先在同步成績中切換到自己的落雪帳號，再重新開啟此頁。';
+
+  @override
+  String get lxNetwork => '暫時無法取得落雪紀錄。請檢查網路和版本編號，稍後再點同步。';
+
+  @override
+  String get lxStorage => '無法完成本機讀寫。請檢查剩餘空間，重新開啟此頁核對紀錄。';
+
+  @override
+  String get lxUploaded => '上傳於';
+
+  @override
+  String get lxPlayed => '遊玩於';
+
+  @override
+  String get xpInteraction => '當天開啟成長中心可結算新留言 +3、新評分 +2，每項每天一次。相同留言和同一譜面不重複計分。';
+
+  @override
+  String get exportChartRates => '顯示每張譜面的達成率';
+
+  @override
+  String get exportChartRatesHint => '每行 10 張，曲繪下方顯示達成率，未遊玩顯示 —';
+
+  @override
+  String get muriInner => '提前觸發';
+
+  @override
+  String get muriOuter => '外鍵誤觸';
+
+  @override
+  String get muriTail => '星星撞尾';
+
+  @override
+  String get muriHands => '手數不足';
+
+  @override
+  String get muriOverlap => '同鍵疊壓';
+
+  @override
+  String get muriDynamic => '核心衝突';
+
+  @override
+  String get muriStatic => '潛在預警';
+
+  @override
+  String get muriStars => '逐星明細';
+
+  @override
+  String get muriDynamicHelp => '按常見手法模擬判定。點下方標籤篩選類型。';
+
+  @override
+  String get muriStaticHelp => '按譜面時間與觸區提前提醒，可能與核心衝突重複。';
+
+  @override
+  String get muriAll => '全部動作';
+
+  @override
+  String get muriShift => '調整時機';
+
+  @override
+  String get muriPlan => '防蹭解法';
+
+  @override
+  String get muriLeft => '左手';
+
+  @override
+  String get muriRight => '右手';
+
+  @override
+  String get muriBoth => '雙手';
+
+  @override
+  String get muriUnassigned => '未能分配';
+
+  @override
+  String get muriDetour => '路徑繞行';
+
+  @override
+  String get muriButton => '改用外鍵';
+
+  @override
+  String get muriLate => '晚起滑';
+
+  @override
+  String get muriPlanHelp => '系統嘗試用改按外鍵、晚起滑、微調時機或繞行來避開衝突，結果僅供參考，請結合實際手速與跨度練習。';
+
+  @override
+  String get muriAdjusted => '推薦調整';
+
+  @override
+  String get muriUnsolved => '仍有衝突';
+
+  @override
+  String get riskTitle => '譜面風險分析';
+
+  @override
+  String get riskSubtitle => '離線檢測撞尾、早滑與防蹭參考';
+
+  @override
+  String get riskSearch => '搜尋本機譜面的曲名或 ID';
+
+  @override
+  String get riskEmpty => '還沒有已快取的譜面';
+
+  @override
+  String get riskError => '暫時無法分析這份譜面';
+
+  @override
+  String get riskNoStars => '這張譜面沒有滑動星星';
+
+  @override
+  String get riskHigh => '高風險';
+
+  @override
+  String get riskNear => '容易誤觸';
+
+  @override
+  String get riskLow => '低容錯';
+
+  @override
+  String get riskClear => '無明顯風險';
+
+  @override
+  String get riskUnknown => '未能判定';
+
+  @override
+  String get riskPeak => '最高風險';
+
+  @override
+  String get riskCount => '預設判定提前完成';
+
+  @override
+  String get riskPartial => '部分模擬未能判定';
+
+  @override
+  String get riskTail => '可能撞尾';
+
+  @override
+  String get riskSlow => '慢星警告';
+
+  @override
+  String get riskDefault => '預設判定提前完成';
+
+  @override
+  String get riskExtra => '僅容錯模擬觸發';
+
+  @override
+  String get riskRoute => '判定順序（… 為跳區）';
+
+  @override
+  String get riskHint =>
+      '預設模型檢查提前完成，慢星降為提醒。其餘模擬微調了接觸範圍與時機，觸發 6 次及以上標為「容易誤觸」，其餘標為「低容錯」。撞尾另查滑軌經過 A 區後 150 毫秒內的按鍵，結果僅供練習參考。';
+
+  @override
+  String get riskMarkers => '播放時標出風險星星終點';
+
+  @override
+  String get riskShowAll => '顯示全部星星';
+
+  @override
+  String get riskNone => '沒有可標出的風險片段';
+
+  @override
+  String get riskEarly => '最多提早';
+
+  @override
+  String get riskTrials => '觸發';
+
+  @override
+  String get riskCause => '可能衝突';
+
+  @override
+  String get riskMixed => '多個觸點共同影響';
+
+  @override
+  String get riskTips => '顯示防蹭練習建議';
+
+  @override
+  String get riskDelay => '保持收尾時間，嘗試晚起滑';
+
+  @override
+  String get riskButton => '可改用外鍵處理該音符，避開內螢幕誤觸。';
+
+  @override
+  String get riskJump => '跳過去看';
+
+  @override
+  String get riskTabOverview => '風險總覽';
+
+  @override
+  String get riskTabSolutions => '防蹭解法';
+
+  @override
+  String get riskTabStars => '逐星明細';
+
+  @override
+  String get riskAnalyzing => '正在離線分析譜面軌跡…';
+
+  @override
+  String get riskErrorHint => '請確認本機譜面完整後再試一次。';
+
+  @override
+  String get riskEmptyHint => '先在歌曲詳情開啟一次譜面播放，回到這裡重新整理就能檢測。';
+
+  @override
+  String get riskSearchEmpty => '沒找到符合的本機譜面';
+
+  @override
+  String get riskSearchEmptyHint => '試試換個關鍵字，或清空搜尋查看全部。';
+
+  @override
+  String get riskPickDifficulty => '選擇要檢測的譜面難度';
+
+  @override
+  String get riskClearTitle => '未檢出明顯無理配置';
+
+  @override
+  String get riskClearSummary => '按常見手法模擬未發現提前觸發或按鍵衝突，可以放心練習。';
+
+  @override
+  String riskClearWithHints(int count) {
+    return '未發現直接衝突，下方有 $count 條容錯提醒可供參考。';
+  }
+
+  @override
+  String riskFoundTitle(int count) {
+    return '檢出 $count 處需要留意';
+  }
+
+  @override
+  String get riskFoundSummary => '點擊「跳過去看」，節拍器軌道上會同步標出對應位置。';
+
+  @override
+  String get riskStatConflicts => '核心衝突';
+
+  @override
+  String get riskStatRiskyStars => '易蹭星星';
+
+  @override
+  String get riskStatFixes => '可參考解法';
+
+  @override
+  String get riskSecondaryTitle => '補充預警與容錯提示';
+
+  @override
+  String riskSecondarySubtitle(int count) {
+    return '$count 項 · 僅在極端手感或靜態時間上偏緊';
+  }
+
+  @override
+  String get riskViewDetails => '查看判定細節';
+
+  @override
+  String get riskHideDetails => '收起判定細節';
+
+  @override
+  String get riskPracticeTip => '練習建議';
+
+  @override
+  String get riskModelInfoTitle => '檢測原理與模型說明';
+
+  @override
+  String get riskRetry => '重新分析';
+
+  @override
+  String get riskLoop => '循環';
+
+  @override
+  String get riskAll => '全部';
+
+  @override
+  String get riskOnlyRisky => '僅風險星';
+
+  @override
+  String get riskIncludeTight => '含容錯提醒';
+
+  @override
+  String riskStarBadge(int num) {
+    return '★$num';
+  }
+
+  @override
+  String riskMetronomeCount(int count) {
+    return '$count 處風險';
+  }
+
+  @override
+  String get riskTagEarly => '早滑';
+
+  @override
+  String get riskTagOuter => '外鍵';
+
+  @override
+  String get riskTagTail => '撞尾';
+
+  @override
+  String get riskTagHands => '多押';
+
+  @override
+  String get riskTagOverlap => '疊鍵';
+
+  @override
+  String get riskTagSlow => '慢星';
+
+  @override
+  String get riskTagTight => '易蹭';
+
+  @override
+  String riskHeadlineSlideEarly(int star, String path, int ms) {
+    return '第 $star 顆星星（$path）容易提前約 $ms ms 判定';
+  }
+
+  @override
+  String riskHeadlineSlideSlow(int star, String path, int ms) {
+    return '第 $star 顆星星（$path）容錯偏鬆，仍可能提前約 $ms ms';
+  }
+
+  @override
+  String riskHeadlineTail(String target) {
+    return '$target 可能撞到星星尾段';
+  }
+
+  @override
+  String riskHeadlineOuter(String target) {
+    return '$target 的外鍵補按可能誤吃後續音符';
+  }
+
+  @override
+  String riskHeadlineHands(int hands) {
+    return '此處同時需要 $hands 隻手，容易顧不過來';
+  }
+
+  @override
+  String riskHeadlineOverlap(String target) {
+    return '$target 存在同位置疊壓，容易漏判或偏晚';
+  }
+
+  @override
+  String riskHeadlineStarTail(int star, String path) {
+    return '第 $star 顆星星（$path）有撞尾風險';
+  }
+
+  @override
+  String riskDetailAffected(String target) {
+    return '涉及：$target';
+  }
+
+  @override
+  String riskDetailTrigger(String source) {
+    return '原因：$source';
+  }
+
+  @override
+  String riskDetailEarlyMs(int ms) {
+    return '可能提前 $ms ms';
+  }
+
+  @override
+  String riskDetailLateMs(int ms) {
+    return '間隔約 $ms ms';
+  }
+
+  @override
+  String riskDetailTailAreas(int lane, int ms) {
+    return '經過 A$lane 後 $ms ms 內有按鍵';
+  }
+
+  @override
+  String riskDetailTrials(int total, int hits) {
+    return '$total 組手感模擬中觸發 $hits 組';
+  }
+
+  @override
+  String riskDetailRoute(String route) {
+    return '判定路線：$route';
+  }
+
+  @override
+  String get riskAdviceButton => '改用外鍵拍打，避開內螢幕誤觸';
+
+  @override
+  String riskAdviceDelay(int ms) {
+    return '保持收尾時間，嘗試晚起滑約 $ms ms';
+  }
+
+  @override
+  String riskAdviceShift(String ms) {
+    return '嘗試微調該音符時機 $ms ms';
+  }
+
+  @override
+  String get riskAdviceDetour => '嘗試沿外側繞行避開衝突觸區';
+
+  @override
+  String get riskTileSafe => '未檢出明顯無理配置';
+
+  @override
+  String riskTileFound(int high) {
+    return '檢出 $high 處高風險';
+  }
+
+  @override
+  String riskTileFoundBoth(int high, int warn) {
+    return '檢出 $high 處高風險 · $warn 處提醒';
+  }
+
+  @override
+  String riskTileWarn(int warn) {
+    return '檢出 $warn 處易蹭提醒';
+  }
+
+  @override
+  String get riskTileBadgeSafe => '無風險';
+
+  @override
+  String riskTileBadgeCount(int count) {
+    return '$count 處風險';
+  }
+
+  @override
+  String riskHandsCount(int hands) {
+    return '$hands 手';
+  }
+
+  @override
+  String get riskNoFixes => '目前沒有需要調整的動作';
+
+  @override
+  String get riskNoFixesHint => '若仍有衝突，說明在現有規則下暫未找到更穩的避讓方式。';
+
+  @override
+  String get riskNoRemaining => '太好了，調整後沒有剩餘衝突';
+
+  @override
+  String get riskNoUnassigned => '所有動作都已順利分配左右手';
+
+  @override
+  String get riskNoRiskyStars => '沒有發現高風險或撞尾的星星';
+
+  @override
+  String riskNoteKey(String index) {
+    return '$index號鍵';
+  }
+
+  @override
+  String riskNoteHold(String index) {
+    return '$index號鍵長按';
+  }
+
+  @override
+  String riskNoteTouch(String zone) {
+    return '$zone 觸區';
+  }
+
+  @override
+  String riskNoteTouchHold(String zone) {
+    return '$zone 觸區長按';
+  }
+
+  @override
+  String riskNoteSlide(String path) {
+    return '$path 滑軌';
+  }
+
+  @override
+  String get riskSourceLicenses => '檢測參考與開源聲明';
+
+  @override
+  String get riskResetSearch => '清空搜尋';
+
+  @override
+  String get riskStatTotalStars => '總星數';
+
+  @override
+  String get riskStatHigh => '高風險';
+
+  @override
+  String get riskStatNear => '易誤觸';
+
+  @override
+  String get riskStatLow => '低容錯';
+
+  @override
+  String get riskStatTail => '可能撞尾';
+
+  @override
+  String get lxLimited => '落雪請求過於頻繁，請稍後再同步。';
+
+  @override
+  String get lxPartial => '已保留查到的紀錄，請稍後單獨重試以下版本';
+
+  @override
+  String get lxEmpty => '本次未查到新紀錄，已保留本機歷史。';
+
+  @override
+  String get chartToolsTitle => '譜面工具';
+
+  @override
+  String get chartToolsPracticeSubtitle => 'AB 循環 · 變速練段';
+
+  @override
+  String chartToolsLoopRound(int round) {
+    return '循環第 $round 輪';
+  }
+
+  @override
+  String get chartToolsNotesSubtitle => '按時間段記錄手法';
+
+  @override
+  String chartToolsNotesCount(int count) {
+    return '已記錄 $count 條';
+  }
+
+  @override
+  String get chartToolsSourceTitle => 'Simai 源碼';
+
+  @override
+  String get chartToolsSourceSubtitle => '在盤面疊加譜面源碼';
+
+  @override
+  String get homeThemeDialogSubtitle => '常用外觀快速切換，更多細節見系統設定';
+
+  @override
+  String get recentPlayTitle => '最近遊玩';
+
+  @override
+  String get recentPlaySubtitle => '查看落雪最近 50 局遊玩記錄';
+
+  @override
+  String get recentPlayTabRecent50 => '最近 50 局';
+
+  @override
+  String get recentPlayTabHistory => '歷史上傳';
+
+  @override
+  String get recentPlayNeedLuoxueTitle => '請先切換至落雪資料來源';
+
+  @override
+  String get recentPlayNeedLuoxueHint =>
+      '最近遊玩記錄來自落雪查分器。請在首頁切換資料來源為「落雪」並完成同步後再查看。';
+
+  @override
+  String get recentPlayEmptyTitle => '暫無遊玩記錄';
+
+  @override
+  String get recentPlayEmptyHint =>
+      '還沒有查到最近的成績記錄（落雪僅快取增量同步後的最近 50 局），可稍後重新整理；單張譜面的上傳歷史可在歌曲詳情頁查看。';
+
+  @override
+  String get recentPlayPrivacyAction => '自備金鑰直連';
+
+  @override
+  String get recentPlayPersonalKeyTitle => '自備落雪開發者金鑰';
+
+  @override
+  String get recentPlayPersonalKeyHint =>
+      '僅儲存在本機安全儲存空間中，直連落雪查分器，不經過伺服器，也不參與備份。與「Rating 歷史」內的金鑰互通。';
+
+  @override
+  String get recentPlayPersonalKeySaved => '已儲存自備金鑰（留空點儲存可保持不變）';
+
+  @override
+  String get recentPlayPersonalKeyInputLabel => '落雪開發者 API 金鑰';
+
+  @override
+  String get recentPlayPersonalKeyClear => '清除金鑰';
+
+  @override
+  String get recentPlayPersonalKeyCleared => '已清除自備金鑰';
+
+  @override
+  String get recentPlayPersonalKeySavedToast => '已儲存自備金鑰';
+
+  @override
+  String get recentPlayCacheHint => '目前顯示本機快取，下拉或點右上角可重新整理';
+
+  @override
+  String recentPlayServerCacheHint(String time) {
+    return '更新於 $time（短快取）';
+  }
+
+  @override
+  String recentPlayPlayedAt(String time) {
+    return '遊玩 $time';
+  }
+
+  @override
+  String recentPlayUploadedAt(String time) {
+    return '上傳 $time';
+  }
+
+  @override
+  String get recentPlayUsingPersonalKey => '已使用自備金鑰直連';
+
+  @override
+  String recentPlayCountSummary(int count) {
+    return '共 $count 筆記錄';
+  }
+
+  @override
+  String get recentPlaySaveAndRefresh => '儲存並重新整理';
+
+  @override
+  String get recentPlayRefreshTooltip => '重新整理記錄';
+
+  @override
+  String get b50HistoryImportImage => '匯入圖片';
+
+  @override
+  String get b50HistoryImportJson => '匯入 JSON';
+
+  @override
+  String get b50HistoryExportJson => '複製 JSON';
+
+  @override
+  String get b50HistoryExportJsonCopied => '已複製 Best50 歷史 JSON';
+
+  @override
+  String get b50HistoryBadgeImage => '圖片封存';
+
+  @override
+  String get b50HistoryBadgeStructured => '完整資料';
+
+  @override
+  String get b50HistoryLosslessDetectedTitle => '偵測到 ChiffonMai 無損匯出圖';
+
+  @override
+  String b50HistoryLosslessDetectedBody(int rating, int sdCount, int dxCount) {
+    return '已從圖片中無損還原 Rating $rating（舊曲 $sdCount 首 / 新曲 $dxCount 首），可直接儲存為完整歷史快照。';
+  }
+
+  @override
+  String get b50HistoryImportImageDialogTitle => '封存歷史 Best50 圖片';
+
+  @override
+  String get b50HistoryImportImageHint =>
+      '將選中的圖片原樣儲存在本機，隨時點擊高畫質回看，相容所有平台匯出的舊圖。';
+
+  @override
+  String get b50HistoryDateLabel => '記錄日期';
+
+  @override
+  String get b50HistoryRatingOptionalLabel => '總 Rating（選填）';
+
+  @override
+  String get b50HistoryNoteOptionalLabel => '備註（選填）';
+
+  @override
+  String get b50HistoryImageSaved => '已匯入歷史 Best50 圖片';
+
+  @override
+  String get b50HistoryLosslessSaved => '已無損還原並儲存 Best50 歷史';
+
+  @override
+  String get b50HistoryJsonImported => '已匯入 Best50 歷史記錄';
+
+  @override
+  String get b50HistoryJsonPasteTitle => '匯入 Best50 歷史 JSON';
+
+  @override
+  String get b50HistoryJsonPasteHint => '貼上從本應用複製的快照 JSON，或直接選擇本機 .json 檔案匯入。';
+
+  @override
+  String get b50HistoryPickJsonFile => '選擇 JSON 檔案';
+
+  @override
+  String get b50HistoryImageMissing => '原封存圖片不存在，可能已被清理';
+
+  @override
+  String get b50HistoryImportFailed => '匯入失敗，請確認檔案格式有效後再試';
+
+  @override
+  String get b50HistorySaveAction => '儲存記錄';
+
+  @override
+  String get b50HistoryRatingUnknown => '未填 Rating';
+
+  @override
+  String get b50HistoryImportJsonLabel => '快照 JSON 內容';
+
+  @override
+  String get livePortraitActionIdle => '待機';
+
+  @override
+  String get livePortraitActionWelcome => '打招呼';
+
+  @override
+  String get livePortraitActionFun => '開心互動';
+
+  @override
+  String get livePortraitActionSad => '難過';
+
+  @override
+  String get livePortraitVoiceLibraryButton => '語音庫';
+
+  @override
+  String livePortraitVoiceCountBadge(int count) {
+    return '已配音 · $count 條';
+  }
+
+  @override
+  String get livePortraitVoiceSheetTitle => '搭檔語音試聽';
+
+  @override
+  String get livePortraitVoiceSheetSubtitle => '點擊任意一條試聽，搭檔會同步做出互動反應';
+
+  @override
+  String get livePortraitVoiceGroupGreeting => '登場與親密互動';
+
+  @override
+  String get livePortraitVoiceGroupGenre => '選曲分類播報';
+
+  @override
+  String get livePortraitVoiceGroupGameplay => '開局與判定語音';
+
+  @override
+  String get livePortraitVoiceGroupSystem => '機台引導與日常台詞';
+
+  @override
+  String livePortraitVoiceCueItem(int index, String code) {
+    return '語音 #$index（$code）';
+  }
 }
