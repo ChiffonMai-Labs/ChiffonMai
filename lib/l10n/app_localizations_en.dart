@@ -21300,4 +21300,204 @@ class AppLocalizationsEn extends AppLocalizations {
   String livePortraitVoiceCueItem(int index, String code) {
     return 'Voice #$index ($code)';
   }
+
+  @override
+  String get scoreChangeHomeCardTitle => 'Since last sync';
+
+  @override
+  String get scoreChangeJustNow => 'Just now';
+
+  @override
+  String scoreChangeMinutesAgo(int count) {
+    return '$count min ago';
+  }
+
+  @override
+  String scoreChangeHoursAgo(int count) {
+    return '$count hr ago';
+  }
+
+  @override
+  String scoreChangeDaysAgo(int count) {
+    return '$count d ago';
+  }
+
+  @override
+  String scoreChangeNextPlayCompleted(int count) {
+    return '$count queued done';
+  }
+
+  @override
+  String scoreChangeNextPlayBannerTitle(int count) {
+    return 'Completed $count in Next Play';
+  }
+
+  @override
+  String get scoreChangeNextPlayViewQueue => 'View Next Play';
+
+  @override
+  String scoreChangeViewAllDetail(int count) {
+    return 'View all $count items';
+  }
+
+  @override
+  String get scoreChangeDismissTooltip => 'Dismiss summary';
+
+  @override
+  String get scoreChangeExpandTooltip => 'Toggle summary details';
+
+  @override
+  String get livePortraitHomeCompanionTitle => 'Home screen partner';
+
+  @override
+  String get livePortraitHomeCompanionSubtitle =>
+      'Off by default · Shows your selected partner on Home with tap interactions';
+
+  @override
+  String get livePortraitHomeCompanionEnabledToast =>
+      'Home screen partner enabled';
+
+  @override
+  String get livePortraitHomeCompanionDisabledToast =>
+      'Home screen partner hidden';
+
+  @override
+  String get livePortraitHomeIdlePrompt => 'Tap your partner to say hi';
+
+  @override
+  String get livePortraitHomeSpeaking => 'Playing voice…';
+
+  @override
+  String get livePortraitHomeInteractButton => 'Interact';
+
+  @override
+  String get livePortraitHomeSwitchButton => 'Switch';
+
+  @override
+  String get settingsGroupThemeDisplay => 'Theme & display';
+
+  @override
+  String get settingsGroupBackgroundCompanion => 'Background & partner';
+
+  @override
+  String get settingsGroupMoreDetails => 'More details';
+
+  @override
+  String get settingsGroupSongDetail => 'Song detail & charts';
+
+  @override
+  String get settingsGroupSearchGesture => 'Search & list gestures';
+
+  @override
+  String get settingsGroupGeneralUpdate => 'General & updates';
+
+  @override
+  String get settingsChangeAction => 'Change';
+
+  @override
+  String get autoSyncCredentialsGroup => 'Credentials & identity';
+
+  @override
+  String get autoSyncQueueAndRulesGroup => 'Queue & rules';
+
+  @override
+  String get autoSyncCabinetReady => 'Ready';
+
+  @override
+  String get autoSyncCabinetPending => 'Unlinked';
+
+  @override
+  String get autoSyncCabinetSharedHint => 'Linked · Shared across all sources';
+
+  @override
+  String get autoSyncFishAuthReady => 'OAuth write access ready';
+
+  @override
+  String get autoSyncLxKeySet => 'Configured · Change or clear anytime';
+
+  @override
+  String get autoSyncLxKeyMissing => 'Not set · Enter your personal API Key';
+
+  @override
+  String get autoSyncEnterKey => 'Enter';
+
+  @override
+  String get autoSyncTapDetails => 'Tap for details';
+
+  @override
+  String get autoSyncRulesSubtitle => 'Once daily quick sync · New AP notice';
+
+  @override
+  String get guessTabGeneral => 'General';
+
+  @override
+  String get guessTabModes => 'Mode options';
+
+  @override
+  String get guessModeSectionGroup => 'Mode settings (tap to expand)';
+
+  @override
+  String get guessDxRangeHint => 'Range 1.0 – 15.0';
+
+  @override
+  String get backupScopeTitle => 'Backup scope & limits';
+
+  @override
+  String get backupScopeSummary => 'Excludes credentials & caches · 50 MB max';
+
+  @override
+  String get backupLocalJsonGroup => 'Local JSON backup';
+
+  @override
+  String get backupExportShort => 'Export';
+
+  @override
+  String get backupChooseFileShort => 'Choose';
+
+  @override
+  String flowImageSavedToPrivateDir(String p0) {
+    return 'Gallery is unavailable. Image saved to app private folder: $p0';
+  }
+
+  @override
+  String get logViewerOpen => 'View logs';
+
+  @override
+  String get logViewerTitle => 'App Logs';
+
+  @override
+  String get logViewerCurrentSession => 'Current';
+
+  @override
+  String get logViewerPreviousSession => 'Previous';
+
+  @override
+  String get logViewerEmpty => 'No log entries yet';
+
+  @override
+  String get logViewerCopySummary => 'Copy summary';
+
+  @override
+  String get logViewerCopyCurrent => 'Copy current';
+
+  @override
+  String get logViewerSummaryCopied => 'Redacted diagnostic summary copied';
+
+  @override
+  String get logViewerCurrentCopied =>
+      'Current session logs copied. Check for personal paths or nicknames before sharing.';
+
+  @override
+  String get logViewerPrivacyHint =>
+      'Shows redacted in-app logs from this and the previous session. Prefer \"Copy summary\" before sharing.';
+
+  @override
+  String get issueCommentDeleteConfirmTitle => 'Delete this reply?';
+
+  @override
+  String get issueCommentDeleteConfirmBody =>
+      'This cannot be undone. Replies from other players that quoted it will remain with the quote removed.';
+
+  @override
+  String get issueCommentDeletedToast => 'Reply deleted';
 }

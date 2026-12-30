@@ -20152,6 +20152,200 @@ class AppLocalizationsZh extends AppLocalizations {
   String livePortraitVoiceCueItem(int index, String code) {
     return '语音 #$index（$code）';
   }
+
+  @override
+  String get scoreChangeHomeCardTitle => '上次同步变化';
+
+  @override
+  String get scoreChangeJustNow => '刚刚';
+
+  @override
+  String scoreChangeMinutesAgo(int count) {
+    return '$count 分钟前';
+  }
+
+  @override
+  String scoreChangeHoursAgo(int count) {
+    return '$count 小时前';
+  }
+
+  @override
+  String scoreChangeDaysAgo(int count) {
+    return '$count 天前';
+  }
+
+  @override
+  String scoreChangeNextPlayCompleted(int count) {
+    return '完成想玩 $count 首';
+  }
+
+  @override
+  String scoreChangeNextPlayBannerTitle(int count) {
+    return '完成「下次想玩」$count 首';
+  }
+
+  @override
+  String get scoreChangeNextPlayViewQueue => '查看下次想玩';
+
+  @override
+  String scoreChangeViewAllDetail(int count) {
+    return '查看全部 $count 项明细';
+  }
+
+  @override
+  String get scoreChangeDismissTooltip => '收起本次摘要';
+
+  @override
+  String get scoreChangeExpandTooltip => '展开或收起摘要';
+
+  @override
+  String get livePortraitHomeCompanionTitle => '首页看板搭档';
+
+  @override
+  String get livePortraitHomeCompanionSubtitle => '默认关闭 · 开启后在首页展示当前搭档并支持轻触互动';
+
+  @override
+  String get livePortraitHomeCompanionEnabledToast => '已开启首页看板搭档';
+
+  @override
+  String get livePortraitHomeCompanionDisabledToast => '已关闭首页看板搭档';
+
+  @override
+  String get livePortraitHomeIdlePrompt => '轻触搭档打个招呼吧';
+
+  @override
+  String get livePortraitHomeSpeaking => '正在播放语音…';
+
+  @override
+  String get livePortraitHomeInteractButton => '互动';
+
+  @override
+  String get livePortraitHomeSwitchButton => '换搭档';
+
+  @override
+  String get settingsGroupThemeDisplay => '主题与显示';
+
+  @override
+  String get settingsGroupBackgroundCompanion => '背景与看板搭档';
+
+  @override
+  String get settingsGroupMoreDetails => '更多细节';
+
+  @override
+  String get settingsGroupSongDetail => '歌曲详情与读谱';
+
+  @override
+  String get settingsGroupSearchGesture => '搜索与列表手势';
+
+  @override
+  String get settingsGroupGeneralUpdate => '通用与更新';
+
+  @override
+  String get settingsChangeAction => '更换';
+
+  @override
+  String get autoSyncCredentialsGroup => '前置凭据与身份';
+
+  @override
+  String get autoSyncQueueAndRulesGroup => '队列与规则';
+
+  @override
+  String get autoSyncCabinetReady => '已就绪';
+
+  @override
+  String get autoSyncCabinetPending => '待绑定';
+
+  @override
+  String get autoSyncCabinetSharedHint => '已绑定 · 三个数据源共用';
+
+  @override
+  String get autoSyncFishAuthReady => 'OAuth 写入权限正常';
+
+  @override
+  String get autoSyncLxKeySet => '已配置 · 可随时更换或清除';
+
+  @override
+  String get autoSyncLxKeyMissing => '尚未配置 · 请先填写个人 API Key';
+
+  @override
+  String get autoSyncEnterKey => '去填写';
+
+  @override
+  String get autoSyncTapDetails => '点击展开详情';
+
+  @override
+  String get autoSyncRulesSubtitle => '每日一次仅快速同步 · 新 AP 提示';
+
+  @override
+  String get guessTabGeneral => '通用规则';
+
+  @override
+  String get guessTabModes => '模式参数';
+
+  @override
+  String get guessModeSectionGroup => '各模式细项（点击展开）';
+
+  @override
+  String get guessDxRangeHint => '可填 1.0 至 15.0';
+
+  @override
+  String get backupScopeTitle => '备份范围与限制';
+
+  @override
+  String get backupScopeSummary => '不含登录凭据与曲库缓存 · 上限 50 MB';
+
+  @override
+  String get backupLocalJsonGroup => '本地 JSON 备份';
+
+  @override
+  String get backupExportShort => '导出';
+
+  @override
+  String get backupChooseFileShort => '选择文件';
+
+  @override
+  String flowImageSavedToPrivateDir(String p0) {
+    return '相册暂不可写，图片已保存到应用私有目录：$p0';
+  }
+
+  @override
+  String get logViewerOpen => '查看日志';
+
+  @override
+  String get logViewerTitle => '应用日志';
+
+  @override
+  String get logViewerCurrentSession => '本次会话';
+
+  @override
+  String get logViewerPreviousSession => '上次会话';
+
+  @override
+  String get logViewerEmpty => '暂无日志记录';
+
+  @override
+  String get logViewerCopySummary => '复制诊断摘要';
+
+  @override
+  String get logViewerCopyCurrent => '复制当前日志';
+
+  @override
+  String get logViewerSummaryCopied => '已复制脱敏诊断摘要';
+
+  @override
+  String get logViewerCurrentCopied => '已复制当前会话日志，对外发送前请留意是否含个人路径或昵称';
+
+  @override
+  String get logViewerPrivacyHint => '仅展示本次与上次会话的应用内部脱敏日志；如需外发，建议优先使用「复制诊断摘要」。';
+
+  @override
+  String get issueCommentDeleteConfirmTitle => '删除这条回复？';
+
+  @override
+  String get issueCommentDeleteConfirmBody => '删除后无法恢复；其他玩家引用该条的回复会保留，仅清除引用摘要。';
+
+  @override
+  String get issueCommentDeletedToast => '回复已删除';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -40308,4 +40502,199 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String livePortraitVoiceCueItem(int index, String code) {
     return '語音 #$index（$code）';
   }
+
+  @override
+  String get scoreChangeHomeCardTitle => '上次同步變化';
+
+  @override
+  String get scoreChangeJustNow => '剛剛';
+
+  @override
+  String scoreChangeMinutesAgo(int count) {
+    return '$count 分鐘前';
+  }
+
+  @override
+  String scoreChangeHoursAgo(int count) {
+    return '$count 小時前';
+  }
+
+  @override
+  String scoreChangeDaysAgo(int count) {
+    return '$count 天前';
+  }
+
+  @override
+  String scoreChangeNextPlayCompleted(int count) {
+    return '完成想玩 $count 首';
+  }
+
+  @override
+  String scoreChangeNextPlayBannerTitle(int count) {
+    return '完成「下次想玩」$count 首';
+  }
+
+  @override
+  String get scoreChangeNextPlayViewQueue => '查看下次想玩';
+
+  @override
+  String scoreChangeViewAllDetail(int count) {
+    return '查看全部 $count 項明細';
+  }
+
+  @override
+  String get scoreChangeDismissTooltip => '收起本次摘要';
+
+  @override
+  String get scoreChangeExpandTooltip => '展開或收起摘要';
+
+  @override
+  String get livePortraitHomeCompanionTitle => '首頁看板搭檔';
+
+  @override
+  String get livePortraitHomeCompanionSubtitle => '預設關閉 · 開啟後在首頁展示目前搭檔並支援輕觸互動';
+
+  @override
+  String get livePortraitHomeCompanionEnabledToast => '已開啟首頁看板搭檔';
+
+  @override
+  String get livePortraitHomeCompanionDisabledToast => '已關閉首頁看板搭檔';
+
+  @override
+  String get livePortraitHomeIdlePrompt => '輕觸搭檔打個招呼吧';
+
+  @override
+  String get livePortraitHomeSpeaking => '正在播放語音…';
+
+  @override
+  String get livePortraitHomeInteractButton => '互動';
+
+  @override
+  String get livePortraitHomeSwitchButton => '換搭檔';
+
+  @override
+  String get settingsGroupThemeDisplay => '主題與顯示';
+
+  @override
+  String get settingsGroupBackgroundCompanion => '背景與看板搭檔';
+
+  @override
+  String get settingsGroupMoreDetails => '更多細節';
+
+  @override
+  String get settingsGroupSongDetail => '歌曲詳情與讀譜';
+
+  @override
+  String get settingsGroupSearchGesture => '搜尋與列表手勢';
+
+  @override
+  String get settingsGroupGeneralUpdate => '通用與更新';
+
+  @override
+  String get settingsChangeAction => '更換';
+
+  @override
+  String get autoSyncCredentialsGroup => '前置憑證與身分';
+
+  @override
+  String get autoSyncQueueAndRulesGroup => '佇列與規則';
+
+  @override
+  String get autoSyncCabinetReady => '已就緒';
+
+  @override
+  String get autoSyncCabinetPending => '待綁定';
+
+  @override
+  String get autoSyncCabinetSharedHint => '已綁定 · 三個資料來源共用';
+
+  @override
+  String get autoSyncFishAuthReady => 'OAuth 寫入權限正常';
+
+  @override
+  String get autoSyncLxKeySet => '已設定 · 可隨時更換或清除';
+
+  @override
+  String get autoSyncLxKeyMissing => '尚未設定 · 請先填寫個人 API Key';
+
+  @override
+  String get autoSyncEnterKey => '去填寫';
+
+  @override
+  String get autoSyncTapDetails => '點擊展開詳情';
+
+  @override
+  String get autoSyncRulesSubtitle => '每日一次僅快速同步 · 新 AP 提示';
+
+  @override
+  String get guessTabGeneral => '通用規則';
+
+  @override
+  String get guessTabModes => '模式參數';
+
+  @override
+  String get guessModeSectionGroup => '各模式細項（點擊展開）';
+
+  @override
+  String get guessDxRangeHint => '可填 1.0 至 15.0';
+
+  @override
+  String get backupScopeTitle => '備份範圍與限制';
+
+  @override
+  String get backupScopeSummary => '不含登入憑證與曲庫快取 · 上限 50 MB';
+
+  @override
+  String get backupLocalJsonGroup => '本機 JSON 備份';
+
+  @override
+  String get backupExportShort => '匯出';
+
+  @override
+  String get backupChooseFileShort => '選擇檔案';
+
+  @override
+  String flowImageSavedToPrivateDir(String p0) {
+    return '相簿暫不可寫，圖片已儲存至應用私有目錄：$p0';
+  }
+
+  @override
+  String get logViewerOpen => '檢視日誌';
+
+  @override
+  String get logViewerTitle => '應用日誌';
+
+  @override
+  String get logViewerCurrentSession => '本次工作階段';
+
+  @override
+  String get logViewerPreviousSession => '上次工作階段';
+
+  @override
+  String get logViewerEmpty => '暫無日誌紀錄';
+
+  @override
+  String get logViewerCopySummary => '複製診斷摘要';
+
+  @override
+  String get logViewerCopyCurrent => '複製目前日誌';
+
+  @override
+  String get logViewerSummaryCopied => '已複製脫敏診斷摘要';
+
+  @override
+  String get logViewerCurrentCopied => '已複製目前工作階段日誌，對外傳送前請留意是否含個人路徑或暱稱';
+
+  @override
+  String get logViewerPrivacyHint =>
+      '僅顯示本次與上次工作階段的應用內部脫敏日誌；如需外傳，建議優先使用「複製診斷摘要」。';
+
+  @override
+  String get issueCommentDeleteConfirmTitle => '刪除這則回覆？';
+
+  @override
+  String get issueCommentDeleteConfirmBody => '刪除後無法復原；其他玩家引用該則的回覆會保留，僅清除引用摘要。';
+
+  @override
+  String get issueCommentDeletedToast => '回覆已刪除';
 }

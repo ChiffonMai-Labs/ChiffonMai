@@ -35460,6 +35460,366 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'语音 #{index}（{code}）'**
   String livePortraitVoiceCueItem(int index, String code);
+
+  /// No description provided for @scoreChangeHomeCardTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次同步变化'**
+  String get scoreChangeHomeCardTitle;
+
+  /// No description provided for @scoreChangeJustNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'刚刚'**
+  String get scoreChangeJustNow;
+
+  /// No description provided for @scoreChangeMinutesAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 分钟前'**
+  String scoreChangeMinutesAgo(int count);
+
+  /// No description provided for @scoreChangeHoursAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 小时前'**
+  String scoreChangeHoursAgo(int count);
+
+  /// No description provided for @scoreChangeDaysAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 天前'**
+  String scoreChangeDaysAgo(int count);
+
+  /// No description provided for @scoreChangeNextPlayCompleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'完成想玩 {count} 首'**
+  String scoreChangeNextPlayCompleted(int count);
+
+  /// No description provided for @scoreChangeNextPlayBannerTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'完成「下次想玩」{count} 首'**
+  String scoreChangeNextPlayBannerTitle(int count);
+
+  /// No description provided for @scoreChangeNextPlayViewQueue.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看下次想玩'**
+  String get scoreChangeNextPlayViewQueue;
+
+  /// No description provided for @scoreChangeViewAllDetail.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看全部 {count} 项明细'**
+  String scoreChangeViewAllDetail(int count);
+
+  /// No description provided for @scoreChangeDismissTooltip.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起本次摘要'**
+  String get scoreChangeDismissTooltip;
+
+  /// No description provided for @scoreChangeExpandTooltip.
+  ///
+  /// In zh, this message translates to:
+  /// **'展开或收起摘要'**
+  String get scoreChangeExpandTooltip;
+
+  /// No description provided for @livePortraitHomeCompanionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'首页看板搭档'**
+  String get livePortraitHomeCompanionTitle;
+
+  /// No description provided for @livePortraitHomeCompanionSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认关闭 · 开启后在首页展示当前搭档并支持轻触互动'**
+  String get livePortraitHomeCompanionSubtitle;
+
+  /// No description provided for @livePortraitHomeCompanionEnabledToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已开启首页看板搭档'**
+  String get livePortraitHomeCompanionEnabledToast;
+
+  /// No description provided for @livePortraitHomeCompanionDisabledToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关闭首页看板搭档'**
+  String get livePortraitHomeCompanionDisabledToast;
+
+  /// No description provided for @livePortraitHomeIdlePrompt.
+  ///
+  /// In zh, this message translates to:
+  /// **'轻触搭档打个招呼吧'**
+  String get livePortraitHomeIdlePrompt;
+
+  /// No description provided for @livePortraitHomeSpeaking.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在播放语音…'**
+  String get livePortraitHomeSpeaking;
+
+  /// No description provided for @livePortraitHomeInteractButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'互动'**
+  String get livePortraitHomeInteractButton;
+
+  /// No description provided for @livePortraitHomeSwitchButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'换搭档'**
+  String get livePortraitHomeSwitchButton;
+
+  /// No description provided for @settingsGroupThemeDisplay.
+  ///
+  /// In zh, this message translates to:
+  /// **'主题与显示'**
+  String get settingsGroupThemeDisplay;
+
+  /// No description provided for @settingsGroupBackgroundCompanion.
+  ///
+  /// In zh, this message translates to:
+  /// **'背景与看板搭档'**
+  String get settingsGroupBackgroundCompanion;
+
+  /// No description provided for @settingsGroupMoreDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'更多细节'**
+  String get settingsGroupMoreDetails;
+
+  /// No description provided for @settingsGroupSongDetail.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌曲详情与读谱'**
+  String get settingsGroupSongDetail;
+
+  /// No description provided for @settingsGroupSearchGesture.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索与列表手势'**
+  String get settingsGroupSearchGesture;
+
+  /// No description provided for @settingsGroupGeneralUpdate.
+  ///
+  /// In zh, this message translates to:
+  /// **'通用与更新'**
+  String get settingsGroupGeneralUpdate;
+
+  /// No description provided for @settingsChangeAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'更换'**
+  String get settingsChangeAction;
+
+  /// No description provided for @autoSyncCredentialsGroup.
+  ///
+  /// In zh, this message translates to:
+  /// **'前置凭据与身份'**
+  String get autoSyncCredentialsGroup;
+
+  /// No description provided for @autoSyncQueueAndRulesGroup.
+  ///
+  /// In zh, this message translates to:
+  /// **'队列与规则'**
+  String get autoSyncQueueAndRulesGroup;
+
+  /// No description provided for @autoSyncCabinetReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'已就绪'**
+  String get autoSyncCabinetReady;
+
+  /// No description provided for @autoSyncCabinetPending.
+  ///
+  /// In zh, this message translates to:
+  /// **'待绑定'**
+  String get autoSyncCabinetPending;
+
+  /// No description provided for @autoSyncCabinetSharedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'已绑定 · 三个数据源共用'**
+  String get autoSyncCabinetSharedHint;
+
+  /// No description provided for @autoSyncFishAuthReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'OAuth 写入权限正常'**
+  String get autoSyncFishAuthReady;
+
+  /// No description provided for @autoSyncLxKeySet.
+  ///
+  /// In zh, this message translates to:
+  /// **'已配置 · 可随时更换或清除'**
+  String get autoSyncLxKeySet;
+
+  /// No description provided for @autoSyncLxKeyMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未配置 · 请先填写个人 API Key'**
+  String get autoSyncLxKeyMissing;
+
+  /// No description provided for @autoSyncEnterKey.
+  ///
+  /// In zh, this message translates to:
+  /// **'去填写'**
+  String get autoSyncEnterKey;
+
+  /// No description provided for @autoSyncTapDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'点击展开详情'**
+  String get autoSyncTapDetails;
+
+  /// No description provided for @autoSyncRulesSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'每日一次仅快速同步 · 新 AP 提示'**
+  String get autoSyncRulesSubtitle;
+
+  /// No description provided for @guessTabGeneral.
+  ///
+  /// In zh, this message translates to:
+  /// **'通用规则'**
+  String get guessTabGeneral;
+
+  /// No description provided for @guessTabModes.
+  ///
+  /// In zh, this message translates to:
+  /// **'模式参数'**
+  String get guessTabModes;
+
+  /// No description provided for @guessModeSectionGroup.
+  ///
+  /// In zh, this message translates to:
+  /// **'各模式细项（点击展开）'**
+  String get guessModeSectionGroup;
+
+  /// No description provided for @guessDxRangeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'可填 1.0 至 15.0'**
+  String get guessDxRangeHint;
+
+  /// No description provided for @backupScopeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份范围与限制'**
+  String get backupScopeTitle;
+
+  /// No description provided for @backupScopeSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'不含登录凭据与曲库缓存 · 上限 50 MB'**
+  String get backupScopeSummary;
+
+  /// No description provided for @backupLocalJsonGroup.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地 JSON 备份'**
+  String get backupLocalJsonGroup;
+
+  /// No description provided for @backupExportShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出'**
+  String get backupExportShort;
+
+  /// No description provided for @backupChooseFileShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择文件'**
+  String get backupChooseFileShort;
+
+  /// No description provided for @flowImageSavedToPrivateDir.
+  ///
+  /// In zh, this message translates to:
+  /// **'相册暂不可写，图片已保存到应用私有目录：{p0}'**
+  String flowImageSavedToPrivateDir(String p0);
+
+  /// No description provided for @logViewerOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看日志'**
+  String get logViewerOpen;
+
+  /// No description provided for @logViewerTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用日志'**
+  String get logViewerTitle;
+
+  /// No description provided for @logViewerCurrentSession.
+  ///
+  /// In zh, this message translates to:
+  /// **'本次会话'**
+  String get logViewerCurrentSession;
+
+  /// No description provided for @logViewerPreviousSession.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次会话'**
+  String get logViewerPreviousSession;
+
+  /// No description provided for @logViewerEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无日志记录'**
+  String get logViewerEmpty;
+
+  /// No description provided for @logViewerCopySummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制诊断摘要'**
+  String get logViewerCopySummary;
+
+  /// No description provided for @logViewerCopyCurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制当前日志'**
+  String get logViewerCopyCurrent;
+
+  /// No description provided for @logViewerSummaryCopied.
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制脱敏诊断摘要'**
+  String get logViewerSummaryCopied;
+
+  /// No description provided for @logViewerCurrentCopied.
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制当前会话日志，对外发送前请留意是否含个人路径或昵称'**
+  String get logViewerCurrentCopied;
+
+  /// No description provided for @logViewerPrivacyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅展示本次与上次会话的应用内部脱敏日志；如需外发，建议优先使用「复制诊断摘要」。'**
+  String get logViewerPrivacyHint;
+
+  /// No description provided for @issueCommentDeleteConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除这条回复？'**
+  String get issueCommentDeleteConfirmTitle;
+
+  /// No description provided for @issueCommentDeleteConfirmBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除后无法恢复；其他玩家引用该条的回复会保留，仅清除引用摘要。'**
+  String get issueCommentDeleteConfirmBody;
+
+  /// No description provided for @issueCommentDeletedToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'回复已删除'**
+  String get issueCommentDeletedToast;
 }
 
 class _AppLocalizationsDelegate

@@ -20535,4 +20535,202 @@ class AppLocalizationsJa extends AppLocalizations {
   String livePortraitVoiceCueItem(int index, String code) {
     return 'ボイス #$index（$code）';
   }
+
+  @override
+  String get scoreChangeHomeCardTitle => '前回の同期から';
+
+  @override
+  String get scoreChangeJustNow => 'たった今';
+
+  @override
+  String scoreChangeMinutesAgo(int count) {
+    return '$count 分前';
+  }
+
+  @override
+  String scoreChangeHoursAgo(int count) {
+    return '$count 時間前';
+  }
+
+  @override
+  String scoreChangeDaysAgo(int count) {
+    return '$count 日前';
+  }
+
+  @override
+  String scoreChangeNextPlayCompleted(int count) {
+    return '予定曲 $count 曲達成';
+  }
+
+  @override
+  String scoreChangeNextPlayBannerTitle(int count) {
+    return '「次に遊ぶ」$count 曲を達成';
+  }
+
+  @override
+  String get scoreChangeNextPlayViewQueue => '次に遊ぶを見る';
+
+  @override
+  String scoreChangeViewAllDetail(int count) {
+    return '全 $count 件の詳細を見る';
+  }
+
+  @override
+  String get scoreChangeDismissTooltip => 'このサマリーを閉じる';
+
+  @override
+  String get scoreChangeExpandTooltip => '詳細を展開・折りたたむ';
+
+  @override
+  String get livePortraitHomeCompanionTitle => 'ホーム画面パートナー';
+
+  @override
+  String get livePortraitHomeCompanionSubtitle =>
+      '初期オフ · オンにするとホームで選択中のパートナーと触れ合えます';
+
+  @override
+  String get livePortraitHomeCompanionEnabledToast => 'ホーム画面パートナーをオンにしました';
+
+  @override
+  String get livePortraitHomeCompanionDisabledToast => 'ホーム画面パートナーをオフにしました';
+
+  @override
+  String get livePortraitHomeIdlePrompt => 'タップしてあいさつしよう';
+
+  @override
+  String get livePortraitHomeSpeaking => 'ボイス再生中…';
+
+  @override
+  String get livePortraitHomeInteractButton => 'ふれあう';
+
+  @override
+  String get livePortraitHomeSwitchButton => '切替';
+
+  @override
+  String get settingsGroupThemeDisplay => 'テーマと表示';
+
+  @override
+  String get settingsGroupBackgroundCompanion => '背景とパートナー';
+
+  @override
+  String get settingsGroupMoreDetails => 'その他の詳細';
+
+  @override
+  String get settingsGroupSongDetail => '楽曲詳細と譜面';
+
+  @override
+  String get settingsGroupSearchGesture => '検索とジェスチャー';
+
+  @override
+  String get settingsGroupGeneralUpdate => '一般とアップデート';
+
+  @override
+  String get settingsChangeAction => '変更';
+
+  @override
+  String get autoSyncCredentialsGroup => '認証情報とID';
+
+  @override
+  String get autoSyncQueueAndRulesGroup => 'キューとルール';
+
+  @override
+  String get autoSyncCabinetReady => '準備完了';
+
+  @override
+  String get autoSyncCabinetPending => '未連携';
+
+  @override
+  String get autoSyncCabinetSharedHint => '連携済み · 全データソース共通';
+
+  @override
+  String get autoSyncFishAuthReady => 'OAuth 書き込み権限は正常';
+
+  @override
+  String get autoSyncLxKeySet => '設定済み · いつでも変更・削除可能';
+
+  @override
+  String get autoSyncLxKeyMissing => '未設定 · 個人 API Key を入力してください';
+
+  @override
+  String get autoSyncEnterKey => '入力';
+
+  @override
+  String get autoSyncTapDetails => 'タップして詳細表示';
+
+  @override
+  String get autoSyncRulesSubtitle => '1日1回クイック同期 · 新AP注意';
+
+  @override
+  String get guessTabGeneral => '共通ルール';
+
+  @override
+  String get guessTabModes => 'モード設定';
+
+  @override
+  String get guessModeSectionGroup => '各モード詳細（タップで展開）';
+
+  @override
+  String get guessDxRangeHint => '1.0 ～ 15.0';
+
+  @override
+  String get backupScopeTitle => 'バックアップ対象と制限';
+
+  @override
+  String get backupScopeSummary => '認証情報・キャッシュ除外 · 上限 50 MB';
+
+  @override
+  String get backupLocalJsonGroup => 'ローカル JSON バックアップ';
+
+  @override
+  String get backupExportShort => '書出';
+
+  @override
+  String get backupChooseFileShort => '選択';
+
+  @override
+  String flowImageSavedToPrivateDir(String p0) {
+    return 'アルバムに保存できないため、アプリ専用フォルダに保存しました：$p0';
+  }
+
+  @override
+  String get logViewerOpen => 'ログを表示';
+
+  @override
+  String get logViewerTitle => 'アプリログ';
+
+  @override
+  String get logViewerCurrentSession => '今回';
+
+  @override
+  String get logViewerPreviousSession => '前回';
+
+  @override
+  String get logViewerEmpty => 'ログはまだありません';
+
+  @override
+  String get logViewerCopySummary => '診断要約をコピー';
+
+  @override
+  String get logViewerCopyCurrent => '現在のログをコピー';
+
+  @override
+  String get logViewerSummaryCopied => 'マスク済み診断要約をコピーしました';
+
+  @override
+  String get logViewerCurrentCopied =>
+      '今回のログをコピーしました。外部に共有する前にパスやニックネームをご確認ください。';
+
+  @override
+  String get logViewerPrivacyHint =>
+      '今回と前回のアプリ内マスク済みログを表示します。共有時は「診断要約をコピー」を優先してください。';
+
+  @override
+  String get issueCommentDeleteConfirmTitle => 'この返信を削除しますか？';
+
+  @override
+  String get issueCommentDeleteConfirmBody =>
+      '削除すると元に戻せません。この返信を引用した他プレイヤーの返信は残り、引用表示のみ解除されます。';
+
+  @override
+  String get issueCommentDeletedToast => '返信を削除しました';
 }
