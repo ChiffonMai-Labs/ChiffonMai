@@ -1,6 +1,7 @@
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:my_first_flutter_app/l10n/AppMessages.dart';
 import 'ThunderBest50Export.dart';
+import 'Best50PngMetadata.dart';
 import 'package:my_first_flutter_app/widgets/B50GameCardWidget.dart';
 import 'dart:io';
 import 'dart:typed_data';
@@ -146,7 +147,7 @@ class B50ConvertToImg {
           debugPrint('Starting image capture...');
           final encoded = await ImageEncodeUtil.encodeBoundary(boundary,
               jpegQuality: jpegQuality);
-          final Uint8List finalBytes = encoded.bytes;
+          Uint8List finalBytes = encoded.bytes;
           final String extension = encoded.extension;
 
           // 释放图片资源
@@ -157,6 +158,21 @@ class B50ConvertToImg {
           overlayInserted = false;
           log.note('Best50图片画布已移除，编码结果=${finalBytes.lengthInBytes}B');
 
+          if (extension == 'png' && !isTheoreticalMode) {
+            try {
+              final payload = Best50PngMetadata.buildCompactPayload(
+                rating: (b50Data?['rating'] as num?)?.toInt() ?? 0,
+                sdSongs: sdSongs,
+                dxSongs: dxSongs,
+              );
+              finalBytes = Best50PngMetadata.embed(finalBytes, payload);
+              if (identical(finalBytes, encoded.bytes)) {
+                log.note('未嵌入Best50快照，继续保存原图');
+              }
+            } catch (_) {
+              log.note('Best50快照嵌入失败，继续保存原图');
+            }
+          }
           final file = await PosterExportUtil.saveImageToGallery(
             finalBytes,
             hasPermission,

@@ -2,16 +2,17 @@ import 'package:my_first_flutter_app/l10n/FeatureLocalizations.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:my_first_flutter_app/utils/ChartDifficulty.dart';
 import 'package:flutter/material.dart';
-import 'dart:convert';
 import 'dart:async';
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:my_first_flutter_app/utils/StringUtil.dart';
 import 'package:my_first_flutter_app/utils/AppTheme.dart';
 import '../../service/Best50/Best50ConvertToImgService.dart';
+import '../../service/Best50/Best50SnapshotStore.dart';
 import '../../manager/DivingFish/UserBest50Manager.dart';
 import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
 import '../../manager/DivingFish/UserPlayDataManager.dart';
@@ -139,7 +140,6 @@ class _B50PageState extends State<B50Page> {
     try {
       _snapshotRevision = AccountSwitchService.revision;
       _accountKey = await AccountStore.accountKey();
-      _snapshotKey = 'b50_snapshots_$_accountKey';
       // 加载maimai音乐数据
       if (await MaimaiMusicDataManager().hasCachedData()) {
         final songs = await MaimaiMusicDataManager().getCachedSongs();
@@ -896,22 +896,6 @@ class _B50PageState extends State<B50Page> {
 
   // Best50 历史快照
   int _snapshotRevision = -1;
-  String? _snapshotKey;
-  List<Map<String, dynamic>> _snapshots = [];
-
-  Future<void> _loadSnapshots() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      if (_snapshotKey == null) return;
-      _snapshots = [];
-      final jsonStr = prefs.getString(_snapshotKey!);
-      if (jsonStr != null && jsonStr.isNotEmpty) {
-        _snapshots = (json.decode(jsonStr) as List)
-            .map((e) => e as Map<String, dynamic>)
-            .toList();
-      }
-    } catch (_) {}
-  }
 
   Future<void> _saveSnapshot() async {
     if (_b50Data == null) return;
@@ -925,22 +909,18 @@ class _B50PageState extends State<B50Page> {
       return;
     }
     try {
-      await _loadSnapshots();
-      final now = DateTime.now();
-      final dateStr =
-          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')} '
-          '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
-      _snapshots.insert(0, {
-        'date': dateStr,
-        'timestamp': now.millisecondsSinceEpoch,
-        'rating': _b50Data!['rating'] ?? 0,
-        'charts': {'sd': _sdSongs, 'dx': _dxSongs},
-      });
-      // 最多保留 10 条
-      if (_snapshots.length > 10) _snapshots = _snapshots.take(10).toList();
-
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_snapshotKey!, json.encode(_snapshots));
+      final accountKey = _accountKey.isNotEmpty
+          ? _accountKey
+          : await AccountStore.accountKey();
+      _accountKey = accountKey;
+      final dateStr = Best50SnapshotStore.formatDateNow();
+      await Best50SnapshotStore.saveStructured(
+        accountKey,
+        rating: (_b50Data!['rating'] as num?)?.toInt() ?? 0,
+        sdSongs: _sdSongs,
+        dxSongs: _dxSongs,
+        date: dateStr,
+      );
       if (mounted) {
         AppToast.show(
           context.l10n.flowBest50RecordSavedP0((dateStr).toString()),
@@ -953,21 +933,16 @@ class _B50PageState extends State<B50Page> {
     }
   }
 
-  Future<void> _deleteSnapshot(int index) async {
-    try {
-      _snapshots.removeAt(index);
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_snapshotKey!, json.encode(_snapshots));
-    } catch (_) {}
-  }
-
   void _showSnapshotDialog() {
     showDialog<void>(
       context: context,
       builder: (_) => _Best50SnapshotDialog(
-        loadSnapshots: () async {
-          await _loadSnapshots();
-          return _snapshots;
+        resolveAccountKey: () async {
+          final key = _accountKey.isNotEmpty
+              ? _accountKey
+              : await AccountStore.accountKey();
+          _accountKey = key;
+          return key;
         },
         onViewSnapshot: (snapshot) {
           if (!mounted) return;
@@ -975,10 +950,6 @@ class _B50PageState extends State<B50Page> {
             'rating': snapshot['rating'],
             'charts': snapshot['charts'],
           }, sortCharts: true, isSnapshot: true);
-        },
-        onDeleteSnapshot: (index) async {
-          await _deleteSnapshot(index);
-          return _snapshots;
         },
       ),
     );
@@ -1646,16 +1617,14 @@ class _B50PageState extends State<B50Page> {
   }
 }
 
-/// Best50 历史快照弹窗：先立即展示弹窗，再在内部异步读取快照列表。
+/// Best50 历史快照弹窗：支持结构化快照、图片归档、无损 PNG 导入与 JSON 导入导出。
 class _Best50SnapshotDialog extends StatefulWidget {
-  final Future<List<Map<String, dynamic>>> Function() loadSnapshots;
+  final Future<String> Function() resolveAccountKey;
   final void Function(Map<String, dynamic> snapshot) onViewSnapshot;
-  final Future<List<Map<String, dynamic>>> Function(int index) onDeleteSnapshot;
 
   const _Best50SnapshotDialog({
-    required this.loadSnapshots,
+    required this.resolveAccountKey,
     required this.onViewSnapshot,
-    required this.onDeleteSnapshot,
   });
 
   @override
@@ -1663,7 +1632,10 @@ class _Best50SnapshotDialog extends StatefulWidget {
 }
 
 class _Best50SnapshotDialogState extends State<_Best50SnapshotDialog> {
+  final ImagePicker _picker = ImagePicker();
+  String _accountKey = '';
   bool _loading = true;
+  bool _importing = false;
   int? _deletingIndex;
   List<Map<String, dynamic>> _snapshots = const [];
 
@@ -1675,9 +1647,11 @@ class _Best50SnapshotDialogState extends State<_Best50SnapshotDialog> {
 
   Future<void> _load() async {
     try {
-      final loaded = await widget.loadSnapshots();
+      final key = await widget.resolveAccountKey();
+      final loaded = await Best50SnapshotStore.load(key);
       if (!mounted) return;
       setState(() {
+        _accountKey = key;
         _snapshots = List<Map<String, dynamic>>.from(loaded);
         _loading = false;
       });
@@ -1688,12 +1662,11 @@ class _Best50SnapshotDialogState extends State<_Best50SnapshotDialog> {
   }
 
   Future<void> _deleteAt(int index) async {
-    if (_deletingIndex != null || index < 0 || index >= _snapshots.length) {
-      return;
-    }
+    if (_deletingIndex != null || _accountKey.isEmpty) return;
+    if (index < 0 || index >= _snapshots.length) return;
     setState(() => _deletingIndex = index);
     try {
-      final remaining = await widget.onDeleteSnapshot(index);
+      final remaining = await Best50SnapshotStore.deleteAt(_accountKey, index);
       if (!mounted) return;
       setState(() {
         _snapshots = List<Map<String, dynamic>>.from(remaining);
@@ -1705,10 +1678,373 @@ class _Best50SnapshotDialogState extends State<_Best50SnapshotDialog> {
     }
   }
 
+  Future<void> _importImage() async {
+    if (_importing || _accountKey.isEmpty) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _importing = true);
+    try {
+      final picked = await _picker.pickImage(source: ImageSource.gallery);
+      if (picked == null || !mounted) return;
+      final file = File(picked.path);
+      final embedded = await Best50SnapshotStore.inspectImageFile(file);
+      if (!mounted) return;
+
+      if (embedded != null) {
+        final charts = embedded['charts'] as Map<String, dynamic>? ?? const {};
+        final sdList = ((charts['sd'] as List?) ?? const [])
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+        final dxList = ((charts['dx'] as List?) ?? const [])
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+        final rating = (embedded['rating'] as num?)?.toInt() ?? 0;
+        final initialDate = (embedded['date']?.toString().trim().isNotEmpty == true)
+            ? embedded['date'].toString().trim()
+            : Best50SnapshotStore.formatDateNow();
+        final meta = await showDialog<_ArchiveFormResult>(
+          context: context,
+          builder: (_) => _Best50ArchiveFormDialog(
+            isLossless: true,
+            initialDate: initialDate,
+            initialRating: rating,
+            sdCount: sdList.length,
+            dxCount: dxList.length,
+          ),
+        );
+        if (meta == null || !mounted) return;
+        final updated = await Best50SnapshotStore.saveStructured(
+          _accountKey,
+          rating: rating,
+          sdSongs: sdList,
+          dxSongs: dxList,
+          date: meta.date,
+          timestamp: (embedded['timestamp'] as num?)?.toInt(),
+          note: meta.note,
+        );
+        if (!mounted) return;
+        setState(() => _snapshots = updated);
+        AppToast.show(context.l10n.b50HistoryLosslessSaved,
+            tone: AppToastTone.success);
+      } else {
+        final meta = await showDialog<_ArchiveFormResult>(
+          context: context,
+          builder: (_) => _Best50ArchiveFormDialog(
+            isLossless: false,
+            previewFile: file,
+            initialDate: Best50SnapshotStore.formatDateNow(),
+          ),
+        );
+        if (meta == null || !mounted) return;
+        final updated = await Best50SnapshotStore.saveImageArchive(
+          _accountKey,
+          sourceFile: file,
+          date: meta.date,
+          rating: meta.rating,
+          note: meta.note,
+        );
+        if (!mounted) return;
+        setState(() => _snapshots = updated);
+        AppToast.show(context.l10n.b50HistoryImageSaved,
+            tone: AppToastTone.success);
+      }
+    } catch (_) {
+      if (mounted) {
+        AppToast.show(context.l10n.b50HistoryImportFailed,
+            tone: AppToastTone.error);
+      }
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
+  }
+
+  Future<void> _importJson() async {
+    if (_importing || _accountKey.isEmpty) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    final rawJson = await showDialog<String>(
+      context: context,
+      builder: (_) => const _Best50JsonImportDialog(),
+    );
+    if (rawJson == null || rawJson.trim().isEmpty || !mounted) return;
+    setState(() => _importing = true);
+    try {
+      final updated =
+          await Best50SnapshotStore.importFromJson(_accountKey, rawJson.trim());
+      if (!mounted) return;
+      setState(() => _snapshots = updated);
+      AppToast.show(context.l10n.b50HistoryJsonImported,
+          tone: AppToastTone.success);
+    } catch (_) {
+      if (mounted) {
+        AppToast.show(context.l10n.b50HistoryImportFailed,
+            tone: AppToastTone.error);
+      }
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
+  }
+
+  Future<void> _copyJson(Map<String, dynamic> snapshot) async {
+    final text = Best50SnapshotStore.exportToJson(snapshot);
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    AppToast.show(context.l10n.b50HistoryExportJsonCopied,
+        tone: AppToastTone.success);
+  }
+
+  void _openImageViewer(Map<String, dynamic> snapshot) {
+    final rawPath = snapshot['imagePath']?.toString() ?? '';
+    final file = File(rawPath);
+    if (rawPath.isEmpty || !file.existsSync()) {
+      AppToast.show(context.l10n.b50HistoryImageMissing,
+          tone: AppToastTone.warning);
+      return;
+    }
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => _Best50ImageViewerPage(
+          file: file,
+          date: snapshot['date']?.toString() ?? '',
+          rating: (snapshot['rating'] as num?)?.toInt() ?? 0,
+          note: snapshot['note']?.toString() ?? '',
+        ),
+      ),
+    );
+  }
+
+  Widget _actionChip({
+    required IconData icon,
+    required String label,
+    required VoidCallback? onTap,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Material(
+        color: AppSurfaces.inset(context),
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          splashFactory: NoSplash.splashFactory,
+          highlightColor: Colors.transparent,
+          hoverColor: Colors.transparent,
+          focusColor: Colors.transparent,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 10),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 17, color: scheme.primary),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _kindBadge(bool isImage) {
+    final brightness = Theme.of(context).brightness;
+    final tint = isImage
+        ? (
+            bg: AppColors.warningSurface(brightness),
+            fg: AppColors.warningForeground(brightness),
+          )
+        : (
+            bg: AppColors.infoSurface(brightness),
+            fg: AppColors.infoForeground(brightness),
+          );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+      decoration: BoxDecoration(
+        color: tint.bg,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        isImage
+            ? context.l10n.b50HistoryBadgeImage
+            : context.l10n.b50HistoryBadgeStructured,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: tint.fg,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRow(BuildContext context, int i, Map<String, dynamic> s) {
+    final scheme = Theme.of(context).colorScheme;
+    final dialogBrightness = Theme.of(context).brightness;
+    final isDeleting = _deletingIndex == i;
+    final isImage = Best50SnapshotStore.isImageArchive(s);
+    final rating = (s['rating'] as num?)?.toInt() ?? 0;
+    final note = s['note']?.toString().trim() ?? '';
+    final imagePath = s['imagePath']?.toString() ?? '';
+
+    Widget leading;
+    if (isImage && imagePath.isNotEmpty) {
+      leading = ClipRRect(
+        borderRadius: BorderRadius.circular(7),
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Image.file(
+            File(imagePath),
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => ColoredBox(
+              color: AppSurfaces.inset(context),
+              child: Icon(
+                Icons.broken_image_outlined,
+                size: 18,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+      );
+    } else {
+      leading = Container(
+        width: 40,
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: scheme.primary.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Icon(
+          isImage ? Icons.image_outlined : Icons.bookmark_rounded,
+          color: scheme.primary,
+          size: 20,
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          splashFactory: NoSplash.splashFactory,
+          highlightColor: Colors.transparent,
+          onTap: _deletingIndex != null
+              ? null
+              : () {
+                  if (isImage) {
+                    _openImageViewer(s);
+                  } else {
+                    Navigator.pop(context);
+                    widget.onViewSnapshot(s);
+                  }
+                },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: Row(
+              children: [
+                leading,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              rating > 0
+                                  ? 'Rating $rating'
+                                  : context.l10n.b50HistoryRatingUnknown,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTheme.number(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          _kindBadge(isImage),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        s['date']?.toString() ?? '',
+                        style: AppTheme.number(
+                          fontSize: 11,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      if (note.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          note,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (!isImage)
+                  IconButton(
+                    tooltip: context.l10n.b50HistoryExportJson,
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(
+                      Icons.content_copy_rounded,
+                      size: 17,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    onPressed:
+                        _deletingIndex != null ? null : () => _copyJson(s),
+                  ),
+                IconButton(
+                  tooltip: context.l10n.flowDelete,
+                  visualDensity: VisualDensity.compact,
+                  icon: isDeleting
+                      ? const ExpressiveLoadingIndicator(size: 16)
+                      : Icon(
+                          Icons.delete_outline,
+                          size: 18,
+                          color: AppColors.errorRed(dialogBrightness),
+                        ),
+                  onPressed:
+                      _deletingIndex != null ? null : () => _deleteAt(i),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final dialogBrightness = Theme.of(context).brightness;
     final l10n = context.l10n;
     return AppAlertDialog(
       title: Row(
@@ -1720,8 +2056,28 @@ class _Best50SnapshotDialogState extends State<_Best50SnapshotDialog> {
       ),
       content: SizedBox(
         width: MediaQuery.sizeOf(context).width * 0.85,
-        child: _loading
-            ? Padding(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                _actionChip(
+                  icon: Icons.add_photo_alternate_outlined,
+                  label: l10n.b50HistoryImportImage,
+                  onTap: _loading || _importing ? null : _importImage,
+                ),
+                const SizedBox(width: 8),
+                _actionChip(
+                  icon: Icons.data_object_rounded,
+                  label: l10n.b50HistoryImportJson,
+                  onTap: _loading || _importing ? null : _importJson,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (_loading)
+              Padding(
                 padding: const EdgeInsets.symmetric(vertical: 24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -1735,85 +2091,32 @@ class _Best50SnapshotDialogState extends State<_Best50SnapshotDialog> {
                   ],
                 ),
               )
-            : _snapshots.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      l10n.flowNoSavedRecordsTapSaveCurrentRecord,
-                      style: TextStyle(color: scheme.onSurfaceVariant),
-                    ),
-                  )
-                : ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: _snapshots.length,
-                    itemBuilder: (itemCtx, i) {
-                      final s = _snapshots[i];
-                      final isDeleting = _deletingIndex == i;
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 6),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 8),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: scheme.outlineVariant),
-                          borderRadius:
-                              BorderRadius.circular(AppDesignTokens.radiusSmall),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.bookmark,
-                                color: AppColors.linkBlue(dialogBrightness),
-                                size: 18),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text('Rating: ${s['rating']}',
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.bold)),
-                                  Text(s['date'] ?? '',
-                                      style: TextStyle(
-                                          fontSize: 11,
-                                          color: scheme.onSurfaceVariant)),
-                                ],
-                              ),
-                            ),
-                            GestureDetector(
-                              onTap: _deletingIndex != null
-                                  ? null
-                                  : () {
-                                      Navigator.pop(context);
-                                      widget.onViewSnapshot(s);
-                                    },
-                              child: Padding(
-                                padding: const EdgeInsets.all(6),
-                                child: Icon(Icons.remove_red_eye,
-                                    size: 18,
-                                    color:
-                                        AppColors.linkBlue(dialogBrightness)),
-                              ),
-                            ),
-                            GestureDetector(
-                              onTap: _deletingIndex != null
-                                  ? null
-                                  : () => _deleteAt(i),
-                              child: Padding(
-                                padding: const EdgeInsets.all(6),
-                                child: isDeleting
-                                    ? const ExpressiveLoadingIndicator(size: 16)
-                                    : Icon(Icons.delete_outline,
-                                        size: 18,
-                                        color: AppColors.errorRed(
-                                            dialogBrightness)),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
+            else if (_snapshots.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 20,
+                ),
+                child: Text(
+                  l10n.flowNoSavedRecordsTapSaveCurrentRecord,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+              )
+            else
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.45,
+                ),
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: _snapshots.length,
+                  itemBuilder: (itemCtx, i) =>
+                      _buildRow(itemCtx, i, _snapshots[i]),
+                ),
+              ),
+          ],
+        ),
       ),
       actions: [
         TextButton(
@@ -1821,6 +2124,319 @@ class _Best50SnapshotDialogState extends State<_Best50SnapshotDialog> {
           child: Text(l10n.featureClose),
         ),
       ],
+    );
+  }
+}
+
+class _ArchiveFormResult {
+  final String date;
+  final int rating;
+  final String note;
+
+  const _ArchiveFormResult({
+    required this.date,
+    required this.rating,
+    required this.note,
+  });
+}
+
+/// 导入历史 B50 图片或无损还原 PNG 时的确认表单，独立持有并释放输入框控制器。
+class _Best50ArchiveFormDialog extends StatefulWidget {
+  final bool isLossless;
+  final File? previewFile;
+  final String initialDate;
+  final int initialRating;
+  final int sdCount;
+  final int dxCount;
+
+  const _Best50ArchiveFormDialog({
+    required this.isLossless,
+    this.previewFile,
+    required this.initialDate,
+    this.initialRating = 0,
+    this.sdCount = 0,
+    this.dxCount = 0,
+  });
+
+  @override
+  State<_Best50ArchiveFormDialog> createState() =>
+      _Best50ArchiveFormDialogState();
+}
+
+class _Best50ArchiveFormDialogState extends State<_Best50ArchiveFormDialog> {
+  late final TextEditingController _dateCtrl;
+  late final TextEditingController _ratingCtrl;
+  final TextEditingController _noteCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _dateCtrl = TextEditingController(text: widget.initialDate);
+    _ratingCtrl = TextEditingController(
+      text: widget.initialRating > 0 ? widget.initialRating.toString() : '',
+    );
+  }
+
+  @override
+  void dispose() {
+    _dateCtrl.dispose();
+    _ratingCtrl.dispose();
+    _noteCtrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final date = _dateCtrl.text.trim().isNotEmpty
+        ? _dateCtrl.text.trim()
+        : widget.initialDate;
+    final rating = widget.isLossless
+        ? widget.initialRating
+        : (int.tryParse(_ratingCtrl.text.trim()) ?? 0).clamp(0, 99999);
+    Navigator.pop(
+      context,
+      _ArchiveFormResult(
+        date: date,
+        rating: rating,
+        note: _noteCtrl.text.trim(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    return AppAlertDialog(
+      title: Text(
+        widget.isLossless
+            ? l.b50HistoryLosslessDetectedTitle
+            : l.b50HistoryImportImageDialogTitle,
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              widget.isLossless
+                  ? l.b50HistoryLosslessDetectedBody(
+                      widget.initialRating,
+                      widget.sdCount,
+                      widget.dxCount,
+                    )
+                  : l.b50HistoryImportImageHint,
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.45,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            if (!widget.isLossless && widget.previewFile != null) ...[
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 150),
+                  child: Image.file(widget.previewFile!, fit: BoxFit.contain),
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            TextField(
+              controller: _dateCtrl,
+              decoration: InputDecoration(labelText: l.b50HistoryDateLabel)
+                  .insetLabel(context),
+            ),
+            if (!widget.isLossless) ...[
+              const SizedBox(height: 10),
+              TextField(
+                controller: _ratingCtrl,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(5),
+                ],
+                decoration: InputDecoration(
+                  labelText: l.b50HistoryRatingOptionalLabel,
+                ).insetLabel(context),
+              ),
+            ],
+            const SizedBox(height: 10),
+            TextField(
+              controller: _noteCtrl,
+              maxLength: 80,
+              decoration: InputDecoration(
+                labelText: l.b50HistoryNoteOptionalLabel,
+              ).insetLabel(context),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
+        TextButton(
+          onPressed: _submit,
+          child: Text(l.b50HistorySaveAction),
+        ),
+      ],
+    );
+  }
+}
+
+/// JSON 导入弹窗：支持直接粘贴或选择本地 `.json` 文件。
+class _Best50JsonImportDialog extends StatefulWidget {
+  const _Best50JsonImportDialog();
+
+  @override
+  State<_Best50JsonImportDialog> createState() =>
+      _Best50JsonImportDialogState();
+}
+
+class _Best50JsonImportDialogState extends State<_Best50JsonImportDialog> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickFile() async {
+    final result = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['json'],
+    );
+    final path = result?.files.single.path;
+    if (path == null || !mounted) return;
+    try {
+      final text = await File(path).readAsString();
+      if (!mounted) return;
+      _controller.text = text;
+    } catch (_) {
+      if (mounted) {
+        AppToast.show(context.l10n.b50HistoryImportFailed,
+            tone: AppToastTone.error);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    return AppAlertDialog(
+      title: Text(l.b50HistoryJsonPasteTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l.b50HistoryJsonPasteHint,
+            style: TextStyle(
+              fontSize: 12.5,
+              height: 1.45,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _pickFile,
+            icon: const Icon(Icons.folder_open_rounded, size: 18),
+            label: Text(l.b50HistoryPickJsonFile),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _controller,
+            minLines: 4,
+            maxLines: 8,
+            decoration: InputDecoration(
+              labelText: l.b50HistoryImportJsonLabel,
+            ).insetLabel(context),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, _controller.text),
+          child: Text(l.b50HistorySaveAction),
+        ),
+      ],
+    );
+  }
+}
+
+/// 历史 B50 图片全屏缩放查看器。
+class _Best50ImageViewerPage extends StatelessWidget {
+  final File file;
+  final String date;
+  final int rating;
+  final String note;
+
+  const _Best50ImageViewerPage({
+    required this.file,
+    required this.date,
+    required this.rating,
+    required this.note,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final titleText = rating > 0 ? '$date · Rating $rating' : date;
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              titleText,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+            if (note.isNotEmpty)
+              Text(
+                note,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: Colors.white.withValues(alpha: 0.72),
+                ),
+              ),
+          ],
+        ),
+      ),
+      body: SafeArea(
+        child: InteractiveViewer(
+          minScale: 0.8,
+          maxScale: 5.0,
+          child: Center(
+            child: Image.file(
+              file,
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => Text(
+                context.l10n.b50HistoryImageMissing,
+                style: const TextStyle(color: Colors.white70),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
