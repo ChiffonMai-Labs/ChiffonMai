@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:my_first_flutter_app/l10n/FeatureLocalizations.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -8,8 +12,10 @@ import '../../service/Account/AccountStore.dart';
 import '../../service/History/AwmcNetTrendService.dart';
 import '../../service/History/ChartHistoryCore.dart';
 import '../../service/History/ChartHistoryStore.dart';
+import '../../service/History/HistoryCsvCodec.dart';
 import '../../service/History/RatingHistoryExportService.dart';
 import '../../service/System/BackgroundExportService.dart';
+import '../../utils/ExportPathUtil.dart';
 import '../../utils/ExportQualitySelector.dart';
 import '../../utils/ImageEncodeUtil.dart';
 import '../../service/SongInfo/SongInfoService.dart';
@@ -301,6 +307,116 @@ class _RatingHistoryPageState extends State<RatingHistoryPage> {
     }
   }
 
+  Future<void> _exportCsv() async {
+    final l10n = context.l10n;
+    final points = _visible;
+    if (points.isEmpty) {
+      AppToast.show(l10n.csvExportNoData, tone: AppToastTone.warning);
+      return;
+    }
+    String? fallbackPath;
+    try {
+      final csv = HistoryCsvCodec.encodeRatingTrend(points);
+      final stamp = DateTime.now()
+          .toIso8601String()
+          .replaceAll(':', '-')
+          .split('.')
+          .first;
+      final file = await ExportPathUtil.writeExportTextFile(
+        fileName: 'chiffonmai_rating_trend_$stamp.csv',
+        content: csv,
+        subDir: '历史数据',
+        onFallback: (path) => fallbackPath = path,
+      );
+      await ExportPathUtil.notifyMediaScanner(file);
+      if (!mounted) return;
+      if (fallbackPath != null) {
+        AppToast.show(
+          l10n.csvExportFallbackWarning(fallbackPath!),
+          tone: AppToastTone.warning,
+        );
+      } else {
+        AppToast.show(
+          l10n.csvExportSuccess(file.path),
+          tone: AppToastTone.success,
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        AppToast.show(l10n.csvExportFailed, tone: AppToastTone.error);
+      }
+    }
+  }
+
+  Future<void> _importCsv() async {
+    final l10n = context.l10n;
+    try {
+      final picked = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['csv', 'txt'],
+      );
+      final path = picked?.files.single.path;
+      if (path == null || !mounted) return;
+      final bytes = await File(path).readAsBytes();
+      final text = utf8.decode(bytes, allowMalformed: true);
+      final preview = HistoryCsvCodec.parse(text);
+      if (!mounted) return;
+      if (preview.kind == HistoryCsvKind.plays) {
+        AppToast.show(l10n.csvImportWrongKindRating, tone: AppToastTone.warning);
+        return;
+      }
+      if (preview.kind == HistoryCsvKind.unknown || preview.validCount == 0) {
+        AppToast.show(l10n.csvImportNoValidRows, tone: AppToastTone.warning);
+        return;
+      }
+      final summary = [
+        l10n.csvImportSummary(
+          l10n.csvImportKindRating,
+          '${preview.validCount}',
+          '${preview.skippedCount}',
+        ),
+        if (preview.earliestTime != null && preview.latestTime != null)
+          l10n.csvImportRange(
+            preview.earliestTime!.toLocal().toString().substring(0, 10),
+            preview.latestTime!.toLocal().toString().substring(0, 10),
+          ),
+      ].join('\n');
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AppAlertDialog(
+          title: Text(l10n.csvImportPreviewTitle),
+          content: Text(summary),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(l10n.featureCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(l10n.csvImportConfirm),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      final sourceKey = await ChartHistoryStore.storageKey();
+      final mergedCount = await ChartHistoryStore.instance.importRatingPoints(
+        preview.ratingPoints,
+        sourceKey: sourceKey,
+      );
+      if (!mounted) return;
+      AppToast.show(
+        l10n.csvImportSuccessRating('$mergedCount'),
+        tone: AppToastTone.success,
+      );
+      await _load();
+    } catch (_) {
+      if (mounted) {
+        AppToast.show(l10n.csvImportFailed, tone: AppToastTone.error);
+      }
+    }
+  }
+
   /// 导出当前时间范围内的 Rating 历史：先选质量和主题（带预览），再后台导出。
   Future<void> _exportToImage() async {
     final points = _visible;
@@ -419,6 +535,38 @@ class _RatingHistoryPageState extends State<RatingHistoryPage> {
                       icon: const Icon(Icons.image_outlined),
                       onPressed: _exportToImage,
                     ),
+                  PopupMenuButton<String>(
+                    icon: const Icon(Icons.more_horiz_rounded),
+                    onSelected: (value) {
+                      if (value == 'export_csv') {
+                        _exportCsv();
+                      } else if (value == 'import_csv') {
+                        _importCsv();
+                      }
+                    },
+                    itemBuilder: (ctx) => [
+                      PopupMenuItem(
+                        value: 'export_csv',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.download_outlined, size: 18),
+                            const SizedBox(width: 8),
+                            Text(ctx.l10n.csvExportRatingTrend),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'import_csv',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.upload_file_outlined, size: 18),
+                            const SizedBox(width: 8),
+                            Text(ctx.l10n.csvImportHistory),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
               Expanded(

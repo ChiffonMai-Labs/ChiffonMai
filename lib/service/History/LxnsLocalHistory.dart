@@ -164,7 +164,39 @@ class LxnsLocalHistory {
     return rows;
   }
 
-  Future<List<LxnsRow>> _persist(List<LxnsRow> rows, String token, bool trend,
+  Future<List<LxnsRow>> importRows(
+      List<LxnsRow> incoming, Future<bool> Function() active) async {
+    if (!incoming.every(_valid)) throw LxnsFailure.storage;
+    final trend = chart == null && !recent;
+    if (trend) return _persist(incoming, null, true, active);
+
+    // 恢复落雪存档的类型值，避免导出后再导入产生重复记录。
+    final rows = <LxnsRow>[];
+    for (final row in incoming) {
+      final type = switch (row['type']) {
+        'ST' => 'standard',
+        'DX' => 'dx',
+        '宴' => 'utage',
+        final value => value,
+      };
+      final target = chart;
+      if (target != null) {
+        final id = row['id'] as int;
+        final offset = type == 'utage'
+            ? 100000
+            : type == 'dx'
+                ? 10000
+                : 0;
+        final song = id < offset ? id + offset : id;
+        if (target.song != song || target.level != row['level_index']) continue;
+      }
+      rows.add({...row, 'type': type});
+    }
+    if (incoming.isNotEmpty && rows.isEmpty) throw LxnsFailure.storage;
+    return _persist(rows, null, false, active);
+  }
+
+  Future<List<LxnsRow>> _persist(List<LxnsRow> rows, String? token, bool trend,
       Future<bool> Function() active) async {
     if (!await active()) throw LxnsFailure.account;
     final combined = merge(await read(), rows, trend: trend);
@@ -179,7 +211,7 @@ class LxnsLocalHistory {
       throw LxnsFailure.account;
     }
     await tmp.rename('${dir.path}/$_name.json');
-    if (await active() && await key() != token) {
+    if (token != null && await active() && await key() != token) {
       await SecureCredentialStore.write(_credential, token);
     }
     return combined;

@@ -12,6 +12,18 @@ import 'ChartHistoryCore.dart';
 import 'ScoreImprovementCore.dart';
 import '../../utils/JsonIsolate.dart';
 
+class _ManualEvent extends ChartHistoryEvent {
+  _ManualEvent(ChartHistoryEvent event)
+      : super(
+            tMs: event.tMs,
+            achievement: event.achievement,
+            dxScore: event.dxScore);
+}
+
+extension ChartEventOrigin on ChartHistoryEvent {
+  bool get manual => this is _ManualEvent;
+}
+
 /// 成绩历史（Rating / 单谱达成率 / DX）持久化。
 ///
 /// 按平台 + 账号 ID 分文件。刷新事务验证身份后传入固定身份，查询好友不采集。
@@ -255,6 +267,18 @@ class ChartHistoryStore {
     String? accountId,
   }) async {
     if (isRecordingSuppressed) return 0;
+    try {
+      return await importRatingPoints(newPoints,
+          sourceKey: sourceKey, accountId: accountId);
+    } catch (e) {
+      debugPrint('[History] 批量回填 Rating 失败（忽略）: $e');
+      return 0;
+    }
+  }
+
+  /// 手动导入与自动回填共用合并逻辑，但写盘错误交给导入页提示。
+  Future<int> importRatingPoints(List<RatingPoint> newPoints,
+      {String? sourceKey, String? accountId}) async {
     // 过滤 rating <= 0 的脏数据（接口端也保证过；本地再兜一层）
     final valid = <RatingPoint>[
       for (final p in newPoints)
@@ -262,40 +286,34 @@ class ChartHistoryStore {
     ];
     if (valid.isEmpty) return 0;
 
-    try {
-      final source =
-          await storageKey(sourceKey: sourceKey, accountId: accountId);
-      final doc = await _load(source);
+    final source = await storageKey(sourceKey: sourceKey, accountId: accountId);
+    final doc = await _load(source);
 
-      // 1) 同秒去重：新点覆盖旧点（与 [appendRatingPoint] 单点行为一致）
-      final bySecond = <int, RatingPoint>{
-        for (final p in doc.rating) historySecond(p.tMs): p,
-        for (final p in valid) historySecond(p.tMs): p,
-      };
-      final merged = bySecond.values.toList()
-        ..sort((a, b) => a.tMs.compareTo(b.tMs));
+    // 1) 同秒去重：新点覆盖旧点（与 [appendRatingPoint] 单点行为一致）
+    final bySecond = <int, RatingPoint>{
+      for (final p in doc.rating) historySecond(p.tMs): p,
+      for (final p in valid) historySecond(p.tMs): p,
+    };
+    final merged = bySecond.values.toList()
+      ..sort((a, b) => a.tMs.compareTo(b.tMs));
 
-      // 2) 同日连续相同 rating 去重；跨自然日保留每日首记
-      final pruned = <RatingPoint>[];
-      for (final p in merged) {
-        if (pruned.isEmpty ||
-            pruned.last.rating != p.rating ||
-            !isSameRatingDay(pruned.last.tMs, p.tMs)) {
-          pruned.add(p);
-        }
+    // 2) 同日连续相同 rating 去重；跨自然日保留每日首记
+    final pruned = <RatingPoint>[];
+    for (final p in merged) {
+      if (pruned.isEmpty ||
+          pruned.last.rating != p.rating ||
+          !isSameRatingDay(pruned.last.tMs, p.tMs)) {
+        pruned.add(p);
       }
-
-      final added = pruned.length - doc.rating.length;
-      doc.rating = pruned;
-      doc.updatedAtMs = DateTime.now().millisecondsSinceEpoch;
-      await _persist(source, doc);
-      debugPrint(
-          '[History] $source 批量回填 Rating：入 ${valid.length} / 净增 $added（现 ${pruned.length} 个点）');
-      return added;
-    } catch (e) {
-      debugPrint('[History] 批量回填 Rating 失败（忽略）: $e');
-      return 0;
     }
+
+    final added = pruned.length - doc.rating.length;
+    doc.rating = pruned;
+    doc.updatedAtMs = DateTime.now().millisecondsSinceEpoch;
+    await _persist(source, doc);
+    debugPrint(
+        '[History] $source 批量回填 Rating：入 ${valid.length} / 净增 $added（现 ${pruned.length} 个点）');
+    return added;
   }
 
   /// 手动点单独保存，不受自动采集的去重、降采样影响。
@@ -564,7 +582,15 @@ class ChartHistoryStore {
         ],
       for (final e in [...automatic, ...manual]) historySecond(e[0].toInt()): e,
     };
-    return sortedEvents(bySecond.values);
+    final events = sortedEvents(bySecond.values);
+    if (manual.isEmpty) return events;
+    final manualTimes = {
+      for (final e in manual) historySecond(e.first.toInt())
+    };
+    return [
+      for (final event in events)
+        manualTimes.contains(event.tMs) ? _ManualEvent(event) : event,
+    ];
   }
 
   /// 某个谱面**当前记录到的成绩**（基线）。

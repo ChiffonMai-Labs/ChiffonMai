@@ -1,14 +1,23 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/LocalizationsExtension.dart';
 import '../../service/Account/AccountStore.dart';
+import '../../service/History/ChartHistoryCore.dart';
+import '../../service/History/HistoryCsvCodec.dart';
 import '../../service/History/LxnsLocalHistory.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/ChartDifficulty.dart';
 import '../../utils/CurrentDataSourceNotifier.dart';
+import '../../utils/ExportPathUtil.dart';
 import '../../utils/StringUtil.dart';
+import '../../widgets/AppDialogs.dart';
+import '../../widgets/AppToast.dart';
 import '../../widgets/AppUi.dart';
 import '../../widgets/BackgroundPageScaffold.dart';
 import '../../widgets/HistoryLineChart.dart';
@@ -115,6 +124,147 @@ class _LocalState extends State<_LxnsHistoryPage> {
     }
   }
 
+  Future<void> _exportCsv() async {
+    final l10n = context.l10n;
+    if (_rows.isEmpty) {
+      AppToast.show(l10n.csvExportNoData, tone: AppToastTone.warning);
+      return;
+    }
+    String? fallbackPath;
+    try {
+      final csv = _trend
+          ? HistoryCsvCodec.encodeRatingTrend([
+              for (final r in _rows)
+                if (DateTime.tryParse(r['date']?.toString() ?? '') != null &&
+                    r['total'] is num)
+                  RatingPoint(
+                    tMs: DateTime.parse(r['date'].toString())
+                        .millisecondsSinceEpoch,
+                    rating: (r['total'] as num).toInt(),
+                  ),
+            ])
+          : HistoryCsvCodec.encodePlays(_rows);
+      final stamp = DateTime.now()
+          .toIso8601String()
+          .replaceAll(':', '-')
+          .split('.')
+          .first;
+      final prefix = _trend ? 'chiffonmai_lxns_trend' : 'chiffonmai_lxns_plays';
+      final file = await ExportPathUtil.writeExportTextFile(
+        fileName: '${prefix}_$stamp.csv',
+        content: csv,
+        subDir: '历史数据',
+        onFallback: (path) => fallbackPath = path,
+      );
+      await ExportPathUtil.notifyMediaScanner(file);
+      if (!mounted) return;
+      if (fallbackPath != null) {
+        AppToast.show(
+          l10n.csvExportFallbackWarning(fallbackPath!),
+          tone: AppToastTone.warning,
+        );
+      } else {
+        AppToast.show(
+          l10n.csvExportSuccess(file.path),
+          tone: AppToastTone.success,
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        AppToast.show(l10n.csvExportFailed, tone: AppToastTone.error);
+      }
+    }
+  }
+
+  Future<void> _importCsv() async {
+    final l10n = context.l10n;
+    try {
+      final picked = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['csv', 'txt'],
+      );
+      final path = picked?.files.single.path;
+      if (path == null || !mounted) return;
+      final bytes = await File(path).readAsBytes();
+      final preview =
+          HistoryCsvCodec.parse(utf8.decode(bytes, allowMalformed: true));
+      if (!mounted) return;
+      if (_trend && preview.kind != HistoryCsvKind.ratingTrend) {
+        AppToast.show(l10n.csvImportWrongKindRating, tone: AppToastTone.warning);
+        return;
+      }
+      if (!_trend && preview.kind != HistoryCsvKind.plays) {
+        AppToast.show(l10n.csvImportWrongKindPlays, tone: AppToastTone.warning);
+        return;
+      }
+      if (preview.validCount == 0) {
+        AppToast.show(l10n.csvImportNoValidRows, tone: AppToastTone.warning);
+        return;
+      }
+      final kindLabel = _trend
+          ? l10n.csvImportKindRating
+          : l10n.csvImportKindPlays;
+      final summary = [
+        l10n.csvImportSummary(
+          kindLabel,
+          '${preview.validCount}',
+          '${preview.skippedCount}',
+        ),
+        if (preview.earliestTime != null && preview.latestTime != null)
+          l10n.csvImportRange(
+            preview.earliestTime!.toLocal().toString().substring(0, 10),
+            preview.latestTime!.toLocal().toString().substring(0, 10),
+          ),
+      ].join('\n');
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AppAlertDialog(
+          title: Text(l10n.csvImportPreviewTitle),
+          content: Text(summary),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(l10n.featureCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(l10n.csvImportConfirm),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      _account ??=
+          await AccountStore.activeAccountIdOf(RefreshDataSource.luoxue);
+      if (!await _active()) throw LxnsFailure.account;
+      final store =
+          LxnsLocalHistory(_account!, chart: widget.chart, recent: _recent);
+      final incoming = _trend
+          ? <LxnsRow>[
+              for (final p in preview.ratingPoints)
+                {
+                  'date': DateTime.fromMillisecondsSinceEpoch(p.tMs)
+                      .toIso8601String(),
+                  'total': p.rating,
+                },
+            ]
+          : preview.lxnsRows;
+      final merged = await store.importRows(incoming, _active);
+      if (!mounted) return;
+      setState(() => _rows = merged);
+      AppToast.show(
+        _trend
+            ? l10n.csvImportSuccessRating('${incoming.length}')
+            : l10n.csvImportSuccessPlays('${incoming.length}'),
+        tone: AppToastTone.success,
+      );
+    } catch (_) {
+      if (mounted) {
+        AppToast.show(l10n.csvImportFailed, tone: AppToastTone.error);
+      }
+    }
+  }
+
   Future<void> _clear() async {
     final l = context.l10n;
     final ok = await showDialog<bool>(
@@ -147,6 +297,41 @@ class _LocalState extends State<_LxnsHistoryPage> {
         title: l.lxLocal,
         resizeToAvoidBottomInset: true,
         actions: [
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_horiz_rounded),
+            enabled: !_busy,
+            onSelected: (value) {
+              if (value == 'export_csv') {
+                _exportCsv();
+              } else if (value == 'import_csv') {
+                _importCsv();
+              }
+            },
+            itemBuilder: (ctx) => [
+              PopupMenuItem(
+                value: 'export_csv',
+                child: Row(
+                  children: [
+                    const Icon(Icons.download_outlined, size: 18),
+                    const SizedBox(width: 8),
+                    Text(_trend
+                        ? ctx.l10n.csvExportRatingTrend
+                        : ctx.l10n.csvExportPlays),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'import_csv',
+                child: Row(
+                  children: [
+                    const Icon(Icons.upload_file_outlined, size: 18),
+                    const SizedBox(width: 8),
+                    Text(ctx.l10n.csvImportHistory),
+                  ],
+                ),
+              ),
+            ],
+          ),
           IconButton(
               tooltip: l.flowClear,
               icon: const Icon(Icons.delete_outline),
