@@ -184,6 +184,32 @@ extension _SongInfoLayout on _SongInfoPageState {
                 );
               },
             ),
+            _SongSheetAction(
+              icon: Icons.screenshot_monitor_outlined,
+              label: l10n.scoreResultPreviewTitle,
+              onTap: () {
+                final userRecord = SongInfoService().getUserBestRecord(
+                  _userData,
+                  widget.songId,
+                  _currentDiffIndex,
+                );
+                final diff = widget.songId.length >= 6
+                    ? SubMonitorChartDifficulty.utage
+                    : SubMonitorChartDifficulty
+                        .values[_currentDiffIndex.clamp(0, 4)];
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ScoreResultPreviewPage(
+                      initialSongId: widget.songId,
+                      initialDifficulty: diff,
+                      initialLevelIndex: _currentDiffIndex,
+                      initialRecord: userRecord,
+                    ),
+                  ),
+                );
+              },
+            ),
           ],
         );
       },

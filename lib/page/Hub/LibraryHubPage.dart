@@ -18,6 +18,7 @@ import '../Library/UpdateCalendarPage.dart';
 import '../Collection/CollectionSearchPage.dart';
 import '../Collection/CollectionProgressPage.dart';
 import '../Collection/SubMonitorPreviewPage.dart';
+import '../Collection/ScoreResultPreviewPage.dart';
 import '../Collection/TrackStartPreviewPage.dart';
 import '../Library/VersionViewPage.dart';
 import '../Library/DifficultyDistributionPage.dart';
@@ -296,6 +297,17 @@ class _LibraryHubPageState extends State<LibraryHubPage> {
           onTap: () {
             Navigator.of(sheetContext).pop();
             _open(context, const TrackStartPreviewPage());
+          },
+        ),
+        HubActionTile(
+          title: context.l10n.scoreResultPreviewTitle,
+          subtitle: context.l10n.scoreResultPreviewSubtitle,
+          icon: Icons.screenshot_monitor_outlined,
+          isFavorited: _isFavorited('单曲结算预览'),
+          onToggleFavorite: () => _toggleFavorite('单曲结算预览'),
+          onTap: () {
+            Navigator.of(sheetContext).pop();
+            _open(context, const ScoreResultPreviewPage());
           },
         ),
       ],

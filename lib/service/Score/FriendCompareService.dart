@@ -10,6 +10,7 @@ import '../../manager/DivingFish/UserPlayDataManager.dart';
 import '../../manager/LuoXue/LuoXueUserPlayDataManager.dart';
 import '../../utils/ApiClient.dart';
 import '../../utils/AppError.dart';
+import '../../utils/ChartDifficulty.dart';
 import '../../utils/CurrentDataSourceNotifier.dart';
 import '../../utils/LuoXueToDivingFishUtil.dart';
 import '../../utils/StringUtil.dart';
@@ -129,7 +130,25 @@ class FriendCompareService {
     // 按定数降序排列
     commonCharts.sort((a, b) => b.ds.compareTo(a.ds));
 
+    // 快照包含好友独有的谱面，不保存原始响应。
+    final scores = <String, Map<String, dynamic>>{};
+    for (final row in friendMap.values) {
+      final song = int.tryParse('${row['song_id']}');
+      final level = int.tryParse('${row['level_index']}');
+      if (song == null ||
+          song <= 0 ||
+          level == null ||
+          !ChartDifficulty.isValid(level)) continue;
+      scores['${song}_$level'] = {
+        'achievements': _toDouble(row['achievements']),
+        'dxScore': _toInt(row['dxScore'] ?? row['dx_score']),
+        'ra': _toInt(row['ra']),
+        for (final field in ['rate', 'fc', 'fs'])
+          field: row[field]?.toString() ?? '',
+      };
+    }
     return ComparisonResult(
+      friendRecordsByKey: scores,
       myAccountId: myId,
       commonCharts: commonCharts,
       myTotalCharts: myRecords.length,

@@ -31,6 +31,7 @@ import '../../widgets/NoRipple.dart';
 import '../../widgets/SettingsGroupUi.dart';
 import '../../widgets/SmoothLinearProgressIndicator.dart';
 import '../../widgets/SubMonitorPreviewCanvas.dart';
+import 'ScoreResultPreviewPage.dart';
 import 'TrackStartPreviewPage.dart';
 
 class SubMonitorPreviewPage extends StatefulWidget {
@@ -952,6 +953,24 @@ class _SubMonitorPreviewPageState extends State<SubMonitorPreviewPage> {
                                   context,
                                   MaterialPageRoute(
                                     builder: (_) => TrackStartPreviewPage(
+                                      initialSongId: _config.music.songId,
+                                      initialDifficulty:
+                                          _config.music.difficulty,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                            const SizedBox(width: 5),
+                            _buildCanvasToolChip(
+                              context,
+                              icon: Icons.screenshot_monitor_outlined,
+                              label: context.l10n.scoreResultShortLabel,
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => ScoreResultPreviewPage(
                                       initialSongId: _config.music.songId,
                                       initialDifficulty:
                                           _config.music.difficulty,

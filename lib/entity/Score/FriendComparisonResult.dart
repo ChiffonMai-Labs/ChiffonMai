@@ -7,7 +7,7 @@ class ChartComparisonItem {
   final int levelIndex;
   final String levelLabel; // "Master", "Expert" 等
   final double ds;
-  final String type; // "SD" / "DX"
+  final String type; // 数据源返回的谱面类型
   final double myAchievements;
   final double friendAchievements;
   final int myRa;
@@ -73,6 +73,7 @@ class ComparisonResult {
   final int friendRating; // 好友 Rating
   final int myRating; // 我的 Rating
   final CooperativeBest50? cooperativeBest50;
+  final Map<String, Map<String, dynamic>> friendRecordsByKey;
 
   ComparisonResult({
     this.myAccountId = '',
@@ -87,5 +88,6 @@ class ComparisonResult {
     required this.friendRating,
     required this.myRating,
     this.cooperativeBest50,
+    this.friendRecordsByKey = const {},
   });
 }

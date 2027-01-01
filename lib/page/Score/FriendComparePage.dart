@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:my_first_flutter_app/manager/DivingFish/ProberException.dart';
 import 'package:my_first_flutter_app/service/Score/FriendCompareService.dart';
+import 'package:my_first_flutter_app/service/Score/RivalSnapshotStore.dart';
 import 'package:my_first_flutter_app/service/Score/FriendCompareExportService.dart';
 import 'package:my_first_flutter_app/service/System/BackgroundExportService.dart';
 import 'package:my_first_flutter_app/entity/Score/FriendComparisonResult.dart';
@@ -65,11 +66,50 @@ class _FriendComparePageState extends State<FriendComparePage> {
   // 历史记录
   List<Map<String, dynamic>> _history = [];
 
+  // 当前保存的对战好友 ID 集合
+  Set<String> _savedRivalIds = const {};
+
   @override
   void initState() {
     super.initState();
+    RivalSnapshotStore.instance.revision.addListener(_loadSavedRivals);
     _loadCachedQQ();
     _loadHistory();
+    _loadSavedRivals();
+  }
+
+  Future<void> _loadSavedRivals() async {
+    final rivals = await RivalSnapshotStore.instance.listRivals();
+    if (!mounted) return;
+    setState(() => _savedRivalIds = rivals.map((r) => r.id).toSet());
+  }
+
+  Future<void> _pinAsRival(ComparisonResult result) async {
+    final friendId = (_currentFriendQQ ?? _qqController.text).trim();
+    if (friendId.isEmpty) return;
+    final saved = await RivalSnapshotStore.instance.saveFromComparison(
+      friendId: friendId,
+      friendSourceKey: _friendSource.key,
+      comparison: result,
+    );
+    if (!mounted) return;
+    setState(() => _savedRivalIds = {..._savedRivalIds, saved.id});
+    AppToast.show(
+      context.l10n.rivalSavedToast(result.friendNickname),
+      tone: AppToastTone.success,
+    );
+  }
+
+  Future<void> _openRivalManager() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const _RivalManagerSheet(),
+    );
+    if (mounted) await _loadSavedRivals();
   }
 
   Future<void> _loadCachedQQ() async {
@@ -111,6 +151,7 @@ class _FriendComparePageState extends State<FriendComparePage> {
 
   @override
   void dispose() {
+    RivalSnapshotStore.instance.revision.removeListener(_loadSavedRivals);
     _qqController.dispose();
     super.dispose();
   }
@@ -268,6 +309,11 @@ class _FriendComparePageState extends State<FriendComparePage> {
     return BackgroundPageScaffold(
       title: context.l10n.featureFriendComparison,
       actions: [
+        IconButton(
+          tooltip: context.l10n.rivalManageTitle,
+          icon: const Icon(Icons.star_outline_rounded, size: 20),
+          onPressed: _openRivalManager,
+        ),
         if (!_isLoading) const CabinetDataAction(CabinetSection.friends),
         if (result != null)
           IconButton(
@@ -811,6 +857,38 @@ class _FriendComparePageState extends State<FriendComparePage> {
                   AppColors.errorRed(brightness)),
             ],
           ),
+          if ((_currentFriendQQ ?? '').trim().isNotEmpty &&
+              result.friendRecordsByKey.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Builder(builder: (ctx) {
+                final rivalId =
+                    '${_friendSource.key}_${(_currentFriendQQ ?? '').trim()}';
+                final saved = _savedRivalIds.contains(rivalId);
+                return FilledButton.tonalIcon(
+                  onPressed: () => _pinAsRival(result),
+                  style: FilledButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    shape: RoundedRectangleBorder(
+                      borderRadius:
+                          BorderRadius.circular(AppDesignTokens.radiusSmall),
+                    ),
+                  ),
+                  icon: Icon(
+                    saved ? Icons.sync_rounded : Icons.star_rounded,
+                    size: 16,
+                  ),
+                  label: Text(
+                    saved
+                        ? ctx.l10n.rivalUpdateSnapshotAction
+                        : ctx.l10n.rivalSetAction,
+                    style: const TextStyle(fontSize: 12.5),
+                  ),
+                );
+              }),
+            ),
+          ],
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Divider(height: 1, color: scheme.outlineVariant),
@@ -1173,6 +1251,201 @@ class _FriendComparePageState extends State<FriendComparePage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 本地对战好友管理底部面板。
+class _RivalManagerSheet extends StatefulWidget {
+  const _RivalManagerSheet();
+
+  @override
+  State<_RivalManagerSheet> createState() => _RivalManagerSheetState();
+}
+
+class _RivalManagerSheetState extends State<_RivalManagerSheet> {
+  List<SavedRivalProfile> _rivals = const [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final list = await RivalSnapshotStore.instance.listRivals();
+    if (!mounted) return;
+    setState(() {
+      _rivals = list;
+      _loading = false;
+    });
+  }
+
+  Future<void> _toggle(SavedRivalProfile profile, bool enabled) async {
+    await RivalSnapshotStore.instance.toggleRivalEnabled(profile.id, enabled);
+    await _load();
+  }
+
+  Future<void> _remove(SavedRivalProfile profile) async {
+    await RivalSnapshotStore.instance.removeRival(profile.id);
+    if (!mounted) return;
+    AppToast.show(context.l10n.rivalRemovedToast, tone: AppToastTone.info);
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final safeBottom = MediaQuery.paddingOf(context).bottom;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppSurfaces.card(context),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppDesignTokens.radiusLarge),
+        ),
+      ),
+      padding: EdgeInsets.fromLTRB(20, 16, 20, 16 + safeBottom),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.rivalManageTitle,
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.rivalManageSubtitle,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 28),
+                child: Center(child: ExpressiveLoadingIndicator(size: 32)),
+              )
+            else if (_rivals.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24),
+                child: Text(
+                  l10n.rivalManageEmpty,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.5,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              )
+            else
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: _rivals.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (ctx, index) {
+                    final item = _rivals[index];
+                    final source =
+                        RefreshDataSource.tryFromKey(item.friendSourceKey);
+                    final updated = DateTime.fromMillisecondsSinceEpoch(
+                            item.updatedAtMs)
+                        .toLocal()
+                        .toString()
+                        .substring(0, 16);
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: AppSurfaces.inset(context),
+                        borderRadius:
+                            BorderRadius.circular(AppDesignTokens.radiusMedium),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item.nickname,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: scheme.onSurface,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  [
+                                    if (source != null)
+                                      context.featureText(
+                                          source.shortDisplayName),
+                                    if (item.rating > 0)
+                                      'R ${item.rating}',
+                                    l10n.rivalManageChartCount(
+                                        '${item.chartCount}'),
+                                    updated,
+                                  ].join(' · '),
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Switch.adaptive(
+                            value: item.enabled,
+                            onChanged: (v) => _toggle(item, v),
+                          ),
+                          IconButton(
+                            tooltip: l10n.rivalRemoveAction,
+                            icon: Icon(
+                              Icons.delete_outline_rounded,
+                              size: 18,
+                              color: scheme.error,
+                            ),
+                            onPressed: () => _remove(item),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

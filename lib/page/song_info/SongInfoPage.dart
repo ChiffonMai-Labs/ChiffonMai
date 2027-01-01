@@ -57,6 +57,7 @@ import 'package:my_first_flutter_app/utils/ExportQualitySelector.dart';
 import 'package:my_first_flutter_app/utils/ImageEncodeUtil.dart';
 import 'package:my_first_flutter_app/utils/PhotoLibrary.dart';
 import '../Collection/CollectionInfoPage.dart';
+import '../Collection/ScoreResultPreviewPage.dart';
 import '../Collection/TrackStartPreviewPage.dart';
 import '../../service/Collection/SubMonitorPresetStore.dart';
 import '../ChartPlay/SongPvPage.dart';
@@ -98,6 +99,8 @@ import 'package:my_first_flutter_app/widgets/BackgroundPageScaffold.dart';
 import 'package:my_first_flutter_app/widgets/AppHeader.dart';
 import 'package:my_first_flutter_app/widgets/NextPlayAddDialog.dart';
 import 'package:my_first_flutter_app/widgets/ChartHistorySection.dart';
+import 'package:my_first_flutter_app/widgets/ChartLastPlayStrip.dart';
+import 'package:my_first_flutter_app/widgets/RivalChartStrip.dart';
 import 'package:my_first_flutter_app/widgets/ChartTimedNotes.dart';
 import 'package:my_first_flutter_app/widgets/CommunityAvatar.dart';
 import '../../widgets/MarqueeText.dart';
@@ -648,6 +651,35 @@ class _SongInfoPageState extends State<_SongInfoView> {
                                           // 卡片本身不重新入场。
                                           _buildBestScoreCard(
                                               userRecord, basicInfo, levels),
+                                          Builder(builder: (_) {
+                                            final sid =
+                                                int.tryParse(widget.songId) ??
+                                                    0;
+                                            final myAch = userRecord == null
+                                                ? null
+                                                : double.tryParse(
+                                                    '${userRecord['achievements']}');
+                                            final myDx = userRecord == null
+                                                ? null
+                                                : int.tryParse(
+                                                    '${userRecord['dxScore'] ?? userRecord['dx_score']}');
+                                            return Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.stretch,
+                                              children: [
+                                                RivalChartStrip(
+                                                  songId: sid,
+                                                  levelIndex: _currentDiffIndex,
+                                                  myAchievements: myAch,
+                                                  myDxScore: myDx,
+                                                ),
+                                                ChartLastPlayStrip(
+                                                  songId: sid,
+                                                  levelIndex: _currentDiffIndex,
+                                                ),
+                                              ],
+                                            );
+                                          }),
                                           const SizedBox(height: 12),
                                           _buildKeyStatsRow(currentDiffData),
                                           const SizedBox(height: 12),
