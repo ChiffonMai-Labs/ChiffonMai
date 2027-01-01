@@ -167,6 +167,7 @@ class _UserScoreSearchPageState extends State<UserScoreSearchPage> {
   bool _isCoverMode = false;
 
   // 筛选条件：每项都可多选，空列表表示全部
+  bool _filtersExpanded = false;
   final Map<String, List<String>> _filterConditions = {
     '版本筛选': [],
     '定数筛选': [],
@@ -1137,44 +1138,138 @@ class _UserScoreSearchPageState extends State<UserScoreSearchPage> {
   static const double _distributionBarGap = 3;
   static const int _maxDistributionBuckets = 6;
 
-  // 横向滑动的筛选胶囊
+  int get _activeFilterCount =>
+      _filterConditions.values.where((values) => values.isNotEmpty).length;
+
+  // 可折叠的横向筛选胶囊（已位于 CustomScrollView 内，上滑也会自动收走）
   Widget _buildFilterRow() {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      clipBehavior: Clip.none,
-      child: Row(
-        children: [
-          FilterPill(
-            label: context.l10n.flowVersion,
-            value: _filterSummary('版本筛选', _formatVersion),
-            onTap: _showVersionFilterDialog,
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final activeCount = _activeFilterCount;
+    final toggleLabel = activeCount > 0
+        ? l10n.issueFilterSummaryCount('$activeCount')
+        : (_filtersExpanded
+            ? l10n.issueFilterCollapse
+            : l10n.issueFilterExpand);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            PressScale(
+              scale: 0.96,
+              child: Material(
+                color: _filtersExpanded || activeCount > 0
+                    ? scheme.primaryContainer
+                    : AppSurfaces.track(context),
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusPill),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  splashFactory: NoSplash.splashFactory,
+                  highlightColor: Colors.transparent,
+                  onTap: () =>
+                      setState(() => _filtersExpanded = !_filtersExpanded),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.tune_rounded,
+                          size: 14,
+                          color: _filtersExpanded || activeCount > 0
+                              ? scheme.onPrimaryContainer
+                              : scheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          toggleLabel,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: _filtersExpanded || activeCount > 0
+                                ? scheme.onPrimaryContainer
+                                : scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Icon(
+                          _filtersExpanded
+                              ? Icons.expand_less_rounded
+                              : Icons.expand_more_rounded,
+                          size: 15,
+                          color: _filtersExpanded || activeCount > 0
+                              ? scheme.onPrimaryContainer
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const Spacer(),
+            Text(
+              l10n.flowP0Entries((_visibleSongs.length).toString()),
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+        AnimatedSize(
+          duration: AppDesignTokens.motion(
+            context,
+            AppDesignTokens.fastMotion,
           ),
-          const SizedBox(width: 6),
-          FilterPill(
-            label: context.l10n.flowConstant,
-            value: _filterSummary('定数筛选', _dsRangeLabel),
-            onTap: _showDsFilterDialog,
-          ),
-          const SizedBox(width: 6),
-          FilterPill(
-            label: context.l10n.flowDifficulty,
-            value: _filterSummary('难度筛选', (value) => value),
-            onTap: _showDifficultyFilterDialog,
-          ),
-          const SizedBox(width: 6),
-          FilterPill(
-            label: context.l10n.flowAchievement2,
-            value: _filterSummary('达成率筛选', _achievementRangeLabel),
-            onTap: _showAchievementFilterDialog,
-          ),
-          const SizedBox(width: 6),
-          FilterPill(
-            label: context.l10n.flowComboSync,
-            value: _filterSummary('连击/同步筛选', (value) => value),
-            onTap: _showComboFilterDialog,
-          ),
-        ],
-      ),
+          curve: AppDesignTokens.emphasizedCurve,
+          alignment: Alignment.topCenter,
+          child: !_filtersExpanded
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    clipBehavior: Clip.none,
+                    child: Row(
+                      children: [
+                        FilterPill(
+                          label: l10n.flowVersion,
+                          value: _filterSummary('版本筛选', _formatVersion),
+                          onTap: _showVersionFilterDialog,
+                        ),
+                        const SizedBox(width: 6),
+                        FilterPill(
+                          label: l10n.flowConstant,
+                          value: _filterSummary('定数筛选', _dsRangeLabel),
+                          onTap: _showDsFilterDialog,
+                        ),
+                        const SizedBox(width: 6),
+                        FilterPill(
+                          label: l10n.flowDifficulty,
+                          value: _filterSummary('难度筛选', (value) => value),
+                          onTap: _showDifficultyFilterDialog,
+                        ),
+                        const SizedBox(width: 6),
+                        FilterPill(
+                          label: l10n.flowAchievement2,
+                          value: _filterSummary(
+                              '达成率筛选', _achievementRangeLabel),
+                          onTap: _showAchievementFilterDialog,
+                        ),
+                        const SizedBox(width: 6),
+                        FilterPill(
+                          label: l10n.flowComboSync,
+                          value:
+                              _filterSummary('连击/同步筛选', (value) => value),
+                          onTap: _showComboFilterDialog,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+        ),
+      ],
     );
   }
 

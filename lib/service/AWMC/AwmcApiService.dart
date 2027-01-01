@@ -213,6 +213,15 @@ class AwmcApiService {
           });
 
   // ==================== 底层请求 ====================
+  static Future<AwmcCallResult> fetchCircleDirectoryRanking({int limit = 50}) =>
+      _call('GET', '/community/circles/ranking?limit=$limit', token: '');
+
+  static Future<AwmcCallResult> searchCircleDirectory(String query,
+          {int limit = 30}) =>
+      _call('GET',
+          '/community/circles/search?q=${Uri.encodeQueryComponent(query)}&limit=$limit',
+          token: '');
+
   static Future<AwmcCallResult> _call(
     String method,
     String path, {

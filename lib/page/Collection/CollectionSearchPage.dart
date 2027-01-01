@@ -41,6 +41,7 @@ class _CollectionSearchPageState extends State<CollectionSearchPage> {
   bool _filterSongRequired = false;
   // 筛选：仅显示已同步为持有的收藏品
   bool _filterOwnedOnly = false;
+  bool _filtersExpanded = false;
   AwmcOwnedCollectionSnapshot? _ownedSnapshot;
   // 排序：ID倒序（默认正序）
   bool _sortDescending = false;
@@ -494,67 +495,157 @@ class _CollectionSearchPageState extends State<CollectionSearchPage> {
     );
   }
 
+  int get _activeFilterCount {
+    var count = 0;
+    if (_hasSongRequirements && _filterSongRequired) count++;
+    if (_supportsOwnedStatus && _filterOwnedOnly) count++;
+    if (_selectedType == 'trophies' &&
+        _selectedColors.isNotEmpty &&
+        _selectedColors.length < _colorOptions.length) {
+      count++;
+    }
+    if (_sortDescending) count++;
+    return count;
+  }
+
   Widget _buildFilters() {
+    final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final colorCount = _selectedColors.length == _colorOptions.length
         ? 0
         : _selectedColors.length;
-    return Row(
+    final activeCount = _activeFilterCount;
+    final toggleLabel = activeCount > 0
+        ? l10n.issueFilterSummaryCount('$activeCount')
+        : (_filtersExpanded
+            ? l10n.issueFilterCollapse
+            : l10n.issueFilterExpand);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.hardEdge,
-            child: Row(
-              children: [
-                if (_hasSongRequirements)
-                  FilterPill(
-                    label: context.l10n.flowSongRequirements,
-                    selected: _filterSongRequired,
-                    onTap: _toggleSongRequiredFilter,
+        Row(
+          children: [
+            PressScale(
+              scale: 0.96,
+              child: Material(
+                color: _filtersExpanded || activeCount > 0
+                    ? scheme.primaryContainer
+                    : AppSurfaces.track(context),
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusPill),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  splashFactory: NoSplash.splashFactory,
+                  highlightColor: Colors.transparent,
+                  onTap: () =>
+                      setState(() => _filtersExpanded = !_filtersExpanded),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.tune_rounded,
+                          size: 14,
+                          color: _filtersExpanded || activeCount > 0
+                              ? scheme.onPrimaryContainer
+                              : scheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          toggleLabel,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: _filtersExpanded || activeCount > 0
+                                ? scheme.onPrimaryContainer
+                                : scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Icon(
+                          _filtersExpanded
+                              ? Icons.expand_less_rounded
+                              : Icons.expand_more_rounded,
+                          size: 15,
+                          color: _filtersExpanded || activeCount > 0
+                              ? scheme.onPrimaryContainer
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
                   ),
-                if (_supportsOwnedStatus) ...[
-                  if (_hasSongRequirements) const SizedBox(width: 6),
-                  FilterPill(
-                    label: context.l10n.collectionOwnedFilterOnly,
-                    selected: _filterOwnedOnly,
-                    onTap: _toggleOwnedFilter,
-                  ),
-                ],
-                if (_selectedType == 'trophies') ...[
-                  if (_hasSongRequirements || _supportsOwnedStatus)
-                    const SizedBox(width: 6),
-                  FilterPill(
-                    label: context.l10n.flowBackgroundColor,
-                    value: colorCount > 0
-                        ? context.l10n.flowP0Types((colorCount).toString())
-                        : null,
-                    onTap: _showColorFilterDialog,
-                  ),
-                ],
-                if (_hasSongRequirements ||
-                    _supportsOwnedStatus ||
-                    _selectedType == 'trophies')
-                  const SizedBox(width: 6),
-                FilterPill(
-                  label: _sortDescending
-                      ? context.l10n.flowIDDescending
-                      : context.l10n.flowIDAscending,
-                  selected: _sortDescending,
-                  onTap: _toggleSortOrder,
                 ),
-              ],
+              ),
             ),
-          ),
+            const Spacer(),
+            Text(
+              l10n.flowP0Items((_searchResults.length).toString()),
+              style: AppTheme.number(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 10),
-        Text(
-          context.l10n.flowP0Items((_searchResults.length).toString()),
-          style: AppTheme.number(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: scheme.onSurfaceVariant,
+        AnimatedSize(
+          duration: AppDesignTokens.motion(
+            context,
+            AppDesignTokens.fastMotion,
           ),
+          curve: AppDesignTokens.emphasizedCurve,
+          alignment: Alignment.topCenter,
+          child: !_filtersExpanded
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    clipBehavior: Clip.hardEdge,
+                    child: Row(
+                      children: [
+                        if (_hasSongRequirements)
+                          FilterPill(
+                            label: l10n.flowSongRequirements,
+                            selected: _filterSongRequired,
+                            onTap: _toggleSongRequiredFilter,
+                          ),
+                        if (_supportsOwnedStatus) ...[
+                          if (_hasSongRequirements) const SizedBox(width: 6),
+                          FilterPill(
+                            label: l10n.collectionOwnedFilterOnly,
+                            selected: _filterOwnedOnly,
+                            onTap: _toggleOwnedFilter,
+                          ),
+                        ],
+                        if (_selectedType == 'trophies') ...[
+                          if (_hasSongRequirements || _supportsOwnedStatus)
+                            const SizedBox(width: 6),
+                          FilterPill(
+                            label: l10n.flowBackgroundColor,
+                            value: colorCount > 0
+                                ? l10n.flowP0Types((colorCount).toString())
+                                : null,
+                            onTap: _showColorFilterDialog,
+                          ),
+                        ],
+                        if (_hasSongRequirements ||
+                            _supportsOwnedStatus ||
+                            _selectedType == 'trophies')
+                          const SizedBox(width: 6),
+                        FilterPill(
+                          label: _sortDescending
+                              ? l10n.flowIDDescending
+                              : l10n.flowIDAscending,
+                          selected: _sortDescending,
+                          onTap: _toggleSortOrder,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
         ),
       ],
     );
@@ -775,45 +866,45 @@ class _CollectionSearchPageState extends State<CollectionSearchPage> {
     );
   }
 
-  Widget _buildResults() {
+  Widget _buildResultsSliver() {
     final scheme = Theme.of(context).colorScheme;
     final bottom =
         AppDesignTokens.gutter + MediaQuery.paddingOf(context).bottom;
     const horizontal = AppDesignTokens.gutter;
     if (_searchResults.isEmpty) {
       if (_isSearching) {
-        return const SingleChildScrollView(
-          key: ValueKey('loading'),
-          physics: NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.symmetric(horizontal: horizontal),
-          child: ProgressListSkeleton(),
+        return const SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: horizontal),
+            child: ProgressListSkeleton(),
+          ),
         );
       }
-      return Center(
-        key: const ValueKey('empty'),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.inventory_2_outlined,
-                size: 40, color: scheme.onSurfaceVariant),
-            const SizedBox(height: 10),
-            Text(
-              context.l10n.flowNoMatchingCollectibles,
-              style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
-            ),
-          ],
+      return SliverFillRemaining(
+        hasScrollBody: false,
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.inventory_2_outlined,
+                  size: 40, color: scheme.onSurfaceVariant),
+              const SizedBox(height: 10),
+              Text(
+                context.l10n.flowNoMatchingCollectibles,
+                style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
+              ),
+            ],
+          ),
         ),
       );
     }
     final results = _searchResults;
-    final key = ValueKey(
-        '$_selectedType-$_sortDescending-$_filterSongRequired-$_filterOwnedOnly-results');
-    return ListView.builder(
-      key: key,
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+    return SliverPadding(
       padding: EdgeInsets.fromLTRB(horizontal, 0, horizontal, bottom),
-      itemCount: results.length,
-      itemBuilder: (context, index) => _buildListCard(results[index], index),
+      sliver: SliverList.builder(
+        itemCount: results.length,
+        itemBuilder: (context, index) => _buildListCard(results[index], index),
+      ),
     );
   }
 
@@ -843,52 +934,54 @@ class _CollectionSearchPageState extends State<CollectionSearchPage> {
         ),
       ],
       resizeToAvoidBottomInset: false, // 防止键盘弹出时调整布局
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-                AppDesignTokens.gutter, 4, AppDesignTokens.gutter, 8),
+      child: CustomScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        slivers: [
+          SliverToBoxAdapter(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildSearchField(),
-                const SizedBox(height: 10),
-                SegmentedTabs(
-                  height: 40,
-                  items: [
-                    for (final option in _typeOptions)
-                      SegmentedTabItem(context.featureText(option['label']!)),
-                  ],
-                  selectedIndex: _typeOptions
-                      .indexWhere((o) => o['value'] == _selectedType),
-                  onChanged: (index) =>
-                      _switchType(_typeOptions[index]['value']!),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                      AppDesignTokens.gutter, 4, AppDesignTokens.gutter, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildSearchField(),
+                      const SizedBox(height: 10),
+                      SegmentedTabs(
+                        height: 40,
+                        items: [
+                          for (final option in _typeOptions)
+                            SegmentedTabItem(
+                                context.featureText(option['label']!)),
+                        ],
+                        selectedIndex: _typeOptions
+                            .indexWhere((o) => o['value'] == _selectedType),
+                        onChanged: (index) =>
+                            _switchType(_typeOptions[index]['value']!),
+                      ),
+                      const SizedBox(height: 8),
+                      _buildFilters(),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 8),
-                _buildFilters(),
+                // 刷新已有结果时不清屏，只亮一条细进度条。
+                SizedBox(
+                  height: 2,
+                  child: _isSearching && _searchResults.isNotEmpty
+                      ? SmoothLinearProgressIndicator(
+                          minHeight: 2,
+                          backgroundColor: Colors.transparent,
+                          valueColor: AlwaysStoppedAnimation(scheme.primary),
+                        )
+                      : null,
+                ),
+                const SizedBox(height: 6),
               ],
             ),
           ),
-          // 刷新已有结果时不清屏，只亮一条细进度条。
-          SizedBox(
-            height: 2,
-            child: _isSearching && _searchResults.isNotEmpty
-                ? SmoothLinearProgressIndicator(
-                    minHeight: 2,
-                    backgroundColor: Colors.transparent,
-                    valueColor: AlwaysStoppedAnimation(scheme.primary),
-                  )
-                : null,
-          ),
-          const SizedBox(height: 6),
-          Expanded(
-            child: AnimatedSwitcher(
-              duration: AppDesignTokens.motion(
-                  context, const Duration(milliseconds: 220)),
-              child: _buildResults(),
-            ),
-          ),
+          _buildResultsSliver(),
         ],
       ),
     );

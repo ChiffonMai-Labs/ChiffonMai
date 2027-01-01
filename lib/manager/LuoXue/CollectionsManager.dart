@@ -157,6 +157,35 @@ class CollectionsManager {
           for (final entry in _catalogEntries(response[type]))
             entry['id']: entry,
       };
+      if (type == 'trophies') {
+        try {
+          final data = await _fetchJson(Uri.parse(ApiUrls.AwmcCollectionExportUrl)
+              .replace(queryParameters: {'format': 'json', 'type': 'Title'}));
+          final items = data['items'];
+          if (items is! List ||
+              (data['total'] != null && items.length != data['total'])) {
+            throw const FormatException('称号列表不完整');
+          }
+          const tiers = {
+            'NORMAL': 'Normal',
+            'BRONZE': 'Bronze',
+            'SILVER': 'Silver',
+            'GOLD': 'Gold',
+            'RAINBOW': 'Rainbow',
+          };
+          final pattern = RegExp(r'^\d{1,9}$');
+          for (final item in items) {
+            if (item is! Map || item['type'] != 'Title') continue;
+            final id = '${item['gameId']}';
+            final color = tiers['${item['tier']}'.toUpperCase()];
+            if (color == null || !pattern.hasMatch(id)) continue;
+            final trophy = merged[int.parse(id)];
+            if (trophy != null) trophy['color'] = color;
+          }
+        } catch (error) {
+          debugPrint('保留落雪称号品质: $error');
+        }
+      }
       return _parseCatalog(type, {type: merged.values.toList()});
     }
 
