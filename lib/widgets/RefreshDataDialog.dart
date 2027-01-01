@@ -988,7 +988,9 @@ Future<RankingUploadException?> _refreshAwmcNetDataWithProgressImpl(
       await RankingRemoval.flush(settingsPrefs, userId);
     }
   } on RankingUploadException catch (e) {
-    rankingFailure = e;
+    rankingFailure = e.issue == RankingUploadIssue.awmcAuthorization
+        ? RankingUploadException(e.message, e.issue, awmcQq: qq)
+        : e;
   }
 
   if (rankingFailure != null) {

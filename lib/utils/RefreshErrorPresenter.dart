@@ -9,6 +9,7 @@ import '../widgets/ErrorMessageDialog.dart';
 import '../widgets/AppDialogs.dart';
 import '../widgets/AppToast.dart';
 import '../widgets/DivingFishAuthorizationDialog.dart';
+import '../widgets/AccountAuthorizationDialog.dart';
 import '../service/Account/AccountSwitchService.dart';
 import '../service/RankingList/RankingUploadGuard.dart';
 
@@ -35,6 +36,12 @@ Future<void> presentRefreshError(
   }
   // 排行榜上传没有完成：成绩已经刷新保存，单独说明原因，不当作刷新失败
   if (error is RankingUploadException) {
+    if (error.issue == RankingUploadIssue.awmcAuthorization &&
+        error.awmcQq != null) {
+      await showAccountAuthorizationDialog(context,
+          luoxue: false, rankingQq: error.awmcQq);
+      return;
+    }
     final l = context.l10n;
     final help = ErrorRecovery.resolve(AppErrorMapper.from(error), l);
     final lead = error.isRemoval ? l.flowDataRefreshed : l.rankingUploadIncompleteLead;

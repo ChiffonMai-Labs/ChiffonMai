@@ -20,6 +20,7 @@ enum RankingGuardState { normal, frozen, blacklisted }
 
 /// 排行榜上传没有完成的原因类别，决定独立对话框的语气。
 enum RankingUploadIssue {
+  awmcAuthorization,
   rejected,
   frozen,
   blacklisted,
@@ -36,9 +37,13 @@ class RankingUploadException implements Exception {
   final RankingUploadIssue issue;
   final bool isRemoval;
 
-  const RankingUploadException(this.message, this.issue, {this.isRemoval = false});
+  final String? awmcQq;
+
+  const RankingUploadException(this.message, this.issue,
+      {this.isRemoval = false, this.awmcQq});
 
   static RankingUploadIssue issueOf(String? code) => switch (code) {
+        'AWMC_OAUTH_REQUIRED' => RankingUploadIssue.awmcAuthorization,
         'UPLOAD_REJECTED' => RankingUploadIssue.rejected,
         'RANKING_FROZEN' => RankingUploadIssue.frozen,
         'RANKING_BLACKLISTED' => RankingUploadIssue.blacklisted,
@@ -239,13 +244,20 @@ class RankingUploadGuard {
   }) async {
     lastBlockedCode = null;
     try {
+      final awmc = playerId.startsWith('awmc:');
+      final auth = awmc
+          ? await AwmcForumOAuthManager.authHeaders(playerId.substring(5))
+          : const <String, String>{};
+      if (awmc && auth.isEmpty) {
+        return RankingPrecheckResult.blocked(
+            'AWMC_OAUTH_REQUIRED', appL10n.helpAwmcAuthTitle);
+      }
       final response = await ApiClient.postGzip(
         Uri.parse(ApiUrls.UploadGuardCheckUrl),
         headers: {
           ...await _headers(),
           ...seasonHeaders(songs),
-          if (playerId.startsWith('awmc:'))
-            ...await AwmcForumOAuthManager.authHeaders(playerId.substring(5)),
+          ...auth,
         },
         body: {
           'playerId': playerId,
@@ -290,7 +302,18 @@ class RankingUploadGuard {
     Map<String, dynamic>? body, {
     Map<String, String> titles = const {},
   }) {
-    final code = body?['code'] as String?;
+    final code = body?['code']?.toString();
+    // 预检和两种榜单写入共用，普通网络错误或其他来源的 401 不触发授权。
+    if (playerId.startsWith('awmc:') &&
+        (code == 'AWMC_OAUTH_REQUIRED' ||
+            body?['errorCode'] == 'AUTH-AWMC-OAUTH-REQUIRED' ||
+            (statusCode == 403 &&
+                (code == 'OWNER_MISMATCH' ||
+                    body?['errorCode'] == 'AUTH-OWNER-MISMATCH')))) {
+      lastBlockedCode = 'AWMC_OAUTH_REQUIRED';
+      return RankingPrecheckResult.blocked(
+          lastBlockedCode, appL10n.helpAwmcAuthTitle);
+    }
     if (const {
       'RANKING_FROZEN',
       'RANKING_BLACKLISTED',

@@ -54,6 +54,7 @@ Future<AccountAuthorizationResult> showAccountAuthorizationDialog(
   BuildContext context, {
   required bool luoxue,
   bool addingNewAccount = false,
+  String? rankingQq,
 }) async {
   if (_accountAuthDialogOpen) {
     return const AccountAuthorizationResult(
@@ -73,6 +74,7 @@ Future<AccountAuthorizationResult> showAccountAuthorizationDialog(
         builder: (_) => _AccountAuthorizationDialog(
           luoxue: luoxue,
           addingNewAccount: addingNewAccount,
+          rankingQq: rankingQq,
           onInitialStateResolved: ({
             required bool hadBeforeResolved,
             required String resolvedAwmcQq,
@@ -221,10 +223,12 @@ class _AccountAuthorizationDialog extends StatefulWidget {
   const _AccountAuthorizationDialog({
     required this.luoxue,
     this.addingNewAccount = false,
+    this.rankingQq,
     this.onInitialStateResolved,
   });
   final bool luoxue;
   final bool addingNewAccount;
+  final String? rankingQq;
   final void Function({
     required bool hadBeforeResolved,
     required String resolvedAwmcQq,
@@ -260,11 +264,16 @@ class _AccountAuthorizationDialogState
   bool _hasSavedLuoXueToken = false;
 
   bool get _hasBoundAwmcQq => RegExp(r'^\d{5,12}$').hasMatch(_boundAwmcQq);
+  final _initialRevision = AccountSwitchService.revision;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (widget.rankingQq != null) {
+      _loadingInitial = false;
+      return;
+    }
     _loadingInitial = !widget.addingNewAccount;
     if (widget.addingNewAccount) {
       widget.onInitialStateResolved?.call(
@@ -520,7 +529,8 @@ class _AccountAuthorizationDialogState
     if (res.session == null) {
       setState(() {
         _awmcOAuthStarting = false;
-        _awmcOAuthError = ErrorRecovery.authorization(res.error, context.l10n);
+        _awmcOAuthError = ErrorRecovery.authorization(
+            widget.rankingQq == null ? res.error : null, context.l10n);
       });
       AppToast.show(_awmcOAuthError!, tone: AppToastTone.error);
       return;
@@ -564,17 +574,33 @@ class _AccountAuthorizationDialogState
           return;
         case AwmcForumOAuthPollStatus.completed:
           _stopAwmcOAuth(clearError: true);
+          // 从排行榜恢复时只允许续期原账号，避免浏览器的其他登录覆盖当前绑定。
+          final expected = widget.rankingQq;
+          if (expected != null && result.qq != expected) {
+            setState(() => _awmcOAuthError = context.l10n.rankingAwmcMismatch);
+            return;
+          }
           setState(() {
             _boundAwmcQq = result.qq;
             _hasAwmcOAuthToken = result.authToken.isNotEmpty;
             _saving = true;
           });
           try {
-            final alreadyExisted =
-                await AccountStore.hasAccount(
+            final alreadyExisted = widget.addingNewAccount &&
+                (await AccountStore.hasAccount(
                         RefreshDataSource.awmc, result.qq) ||
                     await AccountCredentialVault.hasAccount(
-                        RefreshDataSource.awmc, result.qq);
+                        RefreshDataSource.awmc, result.qq));
+            if (!mounted) return;
+            if (expected != null &&
+                (AccountSwitchService.revision != _initialRevision ||
+                    AccountSwitchService.isBusy)) {
+              setState(() {
+                _saving = false;
+                _awmcOAuthError = context.l10n.helpAccountCheck;
+              });
+              return;
+            }
             await _persistAwmcQq(
               result.qq,
               authToken: result.authToken,
@@ -605,7 +631,9 @@ class _AccountAuthorizationDialogState
             final label = result.username.isNotEmpty
                 ? '${result.username}（QQ ${result.qq}）'
                 : 'QQ ${result.qq}';
-            AppToast.show('已通过 AWMC 论坛授权绑定 $label',
+            AppToast.show(expected == null
+                ? '已通过 AWMC 论坛授权绑定 $label'
+                : context.l10n.flowAuthorizedYouCanNowRefreshData,
                 tone: AppToastTone.success);
             Navigator.of(context).pop<String?>(result.qq);
           } catch (_) {
@@ -618,7 +646,11 @@ class _AccountAuthorizationDialogState
           return;
         case AwmcForumOAuthPollStatus.failed:
         case AwmcForumOAuthPollStatus.expired:
-          final msg = ErrorRecovery.authorization(result.error, context.l10n);
+          final msg = widget.rankingQq == null
+              ? ErrorRecovery.authorization(result.error, context.l10n)
+              : result.status == AwmcForumOAuthPollStatus.expired
+                  ? context.l10n.qqPlayerExpired
+                  : ErrorRecovery.authorization(null, context.l10n);
           setState(() {
             _stopAwmcOAuth();
             _awmcOAuthError = msg;
@@ -733,6 +765,55 @@ class _AccountAuthorizationDialogState
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final l10n = context.l10n;
+    final qq = widget.rankingQq;
+    if (qq != null) {
+      final session = _awmcOAuthSession;
+      return PopScope(
+        canPop: !_saving,
+        child: AppAlertDialog(
+          title: Text(l10n.rankingUploadIncompleteTitle),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.rankingUploadIncompleteLead),
+                const SizedBox(height: 12),
+                Text(l10n.rankingAwmcReauthorize(qq)),
+                if (session != null) ...[
+                  const SizedBox(height: 12),
+                  Text(l10n.qqPlayerOAuthWaiting),
+                ],
+                if (_awmcOAuthError != null) ...[
+                  const SizedBox(height: 12),
+                  Text(_awmcOAuthError!, style: TextStyle(color: scheme.error)),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: _saving ? null : () => Navigator.of(context).pop(),
+              child: Text(session == null
+                  ? l10n.featureClose
+                  : l10n.qqPlayerOAuthCancel),
+            ),
+            FilledButton(
+              onPressed: _saving || _awmcOAuthStarting
+                  ? null
+                  : session == null
+                      ? _startAwmcOAuth
+                      : () => _openAwmcOAuthUrl(session.authorizeUrl),
+              child: Text(_saving || _awmcOAuthStarting
+                  ? l10n.flowLoading2
+                  : session == null
+                      ? l10n.flowAuthorizeAgain
+                      : l10n.qqPlayerOAuthReopen),
+            ),
+          ],
+        ),
+      );
+    }
     return PopScope(
       canPop: !_saving,
       child: AppAlertDialog(
