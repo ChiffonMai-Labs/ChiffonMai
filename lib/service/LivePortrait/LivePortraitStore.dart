@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:archive/archive_io.dart';
 import 'package:flutter/foundation.dart';
@@ -14,6 +15,39 @@ import '../../utils/ApiClient.dart';
 import '../../utils/AppError.dart';
 import '../../utils/AppTaskActivity.dart';
 import '../../widgets/LivePortraitPlayer.dart';
+import '../AWMC/AwmcCabinetData.dart';
+
+/// 首页看板搭档展示来源模式。
+enum LivePortraitHomePartnerMode {
+  manual('manual'),
+  followEquipped('follow_equipped'),
+  rotateOwned('rotate_owned');
+
+  final String key;
+  const LivePortraitHomePartnerMode(this.key);
+
+  static LivePortraitHomePartnerMode fromKey(String? raw) => switch (raw) {
+        'follow_equipped' => LivePortraitHomePartnerMode.followEquipped,
+        'rotate_owned' => LivePortraitHomePartnerMode.rotateOwned,
+        _ => LivePortraitHomePartnerMode.manual,
+      };
+}
+
+/// 首页看板搭档三种展示样式（默认沉浸舞台 + 上拉抽屉）。
+enum LivePortraitHomeStyle {
+  stageDrawer('stage_drawer'),
+  fullscreenHud('fullscreen_hud'),
+  heroHeader('hero_header');
+
+  final String key;
+  const LivePortraitHomeStyle(this.key);
+
+  static LivePortraitHomeStyle fromKey(String? raw) => switch (raw) {
+        'fullscreen_hud' => LivePortraitHomeStyle.fullscreenHud,
+        'hero_header' => LivePortraitHomeStyle.heroHeader,
+        _ => LivePortraitHomeStyle.stageDrawer,
+      };
+}
 
 /// 首页看板搭档实时配置状态（默认关闭）。
 @immutable
@@ -21,12 +55,16 @@ class LivePortraitCompanionState {
   final bool enabled;
   final String? selectedId;
   final bool voiceEnabled;
+  final LivePortraitHomeStyle homeStyle;
+  final LivePortraitHomePartnerMode homePartnerMode;
   final int revision;
 
   const LivePortraitCompanionState({
     this.enabled = false,
     this.selectedId,
     this.voiceEnabled = true,
+    this.homeStyle = LivePortraitHomeStyle.stageDrawer,
+    this.homePartnerMode = LivePortraitHomePartnerMode.manual,
     this.revision = 0,
   });
 
@@ -35,12 +73,16 @@ class LivePortraitCompanionState {
     String? selectedId,
     bool clearSelectedId = false,
     bool? voiceEnabled,
+    LivePortraitHomeStyle? homeStyle,
+    LivePortraitHomePartnerMode? homePartnerMode,
     int? revision,
   }) =>
       LivePortraitCompanionState(
         enabled: enabled ?? this.enabled,
         selectedId: clearSelectedId ? null : (selectedId ?? this.selectedId),
         voiceEnabled: voiceEnabled ?? this.voiceEnabled,
+        homeStyle: homeStyle ?? this.homeStyle,
+        homePartnerMode: homePartnerMode ?? this.homePartnerMode,
         revision: revision ?? this.revision,
       );
 }
@@ -54,6 +96,8 @@ class LivePortraitStore {
   /// 首页看板搭档共享状态：开关、当前搭档 ID 与语音开关变更都会即时通知首页与设置页。
   final ValueNotifier<LivePortraitCompanionState> companionNotifier =
       ValueNotifier(const LivePortraitCompanionState());
+
+  String? _lastRotatedId;
 
   static const int maxZipEntries = 300;
   static const int maxUncompressedBytes = 64 * 1024 * 1024;
@@ -124,7 +168,44 @@ class LivePortraitStore {
     );
   }
 
-  /// 一次性加载首页看板搭档开关、选中立绘与语音设置并同步通知监听者。
+  Future<LivePortraitHomeStyle> loadHomeStyle() async {
+    final prefs = await SharedPreferences.getInstance();
+    return LivePortraitHomeStyle.fromKey(
+      prefs.getString(CacheKeyConstant.livePortraitHomeStyle),
+    );
+  }
+
+  Future<void> saveHomeStyle(LivePortraitHomeStyle style) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(CacheKeyConstant.livePortraitHomeStyle, style.key);
+    final cur = companionNotifier.value;
+    companionNotifier.value = cur.copyWith(
+      homeStyle: style,
+      revision: cur.revision + 1,
+    );
+  }
+
+  Future<LivePortraitHomePartnerMode> loadHomePartnerMode() async {
+    final prefs = await SharedPreferences.getInstance();
+    return LivePortraitHomePartnerMode.fromKey(
+      prefs.getString(CacheKeyConstant.livePortraitHomePartnerMode),
+    );
+  }
+
+  Future<void> saveHomePartnerMode(LivePortraitHomePartnerMode mode) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      CacheKeyConstant.livePortraitHomePartnerMode,
+      mode.key,
+    );
+    final cur = companionNotifier.value;
+    companionNotifier.value = cur.copyWith(
+      homePartnerMode: mode,
+      revision: cur.revision + 1,
+    );
+  }
+
+  /// 一次性加载首页看板搭档开关、选中立绘、语音开关、展示样式与搭档来源模式并同步通知监听者。
   Future<LivePortraitCompanionState> loadCompanionState() async {
     final prefs = await SharedPreferences.getInstance();
     final enabled =
@@ -135,14 +216,97 @@ class LivePortraitStore {
         (rawSelected == null || rawSelected.isEmpty) ? null : rawSelected;
     final voiceEnabled =
         prefs.getBool(CacheKeyConstant.livePortraitVoiceEnabled) ?? true;
+    final homeStyle = LivePortraitHomeStyle.fromKey(
+      prefs.getString(CacheKeyConstant.livePortraitHomeStyle),
+    );
+    final homePartnerMode = LivePortraitHomePartnerMode.fromKey(
+      prefs.getString(CacheKeyConstant.livePortraitHomePartnerMode),
+    );
     final next = LivePortraitCompanionState(
       enabled: enabled,
       selectedId: selectedId,
       voiceEnabled: voiceEnabled,
+      homeStyle: homeStyle,
+      homePartnerMode: homePartnerMode,
       revision: companionNotifier.value.revision + 1,
     );
     companionNotifier.value = next;
     return next;
+  }
+
+  /// 根据首页搭档来源模式解析实际展示的本地立绘包。
+  Future<LivePortraitPackMeta?> resolveHomePack(
+    LivePortraitCompanionState state, {
+    AwmcPartnerOwnershipState? ownership,
+    int? randomSeed,
+  }) async {
+    final installed = await listInstalledPacks();
+    LivePortraitPackMeta? fallbackManual() =>
+        installed.where((e) => e.id == state.selectedId).firstOrNull;
+
+    if (state.homePartnerMode == LivePortraitHomePartnerMode.manual) {
+      return fallbackManual();
+    }
+
+    final own = ownership ?? await AwmcCabinetData.loadPartnerOwnershipState();
+    if (state.homePartnerMode == LivePortraitHomePartnerMode.followEquipped) {
+      final equippedId = own.equippedPartnerId;
+      if (equippedId != null && equippedId > 0) {
+        final matched =
+            installed.where((e) => e.partnerId == equippedId).firstOrNull;
+        if (matched != null) return matched;
+      }
+      return fallbackManual();
+    }
+
+    final ownedInstalled = installed
+        .where((e) => own.isOwned(e.partnerId))
+        .toList(growable: false);
+    if (ownedInstalled.isEmpty) return fallbackManual();
+    if (ownedInstalled.length == 1) {
+      _lastRotatedId = ownedInstalled.first.id;
+      return ownedInstalled.first;
+    }
+
+    final candidates = randomSeed == null && _lastRotatedId != null
+        ? ownedInstalled
+            .where((e) => e.id != _lastRotatedId)
+            .toList(growable: false)
+        : ownedInstalled;
+    final pool = candidates.isNotEmpty ? candidates : ownedInstalled;
+    final picked = pool[math.Random(randomSeed).nextInt(pool.length)];
+    if (randomSeed == null) {
+      _lastRotatedId = picked.id;
+    }
+    return picked;
+  }
+
+  /// 按远端目录回填历史已安装包缺失的 `partnerId`。
+  Future<bool> backfillPartnerIdsFromCatalog(
+    List<LivePortraitRemoteEntry> entries,
+  ) async {
+    if (entries.isEmpty) return false;
+    final partnerById = <String, int>{
+      for (final e in entries)
+        if (e.partnerId != null && e.partnerId! > 0) e.id: e.partnerId!,
+    };
+    if (partnerById.isEmpty) return false;
+    final indexed = await _readIndex();
+    var changed = false;
+    final updated = <LivePortraitPackMeta>[];
+    for (final meta in indexed) {
+      final mapped = partnerById[meta.id];
+      if (meta.partnerId == null && mapped != null) {
+        updated.add(meta.copyWith(partnerId: mapped));
+        changed = true;
+      } else {
+        updated.add(meta);
+      }
+    }
+    if (changed) {
+      await _writeIndex(updated);
+    }
+    return changed;
   }
 
   void _bumpCompanionState({
@@ -276,6 +440,7 @@ class LivePortraitStore {
       baseDirectoryPath: meta.directoryPath,
       voicePack: voicePack,
       voiceBaseDirectoryPath: voiceBaseDir,
+      voiceVersion: meta.voiceVersion,
     );
   }
 
@@ -415,6 +580,7 @@ class LivePortraitStore {
               zipFile: tempMotion,
               source: LivePortraitPackSource.remoteCache,
               version: entry.version,
+              partnerId: entry.partnerId,
               fallbackId: entry.id,
               fallbackDisplayName: entry.displayName,
               preserveVoiceFrom: existing,
@@ -450,6 +616,7 @@ class LivePortraitStore {
             meta = LivePortraitPackMeta(
               id: meta.id,
               displayName: meta.displayName,
+              partnerId: meta.partnerId ?? entry.partnerId,
               source: meta.source,
               version: meta.version,
               sizeBytes: meta.sizeBytes,
@@ -538,6 +705,7 @@ class LivePortraitStore {
     required File zipFile,
     required LivePortraitPackSource source,
     required String version,
+    int? partnerId,
     String? fallbackId,
     String? fallbackDisplayName,
     LivePortraitPackMeta? preserveVoiceFrom,
@@ -608,6 +776,7 @@ class LivePortraitStore {
         displayName: model.displayName.isNotEmpty
             ? model.displayName
             : (fallbackDisplayName ?? packId),
+        partnerId: partnerId ?? preserveVoiceFrom?.partnerId,
         source: source,
         version: version,
         sizeBytes: result.totalBytes,

@@ -11,8 +11,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/ApiUrls.dart';
 import '../../constant/CacheKeyConstant.dart';
+import '../../entity/AWMC/AwmcCabinetAppearance.dart';
 import '../../utils/ApiClient.dart';
 import '../../utils/SecureCredentialStore.dart';
+import '../Community/CommunityAvatarStore.dart';
 
 typedef AwmcOwnedItem = ({String id, String kind, String name, String? slug});
 typedef AwmcPlayRegion = ({String name, int? count});
@@ -32,6 +34,45 @@ class AwmcOwnedCollectionSnapshot {
 
   bool contains(String collectionType, int id) =>
       idsByType[collectionType]?.contains(id) ?? false;
+}
+
+/// 合并「已拥有收藏品」与「机台当前装备」后的搭档持有快照。
+///
+/// 若机台当前装备了某个搭档，即使 `item-list` 尚未同步或未包含该 ID，也自动并入已拥有集合。
+class AwmcPartnerOwnershipState {
+  final Set<int> ownedPartnerIds;
+  final int? equippedPartnerId;
+  final bool hasOwnedItemsCache;
+  final bool hasCabinetAppearanceCache;
+  final int? itemsUpdatedAtMs;
+  final int? appearanceUpdatedAtMs;
+
+  const AwmcPartnerOwnershipState({
+    required this.ownedPartnerIds,
+    this.equippedPartnerId,
+    required this.hasOwnedItemsCache,
+    required this.hasCabinetAppearanceCache,
+    this.itemsUpdatedAtMs,
+    this.appearanceUpdatedAtMs,
+  });
+
+  const AwmcPartnerOwnershipState.empty()
+      : ownedPartnerIds = const <int>{},
+        equippedPartnerId = null,
+        hasOwnedItemsCache = false,
+        hasCabinetAppearanceCache = false,
+        itemsUpdatedAtMs = null,
+        appearanceUpdatedAtMs = null;
+
+  bool get hasAnyData => hasOwnedItemsCache || equippedPartnerId != null;
+
+  bool isOwned(int? partnerId) =>
+      partnerId != null && partnerId > 0 && ownedPartnerIds.contains(partnerId);
+
+  bool isEquipped(int? partnerId) =>
+      partnerId != null &&
+      partnerId > 0 &&
+      equippedPartnerId == partnerId;
 }
 
 class AwmcCabinetData {
@@ -98,6 +139,10 @@ class AwmcCabinetData {
 
   /// 本地已持有道具缓存变更版本号，供收藏品查询与详情页实时刷新。
   static final ValueNotifier<int> ownedItemsRevision = ValueNotifier<int>(0);
+
+  /// 机台当前装扮缓存变更版本号，供动态立绘、收藏品页与首页看板实时刷新。
+  static final ValueNotifier<int> cabinetAppearanceRevision =
+      ValueNotifier<int>(0);
 
   /// 根据道具 slug 解析对应的收藏品目录类型，无法映射返回 null。
   static String? collectionTypeForSlug(String? slug) {
@@ -664,6 +709,222 @@ class AwmcCabinetData {
     return savedAt;
   }
 
+  /// 保存最近一次读取到的机台当前装备装扮（按 playerId 隔离，最多保留 10 个账号）。
+  static Future<int?> saveCachedCabinetAppearance(
+    AwmcCabinetAppearance appearance, {
+    String? playerId,
+  }) async {
+    if (!appearance.hasImportableChoices) return null;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      final existing = _readAppearanceEnvelope(prefs);
+      final byPlayer = Map<String, dynamic>.from(
+        existing['byPlayer'] is Map ? existing['byPlayer'] as Map : const {},
+      );
+      final trimmedPlayerId = playerId?.trim() ?? '';
+      final entry = <String, dynamic>{
+        'updatedAtMs': nowMs,
+        'appearance': appearance.toJson(),
+      };
+      if (trimmedPlayerId.isNotEmpty) {
+        byPlayer[trimmedPlayerId] = entry;
+        if (byPlayer.length > 10) {
+          final sortedKeys = byPlayer.keys.toList()
+            ..sort((a, b) {
+              final at = (byPlayer[a] as Map?)?['updatedAtMs'];
+              final bt = (byPlayer[b] as Map?)?['updatedAtMs'];
+              final am = at is num ? at.toInt() : 0;
+              final bm = bt is num ? bt.toInt() : 0;
+              return bm.compareTo(am);
+            });
+          for (final oldKey in sortedKeys.skip(10)) {
+            byPlayer.remove(oldKey);
+          }
+        }
+      }
+      final payload = jsonEncode(<String, dynamic>{
+        'version': 1,
+        'byPlayer': byPlayer,
+        'latest': <String, dynamic>{
+          if (trimmedPlayerId.isNotEmpty) 'playerId': trimmedPlayerId,
+          'updatedAtMs': nowMs,
+          'appearance': appearance.toJson(),
+        },
+      });
+      if (!await prefs.setString(
+        CacheKeyConstant.awmcCabinetAppearanceCache,
+        payload,
+      )) {
+        return null;
+      }
+      cabinetAppearanceRevision.value++;
+      return nowMs;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// 读取本地缓存的机台当前装备装扮。
+  /// 传入 [playerId] 时严格只返回该账号的数据，避免跨账号串号；未传时优先当前社区账号，仅在未登录时回退 latest。
+  static Future<({AwmcCabinetAppearance appearance, int updatedAtMs})?>
+      loadCachedCabinetAppearance({String? playerId}) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final envelope = _readAppearanceEnvelope(prefs);
+      if (envelope.isEmpty) return null;
+      final byPlayer = envelope['byPlayer'] is Map
+          ? envelope['byPlayer'] as Map
+          : const <dynamic, dynamic>{};
+
+      final requested = playerId?.trim() ?? '';
+      final activePlayer =
+          CommunityAvatarStore.instance.value.playerId?.trim() ?? '';
+      final targetPlayer = requested.isNotEmpty ? requested : activePlayer;
+
+      Object? rawEntry;
+      if (targetPlayer.isNotEmpty) {
+        rawEntry = byPlayer[targetPlayer];
+      } else {
+        rawEntry = envelope['latest'];
+      }
+      if (rawEntry is! Map) return null;
+      final appearance =
+          AwmcCabinetAppearance.tryFromJson(rawEntry['appearance']);
+      final rawUpdatedAt = rawEntry['updatedAtMs'];
+      final updatedAtMs = rawUpdatedAt is int
+          ? rawUpdatedAt
+          : rawUpdatedAt is num
+              ? rawUpdatedAt.toInt()
+              : null;
+      if (appearance == null || updatedAtMs == null || updatedAtMs <= 0) {
+        return null;
+      }
+      return (appearance: appearance, updatedAtMs: updatedAtMs);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// 清除机台装扮本地缓存；传入 [playerId] 时仅清除指定账号。
+  static Future<void> clearCachedCabinetAppearance({String? playerId}) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final trimmed = playerId?.trim() ?? '';
+      if (trimmed.isEmpty) {
+        await prefs.remove(CacheKeyConstant.awmcCabinetAppearanceCache);
+        cabinetAppearanceRevision.value++;
+        return;
+      }
+      final envelope = _readAppearanceEnvelope(prefs);
+      if (envelope.isEmpty) return;
+      final byPlayer = Map<String, dynamic>.from(
+        envelope['byPlayer'] is Map ? envelope['byPlayer'] as Map : const {},
+      )..remove(trimmed);
+      final latest = envelope['latest'];
+      final nextLatest = latest is Map && latest['playerId'] == trimmed
+          ? null
+          : latest;
+      final payload = jsonEncode(<String, dynamic>{
+        'version': 1,
+        'byPlayer': byPlayer,
+        if (nextLatest != null) 'latest': nextLatest,
+      });
+      await prefs.setString(
+        CacheKeyConstant.awmcCabinetAppearanceCache,
+        payload,
+      );
+      cabinetAppearanceRevision.value++;
+    } catch (_) {}
+  }
+
+  static Map<String, dynamic> _readAppearanceEnvelope(SharedPreferences prefs) {
+    final raw = prefs.getString(CacheKeyConstant.awmcCabinetAppearanceCache);
+    if (raw == null || raw.isEmpty) return const <String, dynamic>{};
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map || decoded['version'] != 1) {
+      return const <String, dynamic>{};
+    }
+    return Map<String, dynamic>.from(decoded);
+  }
+
+  /// 综合「已有收藏品缓存」「机台当前装备缓存」「全面同步资料」「社区装扮」计算搭档持有与装备状态。
+  static Future<AwmcPartnerOwnershipState> loadPartnerOwnershipState({
+    String? playerId,
+  }) async {
+    final ownedSnapshot = await loadOwnedCollectionSnapshot();
+    final owned = <int>{};
+    if (ownedSnapshot != null) {
+      owned.addAll(ownedSnapshot.idsByType['partners'] ?? const <int>{});
+      // 部分机台 item-list 不返回默认初始搭档 1（でらっくま），已同步时默认视为拥有。
+      owned.add(1);
+    }
+
+    final avatarState = CommunityAvatarStore.instance.value;
+    final requestedPlayer = playerId?.trim() ?? '';
+    final activePlayer = avatarState.playerId?.trim() ?? '';
+    final effectivePlayer =
+        requestedPlayer.isNotEmpty ? requestedPlayer : activePlayer;
+
+    int? equippedPartnerId;
+    int? appearanceUpdatedAtMs;
+    var hasCabinetAppearanceCache = false;
+
+    final cachedAppearance = await loadCachedCabinetAppearance(
+      playerId: effectivePlayer.isNotEmpty ? effectivePlayer : null,
+    );
+    if (cachedAppearance != null) {
+      hasCabinetAppearanceCache = true;
+      appearanceUpdatedAtMs = cachedAppearance.updatedAtMs;
+      final id = cachedAppearance.appearance.partnerId;
+      if (id != null && id > 0) equippedPartnerId = id;
+    }
+
+    if (equippedPartnerId == null) {
+      final profileCache = await _loadCabinetCache(
+        'awmc_account_profile_v1',
+        requireOwner: true,
+      );
+      if (profileCache != null && profileCache.data is Map) {
+        final fromProfile = AwmcCabinetAppearance.fromUserMap(
+          profileCache.data as Map,
+        )?.partnerId;
+        if (fromProfile != null && fromProfile > 0) {
+          equippedPartnerId = fromProfile;
+          appearanceUpdatedAtMs ??= profileCache.updatedAtMs;
+        }
+      }
+    }
+
+    if (equippedPartnerId == null &&
+        avatarState.travelPartner != null &&
+        (effectivePlayer.isEmpty || activePlayer == effectivePlayer)) {
+      final rawPartnerId = avatarState.travelPartner!['id'];
+      final id = switch (rawPartnerId) {
+        int n => n,
+        String text => int.tryParse(text),
+        _ => null,
+      };
+      if (id != null && id > 0) {
+        equippedPartnerId = id;
+      }
+    }
+
+    // 机台正在装备的搭档一定已拥有，直接并入已拥有集合。
+    if (equippedPartnerId != null && equippedPartnerId > 0) {
+      owned.add(equippedPartnerId);
+    }
+
+    return AwmcPartnerOwnershipState(
+      ownedPartnerIds: Set<int>.unmodifiable(owned),
+      equippedPartnerId: equippedPartnerId,
+      hasOwnedItemsCache: ownedSnapshot != null,
+      hasCabinetAppearanceCache: hasCabinetAppearanceCache,
+      itemsUpdatedAtMs: ownedSnapshot?.updatedAtMs,
+      appearanceUpdatedAtMs: appearanceUpdatedAtMs,
+    );
+  }
+
   static Future<({Object? data, int updatedAtMs})?> loadCommunitySummary(
           {required bool festa}) =>
       _loadCabinetCache(festa ? 'awmc_account_festa_v1' : 'awmc_account_circle_v1',
@@ -705,6 +966,16 @@ class AwmcCabinetData {
           }
         } else if (value is Map && value.isNotEmpty) {
           final saved = await _saveCabinetCache('awmc_account_${key}_v1', value, owner: _owner(id));
+          if (key == 'profile') {
+            final parsedAppearance = AwmcCabinetAppearance.fromUserMap(value);
+            if (parsedAppearance != null &&
+                parsedAppearance.hasImportableChoices) {
+              await saveCachedCabinetAppearance(
+                parsedAppearance,
+                playerId: 'awmc:$id',
+              );
+            }
+          }
           if (saved != null) {
             final name = value['userName'] ?? value['nickname'] ??
                 value['circleName'] ?? value['festaName'] ?? value['name'];

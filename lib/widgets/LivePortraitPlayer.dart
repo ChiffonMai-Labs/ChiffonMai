@@ -18,6 +18,7 @@ class LivePortraitBundle {
   final String? baseDirectoryPath;
   final LivePortraitVoicePack? voicePack;
   final String? voiceBaseDirectoryPath;
+  final String? voiceVersion;
 
   const LivePortraitBundle({
     required this.model,
@@ -25,13 +26,14 @@ class LivePortraitBundle {
     this.baseDirectoryPath,
     this.voicePack,
     this.voiceBaseDirectoryPath,
+    this.voiceVersion,
   });
 
   bool get hasVoice => voicePack != null && voiceBaseDirectoryPath != null;
 
   /// 资源身份标识，用于判断切换立绘或更新语音包时是否需要重建缓存。
   String get identityKey =>
-      '${model.id}|${baseDirectoryPath ?? "mem"}|${memoryImages?.length ?? 0}|${voiceBaseDirectoryPath ?? "novoice"}';
+      '${model.id}|${baseDirectoryPath ?? "mem"}|${memoryImages?.length ?? 0}|${voiceBaseDirectoryPath ?? "novoice"}|${voiceVersion ?? ""}|${voicePack?.totalVoiceCount ?? 0}|${voicePack?.transcripts.length ?? 0}';
 }
 
 /// 播放器外部控制器，用于切换动作、语义互动、指定语音试听或暂停/恢复。
@@ -144,6 +146,7 @@ class LivePortraitPlayer extends StatefulWidget {
   final bool soundEnabled;
   final bool autoPlayWelcome;
   final BoxFit fit;
+  final Alignment alignment;
   final ValueChanged<String>? onClipChanged;
   final ValueChanged<LivePortraitSemanticAction?>? onActionChanged;
   final ValueChanged<String?>? onVoiceChanged;
@@ -157,6 +160,7 @@ class LivePortraitPlayer extends StatefulWidget {
     this.soundEnabled = true,
     this.autoPlayWelcome = false,
     this.fit = BoxFit.contain,
+    this.alignment = Alignment.center,
     this.onClipChanged,
     this.onActionChanged,
     this.onVoiceChanged,
@@ -436,10 +440,12 @@ class _LivePortraitPlayerState extends State<LivePortraitPlayer>
   }
 
   /// 启动完整语义动作；`fun` 按官方机台顺序衔接 Start → Loop（自适应语音长度）→ End → Idle。
+  /// [useRichVoicePool] 为 true 时统一从去重后的全量互动台词洗牌袋抽取，避免反复切回欢迎句或打断队列。
   void _startSemanticAction(
     LivePortraitSemanticAction action, {
     required bool playVoice,
     required bool returnToDefault,
+    bool useRichVoicePool = false,
   }) {
     String? targetClip;
     _ActionPhase nextPhase;
@@ -492,20 +498,29 @@ class _LivePortraitPlayerState extends State<LivePortraitPlayer>
     _frameNotifier.bump();
 
     if (playVoice && action != LivePortraitSemanticAction.idle) {
-      final voiceKey = switch (action) {
-        LivePortraitSemanticAction.welcome => 'Navi_Welcom',
-        LivePortraitSemanticAction.sad => 'Navi_Sad_01',
-        _ => 'Navi_Fun_Loop_01',
-      };
-      unawaited(_playClipVoice(voiceKey));
+      if (useRichVoicePool) {
+        unawaited(_playDistinctInteractionVoice());
+      } else {
+        final voiceKey = switch (action) {
+          LivePortraitSemanticAction.welcome => 'Navi_Welcom',
+          LivePortraitSemanticAction.sad => 'Navi_Sad_01',
+          _ => 'Navi_Fun_Loop_01',
+        };
+        unawaited(_playClipVoice(voiceKey));
+      }
     }
   }
 
-  /// 点击立绘或点「互动」按钮：按完整语义动作加权随机选取，避免抽到超短过渡帧。
+  /// 点击立绘或点「互动」按钮：优先抽取开心/打招呼动作（避免随机抽到静默难过动作），
+  /// 并统一使用全量去重台词洗牌袋，保证每次点击都说出不一样的话。
   void _triggerRandomAction() {
-    final available = _model.availableSemanticActions
+    final nonIdle = _model.availableSemanticActions
         .where((a) => a != LivePortraitSemanticAction.idle)
         .toList();
+    final cheerful = nonIdle
+        .where((a) => a != LivePortraitSemanticAction.sad)
+        .toList();
+    final available = cheerful.isNotEmpty ? cheerful : nonIdle;
     if (available.isEmpty) {
       final custom = _model.customClips;
       if (custom.isNotEmpty) {
@@ -523,12 +538,13 @@ class _LivePortraitPlayerState extends State<LivePortraitPlayer>
         );
         _notifyClipChanged();
         _frameNotifier.bump();
-        unawaited(_playClipVoice(_activeClipName));
+        unawaited(_playDistinctInteractionVoice());
       } else {
         _startSemanticAction(
           LivePortraitSemanticAction.idle,
           playVoice: true,
           returnToDefault: false,
+          useRichVoicePool: true,
         );
       }
       return;
@@ -538,7 +554,7 @@ class _LivePortraitPlayerState extends State<LivePortraitPlayer>
     for (final action in available) {
       final count = switch (action) {
         LivePortraitSemanticAction.fun => 6,
-        LivePortraitSemanticAction.welcome => 2,
+        LivePortraitSemanticAction.welcome => 3,
         LivePortraitSemanticAction.sad => 1,
         LivePortraitSemanticAction.idle => 0,
       };
@@ -547,7 +563,12 @@ class _LivePortraitPlayerState extends State<LivePortraitPlayer>
       }
     }
     final chosen = weighted[_random.nextInt(weighted.length)];
-    _startSemanticAction(chosen, playVoice: true, returnToDefault: true);
+    _startSemanticAction(
+      chosen,
+      playVoice: true,
+      returnToDefault: true,
+      useRichVoicePool: true,
+    );
   }
 
   Future<AudioPlayer> _ensureAudioPlayer() async {
@@ -608,6 +629,19 @@ class _LivePortraitPlayerState extends State<LivePortraitPlayer>
     final chosen = _voiceShuffleBag.removeAt(0);
     _lastPlayedVoice = chosen;
     return chosen;
+  }
+
+  Future<void> _playDistinctInteractionVoice() async {
+    if (!widget.soundEnabled || !_appInForeground || !mounted) return;
+    final pack = widget.bundle.voicePack;
+    if (pack == null) return;
+    final candidates = pack.distinctInteractionCandidates;
+    if (candidates.isEmpty) return;
+
+    final chosen = candidates.length == 1
+        ? candidates.first
+        : _pickNonRepeating(candidates);
+    await _playSpecificVoice(chosen);
   }
 
   Future<void> _playClipVoice(String clipName) async {
@@ -902,6 +936,7 @@ class _LivePortraitPlayerState extends State<LivePortraitPlayer>
           activeClipName: () => _activeClipName,
           elapsedSeconds: () => _elapsedSeconds,
           fit: widget.fit,
+          alignment: widget.alignment,
           repaint: _frameNotifier,
         ),
         child: const SizedBox.expand(),
@@ -945,6 +980,7 @@ class _LivePortraitPainter extends CustomPainter {
   final String Function() activeClipName;
   final double Function() elapsedSeconds;
   final BoxFit fit;
+  final Alignment alignment;
 
   _LivePortraitPainter({
     required this.model,
@@ -955,6 +991,7 @@ class _LivePortraitPainter extends CustomPainter {
     required this.activeClipName,
     required this.elapsedSeconds,
     required this.fit,
+    required this.alignment,
     required Listenable repaint,
   }) : super(repaint: repaint);
 
@@ -965,11 +1002,14 @@ class _LivePortraitPainter extends CustomPainter {
     if (box.width <= 0 || box.height <= 0) return;
 
     final fitted = applyBoxFit(fit, Size(box.width, box.height), size);
-    final dstSize = fitted.destination;
-    final scaleX = dstSize.width / box.width;
-    final scaleY = dstSize.height / box.height;
-    final offsetX = (size.width - dstSize.width) / 2 - box.left * scaleX;
-    final offsetY = (size.height - dstSize.height) / 2 - box.top * scaleY;
+    final scaleX = fitted.destination.width / fitted.source.width;
+    final scaleY = fitted.destination.height / fitted.source.height;
+    final scaledW = box.width * scaleX;
+    final scaledH = box.height * scaleY;
+    final offsetX =
+        (size.width - scaledW) * (alignment.x + 1) / 2 - box.left * scaleX;
+    final offsetY =
+        (size.height - scaledH) * (alignment.y + 1) / 2 - box.top * scaleY;
 
     final nodes = model.nodes;
     final poses = List<_NodePose>.generate(nodes.length, (i) {
@@ -1122,5 +1162,7 @@ class _LivePortraitPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _LivePortraitPainter oldDelegate) =>
-      oldDelegate.model != model || oldDelegate.fit != fit;
+      oldDelegate.model != model ||
+      oldDelegate.fit != fit ||
+      oldDelegate.alignment != alignment;
 }

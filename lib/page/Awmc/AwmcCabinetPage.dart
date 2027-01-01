@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../entity/DivingFish/Song.dart';
@@ -7,7 +9,9 @@ import '../../l10n/LocalizationsExtension.dart';
 import '../../manager/LuoXue/CollectionsManager.dart';
 import '../../service/AWMC/AwmcApiService.dart';
 import '../../service/AWMC/AwmcCabinetData.dart';
+import '../../service/Community/CommunityAvatarStore.dart';
 import '../../service/Library/SongSearchService.dart';
+import '../../service/LivePortrait/LivePortraitStore.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppTheme.dart';
 import '../../utils/ChartDifficulty.dart';
@@ -23,6 +27,7 @@ import '../../widgets/SmoothLinearProgressIndicator.dart';
 import '../../widgets/TrophyTitleBadge.dart';
 import '../Collection/CollectionInfoPage.dart';
 import '../KaleidXScope/KaleidXScopeGatePage.dart';
+import '../System/LivePortraitPreviewPage.dart';
 import '../song_info/SongInfoPage.dart';
 import 'AwmcUi.dart';
 import 'AwmcCommunityPage.dart';
@@ -87,6 +92,10 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
   /// 本地曲库索引（按曲目 ID 映射），用于解析曲目解锁、高难度解锁及歌曲类礼物。
   Map<String, Song> _songsById = const {};
 
+  /// 当前机台装备的搭档 ID，以及支持动态立绘预览的搭档 ID 集合。
+  int? _equippedPartnerId;
+  Set<int> _livePortraitPartnerIds = const <int>{};
+
   /// 保持类别筛选横向滚动条位置，避免切换后续选项时强制跳回最左侧。
   final ScrollController _kindFilterScrollController = ScrollController();
 
@@ -97,15 +106,77 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
   @override
   void initState() {
     super.initState();
+    AwmcCabinetData.cabinetAppearanceRevision
+        .addListener(_onPartnerStateChanged);
+    CommunityAvatarStore.instance.addListener(_onPartnerStateChanged);
     _loadCachedData();
     _loadCollectionCatalogs();
     _loadSongs();
+    unawaited(_loadPartnerLinkage());
   }
 
   @override
   void dispose() {
+    AwmcCabinetData.cabinetAppearanceRevision
+        .removeListener(_onPartnerStateChanged);
+    CommunityAvatarStore.instance.removeListener(_onPartnerStateChanged);
     _kindFilterScrollController.dispose();
     super.dispose();
+  }
+
+  void _onPartnerStateChanged() {
+    unawaited(_loadEquippedPartner());
+  }
+
+  Future<void> _loadEquippedPartner() async {
+    final ownership = await AwmcCabinetData.loadPartnerOwnershipState();
+    if (!mounted) return;
+    if (_equippedPartnerId != ownership.equippedPartnerId) {
+      setState(() => _equippedPartnerId = ownership.equippedPartnerId);
+    }
+  }
+
+  Future<void> _loadPartnerLinkage() async {
+    final ownership = await AwmcCabinetData.loadPartnerOwnershipState();
+    final ids = <int>{};
+    try {
+      final installed = await LivePortraitStore.instance.listInstalledPacks();
+      for (final pack in installed) {
+        if (pack.partnerId != null && pack.partnerId! > 0) {
+          ids.add(pack.partnerId!);
+        }
+      }
+    } catch (_) {}
+    if (mounted) {
+      setState(() {
+        _equippedPartnerId = ownership.equippedPartnerId;
+        if (ids.isNotEmpty) _livePortraitPartnerIds = ids;
+      });
+    }
+    try {
+      final url = await LivePortraitStore.instance.loadCatalogUrl();
+      if (url.isEmpty) return;
+      final remote = await LivePortraitStore.instance.fetchRemoteCatalog(url);
+      final merged = <int>{
+        ...ids,
+        for (final entry in remote)
+          if (entry.partnerId != null && entry.partnerId! > 0) entry.partnerId!,
+      };
+      if (!mounted || merged.isEmpty) return;
+      setState(() => _livePortraitPartnerIds = merged);
+    } catch (_) {
+      // 离线或远端目录未开启时静默忽略，不影响收藏品页面展示。
+    }
+  }
+
+  void _openLivePortraitForPartner(int partnerId) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LivePortraitPreviewPage(initialPartnerId: partnerId),
+      ),
+    );
   }
 
   /// 进入页面时异步加载两份无过期时间的本地缓存，有缓存则自动展示。
@@ -937,6 +1008,12 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
             : '$kindLabel #$collectionId');
     final description = catalogEntry?.description?.trim();
     final imageUrl = _collectionImageUrl(collectionType, collectionId);
+    final isEquippedPartner =
+        collectionType == 'partners' && collectionId == _equippedPartnerId;
+    final hasLivePortrait = collectionType == 'partners' &&
+        _livePortraitPartnerIds.contains(collectionId);
+    final equippedAccent =
+        AppColors.warningOrange(Theme.of(context).brightness);
 
     Widget buildMeta({bool showName = true}) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -969,6 +1046,76 @@ class _AwmcCabinetPageState extends State<AwmcCabinetPage> {
                 if (collectionType == 'trophies' &&
                     catalogEntry?.color != null)
                   _buildTrophyColorChip(context, catalogEntry!.color!),
+                if (isEquippedPartner)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: equippedAccent,
+                      borderRadius: BorderRadius.circular(
+                        AppDesignTokens.radiusPill,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.stars_rounded,
+                          size: 11,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          context.l10n.livePortraitEquippedBadge,
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (hasLivePortrait)
+                  Material(
+                    color: scheme.primaryContainer.withValues(alpha: 0.65),
+                    borderRadius: BorderRadius.circular(
+                      AppDesignTokens.radiusPill,
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      splashFactory: NoSplash.splashFactory,
+                      highlightColor: Colors.transparent,
+                      onTap: () => _openLivePortraitForPartner(collectionId),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 11,
+                              color: scheme.onPrimaryContainer,
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              context.l10n.livePortraitCabinetJumpBadge,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: scheme.onPrimaryContainer,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 if (extraBadge != null && extraBadge.isNotEmpty)
                   AppBadge(
                     text: extraBadge,

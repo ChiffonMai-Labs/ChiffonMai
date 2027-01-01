@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../entity/LivePortrait/LivePortraitModel.dart';
 import '../l10n/LocalizationsExtension.dart';
 import '../page/System/LivePortraitPreviewPage.dart';
+import '../service/AWMC/AwmcCabinetData.dart';
 import '../service/LivePortrait/LivePortraitStore.dart';
 import '../utils/AppDesignTokens.dart';
 import 'AppUi.dart';
@@ -39,6 +40,9 @@ class _HomeLivePortraitCardState extends State<HomeLivePortraitCard> {
     super.initState();
     LivePortraitStore.instance.companionNotifier
         .addListener(_onCompanionStateChanged);
+    AwmcCabinetData.ownedItemsRevision.addListener(_onPartnerSourceChanged);
+    AwmcCabinetData.cabinetAppearanceRevision
+        .addListener(_onPartnerSourceChanged);
     unawaited(_ensureBundleLoaded(LivePortraitStore.instance.companionNotifier.value));
   }
 
@@ -46,8 +50,19 @@ class _HomeLivePortraitCardState extends State<HomeLivePortraitCard> {
   void dispose() {
     LivePortraitStore.instance.companionNotifier
         .removeListener(_onCompanionStateChanged);
+    AwmcCabinetData.ownedItemsRevision.removeListener(_onPartnerSourceChanged);
+    AwmcCabinetData.cabinetAppearanceRevision
+        .removeListener(_onPartnerSourceChanged);
     _controller.dispose();
     super.dispose();
+  }
+
+  void _onPartnerSourceChanged() {
+    if (!mounted) return;
+    final state = LivePortraitStore.instance.companionNotifier.value;
+    if (state.homePartnerMode != LivePortraitHomePartnerMode.manual) {
+      unawaited(_ensureBundleLoaded(state));
+    }
   }
 
   void _onCompanionStateChanged() {
@@ -69,17 +84,13 @@ class _HomeLivePortraitCardState extends State<HomeLivePortraitCard> {
       setState(() => _loading = true);
     }
     LivePortraitBundle? resolved;
-    final targetId = state.selectedId;
-    if (targetId != null && targetId.isNotEmpty) {
-      try {
-        final packs = await LivePortraitStore.instance.listInstalledPacks();
-        final meta = packs.where((e) => e.id == targetId).firstOrNull;
-        if (meta != null) {
-          resolved = await LivePortraitStore.instance.loadBundle(meta);
-        }
-      } catch (error) {
-        debugPrint('[LivePortrait] 首页加载已选搭档失败，回退内置示例: $error');
+    try {
+      final meta = await LivePortraitStore.instance.resolveHomePack(state);
+      if (meta != null) {
+        resolved = await LivePortraitStore.instance.loadBundle(meta);
       }
+    } catch (error) {
+      debugPrint('[LivePortrait] 首页加载已选搭档失败，回退内置示例: $error');
     }
     resolved ??= await LivePortraitDemoFactory.build();
     if (!mounted || gen != _loadGen) return;

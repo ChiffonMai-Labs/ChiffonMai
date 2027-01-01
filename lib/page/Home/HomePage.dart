@@ -50,7 +50,7 @@ import '../../widgets/CommunityAvatar.dart';
 import '../../widgets/ConfettiEffect.dart';
 import '../../widgets/ErrorMessageDialog.dart';
 import '../../widgets/FeatureSearchOverlay.dart';
-import '../../widgets/HomeLivePortraitCard.dart';
+import '../../widgets/HomeLivePortraitLayouts.dart';
 import '../../widgets/HomeStatusWidgets.dart';
 import '../../widgets/MainNavigationInsets.dart';
 import '../../widgets/MarqueeText.dart';
@@ -558,160 +558,213 @@ class HomePageState extends State<HomePage> {
     );
   }
 
+  List<ButtonItem> _resolveQuickItems(Set<String> favoriteTitles) {
+    final available = {
+      for (final item in _searchableCategories.expand((c) => c.items))
+        item.title: item,
+    };
+    final favItems = [
+      for (final title in favoriteTitles)
+        if (available.containsKey(title)) available[title]!,
+    ];
+    if (favItems.isNotEmpty) return favItems.take(4).toList(growable: false);
+    return available.values.take(4).toList(growable: false);
+  }
+
   Widget _buildScaffold(BuildContext context, Set<String> favoriteTitles) {
     final brightness = Theme.of(context).brightness;
     final isSimple = AppModeScope.isSimpleOf(context);
+    final bottomInset = MainNavigationInsets.bottomOf(context);
+    final isSearching = _hubSearchQuery.trim().isNotEmpty;
+
+    final searchRow = Opacity(
+      opacity: _featureSearchOpen ? 0 : 1,
+      child: Row(
+        children: [
+          Expanded(
+            key: _featureSearchFieldKey,
+            child: QuickSearchBar(
+              padding: EdgeInsets.zero,
+              query: _hubSearchQuery,
+              hintText: context.featureText(
+                SearchInteractionPreferences.instance.homeSearchScope.hint,
+              ),
+              onTap: SearchInteractionPreferences.instance.usesOverlay
+                  ? _openHomeFeatureSearch
+                  : null,
+              onChanged: (query) {
+                if (mounted) {
+                  setState(() => _hubSearchQuery = query.trim());
+                }
+              },
+            ),
+          ),
+          const SizedBox(width: 8),
+          _buildHomeSearchScopeButton(context),
+        ],
+      ),
+    );
+
+    final searchResults = isSearching
+        ? _buildHomeFeatureSearchResults(
+            context,
+            _hubSearchQuery,
+            _handleFeatureTap,
+          )
+        : null;
+
+    final refreshProgress =
+        _refreshText.isNotEmpty ? _buildRefreshProgress(context) : null;
+
+    final syncSummary = isSimple
+        ? null
+        : ValueListenableBuilder<
+            ({ScoreChangeSummary? summary, int dismissedAtMs})>(
+            valueListenable: LatestSyncSummaryStore.instance.listenable,
+            builder: (context, _, __) {
+              final summary = LatestSyncSummaryStore.instance
+                  .visibleForAccount(_currentAccountKey);
+              if (summary == null) {
+                return const SizedBox.shrink();
+              }
+              return Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: EntranceAnimation(
+                  key: ValueKey('sync_summary_${summary.recordedAtMs}'),
+                  duration: const Duration(milliseconds: 360),
+                  offset: const Offset(0, 10),
+                  child: HomeSyncSummaryCard(
+                    summary: summary,
+                    onDismiss: () {
+                      unawaited(LatestSyncSummaryStore.instance.dismiss());
+                    },
+                  ),
+                ),
+              );
+            },
+          );
+
+    final statusBar = _buildStatusWidgets();
+    final favoritesSection =
+        _buildFavoriteFeaturesSection(context, favoriteTitles);
+    final initStatus = ValueListenableBuilder<
+        ({bool initializing, bool completed, String progress})>(
+      valueListenable: _initStatusNotifier,
+      builder: (context, status, _) {
+        if (!status.initializing && !status.completed) {
+          return const SizedBox.shrink();
+        }
+        return Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: _buildInitializationStatus(context, status),
+        );
+      },
+    );
+    final keyboardSpacer =
+        _HomeSearchKeyboardSpacer(coveredBottom: bottomInset);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
       resizeToAvoidBottomInset: false,
       body: SafeArea(
         bottom: false,
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(
-            AppDesignTokens.gutter + 4,
-            10,
-            AppDesignTokens.gutter + 4,
-            24 + MainNavigationInsets.bottomOf(context),
-          ),
-          children: [
-            _buildHomeHeader(context),
-            const SizedBox(height: 20),
-            // 输入时收起概览和状态小组件，让搜索框升到结果上方、不被键盘挡住。
-            // 这里只换这一格的内容：搜索框在列表里的位置不变，否则输入框会被
-            // 重建，焦点一丢键盘就收回去了（§22.12）。
-            AnimatedSize(
-              duration:
-                  AppDesignTokens.motion(context, AppDesignTokens.mediumMotion),
-              curve: AppDesignTokens.emphasizedCurve,
-              alignment: Alignment.topCenter,
-              child: _hubSearchQuery.trim().isNotEmpty
-                  ? const SizedBox(width: double.infinity)
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _buildDashboardSummary(context, brightness),
-                        if (_refreshText.isNotEmpty) ...[
-                          const SizedBox(height: 12),
-                          _buildRefreshProgress(context),
-                        ],
-                        if (!isSimple)
-                          ValueListenableBuilder<
-                              ({
-                                ScoreChangeSummary? summary,
-                                int dismissedAtMs,
-                              })>(
-                            valueListenable:
-                                LatestSyncSummaryStore.instance.listenable,
-                            builder: (context, _, __) {
-                              final summary = LatestSyncSummaryStore.instance
-                                  .visibleForAccount(_currentAccountKey);
-                              if (summary == null) {
-                                return const SizedBox.shrink();
-                              }
-                              return Padding(
-                                padding: const EdgeInsets.only(top: 12),
-                                child: EntranceAnimation(
-                                  key: ValueKey(
-                                    'sync_summary_${summary.recordedAtMs}',
-                                  ),
-                                  duration: const Duration(milliseconds: 360),
-                                  offset: const Offset(0, 10),
-                                  child: HomeSyncSummaryCard(
-                                    summary: summary,
-                                    onDismiss: () {
-                                      unawaited(LatestSyncSummaryStore.instance
-                                          .dismiss());
-                                    },
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        SizedBox(height: isSimple ? 14 : 20),
-                        EntranceAnimation(
-                          duration: const Duration(milliseconds: 500),
-                          baseDelay: const Duration(milliseconds: 120),
-                          offset: const Offset(0, 12),
-                          child: _buildStatusWidgets(),
-                        ),
-                        if (!isSimple)
-                          ValueListenableBuilder<LivePortraitCompanionState>(
-                            valueListenable:
-                                LivePortraitStore.instance.companionNotifier,
-                            builder: (context, companion, _) {
-                              if (!companion.enabled) {
-                                return const SizedBox.shrink();
-                              }
-                              return const Padding(
-                                padding: EdgeInsets.only(top: 12),
-                                child: EntranceAnimation(
-                                  duration: Duration(milliseconds: 420),
-                                  baseDelay: Duration(milliseconds: 80),
-                                  offset: Offset(0, 10),
-                                  child: HomeLivePortraitCard(),
-                                ),
-                              );
-                            },
-                          ),
-                      ],
-                    ),
-            ),
-            const SizedBox(height: 12),
-            // 选了浮层搜索时，输入框只是入口，点开后从这里展开浮层。
-            // 右侧范围胶囊常驻可见并支持一键循环切换，且不重建左侧输入框（§22.13）。
-            Opacity(
-              opacity: _featureSearchOpen ? 0 : 1,
-              child: Row(
-                children: [
-                  Expanded(
-                    key: _featureSearchFieldKey,
-                    child: QuickSearchBar(
-                      padding: EdgeInsets.zero,
-                      query: _hubSearchQuery,
-                      hintText: context.featureText(
-                          SearchInteractionPreferences
-                              .instance.homeSearchScope.hint),
-                      onTap: SearchInteractionPreferences.instance.usesOverlay
-                          ? _openHomeFeatureSearch
-                          : null,
-                      onChanged: (query) {
-                        if (mounted) {
-                          setState(() => _hubSearchQuery = query.trim());
-                        }
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  _buildHomeSearchScopeButton(context),
-                ],
-              ),
-            ),
-            if (_hubSearchQuery.trim().isNotEmpty) ...[
-              const SizedBox(height: 16),
-              _buildHomeFeatureSearchResults(
-                  context, _hubSearchQuery, _handleFeatureTap),
-            ] else ...[
-              const SizedBox(height: 20),
-              // 顶层监听保证收藏区跨页面实时刷新。
-              _buildFavoriteFeaturesSection(context, favoriteTitles),
-              ValueListenableBuilder<
-                  ({bool initializing, bool completed, String progress})>(
-                valueListenable: _initStatusNotifier,
-                builder: (context, status, _) {
-                  if (!status.initializing && !status.completed) {
-                    return const SizedBox.shrink();
+        child: ValueListenableBuilder<LivePortraitCompanionState>(
+          valueListenable: LivePortraitStore.instance.companionNotifier,
+          builder: (context, companion, _) {
+            if (!isSimple && companion.enabled) {
+              return HomeLivePortraitShell(
+                style: companion.homeStyle,
+                nickname: _userNickname,
+                best50TotalRA: _best50TotalRA,
+                best35TotalRA: _best35TotalRA,
+                best15TotalRA: _best15TotalRA,
+                onSwitchDataSource: _showAccountSwitchSheet,
+                announcementButton: _buildAnnouncementHeaderButton(context),
+                themeButton: _headerIconButton(
+                  context,
+                  tooltip: context.featureText('主题设置'),
+                  icon: brightness == Brightness.dark
+                      ? Icons.dark_mode_outlined
+                      : Icons.light_mode_outlined,
+                  onPressed: _showThemeDialog,
+                ),
+                statusBar: statusBar,
+                searchRow: searchRow,
+                isSearching: isSearching,
+                searchResults: searchResults,
+                refreshProgress: refreshProgress,
+                syncSummary: syncSummary,
+                favoritesSection: favoritesSection,
+                favoriteQuickItems: _resolveQuickItems(favoriteTitles),
+                onQuickItemTap: _handleFeatureTap,
+                onOpenFavorites: _openFavoriteManager,
+                onOpenSearch: () {
+                  if (SearchInteractionPreferences.instance.usesOverlay) {
+                    unawaited(_openHomeFeatureSearch());
                   }
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 16),
-                    child: _buildInitializationStatus(context, status),
-                  );
                 },
+                initStatus: initStatus,
+                bottomInset: bottomInset,
+                keyboardSpacer: keyboardSpacer,
+              );
+            }
+
+            return ListView(
+              padding: EdgeInsets.fromLTRB(
+                AppDesignTokens.gutter + 4,
+                10,
+                AppDesignTokens.gutter + 4,
+                24 + bottomInset,
               ),
-            ],
-            _HomeSearchKeyboardSpacer(
-                coveredBottom: MainNavigationInsets.bottomOf(context)),
-          ],
+              children: [
+                _buildHomeHeader(context),
+                const SizedBox(height: 20),
+                // 输入时收起概览和状态小组件，让搜索框升到结果上方、不被键盘挡住。
+                // 这里只换这一格的内容：搜索框在列表里的位置不变，否则输入框会被
+                // 重建，焦点一丢键盘就收回去了（§22.12）。
+                AnimatedSize(
+                  duration: AppDesignTokens.motion(
+                    context,
+                    AppDesignTokens.mediumMotion,
+                  ),
+                  curve: AppDesignTokens.emphasizedCurve,
+                  alignment: Alignment.topCenter,
+                  child: isSearching
+                      ? const SizedBox(width: double.infinity)
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _buildDashboardSummary(context, brightness),
+                            if (refreshProgress != null) ...[
+                              const SizedBox(height: 12),
+                              refreshProgress,
+                            ],
+                            if (syncSummary != null) syncSummary,
+                            SizedBox(height: isSimple ? 14 : 20),
+                            EntranceAnimation(
+                              duration: const Duration(milliseconds: 500),
+                              baseDelay: const Duration(milliseconds: 120),
+                              offset: const Offset(0, 12),
+                              child: statusBar,
+                            ),
+                          ],
+                        ),
+                ),
+                const SizedBox(height: 12),
+                searchRow,
+                if (isSearching && searchResults != null) ...[
+                  const SizedBox(height: 16),
+                  searchResults,
+                ] else ...[
+                  const SizedBox(height: 20),
+                  // 顶层监听保证收藏区跨页面实时刷新。
+                  favoritesSection,
+                  initStatus,
+                ],
+                keyboardSpacer,
+              ],
+            );
+          },
         ),
       ),
     );
@@ -933,29 +986,19 @@ class HomePageState extends State<HomePage> {
     final busy = anyBusy;
     return ValueListenableBuilder<RefreshDataSource>(
       valueListenable: CurrentDataSourceNotifier.instance,
-      builder: (context, source, _) => IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: HomeAutoSyncWidget(
-                primaryLabel: _syncActionLabelFor(source),
-                busy: busy,
-                onPrimaryTap: busy
-                    ? null
-                    : () => _openFeatureById(_syncFeatureIdFor(source)),
-                onSecondaryTap: () => _openFeatureById(FeatureId.autoSync),
-              ),
-            ),
-            const SizedBox(width: AppDesignTokens.cardGap),
-            Expanded(
-              child: HomeServerStatusWidget(
-                busy: busy,
-                onPrimaryTap: busy ? null : _openRefreshData,
-                onSecondaryTap: () => _openFeatureById(FeatureId.serverStatus),
-              ),
-            ),
-          ],
+      builder: (context, source, _) => HomeActionStatusBar(
+        left: HomeAutoSyncWidget(
+          primaryLabel: _syncActionLabelFor(source),
+          busy: busy,
+          onPrimaryTap: busy
+              ? null
+              : () => _openFeatureById(_syncFeatureIdFor(source)),
+          onSecondaryTap: () => _openFeatureById(FeatureId.autoSync),
+        ),
+        right: HomeServerStatusWidget(
+          busy: busy,
+          onPrimaryTap: busy ? null : _openRefreshData,
+          onSecondaryTap: () => _openFeatureById(FeatureId.serverStatus),
         ),
       ),
     );

@@ -7,6 +7,7 @@ import '../../entity/LuoXue/Collection.dart';
 import '../../l10n/LocalizationsExtension.dart';
 import '../../manager/LuoXue/CollectionsManager.dart';
 import '../../service/AWMC/AwmcApiService.dart';
+import '../../service/AWMC/AwmcCabinetData.dart';
 import '../../service/AWMC/AwmcStore.dart';
 import '../../service/Community/CommunityAvatarStore.dart';
 import '../../service/Community/CommunityTravelAppearanceStore.dart';
@@ -42,15 +43,19 @@ abstract final class AwmcCabinetAppearanceFlow {
     if (!context.mounted || store.value.playerId != player) return;
     // 立即弹出二维码输入框，同时并发同步云端装扮状态，避免先等网络请求再弹框。
     final syncFuture = store.sync(player);
-    final qr = await showDialog<String>(
+    final cachedAppearance =
+        await AwmcCabinetData.loadCachedCabinetAppearance(playerId: player);
+    if (!context.mounted || store.value.playerId != player) return;
+    final choice = await showDialog<({String? qr, bool useCached})>(
       context: context,
       builder: (_) => _CabinetAppearanceQrDialog(
         expectedPlayerId: player,
         initialSyncFuture: syncFuture,
         onRetrySync: () => store.sync(player),
+        cachedUpdatedAtMs: cachedAppearance?.updatedAtMs,
       ),
     );
-    if (qr == null || !context.mounted || store.value.playerId != player) {
+    if (choice == null || !context.mounted || store.value.playerId != player) {
       return;
     }
     if (store.value.level != AvatarSyncLevel.synced) {
@@ -58,21 +63,35 @@ abstract final class AwmcCabinetAppearanceFlow {
           tone: AppToastTone.warning);
       return;
     }
-    onProgress(l10n.cabinetAppearanceReading);
-    final response = await AwmcApiService.userData(token: '', qrcode: qr);
-    await AwmcAuditLog.record(response, note: l10n.cabinetAppearanceSync);
-    if (!context.mounted || store.value.playerId != player) return;
-    if (!response.ok) {
-      AppToast.showError(AppError(
-        code: response.maintenance ? 'SRV-DX-MAINTENANCE' : 'DATA-CABINET-STYLE',
-        httpStatus: response.httpStatus,
-        userMessage: response.displayMessage,
-        stage: '同步机台装扮',
-      ));
-      return;
+    AwmcCabinetAppearance? cabinet;
+    if (choice.useCached && cachedAppearance != null) {
+      cabinet = cachedAppearance.appearance;
+    } else {
+      final qr = choice.qr;
+      if (qr == null) return;
+      onProgress(l10n.cabinetAppearanceReading);
+      final response = await AwmcApiService.userData(token: '', qrcode: qr);
+      await AwmcAuditLog.record(response, note: l10n.cabinetAppearanceSync);
+      if (!context.mounted || store.value.playerId != player) return;
+      if (!response.ok) {
+        AppToast.showError(AppError(
+          code: response.maintenance ? 'SRV-DX-MAINTENANCE' : 'DATA-CABINET-STYLE',
+          httpStatus: response.httpStatus,
+          userMessage: response.displayMessage,
+          stage: '同步机台装扮',
+        ));
+        return;
+      }
+      cabinet =
+          AwmcCabinetAppearance.fromBusinessData(response.businessData);
+      if (cabinet != null && cabinet.hasImportableChoices) {
+        await AwmcCabinetData.saveCachedCabinetAppearance(
+          cabinet,
+          playerId: player,
+        );
+        if (!context.mounted || store.value.playerId != player) return;
+      }
     }
-    final cabinet =
-        AwmcCabinetAppearance.fromBusinessData(response.businessData);
     if (cabinet == null || !cabinet.hasImportableChoices) {
       AppToast.show(l10n.cabinetAppearanceEmpty, tone: AppToastTone.warning);
       return;
@@ -124,10 +143,11 @@ abstract final class AwmcCabinetAppearanceFlow {
                   superAwakening: progress[slot.id]?.superAwakening ?? 0),
           ]
         : null;
+    final resolvedCabinet = cabinet;
     final confirmed = await showDialog<({List<CommunityTravelMember>? team})>(
       context: context,
       builder: (_) => _CabinetAppearanceReview(
-        cabinet: cabinet,
+        cabinet: resolvedCabinet,
         avatar: avatar,
         plate: plate,
         frame: frame,
@@ -166,11 +186,13 @@ class _CabinetAppearanceQrDialog extends StatefulWidget {
   final String expectedPlayerId;
   final Future<void> initialSyncFuture;
   final Future<void> Function() onRetrySync;
+  final int? cachedUpdatedAtMs;
 
   const _CabinetAppearanceQrDialog({
     required this.expectedPlayerId,
     required this.initialSyncFuture,
     required this.onRetrySync,
+    this.cachedUpdatedAtMs,
   });
 
   @override
@@ -220,10 +242,21 @@ class _CabinetAppearanceQrDialogState
     });
   }
 
+  String _formatCacheTime(int timestampMs) {
+    final dt = DateTime.fromMillisecondsSinceEpoch(timestampMs).toLocal();
+    final y = dt.year.toString().padLeft(4, '0');
+    final m = dt.month.toString().padLeft(2, '0');
+    final d = dt.day.toString().padLeft(2, '0');
+    final h = dt.hour.toString().padLeft(2, '0');
+    final min = dt.minute.toString().padLeft(2, '0');
+    return '$y-$m-$d $h:$min';
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
+    final cachedTime = widget.cachedUpdatedAtMs;
     return AppAlertDialog(
       title: Text(l10n.cabinetAppearanceSync),
       scrollable: true,
@@ -231,6 +264,63 @@ class _CabinetAppearanceQrDialogState
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (cachedTime != null) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppSurfaces.inset(context),
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusSmall),
+                border: Border.all(
+                  color: scheme.outlineVariant.withValues(alpha: 0.65),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.cabinetAppearanceCachedTitle,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    l10n.cabinetAppearanceCachedSubtitle(
+                      _formatCacheTime(cachedTime),
+                    ),
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.35,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  FilledButton.tonalIcon(
+                    onPressed: !_cloudReady
+                        ? null
+                        : () {
+                            FocusManager.instance.primaryFocus?.unfocus();
+                            Navigator.pop(
+                              context,
+                              (qr: null, useCached: true),
+                            );
+                          },
+                    style: FilledButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      splashFactory: NoSplash.splashFactory,
+                    ),
+                    icon: const Icon(Icons.history_rounded, size: 16),
+                    label: Text(l10n.cabinetAppearanceUseCached),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
           if (_checkingCloud) ...[
             Container(
               width: double.infinity,
@@ -316,7 +406,7 @@ class _CabinetAppearanceQrDialogState
                     return;
                   }
                   FocusManager.instance.primaryFocus?.unfocus();
-                  Navigator.pop(context, qr);
+                  Navigator.pop(context, (qr: qr, useCached: false));
                 },
           child: Text(l10n.cabinetAppearanceRead),
         ),

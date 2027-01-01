@@ -482,7 +482,20 @@ enum LivePortraitPackSource {
       };
 }
 
-/// 独立互动语音包清单（`voices.json`），兼容老格式并解析完整 `cues` 字典。
+/// 单条语音台词的日语原文与中文翻译。
+class LivePortraitVoiceTranscript {
+  final String ja;
+  final String zh;
+
+  const LivePortraitVoiceTranscript({
+    required this.ja,
+    required this.zh,
+  });
+
+  bool get isNotEmpty => ja.isNotEmpty || zh.isNotEmpty;
+}
+
+/// 独立互动语音包清单（`voices.json`），兼容老格式并解析完整 `cues` 与可选 `transcripts` 字典。
 class LivePortraitVoicePack {
   final String schema;
   final String id;
@@ -490,6 +503,7 @@ class LivePortraitVoicePack {
   final Map<String, List<String>> clips;
   final List<String> tap;
   final Map<String, List<String>> cues;
+  final Map<String, LivePortraitVoiceTranscript> transcripts;
 
   const LivePortraitVoicePack({
     required this.schema,
@@ -498,6 +512,7 @@ class LivePortraitVoicePack {
     this.clips = const {},
     this.tap = const [],
     this.cues = const {},
+    this.transcripts = const {},
   });
 
   factory LivePortraitVoicePack.fromJson(Map<String, dynamic> json) {
@@ -522,6 +537,20 @@ class LivePortraitVoicePack {
 
     final clips = parseListMap(json['clips']);
     final cues = parseListMap(json['cues']);
+    final transcripts = <String, LivePortraitVoiceTranscript>{};
+    final rawTranscripts = json['transcripts'];
+    if (rawTranscripts is Map) {
+      for (final entry in rawTranscripts.entries) {
+        final key = _normalizeVoicePath(entry.key.toString());
+        if (key.isEmpty || entry.value is! Map) continue;
+        final map = entry.value as Map;
+        final ja = (map['ja'] ?? '').toString().trim();
+        final zh = (map['zh'] ?? '').toString().trim();
+        if (ja.isNotEmpty || zh.isNotEmpty) {
+          transcripts[key] = LivePortraitVoiceTranscript(ja: ja, zh: zh);
+        }
+      }
+    }
     final rawTap = json['tap'];
     final tap = rawTap is List
         ? rawTap
@@ -538,7 +567,23 @@ class LivePortraitVoicePack {
       clips: Map<String, List<String>>.unmodifiable(clips),
       tap: List<String>.unmodifiable(tap),
       cues: Map<String, List<String>>.unmodifiable(cues),
+      transcripts: Map<String, LivePortraitVoiceTranscript>.unmodifiable(
+        transcripts,
+      ),
     );
+  }
+
+  static String _normalizeVoicePath(String raw) {
+    final trimmed = raw.trim().replaceAll('\\', '/');
+    return trimmed.startsWith('./') ? trimmed.substring(2) : trimmed;
+  }
+
+  /// 查询指定音频相对路径对应的日语原文与中文翻译。
+  LivePortraitVoiceTranscript? transcriptFor(String? relativePath) {
+    if (relativePath == null || relativePath.isEmpty || transcripts.isEmpty) {
+      return null;
+    }
+    return transcripts[_normalizeVoicePath(relativePath)];
   }
 
   /// 按编号排序的全部可用语音条目。
@@ -572,6 +617,28 @@ class LivePortraitVoicePack {
     return out;
   }
 
+  /// 按台词文本去重后的互动语音候选：避免同一句话因对应多个 cue 文件而在一轮内重复播放。
+  List<String> get distinctInteractionCandidates {
+    final base = richInteractionCandidates;
+    if (transcripts.isEmpty || base.length <= 1) return base;
+    final seenJa = <String>{};
+    final out = <String>[];
+    for (final path in base) {
+      final text = transcriptFor(path)?.ja.trim() ?? '';
+      if (text.isEmpty) {
+        out.add(path);
+        continue;
+      }
+      final key = text
+          .replaceAll(RegExp(r'[\s。、！？!?…ー～〜・.]+'), '')
+          .toLowerCase();
+      if (key.isEmpty || seenJa.add(key)) {
+        out.add(path);
+      }
+    }
+    return out.isNotEmpty ? out : base;
+  }
+
   /// 去重后的全部音频总数量。
   int get totalVoiceCount => allAudioPaths.length;
 
@@ -589,6 +656,8 @@ class LivePortraitVoicePack {
       if (lower.startsWith('navi_sad')) {
         final matched = clips[clipName];
         if (matched != null && matched.isNotEmpty) return matched;
+        // 难过动作没有专属语音时保持静默，绝不回落到开心/通用台词池。
+        return const [];
       }
       if (lower.startsWith('navi_fun')) {
         final rich = richInteractionCandidates;
@@ -615,6 +684,7 @@ class LivePortraitVoicePack {
 class LivePortraitPackMeta {
   final String id;
   final String displayName;
+  final int? partnerId;
   final LivePortraitPackSource source;
   final String version;
   final int sizeBytes;
@@ -628,6 +698,7 @@ class LivePortraitPackMeta {
   const LivePortraitPackMeta({
     required this.id,
     required this.displayName,
+    this.partnerId,
     required this.source,
     this.version = '1',
     this.sizeBytes = 0,
@@ -644,10 +715,29 @@ class LivePortraitPackMeta {
 
   int get totalSizeBytes => sizeBytes + voiceSizeBytes;
 
+  LivePortraitPackMeta copyWith({
+    int? partnerId,
+  }) =>
+      LivePortraitPackMeta(
+        id: id,
+        displayName: displayName,
+        partnerId: partnerId ?? this.partnerId,
+        source: source,
+        version: version,
+        sizeBytes: sizeBytes,
+        directoryPath: directoryPath,
+        previewPath: previewPath,
+        voiceVersion: voiceVersion,
+        voiceDirectoryPath: voiceDirectoryPath,
+        voiceSizeBytes: voiceSizeBytes,
+        installedAt: installedAt,
+      );
+
   factory LivePortraitPackMeta.fromJson(Map<String, dynamic> json) =>
       LivePortraitPackMeta(
         id: (json['id'] ?? '').toString(),
         displayName: (json['displayName'] ?? '').toString(),
+        partnerId: (json['partnerId'] as num?)?.toInt(),
         source: LivePortraitPackSource.fromKey(json['source']?.toString()),
         version: (json['version'] ?? '1').toString(),
         sizeBytes: (json['sizeBytes'] as num?)?.toInt() ?? 0,
@@ -664,6 +754,7 @@ class LivePortraitPackMeta {
   Map<String, dynamic> toJson() => {
         'id': id,
         'displayName': displayName,
+        if (partnerId != null) 'partnerId': partnerId,
         'source': source.key,
         'version': version,
         'sizeBytes': sizeBytes,

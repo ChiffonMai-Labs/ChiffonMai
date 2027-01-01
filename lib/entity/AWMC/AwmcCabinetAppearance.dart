@@ -18,8 +18,11 @@ class AwmcCabinetAppearance {
 
   static AwmcCabinetAppearance? fromBusinessData(Object? data) {
     if (data is! Map || data['userData'] is! Map) return null;
-    final user = data['userData'] as Map;
+    return fromUserMap(data['userData'] as Map);
+  }
 
+  /// 从机台原始 `userData` 或全面同步 `profile` 字典解析当前装备装扮。
+  static AwmcCabinetAppearance? fromUserMap(Map user) {
     int? collectible(String current, String legacy) {
       final primary = _id(user[current]), fallback = _id(user[legacy]);
       return primary == null || primary == 0 && (fallback ?? 0) > 0
@@ -39,6 +42,33 @@ class AwmcCabinetAppearance {
       travelSlots:
           rawSlots is List ? rawSlots.map(_id).toList(growable: false) : null,
     );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'userName': userName,
+        if (avatarId != null) 'avatarId': avatarId,
+        if (frameId != null) 'frameId': frameId,
+        if (plateId != null) 'plateId': plateId,
+        if (trophyId != null) 'trophyId': trophyId,
+        if (partnerId != null) 'partnerId': partnerId,
+        if (travelSlots != null) 'travelSlots': travelSlots,
+      };
+
+  static AwmcCabinetAppearance? tryFromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final rawSlots = raw['travelSlots'];
+    final appearance = AwmcCabinetAppearance._(
+      userName:
+          raw['userName'] is String ? (raw['userName'] as String).trim() : '',
+      avatarId: _id(raw['avatarId']),
+      frameId: _id(raw['frameId']),
+      plateId: _id(raw['plateId']),
+      trophyId: _id(raw['trophyId']),
+      partnerId: _id(raw['partnerId']),
+      travelSlots:
+          rawSlots is List ? rawSlots.map(_id).toList(growable: false) : null,
+    );
+    return appearance.hasImportableChoices ? appearance : null;
   }
 
   bool get hasCompleteTeam {

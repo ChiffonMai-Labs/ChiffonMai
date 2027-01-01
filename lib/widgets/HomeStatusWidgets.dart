@@ -13,14 +13,51 @@ import '../utils/AppDesignTokens.dart';
 import '../utils/AppTheme.dart';
 import 'AppUi.dart';
 
-/// 首页「主操作 + 轻状态」融合卡：
-/// 整卡主点击执行高频动作（普通同步 / 拉取更新），底行展示实时状态，
-/// 右上角独立胶囊（≥ 36dp 触控区）直达状态详情/设置页。
+/// 首页「同步 / 更新」整张大白卡（款式 5）：
+/// 左右双栏共用一张 `radiusCard (22)` 白卡、中间极细竖线轻分隔；
+/// 每栏上半为主操作区（占主导高度），下半为单行从属状态入口（直达自动同步 / 服务器详情页）。
+class HomeActionStatusBar extends StatelessWidget {
+  final Widget left;
+  final Widget right;
+
+  const HomeActionStatusBar({
+    super.key,
+    required this.left,
+    required this.right,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return AppCard(
+      radius: AppDesignTokens.radiusCard,
+      padding: EdgeInsets.zero,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: left),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              child: VerticalDivider(
+                width: 0.75,
+                thickness: 0.75,
+                color: scheme.outlineVariant.withValues(alpha: 0.5),
+              ),
+            ),
+            Expanded(child: right),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 首页大白卡单栏：上半为主操作（图标底块 + 醒目主标题），下半为单行从属状态入口。
 class _HomeActionStatusCard extends StatelessWidget {
   final IconData actionIcon;
   final String actionHeadline;
   final String secondaryLabel;
-  final IconData secondaryIcon;
   final String statusText;
   final Color statusAccent;
   final VoidCallback? onPrimaryTap;
@@ -31,7 +68,6 @@ class _HomeActionStatusCard extends StatelessWidget {
     required this.actionIcon,
     required this.actionHeadline,
     required this.secondaryLabel,
-    required this.secondaryIcon,
     required this.statusText,
     required this.statusAccent,
     required this.onPrimaryTap,
@@ -41,7 +77,9 @@ class _HomeActionStatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
     final disabled = busy || onPrimaryTap == null;
     final primaryColor = disabled
         ? scheme.onSurface.withValues(alpha: 0.45)
@@ -50,122 +88,45 @@ class _HomeActionStatusCard extends StatelessWidget {
         ? scheme.primary.withValues(alpha: 0.45)
         : scheme.primary;
 
-    return AppCard(
-      radius: AppDesignTokens.radiusMedium,
-      padding: EdgeInsets.zero,
-      onTap: disabled ? null : onPrimaryTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 8, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(actionIcon, size: 18, color: iconColor),
-                const Spacer(),
-                Semantics(
-                  button: true,
-                  label: secondaryLabel,
-                  excludeSemantics: true,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onSecondaryTap,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minHeight: 36,
-                        minWidth: 36,
-                      ),
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppSurfaces.inset(context),
-                            borderRadius: BorderRadius.circular(
-                              AppDesignTokens.radiusPill,
-                            ),
-                            border: Border.all(
-                              color: scheme.outlineVariant,
-                              width: 0.75,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                secondaryIcon,
-                                size: 12,
-                                color: statusAccent,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                secondaryLabel,
-                                maxLines: 1,
-                                softWrap: false,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                size: 13,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Padding(
-              padding: const EdgeInsets.only(right: 4),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  actionHeadline,
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: primaryColor,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Padding(
-              padding: const EdgeInsets.only(right: 4),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // 主操作区：横排柔和图标底块 + 粗体主标题，占绝大部分视觉重心。
+        Expanded(
+          child: InkWell(
+            onTap: disabled ? null : onPrimaryTap,
+            splashFactory: NoSplash.splashFactory,
+            highlightColor: Colors.transparent,
+            hoverColor: Colors.transparent,
+            focusColor: Colors.transparent,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 13, 12, 6),
               child: Row(
                 children: [
                   Container(
-                    width: 6,
-                    height: 6,
+                    width: 28,
+                    height: 28,
                     decoration: BoxDecoration(
-                      color: statusAccent,
-                      shape: BoxShape.circle,
+                      color: scheme.primaryContainer.withValues(
+                        alpha: dark ? 0.42 : 0.65,
+                      ),
+                      borderRadius: BorderRadius.circular(9),
                     ),
+                    alignment: Alignment.center,
+                    child: Icon(actionIcon, size: 16.5, color: iconColor),
                   ),
-                  const SizedBox(width: 5),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        statusText,
+                        actionHeadline,
                         maxLines: 1,
                         style: TextStyle(
-                          fontSize: 12,
-                          color: scheme.onSurfaceVariant,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: primaryColor,
                         ),
                       ),
                     ),
@@ -173,9 +134,71 @@ class _HomeActionStatusCard extends StatelessWidget {
                 ],
               ),
             ),
-          ],
+          ),
         ),
-      ),
+        // 从属状态行：单行轻巧呈现，整行可点直达对应设置或详情页。
+        Semantics(
+          button: true,
+          label: '$secondaryLabel, $statusText',
+          excludeSemantics: true,
+          child: InkWell(
+            onTap: onSecondaryTap,
+            splashFactory: NoSplash.splashFactory,
+            highlightColor: Colors.transparent,
+            hoverColor: Colors.transparent,
+            focusColor: Colors.transparent,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 5, 10, 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 5.5,
+                    height: 5.5,
+                    decoration: BoxDecoration(
+                      color: statusAccent,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: secondaryLabel,
+                            style: TextStyle(
+                              fontSize: 10.8,
+                              fontWeight: FontWeight.w600,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          TextSpan(
+                            text: ' · $statusText',
+                            style: TextStyle(
+                              fontSize: 10.8,
+                              fontWeight: FontWeight.w400,
+                              color: scheme.onSurfaceVariant
+                                  .withValues(alpha: 0.82),
+                            ),
+                          ),
+                        ],
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 13,
+                    color: scheme.onSurfaceVariant.withValues(alpha: 0.55),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -421,17 +444,6 @@ class _HomeAutoSyncWidgetState extends _PollingState<HomeAutoSyncWidget> {
     };
   }
 
-  String _timeLabel(DateTime time) {
-    final local = time.toLocal();
-    String two(int v) => v.toString().padLeft(2, '0');
-    final now = DateTime.now();
-    final sameDay = local.year == now.year &&
-        local.month == now.month &&
-        local.day == now.day;
-    final clock = '${two(local.hour)}:${two(local.minute)}';
-    return sameDay ? context.l10n.homeTodayAt(clock) : '${MaterialLocalizations.of(context).formatShortDate(local)} $clock';
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -444,16 +456,11 @@ class _HomeAutoSyncWidgetState extends _PollingState<HomeAutoSyncWidget> {
       'active' => scheme.primary,
       _ => scheme.outline,
     };
-    final time = summary.time;
-    final statusText = time == null
-        ? summary.headline
-        : '${summary.headline} · ${_timeLabel(time)}';
     return _HomeActionStatusCard(
       actionIcon: Icons.cloud_sync_outlined,
       actionHeadline: widget.primaryLabel,
       secondaryLabel: context.featureText('自动同步'),
-      secondaryIcon: Icons.autorenew_rounded,
-      statusText: statusText,
+      statusText: summary.headline,
       statusAccent: accent,
       onPrimaryTap: widget.onPrimaryTap,
       onSecondaryTap: widget.onSecondaryTap,
@@ -551,38 +558,47 @@ class _HomeServerStatusWidgetState
     ].join(' · ');
   }
 
+  /// 首页紧凑行只展示极简短词，避免被窄屏省略号截断。
+  String _compactStatusText(
+    BuildContext context,
+    MaimaiServerStatusEntity? status,
+  ) {
+    if (status == null) {
+      return _failed
+          ? context.featureText('状态未知')
+          : context.featureText('读取中…');
+    }
+    if (status.isHealthy) return context.l10n.homeServerAllGood;
+    if (status.status == 'unknown') return context.featureText('状态未知');
+    if (status.services.isNotEmpty) {
+      final hasHealthy = status.services.any((s) => s.isHealthy);
+      final hasUnhealthy = status.services.any((s) => !s.isHealthy);
+      if (hasHealthy && hasUnhealthy) {
+        return context.l10n.homeServerPartialIssue;
+      }
+    }
+    return context.featureText('服务异常');
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final status = _status;
 
-    String headline;
-    String detail;
-    Color accent;
+    final Color accent;
     if (status == null) {
-      headline = _failed ? context.featureText('状态未知') : context.featureText('读取中…');
-      detail = '';
       accent = scheme.outline;
     } else {
-      headline = _headlineOf(status);
-      detail = _detailOf(status);
       accent = status.status == 'normal'
           ? AppColors.successForeground(theme.brightness)
           : AppColors.warningOrange(theme.brightness);
     }
-    final statusLine = switch ((status, status?.latency.currentMs)) {
-      (null, _) => headline,
-      (final s?, final ms?) => '${_headlineOf(s)} · $ms ms',
-      (final s?, null) =>
-        detail.isNotEmpty ? '${_headlineOf(s)} · $detail' : _headlineOf(s),
-    };
     return _HomeActionStatusCard(
       actionIcon: Icons.refresh_rounded,
       actionHeadline: context.featureText('更新成绩数据'),
       secondaryLabel: context.featureText('服务器'),
-      secondaryIcon: Icons.dns_outlined,
-      statusText: statusLine,
+      statusText: _compactStatusText(context, status),
       statusAccent: accent,
       onPrimaryTap: widget.onPrimaryTap,
       onSecondaryTap: widget.onSecondaryTap,

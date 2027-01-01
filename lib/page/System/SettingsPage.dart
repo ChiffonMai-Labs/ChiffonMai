@@ -731,22 +731,114 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           ValueListenableBuilder<LivePortraitCompanionState>(
             valueListenable: LivePortraitStore.instance.companionNotifier,
-            builder: (context, companion, _) => SettingsSwitchRow(
-              icon: Icons.home_outlined,
-              title: l10n.livePortraitHomeCompanionTitle,
-              subtitle: l10n.livePortraitHomeCompanionSubtitle,
-              value: companion.enabled,
-              onChanged: (next) async {
-                await LivePortraitStore.instance.saveHomeCompanionEnabled(next);
-                if (!context.mounted) return;
-                AppToast.show(
-                  next
-                      ? context.l10n.livePortraitHomeCompanionEnabledToast
-                      : context.l10n.livePortraitHomeCompanionDisabledToast,
-                  tone: next ? AppToastTone.success : AppToastTone.info,
-                );
-              },
-            ),
+            builder: (context, companion, _) {
+              String styleLabel(LivePortraitHomeStyle style) => switch (style) {
+                    LivePortraitHomeStyle.stageDrawer =>
+                      l10n.livePortraitHomeStyleStageDrawer,
+                    LivePortraitHomeStyle.fullscreenHud =>
+                      l10n.livePortraitHomeStyleFullscreenHud,
+                    LivePortraitHomeStyle.heroHeader =>
+                      l10n.livePortraitHomeStyleHeroHeader,
+                  };
+              String styleDesc(LivePortraitHomeStyle style) => switch (style) {
+                    LivePortraitHomeStyle.stageDrawer =>
+                      l10n.livePortraitHomeStyleStageDrawerDesc,
+                    LivePortraitHomeStyle.fullscreenHud =>
+                      l10n.livePortraitHomeStyleFullscreenHudDesc,
+                    LivePortraitHomeStyle.heroHeader =>
+                      l10n.livePortraitHomeStyleHeroHeaderDesc,
+                  };
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SettingsSwitchRow(
+                    icon: Icons.home_outlined,
+                    title: l10n.livePortraitHomeCompanionTitle,
+                    subtitle: l10n.livePortraitHomeCompanionSubtitle,
+                    value: companion.enabled,
+                    onChanged: (next) async {
+                      await LivePortraitStore.instance
+                          .saveHomeCompanionEnabled(next);
+                      if (!context.mounted) return;
+                      AppToast.show(
+                        next
+                            ? context.l10n.livePortraitHomeCompanionEnabledToast
+                            : context
+                                .l10n.livePortraitHomeCompanionDisabledToast,
+                        tone: next ? AppToastTone.success : AppToastTone.info,
+                      );
+                    },
+                  ),
+                  AnimatedSize(
+                    duration: AppDesignTokens.motion(
+                      context,
+                      AppDesignTokens.fastMotion,
+                    ),
+                    curve: AppDesignTokens.emphasizedCurve,
+                    alignment: Alignment.topCenter,
+                    child: !companion.enabled
+                        ? const SizedBox.shrink()
+                        : Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  l10n.livePortraitHomeStyleTitle,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color:
+                                        Theme.of(context).colorScheme.onSurface,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: [
+                                    for (final style
+                                        in LivePortraitHomeStyle.values)
+                                      FilterPill(
+                                        label: styleLabel(style),
+                                        selected: companion.homeStyle == style,
+                                        onTap: () async {
+                                          if (companion.homeStyle == style) {
+                                            return;
+                                          }
+                                          await LivePortraitStore.instance
+                                              .saveHomeStyle(style);
+                                          if (!context.mounted) return;
+                                          AppToast.show(
+                                            context.l10n
+                                                .livePortraitHomeStyleChangedToast(
+                                              styleLabel(style),
+                                            ),
+                                            tone: AppToastTone.success,
+                                          );
+                                        },
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  styleDesc(companion.homeStyle),
+                                  softWrap: true,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    height: 1.35,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                  ),
+                ],
+              );
+            },
           ),
           SettingsActionRow(
             icon: Icons.play_circle_outline_rounded,

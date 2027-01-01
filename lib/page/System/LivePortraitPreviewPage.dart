@@ -7,10 +7,13 @@ import 'package:flutter/material.dart';
 
 import '../../entity/LivePortrait/LivePortraitModel.dart';
 import '../../l10n/LocalizationsExtension.dart';
+import '../../service/AWMC/AwmcCabinetData.dart';
+import '../../service/Community/CommunityAvatarStore.dart';
 import '../../service/LivePortrait/LivePortraitStore.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppError.dart';
 import '../../utils/AppTheme.dart';
+import '../Awmc/AwmcCabinetPage.dart';
 import '../../widgets/AppDialogs.dart';
 import '../../widgets/AppSwitch.dart';
 import '../../widgets/AppToast.dart';
@@ -24,7 +27,13 @@ import '../../widgets/SmoothLinearProgressIndicator.dart';
 
 /// 纯自研动态立绘预览与搭档按需下载页：支持服务端搭档动图+独立语音包按需下载、本机导入与程序化示例。
 class LivePortraitPreviewPage extends StatefulWidget {
-  const LivePortraitPreviewPage({super.key});
+  /// 从「已有收藏品」等入口跳转时指定的搭档 ID，自动切换已安装包或定位远端下载项。
+  final int? initialPartnerId;
+
+  const LivePortraitPreviewPage({
+    super.key,
+    this.initialPartnerId,
+  });
 
   @override
   State<LivePortraitPreviewPage> createState() =>
@@ -46,11 +55,20 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
   String _activeClipName = '';
   LivePortraitSemanticAction? _activeAction = LivePortraitSemanticAction.idle;
   String? _activeVoicePath;
+  String? _displayVoicePath;
+  Timer? _subtitleHoldTimer;
   String _searchQuery = '';
   int _libraryTab = 0;
   bool _paused = false;
   bool _voiceEnabled = true;
   bool _homeCompanionEnabled = false;
+  LivePortraitHomeStyle _homeStyle = LivePortraitHomeStyle.stageDrawer;
+  LivePortraitHomePartnerMode _homePartnerMode =
+      LivePortraitHomePartnerMode.manual;
+  AwmcPartnerOwnershipState _ownership =
+      const AwmcPartnerOwnershipState.empty();
+  bool _onlyOwnedFilter = false;
+  bool _handledInitialPartner = false;
   int _storageBytes = 0;
 
   LivePortraitBundle? _demoBundle;
@@ -65,14 +83,68 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
   @override
   void initState() {
     super.initState();
+    AwmcCabinetData.ownedItemsRevision.addListener(_onOwnershipChanged);
+    AwmcCabinetData.cabinetAppearanceRevision
+        .addListener(_onOwnershipChanged);
+    CommunityAvatarStore.instance.addListener(_onOwnershipChanged);
     _init();
   }
 
   @override
   void dispose() {
+    AwmcCabinetData.ownedItemsRevision.removeListener(_onOwnershipChanged);
+    AwmcCabinetData.cabinetAppearanceRevision
+        .removeListener(_onOwnershipChanged);
+    CommunityAvatarStore.instance.removeListener(_onOwnershipChanged);
+    _subtitleHoldTimer?.cancel();
     _searchController.dispose();
     _controller.dispose();
     super.dispose();
+  }
+
+  void _onOwnershipChanged() {
+    unawaited(_reloadOwnership());
+  }
+
+  Future<void> _reloadOwnership() async {
+    final ownership = await AwmcCabinetData.loadPartnerOwnershipState();
+    if (!mounted) return;
+    setState(() {
+      _ownership = ownership;
+      if (!ownership.hasAnyData) _onlyOwnedFilter = false;
+    });
+  }
+
+  void _handleVoiceChanged(String? path) {
+    if (!mounted) return;
+    _subtitleHoldTimer?.cancel();
+    _subtitleHoldTimer = null;
+    if (path != null && path.isNotEmpty) {
+      if (_activeVoicePath != path || _displayVoicePath != path) {
+        setState(() {
+          _activeVoicePath = path;
+          _displayVoicePath = path;
+        });
+      }
+    } else {
+      if (_activeVoicePath != null) {
+        setState(() => _activeVoicePath = null);
+      }
+      if (_displayVoicePath != null) {
+        _subtitleHoldTimer = Timer(const Duration(seconds: 3), () {
+          if (mounted && _activeVoicePath == null) {
+            setState(() => _displayVoicePath = null);
+          }
+        });
+      }
+    }
+  }
+
+  void _resetSubtitleState() {
+    _subtitleHoldTimer?.cancel();
+    _subtitleHoldTimer = null;
+    _activeVoicePath = null;
+    _displayVoicePath = null;
   }
 
   Future<void> _init() async {
@@ -85,6 +157,10 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
     final voiceEnabled = await LivePortraitStore.instance.loadVoiceEnabled();
     final homeCompanionEnabled =
         await LivePortraitStore.instance.loadHomeCompanionEnabled();
+    final homeStyle = await LivePortraitStore.instance.loadHomeStyle();
+    final homePartnerMode =
+        await LivePortraitStore.instance.loadHomePartnerMode();
+    final ownership = await AwmcCabinetData.loadPartnerOwnershipState();
     final storageBytes = await LivePortraitStore.instance.measureStorageBytes();
     if (!mounted) return;
 
@@ -115,9 +191,21 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
       _activeVoicePath = null;
       _voiceEnabled = voiceEnabled;
       _homeCompanionEnabled = homeCompanionEnabled;
+      _homeStyle = homeStyle;
+      _homePartnerMode = homePartnerMode;
+      _ownership = ownership;
       _storageBytes = storageBytes;
       _initializing = false;
     });
+    if (!_handledInitialPartner && widget.initialPartnerId != null) {
+      final installedMatch = packs
+          .where((e) => e.partnerId == widget.initialPartnerId)
+          .firstOrNull;
+      if (installedMatch != null) {
+        _handledInitialPartner = true;
+        unawaited(_selectPack(installedMatch.id));
+      }
+    }
     if (catalogUrl.isNotEmpty) {
       unawaited(_refreshRemoteCatalog());
     }
@@ -152,6 +240,105 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
     );
   }
 
+  String _homeStyleLabel(BuildContext context, LivePortraitHomeStyle style) {
+    final l10n = context.l10n;
+    return switch (style) {
+      LivePortraitHomeStyle.stageDrawer => l10n.livePortraitHomeStyleStageDrawer,
+      LivePortraitHomeStyle.fullscreenHud =>
+        l10n.livePortraitHomeStyleFullscreenHud,
+      LivePortraitHomeStyle.heroHeader => l10n.livePortraitHomeStyleHeroHeader,
+    };
+  }
+
+  String _homeStyleDesc(BuildContext context, LivePortraitHomeStyle style) {
+    final l10n = context.l10n;
+    return switch (style) {
+      LivePortraitHomeStyle.stageDrawer =>
+        l10n.livePortraitHomeStyleStageDrawerDesc,
+      LivePortraitHomeStyle.fullscreenHud =>
+        l10n.livePortraitHomeStyleFullscreenHudDesc,
+      LivePortraitHomeStyle.heroHeader =>
+        l10n.livePortraitHomeStyleHeroHeaderDesc,
+    };
+  }
+
+  String _homePartnerModeLabel(
+    BuildContext context,
+    LivePortraitHomePartnerMode mode,
+  ) {
+    final l10n = context.l10n;
+    return switch (mode) {
+      LivePortraitHomePartnerMode.manual =>
+        l10n.livePortraitHomePartnerModeManual,
+      LivePortraitHomePartnerMode.followEquipped =>
+        l10n.livePortraitHomePartnerModeFollow,
+      LivePortraitHomePartnerMode.rotateOwned =>
+        l10n.livePortraitHomePartnerModeRotate,
+    };
+  }
+
+  String _homePartnerModeDesc(
+    BuildContext context,
+    LivePortraitHomePartnerMode mode,
+  ) {
+    final l10n = context.l10n;
+    return switch (mode) {
+      LivePortraitHomePartnerMode.manual =>
+        l10n.livePortraitHomePartnerModeManualDesc,
+      LivePortraitHomePartnerMode.followEquipped =>
+        l10n.livePortraitHomePartnerModeFollowDesc,
+      LivePortraitHomePartnerMode.rotateOwned =>
+        l10n.livePortraitHomePartnerModeRotateDesc,
+    };
+  }
+
+  Future<void> _selectHomePartnerMode(LivePortraitHomePartnerMode mode) async {
+    if (mode == _homePartnerMode) return;
+    setState(() => _homePartnerMode = mode);
+    await LivePortraitStore.instance.saveHomePartnerMode(mode);
+  }
+
+  Future<void> _jumpToEquippedPartner(
+    LivePortraitRemoteEntry entry,
+    LivePortraitPackMeta? installed,
+  ) async {
+    final motionUpdate = installed != null && installed.version != entry.version;
+    if (installed != null && !motionUpdate) {
+      await _selectPack(installed.id);
+      if (!mounted) return;
+      AppToast.show(
+        context.l10n.livePortraitEquippedSwitchedToast(entry.displayName),
+        tone: AppToastTone.success,
+      );
+      return;
+    }
+    await _downloadRemote(entry);
+  }
+
+  Future<void> _openCabinetSync() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const AwmcCabinetPage(initialItemsTab: true),
+      ),
+    );
+    if (!mounted) return;
+    await _reloadOwnership();
+  }
+
+  Future<void> _selectHomeStyle(LivePortraitHomeStyle style) async {
+    if (style == _homeStyle) return;
+    setState(() => _homeStyle = style);
+    await LivePortraitStore.instance.saveHomeStyle(style);
+    if (!mounted) return;
+    AppToast.show(
+      context.l10n.livePortraitHomeStyleChangedToast(
+        _homeStyleLabel(context, style),
+      ),
+      tone: AppToastTone.success,
+    );
+  }
+
   Future<void> _selectPack(String packId, {bool forceReload = false}) async {
     if (!forceReload && packId == _selectedId) return;
     final gen = ++_selectGen;
@@ -167,12 +354,12 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
       if (!mounted || gen != _selectGen) return;
       _paused = false;
       _controller.setPaused(false);
+      _resetSubtitleState();
       setState(() {
         _selectedId = packId;
         _activeBundle = bundle;
         _activeClipName = bundle.model.defaultClip;
         _activeAction = bundle.model.semanticActionForClip(_activeClipName);
-        _activeVoicePath = null;
       });
       await LivePortraitStore.instance.saveSelectedId(
         packId == LivePortraitDemoFactory.demoPackId ? null : packId,
@@ -272,11 +459,38 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
     try {
       final entries =
           await LivePortraitStore.instance.fetchRemoteCatalog(_catalogUrl);
+      final backfilled =
+          await LivePortraitStore.instance.backfillPartnerIdsFromCatalog(entries);
+      final refreshedPacks = backfilled
+          ? await LivePortraitStore.instance.listInstalledPacks()
+          : _installedPacks;
       if (!mounted || gen != _remoteGen) return;
+      LivePortraitRemoteEntry? initialRemoteMatch;
+      LivePortraitPackMeta? initialInstalledMatch;
+      if (!_handledInitialPartner && widget.initialPartnerId != null) {
+        _handledInitialPartner = true;
+        initialInstalledMatch = refreshedPacks
+            .where((e) => e.partnerId == widget.initialPartnerId)
+            .firstOrNull;
+        if (initialInstalledMatch == null) {
+          initialRemoteMatch = entries
+              .where((e) => e.partnerId == widget.initialPartnerId)
+              .firstOrNull;
+        }
+      }
       setState(() {
         _remoteEntries = entries;
+        if (backfilled) _installedPacks = refreshedPacks;
+        if (initialRemoteMatch != null) {
+          _libraryTab = 0;
+          _searchQuery = initialRemoteMatch.displayName;
+          _searchController.text = initialRemoteMatch.displayName;
+        }
         _loadingRemote = false;
       });
+      if (initialInstalledMatch != null) {
+        unawaited(_selectPack(initialInstalledMatch.id));
+      }
     } catch (e, stack) {
       if (!mounted || gen != _remoteGen) return;
       setState(() {
@@ -370,15 +584,6 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
     return '${(bytes / (1024 * 1024)).toStringAsFixed(2)} MB';
   }
 
-  String _sourceLabel(BuildContext context, LivePortraitPackSource source) {
-    final l10n = context.l10n;
-    return switch (source) {
-      LivePortraitPackSource.builtinDemo => l10n.livePortraitSourceBuiltin,
-      LivePortraitPackSource.localImport => l10n.livePortraitSourceLocal,
-      LivePortraitPackSource.remoteCache => l10n.livePortraitSourceRemote,
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -386,15 +591,38 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
     final installedById = {for (final m in _installedPacks) m.id: m};
     final remoteIds = {for (final e in _remoteEntries) e.id};
     final query = _searchQuery.trim().toLowerCase();
-    final filteredRemote = query.isEmpty
+    final ownedRemoteCount = _ownership.hasAnyData
+        ? _remoteEntries.where((e) => _ownership.isOwned(e.partnerId)).length
+        : 0;
+    final equippedRemoteEntry = _ownership.equippedPartnerId != null
         ? _remoteEntries
-        : _remoteEntries
-            .where(
-              (e) =>
-                  e.displayName.toLowerCase().contains(query) ||
-                  e.id.toLowerCase().contains(query),
-            )
-            .toList(growable: false);
+            .where((e) => e.partnerId == _ownership.equippedPartnerId)
+            .firstOrNull
+        : null;
+    final baseRemote = _ownership.hasAnyData
+        ? ([
+            ..._remoteEntries,
+          ]..sort((a, b) {
+              int rank(LivePortraitRemoteEntry e) {
+                if (_ownership.isEquipped(e.partnerId)) return 0;
+                if (_ownership.isOwned(e.partnerId)) return 1;
+                return 2;
+              }
+              return rank(a).compareTo(rank(b));
+            }))
+        : _remoteEntries;
+    final filteredRemote = baseRemote
+        .where((e) {
+          if (_onlyOwnedFilter &&
+              _ownership.hasAnyData &&
+              !_ownership.isOwned(e.partnerId)) {
+            return false;
+          }
+          if (query.isEmpty) return true;
+          return e.displayName.toLowerCase().contains(query) ||
+              e.id.toLowerCase().contains(query);
+        })
+        .toList(growable: false);
     final extraPacks = _installedPacks
         .where((m) => !remoteIds.contains(m.id))
         .toList(growable: false);
@@ -443,6 +671,9 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
                 context,
                 remoteCount: _remoteEntries.length,
                 localCount: 1 + extraPacks.length,
+                ownedRemoteCount: ownedRemoteCount,
+                equippedEntry: equippedRemoteEntry,
+                installedById: installedById,
               ),
             ),
           ),
@@ -596,17 +827,6 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
   }
 
   /// 将原始动作名转换为面向玩家的可读标签（彻底消除 `Navi_*` 内部代号）。
-  String _displayClipLabel(BuildContext context, LivePortraitModel model) {
-    final semantic = _activeAction ?? model.semanticActionForClip(_activeClipName);
-    if (semantic != null) return _semanticLabel(context, semantic);
-    final raw = _activeClipName.trim();
-    if (raw.isEmpty) return '';
-    return raw
-        .replaceFirst(RegExp(r'^Navi_', caseSensitive: false), '')
-        .replaceAll('_', ' ')
-        .trim();
-  }
-
   void _openVoiceLibrary(BuildContext context, LivePortraitVoicePack voicePack) {
     FocusManager.instance.primaryFocus?.unfocus();
     showModalBottomSheet<void>(
@@ -632,6 +852,98 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
     );
   }
 
+  Widget _buildSubtitleBanner(
+    BuildContext context,
+    LivePortraitVoicePack? voicePack,
+  ) {
+    final transcript = voicePack?.transcriptFor(_displayVoicePath);
+    final isPlaying = _activeVoicePath != null &&
+        _activeVoicePath!.isNotEmpty &&
+        _activeVoicePath == _displayVoicePath;
+    final scheme = Theme.of(context).colorScheme;
+    return AnimatedSize(
+      duration: AppDesignTokens.motion(context, AppDesignTokens.fastMotion),
+      curve: AppDesignTokens.emphasizedCurve,
+      alignment: Alignment.topCenter,
+      child: AnimatedSwitcher(
+        duration: AppDesignTokens.motion(context, AppDesignTokens.fastMotion),
+        child: transcript == null || !transcript.isNotEmpty
+            ? const SizedBox.shrink()
+            : Padding(
+                key: ValueKey('stage_sub_$_displayVoicePath'),
+                padding: const EdgeInsets.only(top: 10),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppSurfaces.inset(context),
+                    borderRadius:
+                        BorderRadius.circular(AppDesignTokens.radiusSmall),
+                    border: Border.all(
+                      color: isPlaying
+                          ? scheme.primary.withValues(alpha: 0.48)
+                          : scheme.outlineVariant.withValues(alpha: 0.65),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Icon(
+                          isPlaying
+                              ? Icons.graphic_eq_rounded
+                              : Icons.chat_bubble_outline_rounded,
+                          size: 16,
+                          color: isPlaying
+                              ? scheme.primary
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (transcript.ja.isNotEmpty)
+                              Text(
+                                transcript.ja,
+                                softWrap: true,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.35,
+                                  color: scheme.onSurface,
+                                ),
+                              ),
+                            if (transcript.zh.isNotEmpty) ...[
+                              if (transcript.ja.isNotEmpty)
+                                const SizedBox(height: 2),
+                              Text(
+                                transcript.zh,
+                                softWrap: true,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  height: 1.35,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+
   Widget _buildStageCard(BuildContext context, LivePortraitBundle bundle) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
@@ -640,16 +952,23 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
     final voiceCount = voicePack?.totalVoiceCount ?? 0;
     final semanticActions = model.availableSemanticActions;
     final customClips = model.customClips;
-    final clipLabel = _displayClipLabel(context, model);
-    final selectedMeta =
+    final installedMeta =
         _installedPacks.where((e) => e.id == _selectedId).firstOrNull;
-    final source = selectedMeta?.source ?? LivePortraitPackSource.builtinDemo;
+    final remoteEntry =
+        _remoteEntries.where((e) => e.id == _selectedId).firstOrNull;
+    final hasRemoteUpdate = installedMeta != null &&
+        remoteEntry != null &&
+        (installedMeta.version != remoteEntry.version ||
+            (remoteEntry.hasVoice &&
+                installedMeta.voiceVersion != remoteEntry.voiceVersion));
+    final isUpdatingThis =
+        remoteEntry != null && _downloadProgress.containsKey(remoteEntry.id);
 
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 纯净画布：移除遮挡角色头部的右上角悬浮图标，独立隔离重绘边界。
+          // 纯净画布：移除遮挡角色头部的悬浮标签与图标，独立隔离重绘边界。
           RepaintBoundary(
             child: Container(
               height: 300,
@@ -662,134 +981,66 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
                 ),
               ),
               clipBehavior: Clip.antiAlias,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: LivePortraitPlayer(
-                      bundle: bundle,
-                      controller: _controller,
-                      paused: _paused,
-                      soundEnabled: _voiceEnabled,
-                      autoPlayWelcome: true,
-                      onClipChanged: (name) {
-                        if (mounted && _activeClipName != name) {
-                          setState(() => _activeClipName = name);
-                        }
-                      },
-                      onActionChanged: (action) {
-                        if (mounted && _activeAction != action) {
-                          setState(() => _activeAction = action);
-                        }
-                      },
-                      onVoiceChanged: (path) {
-                        if (mounted && _activeVoicePath != path) {
-                          setState(() => _activeVoicePath = path);
-                        }
-                      },
-                    ),
-                  ),
-                  if (clipLabel.isNotEmpty)
-                    Positioned(
-                      left: 10,
-                      bottom: 10,
-                      right: 10,
-                      child: Align(
-                        alignment: Alignment.bottomLeft,
-                        child: IgnorePointer(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppSurfaces.card(context)
-                                  .withValues(alpha: 0.92),
-                              borderRadius: BorderRadius.circular(
-                                AppDesignTokens.radiusPill,
-                              ),
-                              border: Border.all(color: scheme.outlineVariant),
-                            ),
-                            child: Text(
-                              clipLabel,
-                              softWrap: true,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: scheme.onSurface,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
+              child: LivePortraitPlayer(
+                bundle: bundle,
+                controller: _controller,
+                paused: _paused,
+                soundEnabled: _voiceEnabled,
+                autoPlayWelcome: true,
+                onClipChanged: (name) {
+                  if (mounted && _activeClipName != name) {
+                    setState(() => _activeClipName = name);
+                  }
+                },
+                onActionChanged: (action) {
+                  if (mounted && _activeAction != action) {
+                    setState(() => _activeAction = action);
+                  }
+                },
+                onVoiceChanged: _handleVoiceChanged,
               ),
             ),
           ),
+          _buildSubtitleBanner(context, voicePack),
           const SizedBox(height: 10),
           // 控制坞：三枚等宽操作按钮移出画布，大字号与多语言下等比缩放绝不截断。
           _buildControlDock(context),
           const SizedBox(height: 14),
-          // 标题独占整行、自然换行（§22.10）。
-          Text(
-            model.displayName,
-            softWrap: true,
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
-              height: 1.3,
-              color: scheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          // 标题与语音库入口同行排布，移除多余来源与技术参数徽章。
+          Row(
             children: [
-              AppBadge(
-                text: _sourceLabel(context, source),
-                background: scheme.primaryContainer,
-                foreground: scheme.onPrimaryContainer,
-                numeric: false,
-                fontSize: 11,
+              Expanded(
+                child: Text(
+                  model.displayName,
+                  softWrap: true,
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    height: 1.3,
+                    color: scheme.onSurface,
+                  ),
+                ),
               ),
-              AppBadge(
-                text: bundle.hasVoice && voiceCount > 0
-                    ? l10n.livePortraitVoiceCountBadge(voiceCount)
-                    : (bundle.hasVoice
-                        ? l10n.livePortraitVoiceReady
-                        : l10n.livePortraitVoiceMissing),
-                background: bundle.hasVoice
-                    ? scheme.secondaryContainer
-                    : AppSurfaces.inset(context),
-                foreground: bundle.hasVoice
-                    ? scheme.onSecondaryContainer
-                    : scheme.onSurfaceVariant,
-                numeric: false,
-                fontSize: 11,
-              ),
-              if (voicePack != null && voicePack.allCues.isNotEmpty)
+              if (hasRemoteUpdate) ...[
+                const SizedBox(width: 8),
                 LinkPill(
-                  label: l10n.livePortraitVoiceLibraryButton,
+                  label: l10n.livePortraitUpdateButton,
+                  emphasized: true,
+                  onTap: isUpdatingThis
+                      ? null
+                      : () => _downloadRemote(remoteEntry),
+                ),
+              ],
+              if (voicePack != null && voicePack.allCues.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                LinkPill(
+                  label: voiceCount > 0
+                      ? '${l10n.livePortraitVoiceLibraryButton} · $voiceCount'
+                      : l10n.livePortraitVoiceLibraryButton,
                   onTap: () => _openVoiceLibrary(context, voicePack),
                 ),
+              ],
             ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            l10n.livePortraitModelMeta(
-              '${model.nodes.length}',
-              '${semanticActions.length + customClips.length}',
-              selectedMeta == null
-                  ? '—'
-                  : _formatBytes(selectedMeta.totalSizeBytes),
-            ),
-            softWrap: true,
-            style: AppTheme.number(
-              fontSize: 12,
-              color: scheme.onSurfaceVariant,
-            ),
           ),
           if (semanticActions.isNotEmpty || customClips.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -802,8 +1053,11 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
                     FilterPill(
                       label: _semanticLabel(context, semanticActions[i]),
                       selected: _activeAction == semanticActions[i],
-                      onTap: () =>
-                          _controller.playSemanticAction(semanticActions[i]),
+                      // 切换动作时不触发语音，避免情绪与台词错配。
+                      onTap: () => _controller.playSemanticAction(
+                        semanticActions[i],
+                        playVoice: false,
+                      ),
                     ),
                   ],
                   for (var i = 0; i < customClips.length; i++) ...[
@@ -822,6 +1076,7 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
                         returnToDefaultWhenDone:
                             customClips[i].name != model.defaultClip &&
                                 !customClips[i].loop,
+                        playVoice: false,
                       ),
                     ),
                   ],
@@ -829,18 +1084,6 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
               ),
             ),
           ],
-          const SizedBox(height: 8),
-          Text(
-            bundle.hasVoice
-                ? l10n.livePortraitTapHintWithVoice
-                : l10n.livePortraitTapHint,
-            softWrap: true,
-            style: TextStyle(
-              fontSize: 12,
-              height: 1.45,
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -852,44 +1095,214 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
                 width: 0.75,
               ),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(
-                  Icons.home_outlined,
-                  size: 18,
-                  color: _homeCompanionEnabled
-                      ? scheme.primary
-                      : scheme.onSurfaceVariant,
+                Row(
+                  children: [
+                    Icon(
+                      Icons.home_outlined,
+                      size: 18,
+                      color: _homeCompanionEnabled
+                          ? scheme.primary
+                          : scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.livePortraitHomeCompanionTitle,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            l10n.livePortraitHomeCompanionSubtitle,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              height: 1.35,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    AppSwitch(
+                      value: _homeCompanionEnabled,
+                      onChanged: _toggleHomeCompanion,
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.livePortraitHomeCompanionTitle,
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: scheme.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        l10n.livePortraitHomeCompanionSubtitle,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          height: 1.35,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
+                AnimatedSize(
+                  duration: AppDesignTokens.motion(
+                    context,
+                    AppDesignTokens.fastMotion,
                   ),
-                ),
-                const SizedBox(width: 8),
-                AppSwitch(
-                  value: _homeCompanionEnabled,
-                  onChanged: _toggleHomeCompanion,
+                  curve: AppDesignTokens.emphasizedCurve,
+                  alignment: Alignment.topCenter,
+                  child: !_homeCompanionEnabled
+                      ? const SizedBox.shrink()
+                      : Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Divider(
+                                height: 0.75,
+                                thickness: 0.75,
+                                color: scheme.outlineVariant
+                                    .withValues(alpha: 0.5),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                l10n.livePortraitHomeStyleTitle,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: scheme.onSurface,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  for (final style
+                                      in LivePortraitHomeStyle.values)
+                                    FilterPill(
+                                      label: _homeStyleLabel(context, style),
+                                      selected: _homeStyle == style,
+                                      onTap: () => _selectHomeStyle(style),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                _homeStyleDesc(context, _homeStyle),
+                                softWrap: true,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  height: 1.35,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Divider(
+                                height: 0.75,
+                                thickness: 0.75,
+                                color: scheme.outlineVariant
+                                    .withValues(alpha: 0.5),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                l10n.livePortraitHomePartnerModeTitle,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: scheme.onSurface,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  for (final mode
+                                      in LivePortraitHomePartnerMode.values)
+                                    FilterPill(
+                                      label: _homePartnerModeLabel(context, mode),
+                                      selected: _homePartnerMode == mode,
+                                      onTap: () => _selectHomePartnerMode(mode),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                _homePartnerModeDesc(context, _homePartnerMode),
+                                softWrap: true,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  height: 1.35,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                              if (_homePartnerMode ==
+                                      LivePortraitHomePartnerMode
+                                          .followEquipped &&
+                                  _ownership.equippedPartnerId != null)
+                                Builder(
+                                  builder: (context) {
+                                    final equippedEntry = _remoteEntries
+                                        .where(
+                                          (e) =>
+                                              e.partnerId ==
+                                              _ownership.equippedPartnerId,
+                                        )
+                                        .firstOrNull;
+                                    final hasInstalled = _installedPacks.any(
+                                      (m) =>
+                                          m.partnerId ==
+                                          _ownership.equippedPartnerId,
+                                    );
+                                    if (equippedEntry == null || hasInstalled) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    return Padding(
+                                      padding: const EdgeInsets.only(top: 8),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            l10n.livePortraitEquippedNotDownloadedHint(
+                                              equippedEntry.displayName,
+                                            ),
+                                            softWrap: true,
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              height: 1.35,
+                                              color: AppColors.warningOrange(
+                                                Theme.of(context).brightness,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 6),
+                                          FilledButton.tonalIcon(
+                                            onPressed: _downloadProgress
+                                                    .containsKey(
+                                                        equippedEntry.id)
+                                                ? null
+                                                : () => _downloadRemote(
+                                                      equippedEntry,
+                                                    ),
+                                            style: FilledButton.styleFrom(
+                                              visualDensity:
+                                                  VisualDensity.compact,
+                                              splashFactory:
+                                                  NoSplash.splashFactory,
+                                            ),
+                                            icon: const Icon(
+                                              Icons.download_rounded,
+                                              size: 16,
+                                            ),
+                                            label: Text(
+                                              l10n.livePortraitDownloadEquippedButton,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                ),
+                            ],
+                          ),
+                        ),
                 ),
               ],
             ),
@@ -1005,6 +1418,9 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
     BuildContext context, {
     required int remoteCount,
     required int localCount,
+    required int ownedRemoteCount,
+    required LivePortraitRemoteEntry? equippedEntry,
+    required Map<String, LivePortraitPackMeta> installedById,
   }) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
@@ -1080,6 +1496,90 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
           ],
         ),
         if (isRemote && _remoteEntries.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          if (_ownership.hasAnyData)
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                FilterPill(
+                  label: l10n.livePortraitFilterAll,
+                  selected: !_onlyOwnedFilter,
+                  onTap: () => setState(() => _onlyOwnedFilter = false),
+                ),
+                FilterPill(
+                  label: l10n.livePortraitFilterOwned('$ownedRemoteCount'),
+                  selected: _onlyOwnedFilter,
+                  onTap: () => setState(() => _onlyOwnedFilter = true),
+                ),
+                if (equippedEntry != null)
+                  OutlinedButton.icon(
+                    onPressed: _downloadProgress.containsKey(equippedEntry.id)
+                        ? null
+                        : () => _jumpToEquippedPartner(
+                              equippedEntry,
+                              installedById[equippedEntry.id],
+                            ),
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      splashFactory: NoSplash.splashFactory,
+                      side: BorderSide(
+                        color: AppColors.warningOrange(
+                          Theme.of(context).brightness,
+                        ).withValues(alpha: 0.7),
+                      ),
+                      foregroundColor: AppColors.warningOrange(
+                        Theme.of(context).brightness,
+                      ),
+                    ),
+                    icon: const Icon(Icons.stars_rounded, size: 15),
+                    label: Text(l10n.livePortraitUseEquippedAction),
+                  ),
+              ],
+            )
+          else
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppSurfaces.inset(context),
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusSmall),
+                border: Border.all(
+                  color: scheme.outlineVariant.withValues(alpha: 0.55),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.link_rounded,
+                    size: 16,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l10n.livePortraitSyncOwnedHint,
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.35,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _openCabinetSync,
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      splashFactory: NoSplash.splashFactory,
+                    ),
+                    child: Text(l10n.livePortraitGoSyncOwned),
+                  ),
+                ],
+              ),
+            ),
           const SizedBox(height: 8),
           TextField(
             controller: _searchController,
@@ -1239,7 +1739,7 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
     ];
   }
 
-  /// 上下双层搭档卡片：上层文本独享整行宽自然换行，下层独立放进度与操作按钮。
+  /// 紧凑单行搭档卡片：左侧缩略图 + 中间不截断名称/体积/徽章 + 右侧操作按钮，仅下载时紧贴显示进度条。
   Widget _buildPartnerCard(
     BuildContext context,
     LivePortraitRemoteEntry entry,
@@ -1250,6 +1750,11 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
     final progress = _downloadProgress[entry.id];
     final isDownloading = _downloadProgress.containsKey(entry.id);
     final isSelected = installed != null && _selectedId == installed.id;
+    final isEquipped = _ownership.isEquipped(entry.partnerId);
+    final isOwned = _ownership.isOwned(entry.partnerId);
+    final brightness = Theme.of(context).brightness;
+    final equippedAccent = AppColors.warningOrange(brightness);
+    final ownedAccent = AppColors.successGreen(brightness);
     final motionUpdate = installed != null && installed.version != entry.version;
     final voiceUpdate = installed != null &&
         entry.hasVoice &&
@@ -1270,16 +1775,28 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
             scheme.primaryContainer.withValues(alpha: 0.28),
             AppSurfaces.card(context),
           )
-        : AppSurfaces.card(context);
+        : isEquipped
+            ? Color.alphaBlend(
+                equippedAccent.withValues(alpha: 0.08),
+                AppSurfaces.card(context),
+              )
+            : AppSurfaces.card(context);
+
+    final compactActionStyle = FilledButton.styleFrom(
+      visualDensity: VisualDensity.compact,
+      minimumSize: const Size(0, 34),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      splashFactory: NoSplash.splashFactory,
+    );
 
     final body = Padding(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 上层：缩略图 + 完整换行名称 / 体积 / 状态徽章
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               _buildPartnerThumb(
                 context,
@@ -1287,32 +1804,36 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
                 installed,
                 selected: isSelected,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 11),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       entry.displayName,
                       softWrap: true,
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: 14.5,
                         fontWeight: FontWeight.w700,
-                        height: 1.32,
+                        height: 1.28,
                         color: scheme.onSurface,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 2),
                     Text(
                       sizeLine,
                       softWrap: true,
                       style: AppTheme.number(
-                        fontSize: 12,
+                        fontSize: 11.5,
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
-                    if (isSelected || voiceOnlyUpdate) ...[
-                      const SizedBox(height: 6),
+                    if (isSelected ||
+                        isEquipped ||
+                        isOwned ||
+                        voiceOnlyUpdate) ...[
+                      const SizedBox(height: 5),
                       Wrap(
                         spacing: 6,
                         runSpacing: 4,
@@ -1322,6 +1843,47 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
                               text: l10n.livePortraitInUseBadge,
                               background: scheme.primary,
                               foreground: scheme.onPrimary,
+                              numeric: false,
+                              fontSize: 11,
+                            ),
+                          if (isEquipped)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: equippedAccent,
+                                borderRadius: BorderRadius.circular(
+                                  AppDesignTokens.radiusPill,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.stars_rounded,
+                                    size: 12,
+                                    color: Colors.white,
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    l10n.livePortraitEquippedBadge,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                      height: 1.15,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          else if (isOwned)
+                            AppBadge(
+                              text: l10n.livePortraitOwnedBadge,
+                              background: ownedAccent.withValues(alpha: 0.16),
+                              foreground: ownedAccent,
                               numeric: false,
                               fontSize: 11,
                             ),
@@ -1339,11 +1901,66 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (installed != null) ...[
+                    IconButton(
+                      tooltip: l10n.issueAuthorDelete,
+                      onPressed: isDownloading
+                          ? null
+                          : () => _confirmDeletePack(installed),
+                      style: IconButton.styleFrom(
+                        backgroundColor: AppSurfaces.inset(context),
+                        minimumSize: const Size(34, 34),
+                        fixedSize: const Size(34, 34),
+                        padding: EdgeInsets.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        splashFactory: NoSplash.splashFactory,
+                        highlightColor: Colors.transparent,
+                      ),
+                      icon: Icon(
+                        Icons.delete_outline_rounded,
+                        size: 18,
+                        color: scheme.error,
+                      ),
+                    ),
+                    if (!isSelected || hasUpdate) const SizedBox(width: 6),
+                  ],
+                  if (installed != null && !hasUpdate) ...[
+                    if (!isSelected)
+                      FilledButton.tonal(
+                        onPressed: isDownloading
+                            ? null
+                            : () => _selectPack(installed.id),
+                        style: compactActionStyle,
+                        child: Text(l10n.livePortraitUseButton),
+                      ),
+                  ] else
+                    FilledButton.tonalIcon(
+                      onPressed:
+                          isDownloading ? null : () => _downloadRemote(entry),
+                      style: compactActionStyle,
+                      icon: Icon(
+                        hasUpdate
+                            ? Icons.system_update_alt_rounded
+                            : Icons.download_rounded,
+                        size: 16,
+                      ),
+                      label: Text(
+                        hasUpdate
+                            ? l10n.livePortraitUpdateButton
+                            : l10n.livePortraitDownloadButton,
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
-          // 下载进度条（独立一行，附等宽百分比）
+          // 仅下载中在主行下方紧贴展示进度条
           if (isDownloading) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Row(
               children: [
                 Expanded(
@@ -1372,58 +1989,6 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
               ],
             ),
           ],
-          const SizedBox(height: 12),
-          // 下层：操作区独占整行，右对齐可换行，与标题彻底零冲突。
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            alignment: WrapAlignment.end,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              if (installed != null)
-                IconButton(
-                  tooltip: l10n.issueAuthorDelete,
-                  onPressed: isDownloading
-                      ? null
-                      : () => _confirmDeletePack(installed),
-                  style: IconButton.styleFrom(
-                    backgroundColor: AppSurfaces.inset(context),
-                  ),
-                  icon: Icon(
-                    Icons.delete_outline_rounded,
-                    size: 19,
-                    color: scheme.error,
-                  ),
-                ),
-              if (installed != null && !hasUpdate) ...[
-                if (!isSelected)
-                  FilledButton.tonal(
-                    onPressed:
-                        isDownloading ? null : () => _selectPack(installed.id),
-                    style: FilledButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    child: Text(l10n.livePortraitUseButton),
-                  ),
-              ] else
-                FilledButton.tonalIcon(
-                  onPressed:
-                      isDownloading ? null : () => _downloadRemote(entry),
-                  style: FilledButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  icon: Icon(
-                    hasUpdate ? Icons.system_update_alt_rounded : Icons.download_rounded,
-                    size: 17,
-                  ),
-                  label: Text(
-                    hasUpdate
-                        ? l10n.livePortraitUpdateButton
-                        : l10n.livePortraitDownloadButton,
-                  ),
-                ),
-            ],
-          ),
         ],
       ),
     );
@@ -1432,7 +1997,12 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
       borderRadius: BorderRadius.circular(AppDesignTokens.radiusCard),
       side: isSelected
           ? BorderSide(color: scheme.primary, width: 1.5)
-          : BorderSide.none,
+          : isEquipped
+              ? BorderSide(
+                  color: equippedAccent.withValues(alpha: 0.72),
+                  width: 1.3,
+                )
+              : BorderSide.none,
     );
 
     if (canTapCard) {
@@ -1444,6 +2014,7 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
           shape: shape,
           child: InkWell(
             onTap: () => _selectPack(installed.id),
+            splashFactory: NoSplash.splashFactory,
             highlightColor: Colors.transparent,
             hoverColor: Colors.transparent,
             focusColor: Colors.transparent,
@@ -1469,13 +2040,13 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
   }) {
     final scheme = Theme.of(context).colorScheme;
     final placeholder = Container(
-      width: 56,
-      height: 56,
+      width: 52,
+      height: 52,
       color: AppSurfaces.inset(context),
       alignment: Alignment.center,
       child: Icon(
         Icons.person_outline_rounded,
-        size: 26,
+        size: 24,
         color: scheme.onSurfaceVariant,
       ),
     );
@@ -1485,16 +2056,16 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
         installed!.previewPath!.isNotEmpty) {
       image = Image.file(
         File(installed.previewPath!),
-        width: 56,
-        height: 56,
+        width: 52,
+        height: 52,
         fit: BoxFit.cover,
         errorBuilder: (_, __, ___) => placeholder,
       );
     } else if (entry.previewUrl != null && entry.previewUrl!.isNotEmpty) {
       image = CachedNetworkImage(
         imageUrl: entry.previewUrl!,
-        width: 56,
-        height: 56,
+        width: 52,
+        height: 52,
         fit: BoxFit.cover,
         placeholder: (_, __) => placeholder,
         errorWidget: (_, __, ___) => placeholder,
@@ -1507,8 +2078,8 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
         ClipRRect(
           borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
           child: SizedBox(
-            width: 56,
-            height: 56,
+            width: 52,
+            height: 52,
             child: image,
           ),
         ),
@@ -1517,8 +2088,8 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
             right: -4,
             bottom: -4,
             child: Container(
-              width: 20,
-              height: 20,
+              width: 19,
+              height: 19,
               decoration: BoxDecoration(
                 color: scheme.primary,
                 shape: BoxShape.circle,
@@ -1529,7 +2100,7 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
               ),
               child: Icon(
                 Icons.check_rounded,
-                size: 12,
+                size: 11,
                 color: scheme.onPrimary,
               ),
             ),
@@ -1568,7 +2139,6 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
                   id: LivePortraitDemoFactory.demoPackId,
                   title: demoName,
                   subtitle: l10n.livePortraitProceduralBadge,
-                  source: LivePortraitPackSource.builtinDemo,
                 ),
               );
             }
@@ -1581,7 +2151,6 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
                 title: meta.displayName,
                 subtitle:
                     'v${meta.version}${meta.totalSizeBytes > 0 ? ' · ${_formatBytes(meta.totalSizeBytes)}' : ''}',
-                source: meta.source,
                 onDelete: () => _confirmDeletePack(meta),
               ),
             );
@@ -1596,7 +2165,6 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
     required String id,
     required String title,
     required String subtitle,
-    required LivePortraitPackSource source,
     VoidCallback? onDelete,
   }) {
     final l10n = context.l10n;
@@ -1655,33 +2223,16 @@ class _LivePortraitPreviewPageState extends State<LivePortraitPreviewPage> {
                           color: scheme.onSurface,
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          AppBadge(
-                            text: _sourceLabel(context, source),
-                            background: selected
-                                ? scheme.primaryContainer
-                                : AppSurfaces.inset(context),
-                            foreground: selected
-                                ? scheme.onPrimaryContainer
-                                : scheme.onSurfaceVariant,
-                            numeric: false,
-                            fontSize: 11,
-                          ),
-                          if (selected)
-                            AppBadge(
-                              text: l10n.livePortraitInUseBadge,
-                              background: scheme.primary,
-                              foreground: scheme.onPrimary,
-                              numeric: false,
-                              fontSize: 11,
-                            ),
-                        ],
-                      ),
+                      if (selected) ...[
+                        const SizedBox(height: 6),
+                        AppBadge(
+                          text: l10n.livePortraitInUseBadge,
+                          background: scheme.primary,
+                          foreground: scheme.onPrimary,
+                          numeric: false,
+                          fontSize: 11,
+                        ),
+                      ],
                       const SizedBox(height: 4),
                       Text(
                         subtitle,
@@ -1906,28 +2457,23 @@ class _VoiceLibrarySheetState extends State<_VoiceLibrarySheet> {
                         ],
                       ),
                     ),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (var i = 0; i < items.length; i++)
-                          _VoiceChip(
-                            label: l.livePortraitVoiceCueItem(
-                              i + 1,
-                              items[i].$1.replaceFirst('VO_000', ''),
-                            ),
-                            selected: _selectedPath == items[i].$2,
-                            onTap: () {
-                              widget.onBeforePlay();
-                              setState(() => _selectedPath = items[i].$2);
-                              widget.controller.playVoiceFile(
-                                items[i].$2,
-                                animate: true,
-                              );
-                            },
-                          ),
-                      ],
-                    ),
+                    for (var i = 0; i < items.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 8),
+                      _VoiceTranscriptTile(
+                        index: i + 1,
+                        transcript: widget.voicePack.transcriptFor(items[i].$2),
+                        fallbackLabel: l.livePortraitVoiceCueItem(i + 1),
+                        selected: _selectedPath == items[i].$2,
+                        onTap: () {
+                          widget.onBeforePlay();
+                          setState(() => _selectedPath = items[i].$2);
+                          widget.controller.playVoiceFile(
+                            items[i].$2,
+                            animate: true,
+                          );
+                        },
+                      ),
+                    ],
                   ],
                   const SizedBox(height: 8),
                 ],
@@ -1940,13 +2486,17 @@ class _VoiceLibrarySheetState extends State<_VoiceLibrarySheet> {
   }
 }
 
-class _VoiceChip extends StatelessWidget {
-  final String label;
+class _VoiceTranscriptTile extends StatelessWidget {
+  final int index;
+  final LivePortraitVoiceTranscript? transcript;
+  final String fallbackLabel;
   final bool selected;
   final VoidCallback onTap;
 
-  const _VoiceChip({
-    required this.label,
+  const _VoiceTranscriptTile({
+    required this.index,
+    required this.transcript,
+    required this.fallbackLabel,
     required this.selected,
     required this.onTap,
   });
@@ -1954,9 +2504,15 @@ class _VoiceChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final hasText = transcript != null && transcript!.isNotEmpty;
     return Material(
       color: selected ? scheme.primaryContainer : AppSurfaces.inset(context),
-      borderRadius: BorderRadius.circular(AppDesignTokens.radiusPill),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusSmall),
+        side: selected
+            ? BorderSide(color: scheme.primary.withValues(alpha: 0.65), width: 1)
+            : BorderSide.none,
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -1965,27 +2521,85 @@ class _VoiceChip extends StatelessWidget {
         hoverColor: Colors.transparent,
         focusColor: Colors.transparent,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
-            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment:
+                hasText ? CrossAxisAlignment.start : CrossAxisAlignment.center,
             children: [
-              Icon(
-                selected ? Icons.graphic_eq_rounded : Icons.play_arrow_rounded,
-                size: 14,
-                color: selected
-                    ? scheme.onPrimaryContainer
-                    : scheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                label,
-                style: AppTheme.number(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
+              Padding(
+                padding: EdgeInsets.only(top: hasText ? 2 : 0),
+                child: Icon(
+                  selected
+                      ? Icons.graphic_eq_rounded
+                      : Icons.play_arrow_rounded,
+                  size: 18,
                   color: selected
                       ? scheme.onPrimaryContainer
-                      : scheme.onSurface,
+                      : scheme.onSurfaceVariant,
                 ),
+              ),
+              const SizedBox(width: 6),
+              Padding(
+                padding: EdgeInsets.only(top: hasText ? 2 : 0),
+                child: Text(
+                  '#$index',
+                  style: AppTheme.number(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: selected
+                        ? scheme.onPrimaryContainer
+                        : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: hasText
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (transcript!.ja.isNotEmpty)
+                            Text(
+                              transcript!.ja,
+                              softWrap: true,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                height: 1.35,
+                                color: selected
+                                    ? scheme.onPrimaryContainer
+                                    : scheme.onSurface,
+                              ),
+                            ),
+                          if (transcript!.zh.isNotEmpty) ...[
+                            if (transcript!.ja.isNotEmpty)
+                              const SizedBox(height: 3),
+                            Text(
+                              transcript!.zh,
+                              softWrap: true,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                height: 1.35,
+                                color: selected
+                                    ? scheme.onPrimaryContainer
+                                        .withValues(alpha: 0.85)
+                                    : scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ],
+                      )
+                    : Text(
+                        fallbackLabel,
+                        softWrap: true,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: selected
+                              ? scheme.onPrimaryContainer
+                              : scheme.onSurface,
+                        ),
+                      ),
               ),
             ],
           ),
