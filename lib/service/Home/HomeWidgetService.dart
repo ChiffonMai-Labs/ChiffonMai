@@ -194,7 +194,7 @@ class HomeWidgetService {
               const <String>[];
       if (ids.isEmpty) return;
       for (final id in ids) {
-        await NextPlayQueueStore.instance.remove(id);
+        await NextPlayQueueStore.instance.removeByOccurrenceIdAcrossBuckets(id);
       }
       await _pushNextPlay();
       await _channel.invokeMethod<void>('clearNextPlayDone', {'ids': ids});

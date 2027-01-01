@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:my_first_flutter_app/l10n/LocalizationsExtension.dart';
 
@@ -5,6 +7,7 @@ import '../../entity/Favorite/FavoriteFolder.dart';
 import '../../manager/DivingFish/MaimaiMusicDataManager.dart';
 import '../../manager/DivingFish/UserBest50Manager.dart';
 import '../../manager/DivingFish/UserPlayDataManager.dart';
+import '../../service/Account/AccountStore.dart';
 import '../../service/Attendance/NextPlayQueueStore.dart';
 import '../../utils/AppDesignTokens.dart';
 import '../../utils/AppTheme.dart';
@@ -22,6 +25,7 @@ import '../../widgets/BookmarkFolderSelectorDialog.dart';
 import '../../widgets/EmptyState.dart';
 import '../../widgets/MarqueeText.dart';
 import '../../widgets/NextPlayAddDialog.dart';
+import '../../widgets/NextPlayScopeSheet.dart';
 import '../../widgets/SmoothLinearProgressIndicator.dart';
 import '../../widgets/SwipeActionRow.dart';
 import '../song_info/SongInfoPage.dart';
@@ -42,12 +46,13 @@ class _NextPlayQueuePageState extends State<NextPlayQueuePage> {
   @override
   void initState() {
     super.initState();
-    _store.ensureLoaded();
+    unawaited(_store.activateForCurrentAccount());
     ListSwipePreferences.instance.load();
     WavyProgressPreferences.instance.load();
     _store.addListener(_changed);
     UserBest50Manager.dataRevision.addListener(_loadCachedScores);
     CurrentDataSourceNotifier.instance.addListener(_loadCachedScores);
+    AccountStore.revision.addListener(_onAccountChanged);
     _loadCachedScores();
   }
 
@@ -56,7 +61,13 @@ class _NextPlayQueuePageState extends State<NextPlayQueuePage> {
     _store.removeListener(_changed);
     UserBest50Manager.dataRevision.removeListener(_loadCachedScores);
     CurrentDataSourceNotifier.instance.removeListener(_loadCachedScores);
+    AccountStore.revision.removeListener(_onAccountChanged);
     super.dispose();
+  }
+
+  void _onAccountChanged() {
+    unawaited(_loadCachedScores());
+    if (mounted) setState(() {});
   }
 
   Future<void> _removeWithUndo(NextPlayEntry entry, int index) async {
@@ -416,9 +427,75 @@ class _NextPlayQueuePageState extends State<NextPlayQueuePage> {
   Widget build(BuildContext context) {
     final entries = _store.entries;
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
+    final mode = _store.modeForAccount(_store.activeAccountKey);
+    final (scopeIcon, scopeLabel) = switch (mode) {
+      NextPlayQueueMode.shared => (
+          Icons.group_outlined,
+          l10n.nextPlayScopeSharedShort,
+        ),
+      NextPlayQueueMode.isolated => (
+          Icons.person_outline_rounded,
+          l10n.nextPlayScopeIsolatedShort,
+        ),
+      NextPlayQueueMode.linked => (
+          Icons.link_rounded,
+          l10n.nextPlayScopeLinkedShort,
+        ),
+    };
     return BackgroundPageScaffold(
       title: context.l10n.featurePlayNext,
       actions: [
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: Center(
+            child: Tooltip(
+              message: l10n.nextPlayScopeButtonTooltip,
+              child: Material(
+                color: mode == NextPlayQueueMode.shared
+                    ? scheme.surfaceContainerHighest.withValues(alpha: 0.9)
+                    : scheme.primaryContainer,
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusPill),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  splashFactory: NoSplash.splashFactory,
+                  highlightColor: Colors.transparent,
+                  onTap: () => showNextPlayScopeSheet(context),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          scopeIcon,
+                          size: 14,
+                          color: mode == NextPlayQueueMode.shared
+                              ? scheme.onSurfaceVariant
+                              : scheme.onPrimaryContainer,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          scopeLabel,
+                          style: AppTheme.font(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: mode == NextPlayQueueMode.shared
+                                ? scheme.onSurfaceVariant
+                                : scheme.onPrimaryContainer,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
         Padding(
           padding: const EdgeInsets.only(right: 12),
           child: Center(

@@ -472,10 +472,11 @@ class PendingScoreChange {
 
     List<NextPlayCompletedItem> completedNextPlay = const [];
     try {
-      await NextPlayQueueStore.instance.ensureLoaded();
+      final queueEntries =
+          await NextPlayQueueStore.instance.entriesForAccount(accountKey);
       completedNextPlay = ScoreChangeSummary.matchCompletedNextPlay(
         basic.entries,
-        NextPlayQueueStore.instance.entries,
+        queueEntries,
       );
     } catch (error) {
       debugPrint('[History] 匹配下次想玩失败（忽略）: $error');

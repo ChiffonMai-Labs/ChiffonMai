@@ -18,6 +18,7 @@ import 'AccountStore.dart';
 import '../Sync/AutoSyncService.dart';
 import '../Community/CommunityAvatarStore.dart';
 import '../AWMC/AwmcPlayCountStore.dart';
+import '../Attendance/NextPlayQueueStore.dart';
 import '../History/ChartHistoryStore.dart';
 import '../Collection/CollectionProgressService.dart';
 import '../Score/PaiziProgressService.dart';
@@ -96,6 +97,7 @@ class AccountSwitchService {
     await CurrentDataSourceNotifier.instance.set(source);
     await _syncCredentialNotifiers(source);
     await CommunityAvatarStore.instance.activate();
+    await NextPlayQueueStore.instance.activateForCurrentAccount();
     await UserProfileNotifier.load();
     unawaited(IssueUnreadService.instance.onAccountChanged());
   }
@@ -465,6 +467,11 @@ class AccountSwitchService {
           targetId,
           cacheOnly: !shouldRemoveCredentials,
         );
+        if (shouldRemoveCredentials) {
+          await NextPlayQueueStore.instance.onAccountRemoved(
+            AccountStore.encodeAccountKey(source.key, targetId),
+          );
+        }
       } else {
         await AccountStore.remove(source.key);
       }
@@ -694,6 +701,7 @@ class AccountSwitchService {
       await _migrateSingleToMultiAccount(prefs);
       await prefs.setBool(multiMigration, true);
     }
+    await NextPlayQueueStore.instance.activateForCurrentAccount();
   }
 
   static Future<void> _migrateSingleToMultiAccount(

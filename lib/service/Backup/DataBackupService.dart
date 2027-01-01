@@ -122,6 +122,7 @@ class DataBackupService {
     // AWMC 机台查询缓存（游玩地区 / 已拥有道具）：本地查询结果，不带入跨设备备份。
     CacheKeyConstant.awmcCabinetRegionsCache,
     CacheKeyConstant.awmcCabinetItemsCache,
+    CacheKeyConstant.awmcCabinetAppearanceCache,
   };
 
   /// 前缀匹配的缓存键（这些键按歌曲 / 模式 / 难度拼接，数量不固定）
@@ -650,7 +651,6 @@ class DataBackupService {
     await WavyProgressPreferences.instance.reload();
     await ListSwipePreferences.instance.reload();
     await RankCompletionStore.instance.reload();
-    await NextPlayQueueStore.instance.reload();
     await CustomTagStore.instance.reload();
     await LoadingTipsStore.instance.reloadPreferences();
     await GainFeedbackStore.instance.reload();
@@ -663,6 +663,8 @@ class DataBackupService {
     await LoginStateNotifier.load();
     await UserProfileNotifier.load();
     await CommunityAvatarStore.instance.activate();
+    // 需在账号迁移与身份恢复完成后重读「下次想玩」，才能匹配正确的队列归属。
+    await NextPlayQueueStore.instance.reload();
 
     // 曲库：内存里可能还留着恢复前的旧列表，必须先丢。
     UserPlayDataManager().invalidateCache();
