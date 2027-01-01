@@ -14,10 +14,24 @@ enum IssueType {
       };
 }
 
+enum IssueVerificationStatus {
+  unverified('unverified'),
+  verified('verified');
+
+  final String apiValue;
+  const IssueVerificationStatus(this.apiValue);
+
+  static IssueVerificationStatus fromApi(String? raw) => raw == 'verified'
+      ? IssueVerificationStatus.verified
+      : IssueVerificationStatus.unverified;
+}
+
 enum IssueStatus {
   open('open'),
   triaging('triaging'),
   inProgress('in_progress'),
+  partial('partial'),
+  deferred('deferred'),
   resolved('resolved'),
   closed('closed');
 
@@ -28,6 +42,8 @@ enum IssueStatus {
         'open' => IssueStatus.open,
         'triaging' => IssueStatus.triaging,
         'in_progress' => IssueStatus.inProgress,
+        'partial' => IssueStatus.partial,
+        'deferred' => IssueStatus.deferred,
         'resolved' => IssueStatus.resolved,
         'closed' => IssueStatus.closed,
         _ => IssueStatus.open,
@@ -62,6 +78,8 @@ class IssueStats {
   final int open;
   final int triaging;
   final int inProgress;
+  final int partial;
+  final int deferred;
   final int resolved;
   final int closed;
 
@@ -70,6 +88,8 @@ class IssueStats {
     this.open = 0,
     this.triaging = 0,
     this.inProgress = 0,
+    this.partial = 0,
+    this.deferred = 0,
     this.resolved = 0,
     this.closed = 0,
   });
@@ -83,6 +103,8 @@ class IssueStats {
       open: (json['open'] as num?)?.toInt() ?? 0,
       triaging: (json['triaging'] as num?)?.toInt() ?? 0,
       inProgress: (json['inProgress'] as num?)?.toInt() ?? 0,
+      partial: (json['partial'] as num?)?.toInt() ?? 0,
+      deferred: (json['deferred'] as num?)?.toInt() ?? 0,
       resolved: (json['resolved'] as num?)?.toInt() ?? 0,
       closed: (json['closed'] as num?)?.toInt() ?? 0,
     );
@@ -93,6 +115,7 @@ class AppIssueSummary {
   final int id;
   final IssueType type;
   final IssueStatus status;
+  final IssueVerificationStatus verificationStatus;
   final String title;
   final String body;
   final List<String> labels;
@@ -119,6 +142,7 @@ class AppIssueSummary {
     required this.id,
     required this.type,
     required this.status,
+    this.verificationStatus = IssueVerificationStatus.unverified,
     required this.title,
     required this.body,
     this.labels = const [],
@@ -155,6 +179,9 @@ class AppIssueSummary {
       id: (json['id'] as num).toInt(),
       type: IssueType.fromApi(json['type']?.toString()),
       status: IssueStatus.fromApi(json['status']?.toString()),
+      verificationStatus: IssueVerificationStatus.fromApi(
+        json['verificationStatus']?.toString(),
+      ),
       title: (json['title'] ?? '').toString(),
       body: (json['body'] ?? '').toString(),
       labels: labels,
@@ -186,6 +213,7 @@ class AppIssueSummary {
   AppIssueSummary copyWith({
     IssueType? type,
     IssueStatus? status,
+    IssueVerificationStatus? verificationStatus,
     String? title,
     String? body,
     List<String>? labels,
@@ -205,6 +233,7 @@ class AppIssueSummary {
       id: id,
       type: type ?? this.type,
       status: status ?? this.status,
+      verificationStatus: verificationStatus ?? this.verificationStatus,
       title: title ?? this.title,
       body: body ?? this.body,
       labels: labels ?? this.labels,

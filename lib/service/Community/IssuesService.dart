@@ -212,6 +212,7 @@ class IssuesService {
     final token = await getOrCreateClientToken();
     final adminKey = includeAdmin ? await loadAdminKey() : null;
     return {
+      'X-Issues-Capabilities': 'v2',
       if (includeJsonContentType) 'Content-Type': 'application/json',
       'X-Issue-Client-Token': token,
       if (adminKey != null) 'X-Admin-Key': adminKey,
@@ -220,6 +221,7 @@ class IssuesService {
 
   Future<IssuePageResult> fetchIssues({
     String status = 'all',
+    IssueVerificationStatus? verification,
     String type = 'all',
     String? label,
     String query = '',
@@ -233,6 +235,7 @@ class IssuesService {
     final headers = await _buildHeaders();
     final params = <String, String>{
       'status': status,
+      if (verification != null) 'verification': verification.apiValue,
       'type': type,
       'sort': sort.apiValue,
       'offset': '$offset',
@@ -302,6 +305,8 @@ class IssuesService {
     bool includeEnvironment = true,
     bool includeDiagnostics = false,
     String? diagnosticLog,
+    int? templateVersion,
+    Map<String, String>? templateFields,
     bool accountReview = false,
   }) async {
     final identity = accountReview
@@ -338,6 +343,8 @@ class IssuesService {
         if (env != null) 'appVersion': env.appVersion,
         if (env != null) 'platform': env.platform,
         if (attachDiagnostics) 'includeDiagnostics': true,
+        if (templateVersion != null) 'templateVersion': templateVersion,
+        if (templateFields != null) 'templateFields': templateFields,
         if (attachDiagnostics) 'diagnosticLog': diagnosticLog,
       }),
     );
@@ -591,6 +598,7 @@ class IssuesService {
   Future<AppIssueDetail> adminUpdateIssue(
     int issueId, {
     IssueStatus? status,
+    IssueVerificationStatus? verificationStatus,
     IssueType? type,
     List<String>? labels,
     String? targetVersion,
@@ -601,6 +609,8 @@ class IssuesService {
     final headers = await _buildHeaders(includeJsonContentType: true);
     final payload = <String, dynamic>{
       if (status != null) 'status': status.apiValue,
+      if (verificationStatus != null)
+        'verificationStatus': verificationStatus.apiValue,
       if (type != null) 'type': type.apiValue,
       if (labels != null) 'labels': labels,
       if (targetVersion != null) 'targetVersion': targetVersion,
@@ -630,6 +640,7 @@ class IssuesService {
     required String body,
     List<String> images = const [],
     IssueStatus? status,
+    IssueVerificationStatus? verificationStatus,
     String? targetVersion,
     int? replyToCommentId,
   }) async {
@@ -642,6 +653,8 @@ class IssuesService {
         if (images.isNotEmpty) 'images': images,
         if (replyToCommentId != null) 'replyToCommentId': replyToCommentId,
         if (status != null) 'status': status.apiValue,
+        if (verificationStatus != null)
+          'verificationStatus': verificationStatus.apiValue,
         if (targetVersion != null) 'targetVersion': targetVersion,
       }),
     );

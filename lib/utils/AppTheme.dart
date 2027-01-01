@@ -1878,6 +1878,30 @@ class AppColors {
                 foreground: const Color(0xFF5A2CA0),
                 dot: const Color(0xFF8250DF),
               );
+      case 'partial':
+        return dark
+            ? (
+                background: const Color(0xFF143C3C),
+                foreground: const Color(0xFF86E4E0),
+                dot: const Color(0xFF2FB8B2),
+              )
+            : (
+                background: const Color(0xFFD5F3F1),
+                foreground: const Color(0xFF0A5C59),
+                dot: const Color(0xFF0F8A85),
+              );
+      case 'deferred':
+        return dark
+            ? (
+                background: const Color(0xFF3B3126),
+                foreground: const Color(0xFFE0C5A2),
+                dot: const Color(0xFFB58E62),
+              )
+            : (
+                background: const Color(0xFFF3ECE2),
+                foreground: const Color(0xFF6B4E2E),
+                dot: const Color(0xFF9E7749),
+              );
       case 'closed':
       default:
         return dark
@@ -1892,6 +1916,36 @@ class AppColors {
                 dot: const Color(0xFF6E7781),
               );
     }
+  }
+
+  /// 问题反馈实机验证状态色（已实机验证 / 未实机验证，自适应明暗主题）。
+  static ({Color background, Color foreground, Color dot})
+      issueVerificationColors(String status, Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    if (status == 'verified') {
+      return dark
+          ? (
+              background: const Color(0xFF15382B),
+              foreground: const Color(0xFF8CE7BE),
+              dot: const Color(0xFF34C787),
+            )
+          : (
+              background: const Color(0xFFD8F5E8),
+              foreground: const Color(0xFF0D6240),
+              dot: const Color(0xFF168A5B),
+            );
+    }
+    return dark
+        ? (
+            background: const Color(0xFF383226),
+            foreground: const Color(0xFFD4C4A8),
+            dot: const Color(0xFFA89677),
+          )
+        : (
+            background: const Color(0xFFF1ECE3),
+            foreground: const Color(0xFF6A5E4B),
+            dot: const Color(0xFF958468),
+          );
   }
 
   /// 问卷调查状态色（进行中 / 草稿 / 已结束，自适应明暗主题）。

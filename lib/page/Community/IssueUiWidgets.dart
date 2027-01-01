@@ -22,9 +22,22 @@ String issueStatusLabel(BuildContext context, IssueStatus status) {
     IssueStatus.open => l10n.issueStatusOpen,
     IssueStatus.triaging => l10n.issueStatusTriaging,
     IssueStatus.inProgress => l10n.issueStatusInProgress,
+    IssueStatus.partial => l10n.issueStatusPartial,
+    IssueStatus.deferred => l10n.issueStatusDeferred,
     IssueStatus.resolved => l10n.issueStatusResolved,
     IssueStatus.closed => l10n.issueStatusClosed,
   };
+}
+
+/// Issue 实机验证状态本地化文本。
+String issueVerificationLabel(
+  BuildContext context,
+  IssueVerificationStatus status,
+) {
+  final l10n = context.l10n;
+  return status == IssueVerificationStatus.verified
+      ? l10n.issueVerificationVerified
+      : l10n.issueVerificationUnverified;
 }
 
 /// Issue 类型本地化文本。
@@ -109,6 +122,54 @@ class IssueStatusBadge extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             issueStatusLabel(context, status),
+            style: TextStyle(
+              fontSize: fontSize,
+              fontWeight: FontWeight.w700,
+              color: palette.foreground,
+              height: 1.15,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Issue 实机验证状态胶囊徽章（简化展示：已实机验证 / 未实机验证）。
+class IssueVerificationBadge extends StatelessWidget {
+  final IssueVerificationStatus status;
+  final double fontSize;
+
+  const IssueVerificationBadge({
+    super.key,
+    required this.status,
+    this.fontSize = 11,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final verified = status == IssueVerificationStatus.verified;
+    final palette = AppColors.issueVerificationColors(
+      status.apiValue,
+      Theme.of(context).brightness,
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: palette.background,
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusPill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            verified ? Icons.verified_outlined : Icons.hourglass_bottom_rounded,
+            size: fontSize + 1.5,
+            color: palette.foreground,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            issueVerificationLabel(context, status),
             style: TextStyle(
               fontSize: fontSize,
               fontWeight: FontWeight.w700,

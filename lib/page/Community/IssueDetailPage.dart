@@ -1073,6 +1073,14 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
                 ),
               ),
               IssueTypeBadge(type: issue.type, fontSize: 12),
+              if (issue.verificationStatus ==
+                      IssueVerificationStatus.verified ||
+                  issue.status == IssueStatus.resolved ||
+                  issue.status == IssueStatus.partial)
+                IssueVerificationBadge(
+                  status: issue.verificationStatus,
+                  fontSize: 11.5,
+                ),
               if (issue.isPinned)
                 AppBadge(
                   text: l10n.issuePinned,
@@ -1349,6 +1357,22 @@ class _IssueDetailPageState extends State<IssueDetailPage> {
         description = l10n.issueEventStatusChanged(
           ev.actorName,
           issueStatusLabel(context, status),
+        );
+      case 'verification_change':
+        final fromStatus = IssueVerificationStatus.fromApi(ev.fromValue);
+        final toStatus = IssueVerificationStatus.fromApi(ev.toValue);
+        final palette = AppColors.issueVerificationColors(
+          toStatus.apiValue,
+          Theme.of(context).brightness,
+        );
+        iconBg = palette.background;
+        iconFg = palette.foreground;
+        icon = toStatus == IssueVerificationStatus.verified
+            ? Icons.verified_outlined
+            : Icons.hourglass_bottom_rounded;
+        description = l10n.issueVerificationEventLabel(
+          issueVerificationLabel(context, fromStatus),
+          issueVerificationLabel(context, toStatus),
         );
       case 'version_set':
         icon = Icons.sell_outlined;
@@ -1710,6 +1734,7 @@ class _AdminManageSheet extends StatefulWidget {
 
 class _AdminManageSheetState extends State<_AdminManageSheet> {
   late IssueStatus _status;
+  late IssueVerificationStatus _verificationStatus;
   late bool _isPinned;
   late bool _isHidden;
   late final TextEditingController _versionController;
@@ -1720,6 +1745,7 @@ class _AdminManageSheetState extends State<_AdminManageSheet> {
   void initState() {
     super.initState();
     _status = widget.issue.status;
+    _verificationStatus = widget.issue.verificationStatus;
     _isPinned = widget.issue.isPinned;
     _isHidden = widget.issue.isHidden;
     _versionController =
@@ -1741,6 +1767,7 @@ class _AdminManageSheetState extends State<_AdminManageSheet> {
       final updated = await IssuesService.instance.adminUpdateIssue(
         widget.issue.id,
         status: _status,
+        verificationStatus: _verificationStatus,
         targetVersion: _versionController.text.trim(),
         isPinned: _isPinned,
         isHidden: _isHidden,
@@ -1853,6 +1880,40 @@ class _AdminManageSheetState extends State<_AdminManageSheet> {
                     selected: _status == s,
                     onTap: _saving ? null : () => setState(() => _status = s),
                   ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              l10n.issueVerificationChangeTitle,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilterPill(
+                  label: l10n.issueVerificationUnverified,
+                  selected:
+                      _verificationStatus == IssueVerificationStatus.unverified,
+                  onTap: _saving
+                      ? null
+                      : () => setState(() => _verificationStatus =
+                          IssueVerificationStatus.unverified),
+                ),
+                FilterPill(
+                  label: l10n.issueVerificationVerified,
+                  selected:
+                      _verificationStatus == IssueVerificationStatus.verified,
+                  onTap: _saving
+                      ? null
+                      : () => setState(() => _verificationStatus =
+                          IssueVerificationStatus.verified),
+                ),
               ],
             ),
             const SizedBox(height: 14),

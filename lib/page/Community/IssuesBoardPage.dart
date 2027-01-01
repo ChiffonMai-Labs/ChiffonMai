@@ -56,6 +56,7 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
   int _queryRevision = 0;
   bool _fabExtended = true;
   double _fabScrollAccum = 0.0;
+  bool _filtersExpanded = false;
 
   @override
   void initState() {
@@ -352,14 +353,408 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
     await _load(append: false);
   }
 
+  int get _activeFilterCount {
+    var count = 0;
+    if (_mineOnly) count++;
+    if (_statusFilter != 'all') count++;
+    if (_typeFilter != 'all') count++;
+    if (_sort != IssueSort.updated) count++;
+    return count;
+  }
+
+  Widget _buildCollapsibleFilters(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final activeCount = _activeFilterCount;
+    final filterLabel = activeCount > 0
+        ? l10n.issueFilterSummaryCount('$activeCount')
+        : (_filtersExpanded
+            ? l10n.issueFilterCollapse
+            : l10n.issueFilterExpand);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    FilterPill(
+                      label: l10n.issueFilterAll,
+                      selected: !_mineOnly && _statusFilter == 'all',
+                      onTap: () => _selectStatusChip(status: 'all'),
+                    ),
+                    const SizedBox(width: 6),
+                    FilterPill(
+                      label: l10n.issueFilterActive,
+                      selected: !_mineOnly && _statusFilter == 'active',
+                      onTap: () => _selectStatusChip(status: 'active'),
+                    ),
+                    const SizedBox(width: 6),
+                    FilterPill(
+                      label: l10n.issueStatusResolved,
+                      selected: !_mineOnly && _statusFilter == 'resolved',
+                      onTap: () => _selectStatusChip(status: 'resolved'),
+                    ),
+                    const SizedBox(width: 6),
+                    ValueListenableBuilder<IssueUnreadSnapshot>(
+                      valueListenable: IssueUnreadService.instance.notifier,
+                      builder: (ctx, unreadSnapshot, _) => FilterPill(
+                        label: l10n.issueFilterMine,
+                        selected: _mineOnly,
+                        badgeCount: widget.charterProposals
+                            ? 0
+                            : unreadSnapshot.unreadCount,
+                        onTap: () => _selectStatusChip(
+                          status: 'all',
+                          mine: !_mineOnly,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            PressScale(
+              scale: 0.96,
+              child: Material(
+                color: _filtersExpanded || activeCount > 0
+                    ? scheme.primaryContainer
+                    : AppSurfaces.track(context),
+                borderRadius:
+                    BorderRadius.circular(AppDesignTokens.radiusPill),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  splashFactory: NoSplash.splashFactory,
+                  highlightColor: Colors.transparent,
+                  onTap: () =>
+                      setState(() => _filtersExpanded = !_filtersExpanded),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.tune_rounded,
+                          size: 14,
+                          color: _filtersExpanded || activeCount > 0
+                              ? scheme.onPrimaryContainer
+                              : scheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          filterLabel,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: _filtersExpanded || activeCount > 0
+                                ? scheme.onPrimaryContainer
+                                : scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Icon(
+                          _filtersExpanded
+                              ? Icons.expand_less_rounded
+                              : Icons.expand_more_rounded,
+                          size: 15,
+                          color: _filtersExpanded || activeCount > 0
+                              ? scheme.onPrimaryContainer
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        AnimatedSize(
+          duration: AppDesignTokens.motion(
+            context,
+            AppDesignTokens.fastMotion,
+          ),
+          curve: AppDesignTokens.emphasizedCurve,
+          alignment: Alignment.topCenter,
+          child: !_filtersExpanded
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            FilterPill(
+                              label: l10n.issueStatusOpen,
+                              selected: !_mineOnly && _statusFilter == 'open',
+                              onTap: () => _selectStatusChip(status: 'open'),
+                            ),
+                            const SizedBox(width: 6),
+                            FilterPill(
+                              label: l10n.issueStatusTriaging,
+                              selected:
+                                  !_mineOnly && _statusFilter == 'triaging',
+                              onTap: () =>
+                                  _selectStatusChip(status: 'triaging'),
+                            ),
+                            const SizedBox(width: 6),
+                            FilterPill(
+                              label: l10n.issueStatusInProgress,
+                              selected:
+                                  !_mineOnly && _statusFilter == 'working',
+                              onTap: () => _selectStatusChip(status: 'working'),
+                            ),
+                            const SizedBox(width: 6),
+                            FilterPill(
+                              label: l10n.issueStatusPartial,
+                              selected:
+                                  !_mineOnly && _statusFilter == 'partial',
+                              onTap: () => _selectStatusChip(status: 'partial'),
+                            ),
+                            const SizedBox(width: 6),
+                            FilterPill(
+                              label: l10n.issueStatusDeferred,
+                              selected:
+                                  !_mineOnly && _statusFilter == 'deferred',
+                              onTap: () =>
+                                  _selectStatusChip(status: 'deferred'),
+                            ),
+                            const SizedBox(width: 6),
+                            FilterPill(
+                              label: l10n.issueStatusClosed,
+                              selected: !_mineOnly && _statusFilter == 'closed',
+                              onTap: () => _selectStatusChip(status: 'closed'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          if (widget.charterProposals)
+                            const Spacer()
+                          else
+                            Expanded(
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  children: [
+                                    FilterPill(
+                                      label: l10n.issueFilterAll,
+                                      selected: _typeFilter == 'all',
+                                      onTap: () => _selectType('all'),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    FilterPill(
+                                      label: l10n.issueTypeBug,
+                                      selected: _typeFilter == 'bug',
+                                      onTap: () => _selectType('bug'),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    FilterPill(
+                                      label: l10n.issueTypeFeature,
+                                      selected: _typeFilter == 'feature',
+                                      onTap: () => _selectType('feature'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          const SizedBox(width: 8),
+                          PopupMenuButton<IssueSort>(
+                            onSelected: _selectSort,
+                            itemBuilder: (ctx) => [
+                              PopupMenuItem(
+                                value: IssueSort.updated,
+                                child: Text(l10n.issueSortUpdated),
+                              ),
+                              PopupMenuItem(
+                                value: IssueSort.votes,
+                                child: Text(l10n.issueSortVotes),
+                              ),
+                              PopupMenuItem(
+                                value: IssueSort.newest,
+                                child: Text(l10n.issueSortNewest),
+                              ),
+                            ],
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppSurfaces.track(context),
+                                borderRadius: BorderRadius.circular(
+                                  AppDesignTokens.radiusPill,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.sort_rounded,
+                                    size: 14,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    switch (_sort) {
+                                      IssueSort.updated =>
+                                        l10n.issueSortUpdated,
+                                      IssueSort.votes => l10n.issueSortVotes,
+                                      IssueSort.newest => l10n.issueSortNewest,
+                                    },
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildListHeaderContent(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppDesignTokens.gutter,
+        4,
+        AppDesignTokens.gutter,
+        10,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.charterProposals)
+            CharterProposalNoticeCard(message: l10n.charterReview)
+          else ...[
+            _buildProgressOverviewCard(context),
+            ValueListenableBuilder<IssueUnreadSnapshot>(
+              valueListenable: IssueUnreadService.instance.notifier,
+              builder: (ctx, unreadSnapshot, _) {
+                if (unreadSnapshot.unreadCount == 0) {
+                  return const SizedBox.shrink();
+                }
+                return Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: _buildUnreadSummaryBanner(ctx, unreadSnapshot),
+                );
+              },
+            ),
+          ],
+          if (_isAdmin) ...[
+            const SizedBox(height: 8),
+            AppCard(
+              radius: AppDesignTokens.radiusSmall,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              color: scheme.primaryContainer.withValues(alpha: 0.45),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.admin_panel_settings_rounded,
+                    size: 16,
+                    color: scheme.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l10n.issueAdminModeActiveBanner,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _exitAdminMode,
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    child: Text(l10n.issueAdminModeExit),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (!widget.charterProposals) ...[
+            const SizedBox(height: 10),
+            TextField(
+              controller: _searchController,
+              onChanged: _onSearchChanged,
+              maxLines: 1,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _load(append: false),
+              decoration: InputDecoration(
+                hintText: l10n.issueSearchHint,
+                hintMaxLines: 1,
+                prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _searchController,
+                  builder: (_, val, __) => val.text.isEmpty
+                      ? const SizedBox.shrink()
+                      : IconButton(
+                          onPressed: () {
+                            _searchController.clear();
+                            _load(append: false);
+                          },
+                          icon: const Icon(Icons.close_rounded, size: 18),
+                        ),
+                ),
+                isDense: true,
+                filled: true,
+                fillColor: AppSurfaces.card(context),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius:
+                      BorderRadius.circular(AppDesignTokens.radiusMedium),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 8),
+          _buildCollapsibleFilters(context),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final scheme = Theme.of(context).colorScheme;
     final safeBottom = MediaQuery.paddingOf(context).bottom;
 
     return BackgroundPageScaffold(
-      title: widget.charterProposals ? l10n.charterContribute : l10n.featureReportAnIssue,
+      title: widget.charterProposals
+          ? l10n.charterContribute
+          : l10n.featureReportAnIssue,
       resizeToAvoidBottomInset: false,
       actions: [
         IconButton(
@@ -396,344 +791,116 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
             // 普通发行版隐藏解锁入口，已登录的管理员仍可退出。
             if (_isAdmin || const bool.fromEnvironment('CHIFFON_ISSUE_ADMIN'))
               PopupMenuItem(
-              value: 'admin',
-              child: Row(
-                children: [
-                  Icon(
-                    _isAdmin
-                        ? Icons.lock_open_rounded
-                        : Icons.admin_panel_settings_outlined,
-                    size: 18,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(_isAdmin ? l10n.issueAdminModeExit : l10n.issueAdminMode),
-                ],
+                value: 'admin',
+                child: Row(
+                  children: [
+                    Icon(
+                      _isAdmin
+                          ? Icons.lock_open_rounded
+                          : Icons.admin_panel_settings_outlined,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(_isAdmin
+                        ? l10n.issueAdminModeExit
+                        : l10n.issueAdminMode),
+                  ],
+                ),
               ),
-            ),
           ],
         ),
       ],
       child: Stack(
         children: [
-          Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppDesignTokens.gutter,
-                  4,
-                  AppDesignTokens.gutter,
-                  8,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (widget.charterProposals)
-                      CharterProposalNoticeCard(message: l10n.charterReview)
-                    else ...[
-                      _buildProgressOverviewCard(context),
-                      ValueListenableBuilder<IssueUnreadSnapshot>(
-                        valueListenable: IssueUnreadService.instance.notifier,
-                        builder: (ctx, unreadSnapshot, _) {
-                          if (unreadSnapshot.unreadCount == 0) {
-                            return const SizedBox.shrink();
+          NotificationListener<ScrollNotification>(
+            onNotification: _handleListScroll,
+            child: RefreshIndicator(
+              onRefresh: () => _load(append: false),
+              child: CustomScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: _buildListHeaderContent(context),
+                  ),
+                  if (_items.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Padding(
+                        padding: EdgeInsets.only(bottom: 72 + safeBottom),
+                        child: _loading
+                            ? const Center(
+                                child: ExpressiveLoadingIndicator.contained(
+                                  size: 48,
+                                ),
+                              )
+                            : _loadError != null
+                                ? Center(
+                                    child: EmptyState(
+                                      error: _loadError,
+                                      actionLabel: l10n.flowRetry,
+                                      onAction: () => _load(append: false),
+                                    ),
+                                  )
+                                : Center(
+                                    child: EmptyState(
+                                      icon: Icons.inbox_outlined,
+                                      title: widget.charterProposals
+                                          ? l10n.charterEmpty
+                                          : l10n.issueEmptyTitle,
+                                      message: widget.charterProposals
+                                          ? l10n.charterEvidence
+                                          : l10n.issueEmptySubtitle,
+                                    ),
+                                  ),
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        AppDesignTokens.gutter,
+                        0,
+                        AppDesignTokens.gutter,
+                        84 + safeBottom,
+                      ),
+                      sliver: SliverList.separated(
+                        itemCount: _items.length +
+                            (_nextOffset != null || _loadingMore ? 1 : 0),
+                        separatorBuilder: (_, __) =>
+                            const SizedBox(height: AppDesignTokens.cardGap),
+                        itemBuilder: (context, index) {
+                          if (index == _items.length) {
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: _loadingMore
+                                  ? const Center(
+                                      child: ExpressiveLoadingIndicator(
+                                        size: 28,
+                                      ),
+                                    )
+                                  : Center(
+                                      child: TextButton(
+                                        onPressed: () => _load(append: true),
+                                        child: Text(l10n.issueLoadMore),
+                                      ),
+                                    ),
+                            );
                           }
-                          return Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: _buildUnreadSummaryBanner(
-                              ctx,
-                              unreadSnapshot,
-                            ),
+                          final item = _items[index];
+                          return _entrance.wrap(
+                            _items.first.id.toString(),
+                            index,
+                            _buildIssueCard(context, item),
+                            key: ValueKey(item.id),
+                            maxAnimatedIndex: 8,
                           );
                         },
                       ),
-                    ],
-                    if (_isAdmin) ...[
-                      const SizedBox(height: 8),
-                      AppCard(
-                        radius: AppDesignTokens.radiusSmall,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 6),
-                        color: scheme.primaryContainer.withValues(alpha: 0.45),
-                        child: Row(
-                          children: [
-                            Icon(Icons.admin_panel_settings_rounded,
-                                size: 16, color: scheme.primary),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                l10n.issueAdminModeActiveBanner,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: scheme.onSurface,
-                                ),
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: _exitAdminMode,
-                              style: TextButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                              ),
-                              child: Text(l10n.issueAdminModeExit),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 10),
-                    // 搜索与筛选固定在列表外，防止键盘弹出与列表回收丢焦点（§ 22.13）。
-                    if (!widget.charterProposals) TextField(
-                      controller: _searchController,
-                      onChanged: _onSearchChanged,
-                      maxLines: 1,
-                      textInputAction: TextInputAction.search,
-                      onSubmitted: (_) => _load(append: false),
-                      decoration: InputDecoration(
-                        hintText: l10n.issueSearchHint,
-                        hintMaxLines: 1,
-                        prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                        suffixIcon: ValueListenableBuilder<TextEditingValue>(
-                          valueListenable: _searchController,
-                          builder: (_, val, __) => val.text.isEmpty
-                              ? const SizedBox.shrink()
-                              : IconButton(
-                                  onPressed: () {
-                                    _searchController.clear();
-                                    _load(append: false);
-                                  },
-                                  icon: const Icon(Icons.close_rounded,
-                                      size: 18),
-                                ),
-                        ),
-                        isDense: true,
-                        filled: true,
-                        fillColor: AppSurfaces.card(context),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(
-                              AppDesignTokens.radiusMedium),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
                     ),
-                    const SizedBox(height: 8),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          FilterPill(
-                            label: l10n.issueFilterAll,
-                            selected: !_mineOnly && _statusFilter == 'all',
-                            onTap: () => _selectStatusChip(status: 'all'),
-                          ),
-                          const SizedBox(width: 6),
-                          FilterPill(
-                            label: l10n.issueFilterActive,
-                            selected: !_mineOnly && _statusFilter == 'active',
-                            onTap: () => _selectStatusChip(status: 'active'),
-                          ),
-                          const SizedBox(width: 6),
-                          FilterPill(
-                            label: l10n.issueStatusOpen,
-                            selected: !_mineOnly && _statusFilter == 'open',
-                            onTap: () => _selectStatusChip(status: 'open'),
-                          ),
-                          const SizedBox(width: 6),
-                          FilterPill(
-                            label: l10n.issueStatusInProgress,
-                            selected: !_mineOnly && _statusFilter == 'working',
-                            onTap: () => _selectStatusChip(status: 'working'),
-                          ),
-                          const SizedBox(width: 6),
-                          FilterPill(
-                            label: l10n.issueStatusResolved,
-                            selected: !_mineOnly && _statusFilter == 'resolved',
-                            onTap: () => _selectStatusChip(status: 'resolved'),
-                          ),
-                          const SizedBox(width: 6),
-                          FilterPill(
-                            label: l10n.issueStatusClosed,
-                            selected: !_mineOnly && _statusFilter == 'closed',
-                            onTap: () => _selectStatusChip(status: 'closed'),
-                          ),
-                          const SizedBox(width: 6),
-                          ValueListenableBuilder<IssueUnreadSnapshot>(
-                            valueListenable:
-                                IssueUnreadService.instance.notifier,
-                            builder: (ctx, unreadSnapshot, _) => FilterPill(
-                              label: l10n.issueFilterMine,
-                              selected: _mineOnly,
-                              badgeCount: widget.charterProposals
-                                  ? 0
-                                  : unreadSnapshot.unreadCount,
-                              onTap: () => _selectStatusChip(
-                                status: 'all',
-                                mine: !_mineOnly,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        if (widget.charterProposals)
-                          const Spacer()
-                        else
-                          Expanded(
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                FilterPill(
-                                  label: l10n.issueFilterAll,
-                                  selected: _typeFilter == 'all',
-                                  onTap: () => _selectType('all'),
-                                ),
-                                const SizedBox(width: 6),
-                                FilterPill(
-                                  label: l10n.issueTypeBug,
-                                  selected: _typeFilter == 'bug',
-                                  onTap: () => _selectType('bug'),
-                                ),
-                                const SizedBox(width: 6),
-                                FilterPill(
-                                  label: l10n.issueTypeFeature,
-                                  selected: _typeFilter == 'feature',
-                                  onTap: () => _selectType('feature'),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        PopupMenuButton<IssueSort>(
-                          onSelected: _selectSort,
-                          itemBuilder: (ctx) => [
-                            PopupMenuItem(
-                              value: IssueSort.updated,
-                              child: Text(l10n.issueSortUpdated),
-                            ),
-                            PopupMenuItem(
-                              value: IssueSort.votes,
-                              child: Text(l10n.issueSortVotes),
-                            ),
-                            PopupMenuItem(
-                              value: IssueSort.newest,
-                              child: Text(l10n.issueSortNewest),
-                            ),
-                          ],
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: AppSurfaces.track(context),
-                              borderRadius: BorderRadius.circular(
-                                  AppDesignTokens.radiusPill),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.sort_rounded,
-                                    size: 14, color: scheme.onSurfaceVariant),
-                                const SizedBox(width: 4),
-                                Text(
-                                  switch (_sort) {
-                                    IssueSort.updated => l10n.issueSortUpdated,
-                                    IssueSort.votes => l10n.issueSortVotes,
-                                    IssueSort.newest => l10n.issueSortNewest,
-                                  },
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: scheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                ],
               ),
-              Expanded(
-                child: _items.isEmpty
-                    ? _loading
-                        ? const Center(
-                            child: ExpressiveLoadingIndicator.contained(
-                              size: 48,
-                            ),
-                          )
-                        : _loadError != null
-                            ? Center(
-                                child: EmptyState(
-                                  error: _loadError,
-                                  actionLabel: l10n.flowRetry,
-                                  onAction: () => _load(append: false),
-                                ),
-                              )
-                            : Center(
-                                child: EmptyState(
-                                  icon: Icons.inbox_outlined,
-                                  title: widget.charterProposals ? l10n.charterEmpty : l10n.issueEmptyTitle,
-                                  message: widget.charterProposals ? l10n.charterEvidence : l10n.issueEmptySubtitle,
-                                ),
-                              )
-                    : NotificationListener<ScrollNotification>(
-                        onNotification: _handleListScroll,
-                        child: RefreshIndicator(
-                          onRefresh: () => _load(append: false),
-                          child: ListView.separated(
-                            padding: EdgeInsets.fromLTRB(
-                              AppDesignTokens.gutter,
-                              2,
-                              AppDesignTokens.gutter,
-                              84 + safeBottom,
-                            ),
-                            itemCount: _items.length +
-                                (_nextOffset != null || _loadingMore ? 1 : 0),
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(height: AppDesignTokens.cardGap),
-                            itemBuilder: (context, index) {
-                              if (index == _items.length) {
-                                return Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 8),
-                                  child: _loadingMore
-                                      ? const Center(
-                                          child: ExpressiveLoadingIndicator(
-                                            size: 28,
-                                          ),
-                                        )
-                                      : Center(
-                                          child: TextButton(
-                                            onPressed: () =>
-                                                _load(append: true),
-                                            child: Text(l10n.issueLoadMore),
-                                          ),
-                                        ),
-                                );
-                              }
-                              final item = _items[index];
-                              return _entrance.wrap(
-                                _items.first.id.toString(),
-                                index,
-                                _buildIssueCard(context, item),
-                                key: ValueKey(item.id),
-                                maxAnimatedIndex: 8,
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-              ),
-            ],
+            ),
           ),
           Positioned(
             right: 16,
@@ -760,6 +927,8 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
     final brightness = Theme.of(context).brightness;
     final openCol = AppColors.issueStatusColors('open', brightness).dot;
     final workCol = AppColors.issueStatusColors('in_progress', brightness).dot;
+    final partialCol = AppColors.issueStatusColors('partial', brightness).dot;
+    final deferredCol = AppColors.issueStatusColors('deferred', brightness).dot;
     final resCol = AppColors.issueStatusColors('resolved', brightness).dot;
     final closedCol = AppColors.issueStatusColors('closed', brightness).dot;
 
@@ -838,7 +1007,9 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
               height: 7,
               segments: [
                 (count: _stats.resolved, color: resCol),
+                (count: _stats.partial, color: partialCol),
                 (count: _stats.working, color: workCol),
+                (count: _stats.deferred, color: deferredCol),
                 (count: _stats.open, color: openCol),
                 (count: _stats.closed, color: closedCol),
               ],
@@ -1040,6 +1211,14 @@ class _IssuesBoardPageState extends State<IssuesBoardPage> {
                     ),
                   ),
                   IssueTypeBadge(type: item.type),
+                  if (item.verificationStatus ==
+                          IssueVerificationStatus.verified ||
+                      item.status == IssueStatus.resolved ||
+                      item.status == IssueStatus.partial)
+                    IssueVerificationBadge(
+                      status: item.verificationStatus,
+                      fontSize: 10.5,
+                    ),
                   if (item.isPinned)
                     Icon(Icons.push_pin_rounded,
                         size: 14, color: scheme.primary),

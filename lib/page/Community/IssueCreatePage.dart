@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../constant/CacheKeyConstant.dart';
 import '../../entity/Community/AppIssue.dart';
 import '../../l10n/LocalizationsExtension.dart';
 import '../../service/Community/IssuesService.dart';
@@ -45,6 +47,22 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
   final _nicknameController = TextEditingController();
   final _contactController = TextEditingController();
 
+  // 强模板控制器（新建普通反馈时启用；编辑老反馈、谱师提案与申诉保留兼容单框）。
+  final _bugLocationCtrl = TextEditingController();
+  final _bugActualCtrl = TextEditingController();
+  final _bugStepsCtrl = TextEditingController();
+  final _bugExpectedCtrl = TextEditingController();
+  final _bugAdditionalCtrl = TextEditingController();
+  String _bugFrequency = '';
+
+  final _featUseCaseCtrl = TextEditingController();
+  final _featExpectedCtrl = TextEditingController();
+  final _featEntryCtrl = TextEditingController();
+  final _featRefsCtrl = TextEditingController();
+
+  final _otherTopicCtrl = TextEditingController();
+  final _otherDetailCtrl = TextEditingController();
+
   IssueType _type = IssueType.bug;
   final Set<String> _selectedLabels = <String>{};
   bool _includeEnvironment = true;
@@ -56,6 +74,9 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
   int _diagnosticsLoadGen = 0;
   bool _submitting = false;
   bool _pickingImages = false;
+  bool _restoredFromDraft = false;
+  bool _allowPop = false;
+  bool _draftLoaded = false;
   final List<String> _existingImages = <String>[];
   final List<PickedIssueImage> _pendingImages = <PickedIssueImage>[];
 
@@ -63,12 +84,212 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
   IssueEnvironmentInfo? _envInfo;
 
   bool get _isEditing => widget.editingIssue != null;
+  bool get _useStructuredTemplate =>
+      !_isEditing && widget.reviewAccount == null && !widget.charterProposal;
+  bool get _supportsDraft => _useStructuredTemplate;
   bool get _canAttachDiagnostics =>
       !_isEditing &&
       _type == IssueType.bug &&
       widget.reviewAccount == null &&
       !widget.charterProposal;
   int get _totalImageCount => _existingImages.length + _pendingImages.length;
+
+  static const List<String> _frequencyKeys = <String>[
+    'always',
+    'often',
+    'sometimes',
+    'once',
+    'unknown',
+  ];
+
+  bool get _hasAnyDraftContent {
+    if (!_supportsDraft) return false;
+    return _titleController.text.trim().isNotEmpty ||
+        _bugLocationCtrl.text.trim().isNotEmpty ||
+        _bugFrequency.isNotEmpty ||
+        _bugActualCtrl.text.trim().isNotEmpty ||
+        _bugStepsCtrl.text.trim().isNotEmpty ||
+        _bugExpectedCtrl.text.trim().isNotEmpty ||
+        _bugAdditionalCtrl.text.trim().isNotEmpty ||
+        _featUseCaseCtrl.text.trim().isNotEmpty ||
+        _featExpectedCtrl.text.trim().isNotEmpty ||
+        _featEntryCtrl.text.trim().isNotEmpty ||
+        _featRefsCtrl.text.trim().isNotEmpty ||
+        _otherTopicCtrl.text.trim().isNotEmpty ||
+        _otherDetailCtrl.text.trim().isNotEmpty ||
+        _contactController.text.trim().isNotEmpty ||
+        _selectedLabels.isNotEmpty;
+  }
+
+  String _frequencyLabel(BuildContext context, String key) {
+    final l10n = context.l10n;
+    return switch (key) {
+      'always' => l10n.issueTemplateBugFreqAlways,
+      'often' => l10n.issueTemplateBugFreqOften,
+      'sometimes' => l10n.issueTemplateBugFreqSometimes,
+      'once' => l10n.issueTemplateBugFreqOnce,
+      'unknown' => l10n.issueTemplateBugFreqUnknown,
+      _ => key,
+    };
+  }
+
+  Map<String, dynamic> _encodeDraft() => {
+        'v': 1,
+        'type': _type.apiValue,
+        'title': _titleController.text,
+        'labels': _selectedLabels.toList(growable: false),
+        'nickname': _nicknameController.text,
+        'contact': _contactController.text,
+        'includeEnvironment': _includeEnvironment,
+        'bugLocation': _bugLocationCtrl.text,
+        'bugFrequency': _bugFrequency,
+        'bugActual': _bugActualCtrl.text,
+        'bugSteps': _bugStepsCtrl.text,
+        'bugExpected': _bugExpectedCtrl.text,
+        'bugAdditional': _bugAdditionalCtrl.text,
+        'featUseCase': _featUseCaseCtrl.text,
+        'featExpected': _featExpectedCtrl.text,
+        'featEntry': _featEntryCtrl.text,
+        'featRefs': _featRefsCtrl.text,
+        'otherTopic': _otherTopicCtrl.text,
+        'otherDetail': _otherDetailCtrl.text,
+      };
+
+  Future<void> _saveDraft() async {
+    if (!_supportsDraft) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        CacheKeyConstant.issueCreateDraft,
+        jsonEncode(_encodeDraft()),
+      );
+    } catch (_) {
+      // 草稿写盘失败不阻塞页面返回。
+    }
+  }
+
+  Future<void> _clearSavedDraft({bool resetFields = false}) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(CacheKeyConstant.issueCreateDraft);
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _restoredFromDraft = false;
+      if (resetFields) {
+        _type = IssueType.bug;
+        _titleController.clear();
+        _selectedLabels.clear();
+        _contactController.clear();
+        _includeEnvironment = true;
+        _bugLocationCtrl.clear();
+        _bugFrequency = '';
+        _bugActualCtrl.clear();
+        _bugStepsCtrl.clear();
+        _bugExpectedCtrl.clear();
+        _bugAdditionalCtrl.clear();
+        _featUseCaseCtrl.clear();
+        _featExpectedCtrl.clear();
+        _featEntryCtrl.clear();
+        _featRefsCtrl.clear();
+        _otherTopicCtrl.clear();
+        _otherDetailCtrl.clear();
+      }
+    });
+  }
+
+  Future<void> _restoreDraftIfPresent() async {
+    if (!_supportsDraft || _draftLoaded) return;
+    _draftLoaded = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(CacheKeyConstant.issueCreateDraft);
+      if (raw == null || raw.trim().isEmpty || !mounted) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return;
+      final map = Map<String, dynamic>.from(decoded);
+      setState(() {
+        _type = IssueType.fromApi(map['type']?.toString());
+        _titleController.text = (map['title'] ?? '').toString();
+        _selectedLabels
+          ..clear()
+          ..addAll(
+            (map['labels'] is List ? map['labels'] as List : const [])
+                .map((e) => e.toString())
+                .where(IssueLabelKeys.all.contains),
+          );
+        final draftNick = (map['nickname'] ?? '').toString();
+        if (draftNick.isNotEmpty && _nicknameController.text.trim().isEmpty) {
+          _nicknameController.text = draftNick;
+        }
+        _contactController.text = (map['contact'] ?? '').toString();
+        if (map['includeEnvironment'] is bool) {
+          _includeEnvironment = map['includeEnvironment'] as bool;
+        }
+        _bugLocationCtrl.text = (map['bugLocation'] ?? '').toString();
+        final freq = (map['bugFrequency'] ?? '').toString();
+        _bugFrequency = _frequencyKeys.contains(freq) ? freq : '';
+        _bugActualCtrl.text = (map['bugActual'] ?? '').toString();
+        _bugStepsCtrl.text = (map['bugSteps'] ?? '').toString();
+        _bugExpectedCtrl.text = (map['bugExpected'] ?? '').toString();
+        _bugAdditionalCtrl.text = (map['bugAdditional'] ?? '').toString();
+        _featUseCaseCtrl.text = (map['featUseCase'] ?? '').toString();
+        _featExpectedCtrl.text = (map['featExpected'] ?? '').toString();
+        _featEntryCtrl.text = (map['featEntry'] ?? '').toString();
+        _featRefsCtrl.text = (map['featRefs'] ?? '').toString();
+        _otherTopicCtrl.text = (map['otherTopic'] ?? '').toString();
+        _otherDetailCtrl.text = (map['otherDetail'] ?? '').toString();
+        _restoredFromDraft = _hasAnyDraftContent;
+      });
+    } catch (_) {
+      // 损坏的旧草稿静默忽略，不阻塞新建反馈。
+    }
+  }
+
+  Future<void> _handleBackAttempt() async {
+    if (_submitting) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (!_hasAnyDraftContent) {
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
+    final l10n = context.l10n;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AppAlertDialog(
+        title: Text(l10n.issueDraftExitTitle),
+        content: Text(l10n.issueDraftExitBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop('stay'),
+            child: Text(l10n.issueDraftContinueEditing),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop('discard'),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(ctx).colorScheme.error,
+            ),
+            child: Text(l10n.issueDraftDiscardAndLeave),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop('save'),
+            child: Text(l10n.issueDraftSaveAndLeave),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || choice == null || choice == 'stay') return;
+    if (choice == 'save') {
+      await _saveDraft();
+      if (!mounted) return;
+      AppToast.show(l10n.issueDraftSavedToast, tone: AppToastTone.success);
+    } else if (choice == 'discard') {
+      await _clearSavedDraft();
+    }
+    if (!mounted) return;
+    setState(() => _allowPop = true);
+    Navigator.of(context).pop();
+  }
 
   @override
   void initState() {
@@ -91,6 +312,9 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
       _includeEnvironment = false;
     }
     _loadContextInfo();
+    if (_supportsDraft) {
+      _restoreDraftIfPresent();
+    }
   }
 
   Future<void> _loadContextInfo() async {
@@ -119,6 +343,17 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
     _bodyController.dispose();
     _nicknameController.dispose();
     _contactController.dispose();
+    _bugLocationCtrl.dispose();
+    _bugActualCtrl.dispose();
+    _bugStepsCtrl.dispose();
+    _bugExpectedCtrl.dispose();
+    _bugAdditionalCtrl.dispose();
+    _featUseCaseCtrl.dispose();
+    _featExpectedCtrl.dispose();
+    _featEntryCtrl.dispose();
+    _featRefsCtrl.dispose();
+    _otherTopicCtrl.dispose();
+    _otherDetailCtrl.dispose();
     super.dispose();
   }
 
@@ -302,6 +537,124 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
     }
   }
 
+  ({String body, Map<String, String> fields})? _buildTemplatePayload(
+    BuildContext context,
+    String summary,
+  ) {
+    final l10n = context.l10n;
+    bool checkMin(String value, int min, String label) {
+      if (value.characters.length < min) {
+        AppToast.show(
+          l10n.issueTemplateFieldTooShort(label, min),
+          tone: AppToastTone.warning,
+        );
+        return false;
+      }
+      return true;
+    }
+
+    if (!_useStructuredTemplate) {
+      final raw = _bodyController.text.trim();
+      if (raw.characters.length < 10) {
+        AppToast.show(
+          l10n.issueTemplateFieldTooShort(l10n.issueBodyLabel, 10),
+          tone: AppToastTone.warning,
+        );
+        return null;
+      }
+      final topic = summary.characters.length >= 2 ? summary : '补充说明';
+      return (
+        body: raw,
+        fields: {'topic': topic, 'detail': raw},
+      );
+    }
+
+    switch (_type) {
+      case IssueType.bug:
+        final location = _bugLocationCtrl.text.trim();
+        final actual = _bugActualCtrl.text.trim();
+        final steps = _bugStepsCtrl.text.trim();
+        final expected = _bugExpectedCtrl.text.trim();
+        final additional = _bugAdditionalCtrl.text.trim();
+        if (!checkMin(location, 2, l10n.issueTemplateBugLocationLabel)) {
+          return null;
+        }
+        if (_bugFrequency.isEmpty) {
+          AppToast.show(
+            l10n.issueTemplateBugFrequencyLabel,
+            tone: AppToastTone.warning,
+          );
+          return null;
+        }
+        if (!checkMin(actual, 8, l10n.issueTemplateBugActualLabel) ||
+            !checkMin(steps, 6, l10n.issueTemplateBugStepsLabel) ||
+            !checkMin(expected, 4, l10n.issueTemplateBugExpectedLabel)) {
+          return null;
+        }
+        final parts = <String>[
+          '### 出现位置\n$location',
+          '### 出现频率\n${_frequencyLabel(context, _bugFrequency)}',
+          '### 问题描述\n$actual',
+          '### 复现步骤\n$steps',
+          '### 预期表现\n$expected',
+          if (additional.isNotEmpty) '### 补充信息\n$additional',
+        ];
+        return (
+          body: parts.join('\n\n'),
+          fields: {
+            'location': location,
+            'frequency': _bugFrequency,
+            'actual': actual,
+            'steps': steps,
+            'expected': expected,
+            if (additional.isNotEmpty) 'additional': additional,
+          },
+        );
+      case IssueType.feature:
+        final useCase = _featUseCaseCtrl.text.trim();
+        final expectedFeature = _featExpectedCtrl.text.trim();
+        final proposedEntry = _featEntryCtrl.text.trim();
+        final references = _featRefsCtrl.text.trim();
+        if (!checkMin(useCase, 10, l10n.issueTemplateFeatureUseCaseLabel) ||
+            !checkMin(
+              expectedFeature,
+              10,
+              l10n.issueTemplateFeatureExpectedLabel,
+            )) {
+          return null;
+        }
+        final parts = <String>[
+          '### 使用场景与痛点\n$useCase',
+          '### 期望实现效果\n$expectedFeature',
+          if (proposedEntry.isNotEmpty) '### 建议入口或操作方式\n$proposedEntry',
+          if (references.isNotEmpty) '### 替代办法或参考资料\n$references',
+        ];
+        return (
+          body: parts.join('\n\n'),
+          fields: {
+            'useCase': useCase,
+            'expectedFeature': expectedFeature,
+            if (proposedEntry.isNotEmpty) 'proposedEntry': proposedEntry,
+            if (references.isNotEmpty) 'references': references,
+          },
+        );
+      case IssueType.other:
+        final topic = _otherTopicCtrl.text.trim();
+        final detail = _otherDetailCtrl.text.trim();
+        if (!checkMin(topic, 2, l10n.issueTemplateOtherTopicLabel) ||
+            !checkMin(detail, 10, l10n.issueTemplateOtherDetailLabel)) {
+          return null;
+        }
+        return (
+          body: '### 涉及模块或主题\n$topic\n\n### 详细说明\n$detail',
+          fields: {
+            'topic': topic,
+            'detail': detail,
+          },
+        );
+    }
+  }
+
   Future<void> _submit() async {
     if (_submitting) return;
     FocusManager.instance.primaryFocus?.unfocus();
@@ -311,14 +664,24 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
     final title = widget.charterProposal
         ? '${IssueCreatePage.charterPrefix} $summary'
         : summary;
-    final body = _bodyController.text.trim();
     if (summary.characters.length < 3) {
       AppToast.show(l10n.issueTitleTooShort, tone: AppToastTone.warning);
       return;
     }
-    if (body.characters.length < 5) {
-      AppToast.show(l10n.issueBodyTooShort, tone: AppToastTone.warning);
-      return;
+
+    String body;
+    Map<String, String>? templateFields;
+    if (_isEditing) {
+      body = _bodyController.text.trim();
+      if (body.characters.length < 5) {
+        AppToast.show(l10n.issueBodyTooShort, tone: AppToastTone.warning);
+        return;
+      }
+    } else {
+      final payload = _buildTemplatePayload(context, summary);
+      if (payload == null) return;
+      body = payload.body;
+      templateFields = payload.fields;
     }
 
     final attachingDiagnostics = _canAttachDiagnostics &&
@@ -390,13 +753,20 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
         includeDiagnostics: attachingDiagnostics,
         diagnosticLog: diagnosticsSnapshot,
         accountReview: widget.reviewAccount != null,
+        templateVersion: templateFields != null ? 1 : null,
+        templateFields: templateFields,
       );
       if (!mounted) return;
       _diagnosticLogSnapshot = null;
+      if (_supportsDraft) {
+        await _clearSavedDraft();
+      }
+      if (!mounted) return;
       AppToast.show(
         l10n.issueSubmitSuccess('${detail.issue.id}'),
         tone: AppToastTone.success,
       );
+      setState(() => _allowPop = true);
       Navigator.of(context).pop(detail);
     } catch (e, stack) {
       if (!mounted) return;
@@ -430,6 +800,216 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
     }
   }
 
+  Widget _buildTemplateFields(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final fieldDecoration = const InputDecoration().insetLabel(context);
+
+    return switch (_type) {
+      IssueType.bug => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: _bugLocationCtrl,
+              enabled: !_submitting,
+              maxLines: 1,
+              maxLength: 120,
+              scrollPadding: const EdgeInsets.only(bottom: 96),
+              textInputAction: TextInputAction.next,
+              decoration: fieldDecoration.copyWith(
+                labelText: '${l10n.issueTemplateBugLocationLabel} *',
+                hintText: l10n.issueTemplateBugLocationHint,
+                hintMaxLines: 1,
+                counterText: '',
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '${l10n.issueTemplateBugFrequencyLabel} *',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final key in _frequencyKeys)
+                  FilterPill(
+                    label: _frequencyLabel(context, key),
+                    selected: _bugFrequency == key,
+                    onTap: _submitting
+                        ? null
+                        : () => setState(() => _bugFrequency = key),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _bugActualCtrl,
+              enabled: !_submitting,
+              maxLength: 1500,
+              minLines: 3,
+              maxLines: 7,
+              scrollPadding: const EdgeInsets.only(bottom: 96),
+              keyboardType: TextInputType.multiline,
+              decoration: fieldDecoration.copyWith(
+                labelText: '${l10n.issueTemplateBugActualLabel} *',
+                hintText: l10n.issueTemplateBugActualHint,
+                alignLabelWithHint: true,
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _bugStepsCtrl,
+              enabled: !_submitting,
+              maxLength: 1500,
+              minLines: 3,
+              maxLines: 7,
+              scrollPadding: const EdgeInsets.only(bottom: 96),
+              keyboardType: TextInputType.multiline,
+              decoration: fieldDecoration.copyWith(
+                labelText: '${l10n.issueTemplateBugStepsLabel} *',
+                hintText: l10n.issueTemplateBugStepsHint,
+                alignLabelWithHint: true,
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _bugExpectedCtrl,
+              enabled: !_submitting,
+              maxLength: 800,
+              minLines: 2,
+              maxLines: 5,
+              scrollPadding: const EdgeInsets.only(bottom: 96),
+              keyboardType: TextInputType.multiline,
+              decoration: fieldDecoration.copyWith(
+                labelText: '${l10n.issueTemplateBugExpectedLabel} *',
+                hintText: l10n.issueTemplateBugExpectedHint,
+                alignLabelWithHint: true,
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _bugAdditionalCtrl,
+              enabled: !_submitting,
+              maxLength: 800,
+              minLines: 2,
+              maxLines: 4,
+              scrollPadding: const EdgeInsets.only(bottom: 96),
+              keyboardType: TextInputType.multiline,
+              decoration: fieldDecoration.copyWith(
+                labelText: l10n.issueTemplateBugAdditionalLabel,
+                hintText: l10n.issueTemplateBugAdditionalHint,
+                alignLabelWithHint: true,
+              ),
+            ),
+          ],
+        ),
+      IssueType.feature => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: _featUseCaseCtrl,
+              enabled: !_submitting,
+              maxLength: 1000,
+              minLines: 3,
+              maxLines: 6,
+              scrollPadding: const EdgeInsets.only(bottom: 96),
+              keyboardType: TextInputType.multiline,
+              decoration: fieldDecoration.copyWith(
+                labelText: '${l10n.issueTemplateFeatureUseCaseLabel} *',
+                hintText: l10n.issueTemplateFeatureUseCaseHint,
+                alignLabelWithHint: true,
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _featExpectedCtrl,
+              enabled: !_submitting,
+              maxLength: 1200,
+              minLines: 3,
+              maxLines: 7,
+              scrollPadding: const EdgeInsets.only(bottom: 96),
+              keyboardType: TextInputType.multiline,
+              decoration: fieldDecoration.copyWith(
+                labelText: '${l10n.issueTemplateFeatureExpectedLabel} *',
+                hintText: l10n.issueTemplateFeatureExpectedHint,
+                alignLabelWithHint: true,
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _featEntryCtrl,
+              enabled: !_submitting,
+              maxLength: 500,
+              minLines: 2,
+              maxLines: 4,
+              scrollPadding: const EdgeInsets.only(bottom: 96),
+              keyboardType: TextInputType.multiline,
+              decoration: fieldDecoration.copyWith(
+                labelText: l10n.issueTemplateFeatureEntryLabel,
+                hintText: l10n.issueTemplateFeatureEntryHint,
+                alignLabelWithHint: true,
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _featRefsCtrl,
+              enabled: !_submitting,
+              maxLength: 800,
+              minLines: 2,
+              maxLines: 4,
+              scrollPadding: const EdgeInsets.only(bottom: 96),
+              keyboardType: TextInputType.multiline,
+              decoration: fieldDecoration.copyWith(
+                labelText: l10n.issueTemplateFeatureRefsLabel,
+                hintText: l10n.issueTemplateFeatureRefsHint,
+                alignLabelWithHint: true,
+              ),
+            ),
+          ],
+        ),
+      IssueType.other => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: _otherTopicCtrl,
+              enabled: !_submitting,
+              maxLines: 1,
+              maxLength: 120,
+              scrollPadding: const EdgeInsets.only(bottom: 96),
+              textInputAction: TextInputAction.next,
+              decoration: fieldDecoration.copyWith(
+                labelText: '${l10n.issueTemplateOtherTopicLabel} *',
+                hintText: l10n.issueTemplateOtherTopicHint,
+                hintMaxLines: 1,
+                counterText: '',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _otherDetailCtrl,
+              enabled: !_submitting,
+              maxLength: 2000,
+              minLines: 5,
+              maxLines: 10,
+              scrollPadding: const EdgeInsets.only(bottom: 96),
+              keyboardType: TextInputType.multiline,
+              decoration: fieldDecoration.copyWith(
+                labelText: '${l10n.issueTemplateOtherDetailLabel} *',
+                hintText: l10n.issueTemplateOtherDetailHint,
+                alignLabelWithHint: true,
+              ),
+            ),
+          ],
+        ),
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -443,16 +1023,24 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
       IssueType.other => l10n.issueBodyHintOther,
     };
 
-    return BackgroundPageScaffold(
-      title: _isEditing
-          ? l10n.issueEditTitle
-          : widget.reviewAccount != null
-              ? l10n.participationAppeal
-              : widget.charterProposal
-                  ? l10n.charterNew
-                  : l10n.issueCreateTitle,
-      resizeToAvoidBottomInset: false,
-      child: Padding(
+    return PopScope(
+      canPop: _allowPop || !_supportsDraft,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          _handleBackAttempt();
+        }
+      },
+      child: BackgroundPageScaffold(
+        title: _isEditing
+            ? l10n.issueEditTitle
+            : widget.reviewAccount != null
+                ? l10n.participationAppeal
+                : widget.charterProposal
+                    ? l10n.charterNew
+                    : l10n.issueCreateTitle,
+        resizeToAvoidBottomInset: false,
+        onBack: _supportsDraft ? _handleBackAttempt : null,
+        child: Padding(
         padding: EdgeInsets.only(bottom: bottomInset),
         child: SingleChildScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -465,17 +1053,75 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (_restoredFromDraft) ...[
+                AppCard(
+                  radius: AppDesignTokens.radiusMedium,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  color: scheme.secondaryContainer.withValues(alpha: 0.48),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.restore_rounded,
+                        size: 17,
+                        color: scheme.onSecondaryContainer,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          l10n.issueDraftRestoredBanner,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: scheme.onSecondaryContainer,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _submitting
+                            ? null
+                            : () async {
+                                await _clearSavedDraft(resetFields: true);
+                                if (!mounted) return;
+                                AppToast.show(
+                                  l10n.issueDraftClearedToast,
+                                  tone: AppToastTone.info,
+                                );
+                              },
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        child: Text(l10n.issueDraftClear),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppDesignTokens.cardGap),
+              ],
               if (widget.reviewAccount != null)
                 Text(l10n.participationPrivacy)
               else if (widget.charterProposal)
                 CharterProposalNoticeCard(message: l10n.charterReview)
-              else
+              else ...[
                 AnimatedChoiceBar<IssueType>(
                   values: IssueType.values,
                   value: _type,
                   label: (t) => issueTypeLabel(context, t),
                   onChanged: _submitting ? null : _onTypeChanged,
                 ),
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    l10n.issueTemplateNotice,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.4,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: AppDesignTokens.cardGap),
               AppCard(
                 child: Column(
@@ -491,30 +1137,33 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
                       decoration: const InputDecoration()
                           .insetLabel(context)
                           .copyWith(
-                            labelText: l10n.issueTitleLabel,
+                            labelText: '${l10n.issueTitleLabel}${_useStructuredTemplate ? ' *' : ''}',
                             hintText: widget.charterProposal ? l10n.charterProposalTitle : l10n.issueTitleHint,
                             hintMaxLines: 1,
                           ),
                     ),
                     const SizedBox(height: 12),
-                    TextField(
-                      controller: _bodyController,
-                      enabled: !_submitting,
-                      maxLength: 2000,
-                      minLines: 5,
-                      maxLines: 10,
-                      scrollPadding: const EdgeInsets.only(bottom: 96),
-                      keyboardType: TextInputType.multiline,
-                      textInputAction: TextInputAction.newline,
-                      decoration: const InputDecoration()
-                          .insetLabel(context)
-                          .copyWith(
-                            labelText: l10n.issueBodyLabel,
-                            hintText: bodyHint,
-                            hintMaxLines: 1,
-                            alignLabelWithHint: true,
-                          ),
-                    ),
+                    if (_useStructuredTemplate)
+                      _buildTemplateFields(context)
+                    else
+                      TextField(
+                        controller: _bodyController,
+                        enabled: !_submitting,
+                        maxLength: 2000,
+                        minLines: 5,
+                        maxLines: 10,
+                        scrollPadding: const EdgeInsets.only(bottom: 96),
+                        keyboardType: TextInputType.multiline,
+                        textInputAction: TextInputAction.newline,
+                        decoration: const InputDecoration()
+                            .insetLabel(context)
+                            .copyWith(
+                              labelText: l10n.issueBodyLabel,
+                              hintText: bodyHint,
+                              hintMaxLines: 1,
+                              alignLabelWithHint: true,
+                            ),
+                      ),
                   ],
                 ),
               ),
@@ -897,6 +1546,7 @@ class _IssueCreatePageState extends State<IssueCreatePage> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

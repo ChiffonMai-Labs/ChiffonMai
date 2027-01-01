@@ -347,6 +347,10 @@ class CacheKeyConstant {
   /// AWMC 机台查询：已拥有道具本地缓存（无过期时间，不进备份）。
   static const String awmcCabinetItemsCache = 'awmc_cabinet_items_cache_v1';
 
+  /// AWMC 机台装扮：最近一次同步的机台当前装备装扮本地缓存（按账号隔离，不进备份）。
+  static const String awmcCabinetAppearanceCache =
+      'awmc_cabinet_appearance_cache_v1';
+
   // ===== AWMC NET 查分器（net.wmc.pub）=====
   // 按源区分的身份标记（`awmc:<QQ>`），与 shuiyuUserId / luoxueUserId 对等。
   // 作用见 AccountStore._resolveActiveId：共用的 cachedQQ 在异常路径下会被别的源串号。
@@ -412,6 +416,7 @@ class CacheKeyConstant {
   static const String issueClientToken = 'issue_client_token_v1';
   static const String issueAdminKey = 'issue_admin_key_v1';
   static const String issueUnreadState = 'issue_unread_state_v1';
+  static const String issueCreateDraft = 'issue_create_draft_v1';
   static const String songBottleClientToken = 'song_bottle_client_token_v1';
   static const String songBottleHeldId = 'song_bottle_held_id_v1';
   static const String songBottleHiddenContent = 'song_bottle_hidden_content_v1';
@@ -423,6 +428,9 @@ class CacheKeyConstant {
   static const String livePortraitVoiceEnabled = 'live_portrait_voice_enabled_v1';
   static const String livePortraitHomeCompanion =
       'live_portrait_home_companion_v1';
+  static const String livePortraitHomeStyle = 'live_portrait_home_style_v1';
+  static const String livePortraitHomePartnerMode =
+      'live_portrait_home_partner_mode_v1';
 
   /// 首页「上次同步变化」摘要持久化与用户收起时间戳。
   static const String latestSyncSummary = 'latest_sync_summary_v1';
