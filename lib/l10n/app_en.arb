@@ -716,6 +716,8 @@
   "flowDXScoreMAXOverP0": "DX score (MAX +{p0})",
   "rankingUploadIncompleteTitle": "Leaderboard upload not completed",
   "rankingUploadIncompleteLead": "Your scores were refreshed and saved. Some or all leaderboard uploads did not complete.",
+  "rankingAwmcReauthorize": "Leaderboard uploads require AWMC Forum authorization. Authorize again with the forum account linked to QQ {qq}. Return to the app, select the same account and refresh data. No new scan is needed.",
+  "rankingAwmcMismatch": "The forum account doesn’t match the account you refreshed. Your existing link is unchanged. Switch accounts in your browser and authorize again.",
   "participationTitle": "Account permissions",
   "participationNormal": "This account has no participation restrictions.",
   "participationLogin": "Sign in to the current data source and try again.",
@@ -2427,8 +2429,6 @@
   "flowInTheOrderBPMMarkersAppearIn": "In the order BPM markers appear in this chart",
   "chartBpmTimeRange": "Chart time range",
   "chartMetronome": "Metronome",
-  "chartMetronomeSound": "Metronome sound",
-  "chartMetronomeSoundUnavailable": "Metronome sound unavailable",
   "chartPlayerCreditDetails": "Provides chart parsing and playback under the MIT license",
   "flowChangeIndex": "Change index",
   "flowPlayOnBilibili": "Play on Bilibili",
@@ -6434,11 +6434,10 @@
   "livePortraitVoiceGroupGenre": "Genre announcements",
   "livePortraitVoiceGroupGameplay": "Start & gameplay cues",
   "livePortraitVoiceGroupSystem": "Cabinet guides & daily lines",
-  "livePortraitVoiceCueItem": "Voice #{index} ({code})",
+  "livePortraitVoiceCueItem": "Voice #{index}",
   "@livePortraitVoiceCueItem": {
     "placeholders": {
-      "index": { "type": "int" },
-      "code": { "type": "String" }
+      "index": { "type": "int" }
     }
   },
   "scoreChangeHomeCardTitle": "Since last sync",
@@ -6513,5 +6512,275 @@
   "logViewerPrivacyHint": "Shows redacted in-app logs from this and the previous session. Prefer \"Copy summary\" before sharing.",
   "issueCommentDeleteConfirmTitle": "Delete this reply?",
   "issueCommentDeleteConfirmBody": "This cannot be undone. Replies from other players that quoted it will remain with the quote removed.",
-  "issueCommentDeletedToast": "Reply deleted"
+  "issueCommentDeletedToast": "Reply deleted",
+  "livePortraitHomeStyleTitle": "Partner home layout",
+  "livePortraitHomeStyleStageDrawer": "Stage & Drawer",
+  "livePortraitHomeStyleStageDrawerDesc": "Full portrait stage above with a pull-up drawer for Rating, sync, search, and favorites.",
+  "livePortraitHomeStyleFullscreenHud": "Lobby HUD",
+  "livePortraitHomeStyleFullscreenHudDesc": "Near-fullscreen portrait with floating controls and a minimal translucent HUD.",
+  "livePortraitHomeStyleHeroHeader": "Hero Header",
+  "livePortraitHomeStyleHeroHeaderDesc": "Close-up portrait beside Rating at the top, flowing into the classic vertical home.",
+  "livePortraitHomeHideUi": "Hide UI",
+  "livePortraitHomeShowUi": "Show UI",
+  "livePortraitHomeExpandFavoritesHint": "Swipe up for favorites",
+  "livePortraitHomeStyleChangedToast": "Home layout switched to \"{style}\"",
+  "@livePortraitHomeStyleChangedToast": {
+    "placeholders": {
+      "style": {
+        "type": "String"
+      }
+    }
+  },
+  "homeServerAllGood": "All good",
+  "homeServerPartialIssue": "Degraded",
+  "issueStatusPartial": "Partially Adopted",
+  "issueStatusDeferred": "Deferred",
+  "issueVerificationVerified": "Device Verified",
+  "issueVerificationUnverified": "Unverified",
+  "issueVerificationChangeTitle": "Device verification updated",
+  "issueVerificationToggleVerified": "Mark device verified",
+  "issueVerificationToggleUnverified": "Mark unverified",
+  "issueVerificationEventLabel": "Verification: {from} → {to}",
+  "@issueVerificationEventLabel": {
+    "placeholders": {
+      "from": {"type": "String"},
+      "to": {"type": "String"}
+    }
+  },
+  "issueFilterCollapse": "Hide filters",
+  "issueFilterExpand": "Show filters",
+  "issueFilterSummaryCount": "Filters ({count})",
+  "@issueFilterSummaryCount": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "issueDraftSavedToast": "Draft saved",
+  "issueDraftRestoredBanner": "Restored your saved draft",
+  "issueDraftClear": "Clear draft",
+  "issueDraftClearedToast": "Draft cleared",
+  "issueDraftExitTitle": "Save your draft?",
+  "issueDraftExitBody": "Your text and options will be saved locally (excluding private diagnostic logs and unuploaded images) and filled in next time.",
+  "issueDraftSaveAndLeave": "Save & leave",
+  "issueDraftDiscardAndLeave": "Discard & leave",
+  "issueDraftContinueEditing": "Keep editing",
+  "issueTemplateNotice": "Please fill in the structured fields so issues and ideas can be reviewed faster. Do not include passwords, tokens, or raw QR codes.",
+  "issueTemplateBugLocationLabel": "Where it happened",
+  "issueTemplateBugLocationHint": "e.g., Song Details → Community → Chart Rating",
+  "issueTemplateBugFrequencyLabel": "Frequency",
+  "issueTemplateBugFreqAlways": "Every time",
+  "issueTemplateBugFreqOften": "Often",
+  "issueTemplateBugFreqSometimes": "Sometimes",
+  "issueTemplateBugFreqOnce": "Only once",
+  "issueTemplateBugFreqUnknown": "Not sure",
+  "issueTemplateBugActualLabel": "What happened",
+  "issueTemplateBugActualHint": "Describe the actual behavior and any error message (at least 8 characters)",
+  "issueTemplateBugStepsLabel": "Steps to reproduce",
+  "issueTemplateBugStepsHint": "List the steps in order:\n1. Open...\n2. Tap...\n(At least 6 characters)",
+  "issueTemplateBugExpectedLabel": "Expected behavior",
+  "issueTemplateBugExpectedHint": "What should happen normally? (at least 4 characters)",
+  "issueTemplateBugAdditionalLabel": "Additional context (optional)",
+  "issueTemplateBugAdditionalHint": "e.g., network, account/language switch, sync platform and route",
+  "issueTemplateFeatureUseCaseLabel": "Use case & pain point",
+  "issueTemplateFeatureUseCaseHint": "When do you need this and what is inconvenient right now? (at least 10 characters)",
+  "issueTemplateFeatureExpectedLabel": "Desired behavior",
+  "issueTemplateFeatureExpectedHint": "What should it do? A concrete example helps (at least 10 characters)",
+  "issueTemplateFeatureEntryLabel": "Suggested entry or flow (optional)",
+  "issueTemplateFeatureEntryHint": "Which page should hold it and how would you use it?",
+  "issueTemplateFeatureRefsLabel": "Workaround or references (optional)",
+  "issueTemplateFeatureRefsHint": "Current workaround, similar features, or reference links",
+  "issueTemplateOtherTopicLabel": "Topic or module",
+  "issueTemplateOtherTopicHint": "e.g., term suggestion, charter info correction, note",
+  "issueTemplateOtherDetailLabel": "Details",
+  "issueTemplateOtherDetailHint": "Please provide enough context to verify or review (at least 10 characters)",
+  "issueTemplateFieldTooShort": "{field} needs at least {min} characters",
+  "@issueTemplateFieldTooShort": {
+    "placeholders": {
+      "field": {"type": "String"},
+      "min": {"type": "int"}
+    }
+  },
+  "rivalSetAction": "Pin as Rival",
+  "rivalUpdateSnapshotAction": "Update Rival Snapshot",
+  "rivalSavedToast": "Saved rival snapshot for \"{name}\"",
+  "@rivalSavedToast": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "rivalManageTitle": "Pinned Rivals",
+  "rivalManageEmpty": "No pinned rivals yet. Compare scores with a friend and tap \"Pin as Rival\" to view them offline on chart pages.",
+  "rivalManageSubtitle": "Up to 5 rivals stored locally. Viewing a chart never makes network requests.",
+  "rivalManageChartCount": "{count} charts",
+  "@rivalManageChartCount": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "rivalRemoveAction": "Remove",
+  "rivalRemovedToast": "Rival removed",
+  "rivalSectionTitle": "Rival Comparison",
+  "rivalAhead": "Ahead",
+  "rivalBehind": "Behind",
+  "rivalTie": "Tie",
+  "rivalSnapshotHint": "Local snapshot · Tap to compare",
+  "lastPlaySectionTitle": "Last Played",
+  "lastPlaySourceRecent": "Recent plays",
+  "lastPlaySourceLxnsHistory": "LXNS history",
+  "lastPlaySourceLocalHistory": "Local log",
+  "lastPlaySourceManual": "Manual entry",
+  "lastPlayExpandMore": "Show {count} more",
+  "@lastPlayExpandMore": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "lastPlayCollapse": "Hide history",
+  "lastPlayCoverageHint": "Only shows plays synced or cached on this device",
+  "communityTabMine": "My Club",
+  "communityTabSquare": "Club Square",
+  "communityQrReasonNote": "Cabinet club APIs require a live personal QR code and do not support one-tap queries without scanning.",
+  "communitySquareReadonlyNotice": "Read-only public club summaries without member lists or personal IDs. Updated when players query their club via QR code.",
+  "communitySquareSearchHint": "Search club name or ID",
+  "communitySquareEmpty": "No club summaries indexed yet",
+  "communitySquareSearchEmpty": "No matching clubs found",
+  "communitySquareLoadFailed": "Unable to load Club Square right now. Please try again later.",
+  "communitySquareUpdatedAt": "Updated {time}",
+  "@communitySquareUpdatedAt": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "communitySquareRankTitle": "Indexed Club Ranking (Read-only)",
+  "csvExportRatingTrend": "Export Rating Trend CSV",
+  "csvImportHistory": "Import CSV History",
+  "csvExportPlays": "Export Plays CSV",
+  "csvExportSuccess": "Exported CSV: {path}",
+  "@csvExportSuccess": {
+    "placeholders": {
+      "path": {"type": "String"}
+    }
+  },
+  "csvExportFallbackWarning": "Public Downloads folder is not writable; saved to app storage instead: {path}",
+  "@csvExportFallbackWarning": {
+    "placeholders": {
+      "path": {"type": "String"}
+    }
+  },
+  "csvExportFailed": "Failed to export CSV. Please try again.",
+  "csvExportNoData": "No records to export",
+  "csvImportPreviewTitle": "Import CSV?",
+  "csvImportKindRating": "Rating Trend",
+  "csvImportKindPlays": "Play History",
+  "csvImportKindUnknown": "Unrecognized CSV header",
+  "csvImportSummary": "Detected: {kind}\nValid rows: {valid}\nSkipped rows: {skipped}",
+  "@csvImportSummary": {
+    "placeholders": {
+      "kind": {"type": "String"},
+      "valid": {"type": "String"},
+      "skipped": {"type": "String"}
+    }
+  },
+  "csvImportRange": "Date range: {start} to {end}",
+  "@csvImportRange": {
+    "placeholders": {
+      "start": {"type": "String"},
+      "end": {"type": "String"}
+    }
+  },
+  "csvImportConfirm": "Merge & Import",
+  "csvImportSuccessRating": "Merged {count} Rating records",
+  "@csvImportSuccessRating": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "csvImportSuccessPlays": "Merged {count} play records",
+  "@csvImportSuccessPlays": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "csvImportNoValidRows": "No valid rows found. Check the CSV header and format.",
+  "csvImportFailed": "Could not read or import CSV. Ensure the file is UTF-8 encoded.",
+  "csvImportWrongKindPlays": "Please choose a play history CSV (or import trend CSV in Rating History).",
+  "csvImportWrongKindRating": "Please choose a Rating trend CSV file.",
+  "scoreResultPreviewTitle": "Result Screen Preview",
+  "scoreResultPreviewSubtitle": "Arcade-style single-chart result card linked to your sub-monitor frame, plate, partner art, and optional judgement table",
+  "scoreResultShortLabel": "Result",
+  "scoreResultTabScore": "Chart & Score",
+  "scoreResultTabStyle": "Style & Partner",
+  "scoreResultTabDetails": "Details & Text",
+  "scoreResultLayoutDualCabinet": "Dual Cabinet",
+  "scoreResultLayoutSquare": "1:1 Screen",
+  "scoreResultLayoutCircle": "Circle PNG",
+  "scoreResultLoadBest": "Load Best Score",
+  "scoreResultLoadLastPlay": "Load Last Play",
+  "scoreResultNoLastPlay": "No local play record for this chart",
+  "scoreResultEditSubMonitor": "Edit Top Screen (Frame/Plate)",
+  "scoreResultPartnerPicker": "Choose Partner Art",
+  "scoreResultUseMascot": "Use Built-in Mascot",
+  "scoreResultPartnerSearchHint": "Search partner name or ID",
+  "scoreResultDetailsToggle": "Show judgement breakdown & Fast/Late",
+  "scoreResultDetailsNotice": "Probers do not include per-play judgement breakdowns or Fast/Late counts, so they stay hidden by default. Enable and fill manually if desired.",
+  "scoreResultTopTableToggle": "Overlay table on sub-monitor",
+  "scoreResultBottomAction": "Bottom button label",
+  "scoreResultNewRecord": "Show New Record badge",
+  "scoreResultPreviousBest": "Previous best %",
+  "scoreResultDxDelta": "DX Score delta (optional)",
+  "scoreResultRatingDelta": "Rating delta (optional)",
+  "scoreResultVersionText": "Cabinet version text",
+  "scoreResultFullscreen": "Fullscreen",
+  "scoreResultExport": "Export",
+  "scoreResultSavedDraft": "Draft auto-saved",
+  "nextPlayScopeSharedShort": "Shared",
+  "nextPlayScopeIsolatedShort": "Isolated",
+  "nextPlayScopeLinkedShort": "Linked",
+  "nextPlayScopeButtonTooltip": "Queue ownership & account isolation",
+  "nextPlayScopeSheetTitle": "Queue ownership & isolation",
+  "nextPlayScopeCurrentAccount": "Current account: {account}",
+  "nextPlayScopeNoNamedAccount": "No named account is bound yet, so the shared queue is used. After signing in or syncing any account, you can isolate or link queues per account.",
+  "nextPlayScopeSharedTitle": "Shared queue (default)",
+  "nextPlayScopeSharedSubtitleEmpty": "Accounts not isolated share this queue ({count} songs)",
+  "nextPlayScopeSharedSubtitleMembers": "{count} songs · Shared by: {members}",
+  "nextPlayScopeIsolatedTitle": "Isolated queue (this account only)",
+  "nextPlayScopeIsolatedSubtitle": "Kept separate from other accounts so target progress never mixes",
+  "nextPlayScopeIsolatedActiveSubtitle": "{count} songs in this isolated queue, visible only to this account",
+  "nextPlayScopeLinkedSectionTitle": "Link with other accounts",
+  "nextPlayScopeLinkedBucketSubtitle": "{count} songs · Tap to share this queue",
+  "nextPlayScopeLinkedBucketCurrent": "Current · {count} songs",
+  "nextPlayScopeLinkedHint": "Accounts in the default shared queue already share one list. To group specific accounts together, set one account to Isolated first, then switch to another account and link it here.",
+  "nextPlayScopeIsolateDialogTitle": "Enable isolated queue",
+  "nextPlayScopeIsolateDialogBody": "The current queue has {count} songs. How would you like to initialize this account's isolated queue?",
+  "nextPlayScopeIsolateBlank": "Start empty",
+  "nextPlayScopeIsolateCopy": "Copy current queue",
+  "nextPlayScopeLeaveDialogTitle": "Handle existing isolated queue",
+  "nextPlayScopeLeaveDialogBody": "Only this account uses the current isolated queue, and it has {count} songs. What should happen to them after switching?",
+  "nextPlayScopeLeaveMerge": "Merge into target",
+  "nextPlayScopeLeaveDiscard": "Switch and discard",
+  "nextPlayScopeSwitchedShared": "Switched to the shared queue",
+  "nextPlayScopeSwitchedIsolated": "Isolated queue enabled for this account",
+  "nextPlayScopeSwitchedLinked": "Linked to the selected shared queue",
+  "nextPlayScopeSwitchFailed": "Could not update queue ownership. Check storage space and try again.",
+  "cabinetAppearanceCachedTitle": "Cached cabinet appearance available",
+  "cabinetAppearanceCachedSubtitle": "Last read on {time}. Reuse it without scanning the QR code again.",
+  "cabinetAppearanceUseCached": "Reuse cache",
+  "livePortraitOwnedBadge": "Owned",
+  "livePortraitEquippedBadge": "Equipped",
+  "livePortraitFilterAll": "All",
+  "livePortraitFilterOwned": "Owned ({count})",
+  "livePortraitUseEquippedAction": "Use equipped partner",
+  "livePortraitSyncOwnedHint": "Sync owned collections or cabinet appearance to mark owned and equipped partners",
+  "livePortraitGoSyncOwned": "Sync now",
+  "livePortraitHomePartnerModeTitle": "Home partner source",
+  "livePortraitHomePartnerModeManual": "Manual",
+  "livePortraitHomePartnerModeManualDesc": "Always show the partner you picked below",
+  "livePortraitHomePartnerModeFollow": "Follow equipped",
+  "livePortraitHomePartnerModeFollowDesc": "Match your cabinet's equipped partner (falls back to manual if not downloaded)",
+  "livePortraitHomePartnerModeRotate": "Rotate owned",
+  "livePortraitHomePartnerModeRotateDesc": "Rotate among owned and downloaded partners each time Home opens",
+  "livePortraitEquippedNotDownloadedHint": "Your equipped partner \"{name}\" isn't downloaded yet. Tap below to download and use it.",
+  "livePortraitDownloadEquippedButton": "Download equipped partner",
+  "livePortraitCabinetJumpBadge": "Live art",
+  "livePortraitEquippedSwitchedToast": "Switched to equipped partner: {name}"
 }

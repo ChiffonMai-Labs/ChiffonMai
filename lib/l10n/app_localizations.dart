@@ -4295,6 +4295,18 @@ abstract class AppLocalizations {
   /// **'成绩已刷新并保存。本次排行榜上传未全部完成。'**
   String get rankingUploadIncompleteLead;
 
+  /// No description provided for @rankingAwmcReauthorize.
+  ///
+  /// In zh, this message translates to:
+  /// **'排行榜上传需要有效的 AWMC 论坛授权。请使用 QQ {qq} 对应的论坛账号重新授权，返回后选择同一账号，再刷新数据。无需重新扫码。'**
+  String rankingAwmcReauthorize(String qq);
+
+  /// No description provided for @rankingAwmcMismatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'论坛账号与本次查分账号不一致，原绑定已保留。请在浏览器切换到对应的论坛账号，再重新授权。'**
+  String get rankingAwmcMismatch;
+
   /// No description provided for @participationTitle.
   ///
   /// In zh, this message translates to:
@@ -14562,18 +14574,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'节拍器'**
   String get chartMetronome;
-
-  /// No description provided for @chartMetronomeSound.
-  ///
-  /// In zh, this message translates to:
-  /// **'节拍音'**
-  String get chartMetronomeSound;
-
-  /// No description provided for @chartMetronomeSoundUnavailable.
-  ///
-  /// In zh, this message translates to:
-  /// **'节拍音暂不可用'**
-  String get chartMetronomeSoundUnavailable;
 
   /// No description provided for @chartPlayerCreditDetails.
   ///
@@ -35458,8 +35458,8 @@ abstract class AppLocalizations {
   /// No description provided for @livePortraitVoiceCueItem.
   ///
   /// In zh, this message translates to:
-  /// **'语音 #{index}（{code}）'**
-  String livePortraitVoiceCueItem(int index, String code);
+  /// **'语音 #{index}'**
+  String livePortraitVoiceCueItem(int index);
 
   /// No description provided for @scoreChangeHomeCardTitle.
   ///
@@ -35820,6 +35820,1164 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'回复已删除'**
   String get issueCommentDeletedToast;
+
+  /// No description provided for @livePortraitHomeStyleTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'搭档首页样式'**
+  String get livePortraitHomeStyleTitle;
+
+  /// No description provided for @livePortraitHomeStyleStageDrawer.
+  ///
+  /// In zh, this message translates to:
+  /// **'沉浸舞台'**
+  String get livePortraitHomeStyleStageDrawer;
+
+  /// No description provided for @livePortraitHomeStyleStageDrawerDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'上半大舞台完整展示立绘，下半抽屉保留 Rating、同步与搜索，上滑展开常用。'**
+  String get livePortraitHomeStyleStageDrawerDesc;
+
+  /// No description provided for @livePortraitHomeStyleFullscreenHud.
+  ///
+  /// In zh, this message translates to:
+  /// **'全屏大厅'**
+  String get livePortraitHomeStyleFullscreenHud;
+
+  /// No description provided for @livePortraitHomeStyleFullscreenHudDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'近全屏立绘搭配悬浮工具与精简 HUD，适合观赏和互动。'**
+  String get livePortraitHomeStyleFullscreenHudDesc;
+
+  /// No description provided for @livePortraitHomeStyleHeroHeader.
+  ///
+  /// In zh, this message translates to:
+  /// **'英雄头图'**
+  String get livePortraitHomeStyleHeroHeader;
+
+  /// No description provided for @livePortraitHomeStyleHeroHeaderDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'顶部右侧半身特写与左侧 Rating 叠放，下方延续原有竖滑布局。'**
+  String get livePortraitHomeStyleHeroHeaderDesc;
+
+  /// No description provided for @livePortraitHomeHideUi.
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏界面'**
+  String get livePortraitHomeHideUi;
+
+  /// No description provided for @livePortraitHomeShowUi.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示界面'**
+  String get livePortraitHomeShowUi;
+
+  /// No description provided for @livePortraitHomeExpandFavoritesHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'上滑展开常用收藏'**
+  String get livePortraitHomeExpandFavoritesHint;
+
+  /// No description provided for @livePortraitHomeStyleChangedToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已切换首页样式为「{style}」'**
+  String livePortraitHomeStyleChangedToast(String style);
+
+  /// No description provided for @homeServerAllGood.
+  ///
+  /// In zh, this message translates to:
+  /// **'一切正常'**
+  String get homeServerAllGood;
+
+  /// No description provided for @homeServerPartialIssue.
+  ///
+  /// In zh, this message translates to:
+  /// **'部分异常'**
+  String get homeServerPartialIssue;
+
+  /// No description provided for @issueStatusPartial.
+  ///
+  /// In zh, this message translates to:
+  /// **'部分采纳'**
+  String get issueStatusPartial;
+
+  /// No description provided for @issueStatusDeferred.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂缓'**
+  String get issueStatusDeferred;
+
+  /// No description provided for @issueVerificationVerified.
+  ///
+  /// In zh, this message translates to:
+  /// **'已实机验证'**
+  String get issueVerificationVerified;
+
+  /// No description provided for @issueVerificationUnverified.
+  ///
+  /// In zh, this message translates to:
+  /// **'未实机验证'**
+  String get issueVerificationUnverified;
+
+  /// No description provided for @issueVerificationChangeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'实机验证状态更新'**
+  String get issueVerificationChangeTitle;
+
+  /// No description provided for @issueVerificationToggleVerified.
+  ///
+  /// In zh, this message translates to:
+  /// **'标记已实机验证'**
+  String get issueVerificationToggleVerified;
+
+  /// No description provided for @issueVerificationToggleUnverified.
+  ///
+  /// In zh, this message translates to:
+  /// **'标记未实机验证'**
+  String get issueVerificationToggleUnverified;
+
+  /// No description provided for @issueVerificationEventLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'实机验证状态：{from} → {to}'**
+  String issueVerificationEventLabel(String from, String to);
+
+  /// No description provided for @issueFilterCollapse.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起筛选'**
+  String get issueFilterCollapse;
+
+  /// No description provided for @issueFilterExpand.
+  ///
+  /// In zh, this message translates to:
+  /// **'展开筛选'**
+  String get issueFilterExpand;
+
+  /// No description provided for @issueFilterSummaryCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'筛选 ({count})'**
+  String issueFilterSummaryCount(String count);
+
+  /// No description provided for @issueDraftSavedToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存反馈草稿'**
+  String get issueDraftSavedToast;
+
+  /// No description provided for @issueDraftRestoredBanner.
+  ///
+  /// In zh, this message translates to:
+  /// **'已为你恢复上次保存的草稿'**
+  String get issueDraftRestoredBanner;
+
+  /// No description provided for @issueDraftClear.
+  ///
+  /// In zh, this message translates to:
+  /// **'清空草稿'**
+  String get issueDraftClear;
+
+  /// No description provided for @issueDraftClearedToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已清空草稿'**
+  String get issueDraftClearedToast;
+
+  /// No description provided for @issueDraftExitTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存当前填写内容？'**
+  String get issueDraftExitTitle;
+
+  /// No description provided for @issueDraftExitBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回后可保留已填的文本与选项（不包含私密排查日志和未上传的图片），下次进入时自动填入。'**
+  String get issueDraftExitBody;
+
+  /// No description provided for @issueDraftSaveAndLeave.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存并离开'**
+  String get issueDraftSaveAndLeave;
+
+  /// No description provided for @issueDraftDiscardAndLeave.
+  ///
+  /// In zh, this message translates to:
+  /// **'放弃并离开'**
+  String get issueDraftDiscardAndLeave;
+
+  /// No description provided for @issueDraftContinueEditing.
+  ///
+  /// In zh, this message translates to:
+  /// **'继续填写'**
+  String get issueDraftContinueEditing;
+
+  /// No description provided for @issueTemplateNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'请按模板填写关键信息，帮助更快定位问题或评估建议。请勿填入密码、Token 或二维码原文。'**
+  String get issueTemplateNotice;
+
+  /// No description provided for @issueTemplateBugLocationLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'出现位置'**
+  String get issueTemplateBugLocationLabel;
+
+  /// No description provided for @issueTemplateBugLocationHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'例如：歌曲详情 → 社区 → 谱面评分'**
+  String get issueTemplateBugLocationHint;
+
+  /// No description provided for @issueTemplateBugFrequencyLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'出现频率'**
+  String get issueTemplateBugFrequencyLabel;
+
+  /// No description provided for @issueTemplateBugFreqAlways.
+  ///
+  /// In zh, this message translates to:
+  /// **'每次出现'**
+  String get issueTemplateBugFreqAlways;
+
+  /// No description provided for @issueTemplateBugFreqOften.
+  ///
+  /// In zh, this message translates to:
+  /// **'经常出现'**
+  String get issueTemplateBugFreqOften;
+
+  /// No description provided for @issueTemplateBugFreqSometimes.
+  ///
+  /// In zh, this message translates to:
+  /// **'偶尔出现'**
+  String get issueTemplateBugFreqSometimes;
+
+  /// No description provided for @issueTemplateBugFreqOnce.
+  ///
+  /// In zh, this message translates to:
+  /// **'只出现过一次'**
+  String get issueTemplateBugFreqOnce;
+
+  /// No description provided for @issueTemplateBugFreqUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'不清楚'**
+  String get issueTemplateBugFreqUnknown;
+
+  /// No description provided for @issueTemplateBugActualLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'问题描述'**
+  String get issueTemplateBugActualLabel;
+
+  /// No description provided for @issueTemplateBugActualHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'实际发生了什么？有报错弹窗请尽量写明原文（至少 8 字）'**
+  String get issueTemplateBugActualHint;
+
+  /// No description provided for @issueTemplateBugStepsLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'复现步骤'**
+  String get issueTemplateBugStepsLabel;
+
+  /// No description provided for @issueTemplateBugStepsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'按操作顺序填写，例如：\n1. 打开...\n2. 点击...\n（暂不确定请写明发生前操作，至少 6 字）'**
+  String get issueTemplateBugStepsHint;
+
+  /// No description provided for @issueTemplateBugExpectedLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'预期表现'**
+  String get issueTemplateBugExpectedLabel;
+
+  /// No description provided for @issueTemplateBugExpectedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'正常情况下应该出现什么结果？（至少 4 字）'**
+  String get issueTemplateBugExpectedHint;
+
+  /// No description provided for @issueTemplateBugAdditionalLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'补充信息（选填）'**
+  String get issueTemplateBugAdditionalLabel;
+
+  /// No description provided for @issueTemplateBugAdditionalHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'例如：网络环境、是否刚切换账号或语言、同步平台与线路'**
+  String get issueTemplateBugAdditionalHint;
+
+  /// No description provided for @issueTemplateFeatureUseCaseLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用场景与痛点'**
+  String get issueTemplateFeatureUseCaseLabel;
+
+  /// No description provided for @issueTemplateFeatureUseCaseHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'你在什么情况下需要它？目前遇到了什么不便？（至少 10 字）'**
+  String get issueTemplateFeatureUseCaseHint;
+
+  /// No description provided for @issueTemplateFeatureExpectedLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'期望实现效果'**
+  String get issueTemplateFeatureExpectedLabel;
+
+  /// No description provided for @issueTemplateFeatureExpectedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'希望它完成什么？可以举一个具体例子（至少 10 字）'**
+  String get issueTemplateFeatureExpectedHint;
+
+  /// No description provided for @issueTemplateFeatureEntryLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'建议入口或操作方式（选填）'**
+  String get issueTemplateFeatureEntryLabel;
+
+  /// No description provided for @issueTemplateFeatureEntryHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'希望放在哪个页面？大概怎样使用？'**
+  String get issueTemplateFeatureEntryHint;
+
+  /// No description provided for @issueTemplateFeatureRefsLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'替代办法或参考资料（选填）'**
+  String get issueTemplateFeatureRefsLabel;
+
+  /// No description provided for @issueTemplateFeatureRefsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'目前的替代做法，或同类功能的参考链接与说明'**
+  String get issueTemplateFeatureRefsHint;
+
+  /// No description provided for @issueTemplateOtherTopicLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'涉及模块或主题'**
+  String get issueTemplateOtherTopicLabel;
+
+  /// No description provided for @issueTemplateOtherTopicHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'例如：词条建议、谱师资料修正、其他说明'**
+  String get issueTemplateOtherTopicHint;
+
+  /// No description provided for @issueTemplateOtherDetailLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'详细说明'**
+  String get issueTemplateOtherDetailLabel;
+
+  /// No description provided for @issueTemplateOtherDetailHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请尽量完整描述你的想法或核实信息（至少 10 字）'**
+  String get issueTemplateOtherDetailHint;
+
+  /// No description provided for @issueTemplateFieldTooShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'{field}至少需要 {min} 个字'**
+  String issueTemplateFieldTooShort(String field, int min);
+
+  /// No description provided for @rivalSetAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'设为对战好友'**
+  String get rivalSetAction;
+
+  /// No description provided for @rivalUpdateSnapshotAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新对战快照'**
+  String get rivalUpdateSnapshotAction;
+
+  /// No description provided for @rivalSavedToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存「{name}」的对战快照'**
+  String rivalSavedToast(String name);
+
+  /// No description provided for @rivalManageTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'对战好友管理'**
+  String get rivalManageTitle;
+
+  /// No description provided for @rivalManageEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有保存对战好友，对比成绩后点击「设为对战好友」即可在谱面详情离线显示。'**
+  String get rivalManageEmpty;
+
+  /// No description provided for @rivalManageSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'最多保存 5 位；仅使用本地对比快照，进入谱面详情不会发起网络请求。'**
+  String get rivalManageSubtitle;
+
+  /// No description provided for @rivalManageChartCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 张谱面'**
+  String rivalManageChartCount(String count);
+
+  /// No description provided for @rivalRemoveAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除'**
+  String get rivalRemoveAction;
+
+  /// No description provided for @rivalRemovedToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已移除对战好友'**
+  String get rivalRemovedToast;
+
+  /// No description provided for @rivalSectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'对战好友对比'**
+  String get rivalSectionTitle;
+
+  /// No description provided for @rivalAhead.
+  ///
+  /// In zh, this message translates to:
+  /// **'领先'**
+  String get rivalAhead;
+
+  /// No description provided for @rivalBehind.
+  ///
+  /// In zh, this message translates to:
+  /// **'落后'**
+  String get rivalBehind;
+
+  /// No description provided for @rivalTie.
+  ///
+  /// In zh, this message translates to:
+  /// **'持平'**
+  String get rivalTie;
+
+  /// No description provided for @rivalSnapshotHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地快照 · 点此对比'**
+  String get rivalSnapshotHint;
+
+  /// No description provided for @lastPlaySectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次游玩记录'**
+  String get lastPlaySectionTitle;
+
+  /// No description provided for @lastPlaySourceRecent.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近游玩'**
+  String get lastPlaySourceRecent;
+
+  /// No description provided for @lastPlaySourceLxnsHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'落雪历史'**
+  String get lastPlaySourceLxnsHistory;
+
+  /// No description provided for @lastPlaySourceLocalHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地记录'**
+  String get lastPlaySourceLocalHistory;
+
+  /// No description provided for @lastPlaySourceManual.
+  ///
+  /// In zh, this message translates to:
+  /// **'手动录入'**
+  String get lastPlaySourceManual;
+
+  /// No description provided for @lastPlayExpandMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'展开近 {count} 条'**
+  String lastPlayExpandMore(String count);
+
+  /// No description provided for @lastPlayCollapse.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起记录'**
+  String get lastPlayCollapse;
+
+  /// No description provided for @lastPlayCoverageHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅展示本机已同步或缓存到的记录'**
+  String get lastPlayCoverageHint;
+
+  /// No description provided for @communityTabMine.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的社团'**
+  String get communityTabMine;
+
+  /// No description provided for @communityTabSquare.
+  ///
+  /// In zh, this message translates to:
+  /// **'社团广场'**
+  String get communityTabSquare;
+
+  /// No description provided for @communityQrReasonNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'机台社团接口要求实时本人二维码，不支持免扫码一键查询。'**
+  String get communityQrReasonNote;
+
+  /// No description provided for @communitySquareReadonlyNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅展示只读社团公开摘要，不含成员名单或个人标识；当玩家通过二维码查询社团后自动更新公开概要。'**
+  String get communitySquareReadonlyNotice;
+
+  /// No description provided for @communitySquareSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索社团名称或 ID'**
+  String get communitySquareSearchHint;
+
+  /// No description provided for @communitySquareEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无已收录的社团摘要'**
+  String get communitySquareEmpty;
+
+  /// No description provided for @communitySquareSearchEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'未找到匹配的社团'**
+  String get communitySquareSearchEmpty;
+
+  /// No description provided for @communitySquareLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法加载社团广场，请稍后重试'**
+  String get communitySquareLoadFailed;
+
+  /// No description provided for @communitySquareUpdatedAt.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新于 {time}'**
+  String communitySquareUpdatedAt(String time);
+
+  /// No description provided for @communitySquareRankTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已知社团排名（只读）'**
+  String get communitySquareRankTitle;
+
+  /// No description provided for @csvExportRatingTrend.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出 Rating 趋势 CSV'**
+  String get csvExportRatingTrend;
+
+  /// No description provided for @csvImportHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入 CSV 历史'**
+  String get csvImportHistory;
+
+  /// No description provided for @csvExportPlays.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出当前记录 CSV'**
+  String get csvExportPlays;
+
+  /// No description provided for @csvExportSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导出 CSV：{path}'**
+  String csvExportSuccess(String path);
+
+  /// No description provided for @csvExportFallbackWarning.
+  ///
+  /// In zh, this message translates to:
+  /// **'公共下载目录不可写，已改为保存到应用目录：{path}'**
+  String csvExportFallbackWarning(String path);
+
+  /// No description provided for @csvExportFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出 CSV 失败，请稍后重试'**
+  String get csvExportFailed;
+
+  /// No description provided for @csvExportNoData.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前没有可导出的记录'**
+  String get csvExportNoData;
+
+  /// No description provided for @csvImportPreviewTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认导入 CSV？'**
+  String get csvImportPreviewTitle;
+
+  /// No description provided for @csvImportKindRating.
+  ///
+  /// In zh, this message translates to:
+  /// **'Rating 趋势'**
+  String get csvImportKindRating;
+
+  /// No description provided for @csvImportKindPlays.
+  ///
+  /// In zh, this message translates to:
+  /// **'游玩历史'**
+  String get csvImportKindPlays;
+
+  /// No description provided for @csvImportKindUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法识别的 CSV 表头'**
+  String get csvImportKindUnknown;
+
+  /// No description provided for @csvImportSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'识别类型：{kind}\n有效记录：{valid} 条\n跳过异常：{skipped} 条'**
+  String csvImportSummary(String kind, String valid, String skipped);
+
+  /// No description provided for @csvImportRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'时间范围：{start} 至 {end}'**
+  String csvImportRange(String start, String end);
+
+  /// No description provided for @csvImportConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认合并导入'**
+  String get csvImportConfirm;
+
+  /// No description provided for @csvImportSuccessRating.
+  ///
+  /// In zh, this message translates to:
+  /// **'已合并导入 {count} 条 Rating 记录'**
+  String csvImportSuccessRating(String count);
+
+  /// No description provided for @csvImportSuccessPlays.
+  ///
+  /// In zh, this message translates to:
+  /// **'已合并导入 {count} 条游玩记录'**
+  String csvImportSuccessPlays(String count);
+
+  /// No description provided for @csvImportNoValidRows.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有可导入的有效记录，请检查表头和数据格式'**
+  String get csvImportNoValidRows;
+
+  /// No description provided for @csvImportFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'读取或导入 CSV 失败，请检查文件编码是否为 UTF-8'**
+  String get csvImportFailed;
+
+  /// No description provided for @csvImportWrongKindPlays.
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择游玩历史 CSV 文件（或前往 Rating 历史导入趋势 CSV）'**
+  String get csvImportWrongKindPlays;
+
+  /// No description provided for @csvImportWrongKindRating.
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择 Rating 趋势 CSV 文件'**
+  String get csvImportWrongKindRating;
+
+  /// No description provided for @scoreResultPreviewTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'单曲结算预览'**
+  String get scoreResultPreviewTitle;
+
+  /// No description provided for @scoreResultPreviewSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟官机单曲结算画面，支持联动副屏背景与姓名框、搭档立绘及可选细项判定'**
+  String get scoreResultPreviewSubtitle;
+
+  /// No description provided for @scoreResultShortLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'结算'**
+  String get scoreResultShortLabel;
+
+  /// No description provided for @scoreResultTabScore.
+  ///
+  /// In zh, this message translates to:
+  /// **'乐曲与成绩'**
+  String get scoreResultTabScore;
+
+  /// No description provided for @scoreResultTabStyle.
+  ///
+  /// In zh, this message translates to:
+  /// **'样式与搭档'**
+  String get scoreResultTabStyle;
+
+  /// No description provided for @scoreResultTabDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'细项与文字'**
+  String get scoreResultTabDetails;
+
+  /// No description provided for @scoreResultLayoutDualCabinet.
+  ///
+  /// In zh, this message translates to:
+  /// **'双屏官机'**
+  String get scoreResultLayoutDualCabinet;
+
+  /// No description provided for @scoreResultLayoutSquare.
+  ///
+  /// In zh, this message translates to:
+  /// **'1:1 主屏'**
+  String get scoreResultLayoutSquare;
+
+  /// No description provided for @scoreResultLayoutCircle.
+  ///
+  /// In zh, this message translates to:
+  /// **'透明纯圆'**
+  String get scoreResultLayoutCircle;
+
+  /// No description provided for @scoreResultLoadBest.
+  ///
+  /// In zh, this message translates to:
+  /// **'填入最佳成绩'**
+  String get scoreResultLoadBest;
+
+  /// No description provided for @scoreResultLoadLastPlay.
+  ///
+  /// In zh, this message translates to:
+  /// **'填入上次游玩'**
+  String get scoreResultLoadLastPlay;
+
+  /// No description provided for @scoreResultNoLastPlay.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无该谱面的本地游玩记录'**
+  String get scoreResultNoLastPlay;
+
+  /// No description provided for @scoreResultEditSubMonitor.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑上框副屏（背景/姓名框）'**
+  String get scoreResultEditSubMonitor;
+
+  /// No description provided for @scoreResultPartnerPicker.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择搭档立绘'**
+  String get scoreResultPartnerPicker;
+
+  /// No description provided for @scoreResultUseMascot.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用内置吉祥物'**
+  String get scoreResultUseMascot;
+
+  /// No description provided for @scoreResultPartnerSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索搭档名称或 ID'**
+  String get scoreResultPartnerSearchHint;
+
+  /// No description provided for @scoreResultDetailsToggle.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示判定细项与快慢'**
+  String get scoreResultDetailsToggle;
+
+  /// No description provided for @scoreResultDetailsNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'查分器不包含单局判定细项与快慢数，默认留空；如需还原实拍效果，可手动开启并录入。'**
+  String get scoreResultDetailsNotice;
+
+  /// No description provided for @scoreResultTopTableToggle.
+  ///
+  /// In zh, this message translates to:
+  /// **'在副屏叠加明细表'**
+  String get scoreResultTopTableToggle;
+
+  /// No description provided for @scoreResultBottomAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'底部按钮文案'**
+  String get scoreResultBottomAction;
+
+  /// No description provided for @scoreResultNewRecord.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示新纪录标签'**
+  String get scoreResultNewRecord;
+
+  /// No description provided for @scoreResultPreviousBest.
+  ///
+  /// In zh, this message translates to:
+  /// **'原最佳达成率'**
+  String get scoreResultPreviousBest;
+
+  /// No description provided for @scoreResultDxDelta.
+  ///
+  /// In zh, this message translates to:
+  /// **'DX 分差（可选）'**
+  String get scoreResultDxDelta;
+
+  /// No description provided for @scoreResultRatingDelta.
+  ///
+  /// In zh, this message translates to:
+  /// **'Rating 变动（可选）'**
+  String get scoreResultRatingDelta;
+
+  /// No description provided for @scoreResultVersionText.
+  ///
+  /// In zh, this message translates to:
+  /// **'机台版本文字'**
+  String get scoreResultVersionText;
+
+  /// No description provided for @scoreResultFullscreen.
+  ///
+  /// In zh, this message translates to:
+  /// **'全屏'**
+  String get scoreResultFullscreen;
+
+  /// No description provided for @scoreResultExport.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出'**
+  String get scoreResultExport;
+
+  /// No description provided for @scoreResultSavedDraft.
+  ///
+  /// In zh, this message translates to:
+  /// **'已自动保存草稿'**
+  String get scoreResultSavedDraft;
+
+  /// No description provided for @nextPlayScopeSharedShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'共用'**
+  String get nextPlayScopeSharedShort;
+
+  /// No description provided for @nextPlayScopeIsolatedShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'独立'**
+  String get nextPlayScopeIsolatedShort;
+
+  /// No description provided for @nextPlayScopeLinkedShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'联动'**
+  String get nextPlayScopeLinkedShort;
+
+  /// No description provided for @nextPlayScopeButtonTooltip.
+  ///
+  /// In zh, this message translates to:
+  /// **'队列归属与账号隔离'**
+  String get nextPlayScopeButtonTooltip;
+
+  /// No description provided for @nextPlayScopeSheetTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'队列归属与账号隔离'**
+  String get nextPlayScopeSheetTitle;
+
+  /// No description provided for @nextPlayScopeCurrentAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前账号：{account}'**
+  String nextPlayScopeCurrentAccount(String account);
+
+  /// No description provided for @nextPlayScopeNoNamedAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前尚未绑定具名账号，暂统一使用共用队列。登录或同步任意账号后，可按账号独立隔离或联动共用。'**
+  String get nextPlayScopeNoNamedAccount;
+
+  /// No description provided for @nextPlayScopeSharedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'共用队列（默认）'**
+  String get nextPlayScopeSharedTitle;
+
+  /// No description provided for @nextPlayScopeSharedSubtitleEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'未单独隔离的账号默认共用此队列（当前 {count} 首）'**
+  String nextPlayScopeSharedSubtitleEmpty(String count);
+
+  /// No description provided for @nextPlayScopeSharedSubtitleMembers.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前 {count} 首 · 共用账号：{members}'**
+  String nextPlayScopeSharedSubtitleMembers(String count, String members);
+
+  /// No description provided for @nextPlayScopeIsolatedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'独立队列（仅此账号）'**
+  String get nextPlayScopeIsolatedTitle;
+
+  /// No description provided for @nextPlayScopeIsolatedSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'与其他账号完全隔离，避免目标进度串号'**
+  String get nextPlayScopeIsolatedSubtitle;
+
+  /// No description provided for @nextPlayScopeIsolatedActiveSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前独立队列共 {count} 首，仅此账号可见'**
+  String nextPlayScopeIsolatedActiveSubtitle(String count);
+
+  /// No description provided for @nextPlayScopeLinkedSectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'与其他账号联动共用'**
+  String get nextPlayScopeLinkedSectionTitle;
+
+  /// No description provided for @nextPlayScopeLinkedBucketSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前 {count} 首 · 点击与该队列共用'**
+  String nextPlayScopeLinkedBucketSubtitle(String count);
+
+  /// No description provided for @nextPlayScopeLinkedBucketCurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前所在 · 共 {count} 首'**
+  String nextPlayScopeLinkedBucketCurrent(String count);
+
+  /// No description provided for @nextPlayScopeLinkedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认「共用队列」中的账号已自动共用。如需将某几个账号单独编成一组共用，先将其中一个设为「独立队列」，再切到另一个账号在此选择与其共用即可。'**
+  String get nextPlayScopeLinkedHint;
+
+  /// No description provided for @nextPlayScopeIsolateDialogTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用独立队列'**
+  String get nextPlayScopeIsolateDialogTitle;
+
+  /// No description provided for @nextPlayScopeIsolateDialogBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前队列中有 {count} 首歌曲，希望如何初始化此账号的独立队列？'**
+  String nextPlayScopeIsolateDialogBody(String count);
+
+  /// No description provided for @nextPlayScopeIsolateBlank.
+  ///
+  /// In zh, this message translates to:
+  /// **'空白队列开始'**
+  String get nextPlayScopeIsolateBlank;
+
+  /// No description provided for @nextPlayScopeIsolateCopy.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制当前队列'**
+  String get nextPlayScopeIsolateCopy;
+
+  /// No description provided for @nextPlayScopeLeaveDialogTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'处理原独立队列'**
+  String get nextPlayScopeLeaveDialogTitle;
+
+  /// No description provided for @nextPlayScopeLeaveDialogBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前独立队列仅有此账号使用，且包含 {count} 首歌曲。切换后希望如何处理这些歌曲？'**
+  String nextPlayScopeLeaveDialogBody(String count);
+
+  /// No description provided for @nextPlayScopeLeaveMerge.
+  ///
+  /// In zh, this message translates to:
+  /// **'合并到目标队列'**
+  String get nextPlayScopeLeaveMerge;
+
+  /// No description provided for @nextPlayScopeLeaveDiscard.
+  ///
+  /// In zh, this message translates to:
+  /// **'直接切换（清空原队列）'**
+  String get nextPlayScopeLeaveDiscard;
+
+  /// No description provided for @nextPlayScopeSwitchedShared.
+  ///
+  /// In zh, this message translates to:
+  /// **'已切换为共用队列'**
+  String get nextPlayScopeSwitchedShared;
+
+  /// No description provided for @nextPlayScopeSwitchedIsolated.
+  ///
+  /// In zh, this message translates to:
+  /// **'已启用此账号的独立队列'**
+  String get nextPlayScopeSwitchedIsolated;
+
+  /// No description provided for @nextPlayScopeSwitchedLinked.
+  ///
+  /// In zh, this message translates to:
+  /// **'已与指定账号联动共用队列'**
+  String get nextPlayScopeSwitchedLinked;
+
+  /// No description provided for @nextPlayScopeSwitchFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换队列归属失败，请检查存储空间后重试'**
+  String get nextPlayScopeSwitchFailed;
+
+  /// No description provided for @cabinetAppearanceCachedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'已有本地机台装扮缓存'**
+  String get cabinetAppearanceCachedTitle;
+
+  /// No description provided for @cabinetAppearanceCachedSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次读取于 {time}，可直接复用无需重新扫码'**
+  String cabinetAppearanceCachedSubtitle(String time);
+
+  /// No description provided for @cabinetAppearanceUseCached.
+  ///
+  /// In zh, this message translates to:
+  /// **'复用缓存'**
+  String get cabinetAppearanceUseCached;
+
+  /// No description provided for @livePortraitOwnedBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'已拥有'**
+  String get livePortraitOwnedBadge;
+
+  /// No description provided for @livePortraitEquippedBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'机台装备中'**
+  String get livePortraitEquippedBadge;
+
+  /// No description provided for @livePortraitFilterAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get livePortraitFilterAll;
+
+  /// No description provided for @livePortraitFilterOwned.
+  ///
+  /// In zh, this message translates to:
+  /// **'已拥有 ({count})'**
+  String livePortraitFilterOwned(String count);
+
+  /// No description provided for @livePortraitUseEquippedAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'切到机台装备搭档'**
+  String get livePortraitUseEquippedAction;
+
+  /// No description provided for @livePortraitSyncOwnedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步已有收藏品或机台装扮后，可标记已拥有与当前装备搭档'**
+  String get livePortraitSyncOwnedHint;
+
+  /// No description provided for @livePortraitGoSyncOwned.
+  ///
+  /// In zh, this message translates to:
+  /// **'去同步'**
+  String get livePortraitGoSyncOwned;
+
+  /// No description provided for @livePortraitHomePartnerModeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'首页展示搭档来源'**
+  String get livePortraitHomePartnerModeTitle;
+
+  /// No description provided for @livePortraitHomePartnerModeManual.
+  ///
+  /// In zh, this message translates to:
+  /// **'手动指定'**
+  String get livePortraitHomePartnerModeManual;
+
+  /// No description provided for @livePortraitHomePartnerModeManualDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'固定展示你在下方选中的搭档'**
+  String get livePortraitHomePartnerModeManualDesc;
+
+  /// No description provided for @livePortraitHomePartnerModeFollow.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随当前装备'**
+  String get livePortraitHomePartnerModeFollow;
+
+  /// No description provided for @livePortraitHomePartnerModeFollowDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动匹配机台当前装备的搭档（未下载时回退手动选择）'**
+  String get livePortraitHomePartnerModeFollowDesc;
+
+  /// No description provided for @livePortraitHomePartnerModeRotate.
+  ///
+  /// In zh, this message translates to:
+  /// **'已拥有轮换'**
+  String get livePortraitHomePartnerModeRotate;
+
+  /// No description provided for @livePortraitHomePartnerModeRotateDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'每次进入首页在「已拥有且已下载」的搭档中轮换展示'**
+  String get livePortraitHomePartnerModeRotateDesc;
+
+  /// No description provided for @livePortraitEquippedNotDownloadedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'机台当前装备搭档「{name}」尚未下载动态包，点击下方按钮即可下载启用'**
+  String livePortraitEquippedNotDownloadedHint(String name);
+
+  /// No description provided for @livePortraitDownloadEquippedButton.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载机台装备搭档'**
+  String get livePortraitDownloadEquippedButton;
+
+  /// No description provided for @livePortraitCabinetJumpBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'动态立绘'**
+  String get livePortraitCabinetJumpBadge;
+
+  /// No description provided for @livePortraitEquippedSwitchedToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'已切换到机台当前装备搭档：{name}'**
+  String livePortraitEquippedSwitchedToast(String name);
 }
 
 class _AppLocalizationsDelegate

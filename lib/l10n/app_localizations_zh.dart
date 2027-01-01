@@ -2248,6 +2248,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rankingUploadIncompleteLead => '成绩已刷新并保存。本次排行榜上传未全部完成。';
 
   @override
+  String rankingAwmcReauthorize(String qq) {
+    return '排行榜上传需要有效的 AWMC 论坛授权。请使用 QQ $qq 对应的论坛账号重新授权，返回后选择同一账号，再刷新数据。无需重新扫码。';
+  }
+
+  @override
+  String get rankingAwmcMismatch =>
+      '论坛账号与本次查分账号不一致，原绑定已保留。请在浏览器切换到对应的论坛账号，再重新授权。';
+
+  @override
   String get participationTitle => '账号参与权限';
 
   @override
@@ -8222,12 +8231,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chartMetronome => '节拍器';
-
-  @override
-  String get chartMetronomeSound => '节拍音';
-
-  @override
-  String get chartMetronomeSoundUnavailable => '节拍音暂不可用';
 
   @override
   String get chartPlayerCreditDetails => '提供谱面解析和播放器，采用 MIT 许可证';
@@ -20149,8 +20152,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get livePortraitVoiceGroupSystem => '机台引导与日常台词';
 
   @override
-  String livePortraitVoiceCueItem(int index, String code) {
-    return '语音 #$index（$code）';
+  String livePortraitVoiceCueItem(int index) {
+    return '语音 #$index';
   }
 
   @override
@@ -20346,6 +20349,651 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get issueCommentDeletedToast => '回复已删除';
+
+  @override
+  String get livePortraitHomeStyleTitle => '搭档首页样式';
+
+  @override
+  String get livePortraitHomeStyleStageDrawer => '沉浸舞台';
+
+  @override
+  String get livePortraitHomeStyleStageDrawerDesc =>
+      '上半大舞台完整展示立绘，下半抽屉保留 Rating、同步与搜索，上滑展开常用。';
+
+  @override
+  String get livePortraitHomeStyleFullscreenHud => '全屏大厅';
+
+  @override
+  String get livePortraitHomeStyleFullscreenHudDesc =>
+      '近全屏立绘搭配悬浮工具与精简 HUD，适合观赏和互动。';
+
+  @override
+  String get livePortraitHomeStyleHeroHeader => '英雄头图';
+
+  @override
+  String get livePortraitHomeStyleHeroHeaderDesc =>
+      '顶部右侧半身特写与左侧 Rating 叠放，下方延续原有竖滑布局。';
+
+  @override
+  String get livePortraitHomeHideUi => '隐藏界面';
+
+  @override
+  String get livePortraitHomeShowUi => '显示界面';
+
+  @override
+  String get livePortraitHomeExpandFavoritesHint => '上滑展开常用收藏';
+
+  @override
+  String livePortraitHomeStyleChangedToast(String style) {
+    return '已切换首页样式为「$style」';
+  }
+
+  @override
+  String get homeServerAllGood => '一切正常';
+
+  @override
+  String get homeServerPartialIssue => '部分异常';
+
+  @override
+  String get issueStatusPartial => '部分采纳';
+
+  @override
+  String get issueStatusDeferred => '暂缓';
+
+  @override
+  String get issueVerificationVerified => '已实机验证';
+
+  @override
+  String get issueVerificationUnverified => '未实机验证';
+
+  @override
+  String get issueVerificationChangeTitle => '实机验证状态更新';
+
+  @override
+  String get issueVerificationToggleVerified => '标记已实机验证';
+
+  @override
+  String get issueVerificationToggleUnverified => '标记未实机验证';
+
+  @override
+  String issueVerificationEventLabel(String from, String to) {
+    return '实机验证状态：$from → $to';
+  }
+
+  @override
+  String get issueFilterCollapse => '收起筛选';
+
+  @override
+  String get issueFilterExpand => '展开筛选';
+
+  @override
+  String issueFilterSummaryCount(String count) {
+    return '筛选 ($count)';
+  }
+
+  @override
+  String get issueDraftSavedToast => '已保存反馈草稿';
+
+  @override
+  String get issueDraftRestoredBanner => '已为你恢复上次保存的草稿';
+
+  @override
+  String get issueDraftClear => '清空草稿';
+
+  @override
+  String get issueDraftClearedToast => '已清空草稿';
+
+  @override
+  String get issueDraftExitTitle => '保存当前填写内容？';
+
+  @override
+  String get issueDraftExitBody =>
+      '返回后可保留已填的文本与选项（不包含私密排查日志和未上传的图片），下次进入时自动填入。';
+
+  @override
+  String get issueDraftSaveAndLeave => '保存并离开';
+
+  @override
+  String get issueDraftDiscardAndLeave => '放弃并离开';
+
+  @override
+  String get issueDraftContinueEditing => '继续填写';
+
+  @override
+  String get issueTemplateNotice =>
+      '请按模板填写关键信息，帮助更快定位问题或评估建议。请勿填入密码、Token 或二维码原文。';
+
+  @override
+  String get issueTemplateBugLocationLabel => '出现位置';
+
+  @override
+  String get issueTemplateBugLocationHint => '例如：歌曲详情 → 社区 → 谱面评分';
+
+  @override
+  String get issueTemplateBugFrequencyLabel => '出现频率';
+
+  @override
+  String get issueTemplateBugFreqAlways => '每次出现';
+
+  @override
+  String get issueTemplateBugFreqOften => '经常出现';
+
+  @override
+  String get issueTemplateBugFreqSometimes => '偶尔出现';
+
+  @override
+  String get issueTemplateBugFreqOnce => '只出现过一次';
+
+  @override
+  String get issueTemplateBugFreqUnknown => '不清楚';
+
+  @override
+  String get issueTemplateBugActualLabel => '问题描述';
+
+  @override
+  String get issueTemplateBugActualHint => '实际发生了什么？有报错弹窗请尽量写明原文（至少 8 字）';
+
+  @override
+  String get issueTemplateBugStepsLabel => '复现步骤';
+
+  @override
+  String get issueTemplateBugStepsHint =>
+      '按操作顺序填写，例如：\n1. 打开...\n2. 点击...\n（暂不确定请写明发生前操作，至少 6 字）';
+
+  @override
+  String get issueTemplateBugExpectedLabel => '预期表现';
+
+  @override
+  String get issueTemplateBugExpectedHint => '正常情况下应该出现什么结果？（至少 4 字）';
+
+  @override
+  String get issueTemplateBugAdditionalLabel => '补充信息（选填）';
+
+  @override
+  String get issueTemplateBugAdditionalHint => '例如：网络环境、是否刚切换账号或语言、同步平台与线路';
+
+  @override
+  String get issueTemplateFeatureUseCaseLabel => '使用场景与痛点';
+
+  @override
+  String get issueTemplateFeatureUseCaseHint =>
+      '你在什么情况下需要它？目前遇到了什么不便？（至少 10 字）';
+
+  @override
+  String get issueTemplateFeatureExpectedLabel => '期望实现效果';
+
+  @override
+  String get issueTemplateFeatureExpectedHint => '希望它完成什么？可以举一个具体例子（至少 10 字）';
+
+  @override
+  String get issueTemplateFeatureEntryLabel => '建议入口或操作方式（选填）';
+
+  @override
+  String get issueTemplateFeatureEntryHint => '希望放在哪个页面？大概怎样使用？';
+
+  @override
+  String get issueTemplateFeatureRefsLabel => '替代办法或参考资料（选填）';
+
+  @override
+  String get issueTemplateFeatureRefsHint => '目前的替代做法，或同类功能的参考链接与说明';
+
+  @override
+  String get issueTemplateOtherTopicLabel => '涉及模块或主题';
+
+  @override
+  String get issueTemplateOtherTopicHint => '例如：词条建议、谱师资料修正、其他说明';
+
+  @override
+  String get issueTemplateOtherDetailLabel => '详细说明';
+
+  @override
+  String get issueTemplateOtherDetailHint => '请尽量完整描述你的想法或核实信息（至少 10 字）';
+
+  @override
+  String issueTemplateFieldTooShort(String field, int min) {
+    return '$field至少需要 $min 个字';
+  }
+
+  @override
+  String get rivalSetAction => '设为对战好友';
+
+  @override
+  String get rivalUpdateSnapshotAction => '更新对战快照';
+
+  @override
+  String rivalSavedToast(String name) {
+    return '已保存「$name」的对战快照';
+  }
+
+  @override
+  String get rivalManageTitle => '对战好友管理';
+
+  @override
+  String get rivalManageEmpty => '还没有保存对战好友，对比成绩后点击「设为对战好友」即可在谱面详情离线显示。';
+
+  @override
+  String get rivalManageSubtitle => '最多保存 5 位；仅使用本地对比快照，进入谱面详情不会发起网络请求。';
+
+  @override
+  String rivalManageChartCount(String count) {
+    return '$count 张谱面';
+  }
+
+  @override
+  String get rivalRemoveAction => '移除';
+
+  @override
+  String get rivalRemovedToast => '已移除对战好友';
+
+  @override
+  String get rivalSectionTitle => '对战好友对比';
+
+  @override
+  String get rivalAhead => '领先';
+
+  @override
+  String get rivalBehind => '落后';
+
+  @override
+  String get rivalTie => '持平';
+
+  @override
+  String get rivalSnapshotHint => '本地快照 · 点此对比';
+
+  @override
+  String get lastPlaySectionTitle => '上次游玩记录';
+
+  @override
+  String get lastPlaySourceRecent => '最近游玩';
+
+  @override
+  String get lastPlaySourceLxnsHistory => '落雪历史';
+
+  @override
+  String get lastPlaySourceLocalHistory => '本地记录';
+
+  @override
+  String get lastPlaySourceManual => '手动录入';
+
+  @override
+  String lastPlayExpandMore(String count) {
+    return '展开近 $count 条';
+  }
+
+  @override
+  String get lastPlayCollapse => '收起记录';
+
+  @override
+  String get lastPlayCoverageHint => '仅展示本机已同步或缓存到的记录';
+
+  @override
+  String get communityTabMine => '我的社团';
+
+  @override
+  String get communityTabSquare => '社团广场';
+
+  @override
+  String get communityQrReasonNote => '机台社团接口要求实时本人二维码，不支持免扫码一键查询。';
+
+  @override
+  String get communitySquareReadonlyNotice =>
+      '仅展示只读社团公开摘要，不含成员名单或个人标识；当玩家通过二维码查询社团后自动更新公开概要。';
+
+  @override
+  String get communitySquareSearchHint => '搜索社团名称或 ID';
+
+  @override
+  String get communitySquareEmpty => '暂无已收录的社团摘要';
+
+  @override
+  String get communitySquareSearchEmpty => '未找到匹配的社团';
+
+  @override
+  String get communitySquareLoadFailed => '暂时无法加载社团广场，请稍后重试';
+
+  @override
+  String communitySquareUpdatedAt(String time) {
+    return '更新于 $time';
+  }
+
+  @override
+  String get communitySquareRankTitle => '已知社团排名（只读）';
+
+  @override
+  String get csvExportRatingTrend => '导出 Rating 趋势 CSV';
+
+  @override
+  String get csvImportHistory => '导入 CSV 历史';
+
+  @override
+  String get csvExportPlays => '导出当前记录 CSV';
+
+  @override
+  String csvExportSuccess(String path) {
+    return '已导出 CSV：$path';
+  }
+
+  @override
+  String csvExportFallbackWarning(String path) {
+    return '公共下载目录不可写，已改为保存到应用目录：$path';
+  }
+
+  @override
+  String get csvExportFailed => '导出 CSV 失败，请稍后重试';
+
+  @override
+  String get csvExportNoData => '当前没有可导出的记录';
+
+  @override
+  String get csvImportPreviewTitle => '确认导入 CSV？';
+
+  @override
+  String get csvImportKindRating => 'Rating 趋势';
+
+  @override
+  String get csvImportKindPlays => '游玩历史';
+
+  @override
+  String get csvImportKindUnknown => '无法识别的 CSV 表头';
+
+  @override
+  String csvImportSummary(String kind, String valid, String skipped) {
+    return '识别类型：$kind\n有效记录：$valid 条\n跳过异常：$skipped 条';
+  }
+
+  @override
+  String csvImportRange(String start, String end) {
+    return '时间范围：$start 至 $end';
+  }
+
+  @override
+  String get csvImportConfirm => '确认合并导入';
+
+  @override
+  String csvImportSuccessRating(String count) {
+    return '已合并导入 $count 条 Rating 记录';
+  }
+
+  @override
+  String csvImportSuccessPlays(String count) {
+    return '已合并导入 $count 条游玩记录';
+  }
+
+  @override
+  String get csvImportNoValidRows => '没有可导入的有效记录，请检查表头和数据格式';
+
+  @override
+  String get csvImportFailed => '读取或导入 CSV 失败，请检查文件编码是否为 UTF-8';
+
+  @override
+  String get csvImportWrongKindPlays => '请选择游玩历史 CSV 文件（或前往 Rating 历史导入趋势 CSV）';
+
+  @override
+  String get csvImportWrongKindRating => '请选择 Rating 趋势 CSV 文件';
+
+  @override
+  String get scoreResultPreviewTitle => '单曲结算预览';
+
+  @override
+  String get scoreResultPreviewSubtitle =>
+      '模拟官机单曲结算画面，支持联动副屏背景与姓名框、搭档立绘及可选细项判定';
+
+  @override
+  String get scoreResultShortLabel => '结算';
+
+  @override
+  String get scoreResultTabScore => '乐曲与成绩';
+
+  @override
+  String get scoreResultTabStyle => '样式与搭档';
+
+  @override
+  String get scoreResultTabDetails => '细项与文字';
+
+  @override
+  String get scoreResultLayoutDualCabinet => '双屏官机';
+
+  @override
+  String get scoreResultLayoutSquare => '1:1 主屏';
+
+  @override
+  String get scoreResultLayoutCircle => '透明纯圆';
+
+  @override
+  String get scoreResultLoadBest => '填入最佳成绩';
+
+  @override
+  String get scoreResultLoadLastPlay => '填入上次游玩';
+
+  @override
+  String get scoreResultNoLastPlay => '暂无该谱面的本地游玩记录';
+
+  @override
+  String get scoreResultEditSubMonitor => '编辑上框副屏（背景/姓名框）';
+
+  @override
+  String get scoreResultPartnerPicker => '选择搭档立绘';
+
+  @override
+  String get scoreResultUseMascot => '使用内置吉祥物';
+
+  @override
+  String get scoreResultPartnerSearchHint => '搜索搭档名称或 ID';
+
+  @override
+  String get scoreResultDetailsToggle => '显示判定细项与快慢';
+
+  @override
+  String get scoreResultDetailsNotice =>
+      '查分器不包含单局判定细项与快慢数，默认留空；如需还原实拍效果，可手动开启并录入。';
+
+  @override
+  String get scoreResultTopTableToggle => '在副屏叠加明细表';
+
+  @override
+  String get scoreResultBottomAction => '底部按钮文案';
+
+  @override
+  String get scoreResultNewRecord => '显示新纪录标签';
+
+  @override
+  String get scoreResultPreviousBest => '原最佳达成率';
+
+  @override
+  String get scoreResultDxDelta => 'DX 分差（可选）';
+
+  @override
+  String get scoreResultRatingDelta => 'Rating 变动（可选）';
+
+  @override
+  String get scoreResultVersionText => '机台版本文字';
+
+  @override
+  String get scoreResultFullscreen => '全屏';
+
+  @override
+  String get scoreResultExport => '导出';
+
+  @override
+  String get scoreResultSavedDraft => '已自动保存草稿';
+
+  @override
+  String get nextPlayScopeSharedShort => '共用';
+
+  @override
+  String get nextPlayScopeIsolatedShort => '独立';
+
+  @override
+  String get nextPlayScopeLinkedShort => '联动';
+
+  @override
+  String get nextPlayScopeButtonTooltip => '队列归属与账号隔离';
+
+  @override
+  String get nextPlayScopeSheetTitle => '队列归属与账号隔离';
+
+  @override
+  String nextPlayScopeCurrentAccount(String account) {
+    return '当前账号：$account';
+  }
+
+  @override
+  String get nextPlayScopeNoNamedAccount =>
+      '当前尚未绑定具名账号，暂统一使用共用队列。登录或同步任意账号后，可按账号独立隔离或联动共用。';
+
+  @override
+  String get nextPlayScopeSharedTitle => '共用队列（默认）';
+
+  @override
+  String nextPlayScopeSharedSubtitleEmpty(String count) {
+    return '未单独隔离的账号默认共用此队列（当前 $count 首）';
+  }
+
+  @override
+  String nextPlayScopeSharedSubtitleMembers(String count, String members) {
+    return '当前 $count 首 · 共用账号：$members';
+  }
+
+  @override
+  String get nextPlayScopeIsolatedTitle => '独立队列（仅此账号）';
+
+  @override
+  String get nextPlayScopeIsolatedSubtitle => '与其他账号完全隔离，避免目标进度串号';
+
+  @override
+  String nextPlayScopeIsolatedActiveSubtitle(String count) {
+    return '当前独立队列共 $count 首，仅此账号可见';
+  }
+
+  @override
+  String get nextPlayScopeLinkedSectionTitle => '与其他账号联动共用';
+
+  @override
+  String nextPlayScopeLinkedBucketSubtitle(String count) {
+    return '当前 $count 首 · 点击与该队列共用';
+  }
+
+  @override
+  String nextPlayScopeLinkedBucketCurrent(String count) {
+    return '当前所在 · 共 $count 首';
+  }
+
+  @override
+  String get nextPlayScopeLinkedHint =>
+      '默认「共用队列」中的账号已自动共用。如需将某几个账号单独编成一组共用，先将其中一个设为「独立队列」，再切到另一个账号在此选择与其共用即可。';
+
+  @override
+  String get nextPlayScopeIsolateDialogTitle => '启用独立队列';
+
+  @override
+  String nextPlayScopeIsolateDialogBody(String count) {
+    return '当前队列中有 $count 首歌曲，希望如何初始化此账号的独立队列？';
+  }
+
+  @override
+  String get nextPlayScopeIsolateBlank => '空白队列开始';
+
+  @override
+  String get nextPlayScopeIsolateCopy => '复制当前队列';
+
+  @override
+  String get nextPlayScopeLeaveDialogTitle => '处理原独立队列';
+
+  @override
+  String nextPlayScopeLeaveDialogBody(String count) {
+    return '当前独立队列仅有此账号使用，且包含 $count 首歌曲。切换后希望如何处理这些歌曲？';
+  }
+
+  @override
+  String get nextPlayScopeLeaveMerge => '合并到目标队列';
+
+  @override
+  String get nextPlayScopeLeaveDiscard => '直接切换（清空原队列）';
+
+  @override
+  String get nextPlayScopeSwitchedShared => '已切换为共用队列';
+
+  @override
+  String get nextPlayScopeSwitchedIsolated => '已启用此账号的独立队列';
+
+  @override
+  String get nextPlayScopeSwitchedLinked => '已与指定账号联动共用队列';
+
+  @override
+  String get nextPlayScopeSwitchFailed => '切换队列归属失败，请检查存储空间后重试';
+
+  @override
+  String get cabinetAppearanceCachedTitle => '已有本地机台装扮缓存';
+
+  @override
+  String cabinetAppearanceCachedSubtitle(String time) {
+    return '上次读取于 $time，可直接复用无需重新扫码';
+  }
+
+  @override
+  String get cabinetAppearanceUseCached => '复用缓存';
+
+  @override
+  String get livePortraitOwnedBadge => '已拥有';
+
+  @override
+  String get livePortraitEquippedBadge => '机台装备中';
+
+  @override
+  String get livePortraitFilterAll => '全部';
+
+  @override
+  String livePortraitFilterOwned(String count) {
+    return '已拥有 ($count)';
+  }
+
+  @override
+  String get livePortraitUseEquippedAction => '切到机台装备搭档';
+
+  @override
+  String get livePortraitSyncOwnedHint => '同步已有收藏品或机台装扮后，可标记已拥有与当前装备搭档';
+
+  @override
+  String get livePortraitGoSyncOwned => '去同步';
+
+  @override
+  String get livePortraitHomePartnerModeTitle => '首页展示搭档来源';
+
+  @override
+  String get livePortraitHomePartnerModeManual => '手动指定';
+
+  @override
+  String get livePortraitHomePartnerModeManualDesc => '固定展示你在下方选中的搭档';
+
+  @override
+  String get livePortraitHomePartnerModeFollow => '跟随当前装备';
+
+  @override
+  String get livePortraitHomePartnerModeFollowDesc =>
+      '自动匹配机台当前装备的搭档（未下载时回退手动选择）';
+
+  @override
+  String get livePortraitHomePartnerModeRotate => '已拥有轮换';
+
+  @override
+  String get livePortraitHomePartnerModeRotateDesc =>
+      '每次进入首页在「已拥有且已下载」的搭档中轮换展示';
+
+  @override
+  String livePortraitEquippedNotDownloadedHint(String name) {
+    return '机台当前装备搭档「$name」尚未下载动态包，点击下方按钮即可下载启用';
+  }
+
+  @override
+  String get livePortraitDownloadEquippedButton => '下载机台装备搭档';
+
+  @override
+  String get livePortraitCabinetJumpBadge => '动态立绘';
+
+  @override
+  String livePortraitEquippedSwitchedToast(String name) {
+    return '已切换到机台当前装备搭档：$name';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -22591,6 +23239,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get rankingUploadIncompleteLead => '成績已重新整理並儲存。本次排行榜上傳未全部完成。';
+
+  @override
+  String rankingAwmcReauthorize(String qq) {
+    return '排行榜上傳需要有效的 AWMC 論壇授權。請使用 QQ $qq 對應的論壇帳號重新授權，返回後選擇同一帳號，再重新整理資料。無需重新掃碼。';
+  }
+
+  @override
+  String get rankingAwmcMismatch =>
+      '論壇帳號與本次查分帳號不一致，已保留原綁定。請在瀏覽器切換至對應的論壇帳號後重新授權。';
 
   @override
   String get participationTitle => '帳號參與權限';
@@ -28567,12 +29224,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get chartMetronome => '節拍器';
-
-  @override
-  String get chartMetronomeSound => '節拍聲';
-
-  @override
-  String get chartMetronomeSoundUnavailable => '節拍聲暫不可用';
 
   @override
   String get chartPlayerCreditDetails => '提供譜面解析與播放器，採用 MIT 授權';
@@ -40499,8 +41150,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get livePortraitVoiceGroupSystem => '機台引導與日常台詞';
 
   @override
-  String livePortraitVoiceCueItem(int index, String code) {
-    return '語音 #$index（$code）';
+  String livePortraitVoiceCueItem(int index) {
+    return '語音 #$index';
   }
 
   @override
@@ -40697,4 +41348,649 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get issueCommentDeletedToast => '回覆已刪除';
+
+  @override
+  String get livePortraitHomeStyleTitle => '搭檔首頁樣式';
+
+  @override
+  String get livePortraitHomeStyleStageDrawer => '沉浸舞台';
+
+  @override
+  String get livePortraitHomeStyleStageDrawerDesc =>
+      '上半大舞台完整展示立繪，下半抽屜保留 Rating、同步與搜尋，上滑展開常用。';
+
+  @override
+  String get livePortraitHomeStyleFullscreenHud => '全螢幕大廳';
+
+  @override
+  String get livePortraitHomeStyleFullscreenHudDesc =>
+      '近全螢幕立繪搭配懸浮工具與精簡 HUD，適合觀賞與互動。';
+
+  @override
+  String get livePortraitHomeStyleHeroHeader => '英雄頭圖';
+
+  @override
+  String get livePortraitHomeStyleHeroHeaderDesc =>
+      '頂部右側半身特寫與左側 Rating 疊放，下方延續原有直滑版面。';
+
+  @override
+  String get livePortraitHomeHideUi => '隱藏介面';
+
+  @override
+  String get livePortraitHomeShowUi => '顯示介面';
+
+  @override
+  String get livePortraitHomeExpandFavoritesHint => '上滑展開常用收藏';
+
+  @override
+  String livePortraitHomeStyleChangedToast(String style) {
+    return '已切換首頁樣式為「$style」';
+  }
+
+  @override
+  String get homeServerAllGood => '一切正常';
+
+  @override
+  String get homeServerPartialIssue => '部分異常';
+
+  @override
+  String get issueStatusPartial => '部分採納';
+
+  @override
+  String get issueStatusDeferred => '暫緩';
+
+  @override
+  String get issueVerificationVerified => '已實機驗證';
+
+  @override
+  String get issueVerificationUnverified => '未實機驗證';
+
+  @override
+  String get issueVerificationChangeTitle => '實機驗證狀態更新';
+
+  @override
+  String get issueVerificationToggleVerified => '標記已實機驗證';
+
+  @override
+  String get issueVerificationToggleUnverified => '標記未實機驗證';
+
+  @override
+  String issueVerificationEventLabel(String from, String to) {
+    return '實機驗證狀態：$from → $to';
+  }
+
+  @override
+  String get issueFilterCollapse => '收合篩選';
+
+  @override
+  String get issueFilterExpand => '展開篩選';
+
+  @override
+  String issueFilterSummaryCount(String count) {
+    return '篩選 ($count)';
+  }
+
+  @override
+  String get issueDraftSavedToast => '已儲存回報草稿';
+
+  @override
+  String get issueDraftRestoredBanner => '已為你恢復上次儲存的草稿';
+
+  @override
+  String get issueDraftClear => '清空草稿';
+
+  @override
+  String get issueDraftClearedToast => '已清空草稿';
+
+  @override
+  String get issueDraftExitTitle => '儲存目前填寫內容？';
+
+  @override
+  String get issueDraftExitBody =>
+      '返回後可保留已填寫的文字與選項（不包含私密排查日誌與未上傳的圖片），下次進入時自動填入。';
+
+  @override
+  String get issueDraftSaveAndLeave => '儲存並離開';
+
+  @override
+  String get issueDraftDiscardAndLeave => '放棄並離開';
+
+  @override
+  String get issueDraftContinueEditing => '繼續填寫';
+
+  @override
+  String get issueTemplateNotice =>
+      '請依範本填寫關鍵資訊，協助更快定位問題或評估建議。請勿填入密碼、Token 或 QR Code 原文。';
+
+  @override
+  String get issueTemplateBugLocationLabel => '出現位置';
+
+  @override
+  String get issueTemplateBugLocationHint => '例如：歌曲詳情 → 社群 → 譜面評分';
+
+  @override
+  String get issueTemplateBugFrequencyLabel => '出現頻率';
+
+  @override
+  String get issueTemplateBugFreqAlways => '每次出現';
+
+  @override
+  String get issueTemplateBugFreqOften => '經常出現';
+
+  @override
+  String get issueTemplateBugFreqSometimes => '偶爾出現';
+
+  @override
+  String get issueTemplateBugFreqOnce => '只出現過一次';
+
+  @override
+  String get issueTemplateBugFreqUnknown => '不清楚';
+
+  @override
+  String get issueTemplateBugActualLabel => '問題描述';
+
+  @override
+  String get issueTemplateBugActualHint => '實際發生了什麼？若有錯誤視窗請盡量寫明原文（至少 8 字）';
+
+  @override
+  String get issueTemplateBugStepsLabel => '重現步驟';
+
+  @override
+  String get issueTemplateBugStepsHint =>
+      '依操作順序填寫，例如：\n1. 開啟...\n2. 點擊...\n（暫不確定請寫明發生前操作，至少 6 字）';
+
+  @override
+  String get issueTemplateBugExpectedLabel => '預期表現';
+
+  @override
+  String get issueTemplateBugExpectedHint => '正常情況下應該出現什麼結果？（至少 4 字）';
+
+  @override
+  String get issueTemplateBugAdditionalLabel => '補充資訊（選填）';
+
+  @override
+  String get issueTemplateBugAdditionalHint => '例如：網路環境、是否剛切換帳號或語言、同步平台與線路';
+
+  @override
+  String get issueTemplateFeatureUseCaseLabel => '使用情境與痛點';
+
+  @override
+  String get issueTemplateFeatureUseCaseHint =>
+      '你在什麼情況下需要它？目前遇到了什麼不便？（至少 10 字）';
+
+  @override
+  String get issueTemplateFeatureExpectedLabel => '期望實現效果';
+
+  @override
+  String get issueTemplateFeatureExpectedHint => '希望它完成什麼？可以舉一個具體例子（至少 10 字）';
+
+  @override
+  String get issueTemplateFeatureEntryLabel => '建議入口或操作方式（選填）';
+
+  @override
+  String get issueTemplateFeatureEntryHint => '希望放在哪個頁面？大概怎樣使用？';
+
+  @override
+  String get issueTemplateFeatureRefsLabel => '替代辦法或參考資料（選填）';
+
+  @override
+  String get issueTemplateFeatureRefsHint => '目前的替代做法，或同類功能的參考連結與說明';
+
+  @override
+  String get issueTemplateOtherTopicLabel => '涉及模組或主題';
+
+  @override
+  String get issueTemplateOtherTopicHint => '例如：詞條建議、譜師資料修正、其他說明';
+
+  @override
+  String get issueTemplateOtherDetailLabel => '詳細說明';
+
+  @override
+  String get issueTemplateOtherDetailHint => '請盡量完整描述你的想法或核實資訊（至少 10 字）';
+
+  @override
+  String issueTemplateFieldTooShort(String field, int min) {
+    return '$field至少需要 $min 個字';
+  }
+
+  @override
+  String get rivalSetAction => '設為對戰好友';
+
+  @override
+  String get rivalUpdateSnapshotAction => '更新對戰快照';
+
+  @override
+  String rivalSavedToast(String name) {
+    return '已儲存「$name」的對戰快照';
+  }
+
+  @override
+  String get rivalManageTitle => '對戰好友管理';
+
+  @override
+  String get rivalManageEmpty => '尚未儲存對戰好友，對比成績後點擊「設為對戰好友」即可於譜面詳情離線顯示。';
+
+  @override
+  String get rivalManageSubtitle => '最多儲存 5 位；僅使用本機對比快照，進入譜面詳情不會發起網路請求。';
+
+  @override
+  String rivalManageChartCount(String count) {
+    return '$count 張譜面';
+  }
+
+  @override
+  String get rivalRemoveAction => '移除';
+
+  @override
+  String get rivalRemovedToast => '已移除對戰好友';
+
+  @override
+  String get rivalSectionTitle => '對戰好友對比';
+
+  @override
+  String get rivalAhead => '領先';
+
+  @override
+  String get rivalBehind => '落後';
+
+  @override
+  String get rivalTie => '持平';
+
+  @override
+  String get rivalSnapshotHint => '本機快照 · 點此對比';
+
+  @override
+  String get lastPlaySectionTitle => '上次遊玩紀錄';
+
+  @override
+  String get lastPlaySourceRecent => '最近遊玩';
+
+  @override
+  String get lastPlaySourceLxnsHistory => '落雪歷史';
+
+  @override
+  String get lastPlaySourceLocalHistory => '本機紀錄';
+
+  @override
+  String get lastPlaySourceManual => '手動錄入';
+
+  @override
+  String lastPlayExpandMore(String count) {
+    return '展開近 $count 筆';
+  }
+
+  @override
+  String get lastPlayCollapse => '收合紀錄';
+
+  @override
+  String get lastPlayCoverageHint => '僅顯示本機已同步或快取到的紀錄';
+
+  @override
+  String get communityTabMine => '我的社團';
+
+  @override
+  String get communityTabSquare => '社團廣場';
+
+  @override
+  String get communityQrReasonNote => '機台社團介面要求即時本人 QR Code，不支援免掃碼一鍵查詢。';
+
+  @override
+  String get communitySquareReadonlyNotice =>
+      '僅顯示唯讀社團公開摘要，不含成員名單或個人識別；玩家透過 QR Code 查詢社團後將自動更新公開概要。';
+
+  @override
+  String get communitySquareSearchHint => '搜尋社團名稱或 ID';
+
+  @override
+  String get communitySquareEmpty => '暫無已收錄的社團摘要';
+
+  @override
+  String get communitySquareSearchEmpty => '找不到符合的社團';
+
+  @override
+  String get communitySquareLoadFailed => '暫時無法載入社團廣場，請稍後再試';
+
+  @override
+  String communitySquareUpdatedAt(String time) {
+    return '更新於 $time';
+  }
+
+  @override
+  String get communitySquareRankTitle => '已知社團排名（唯讀）';
+
+  @override
+  String get csvExportRatingTrend => '匯出 Rating 趨勢 CSV';
+
+  @override
+  String get csvImportHistory => '匯入 CSV 歷史';
+
+  @override
+  String get csvExportPlays => '匯出目前紀錄 CSV';
+
+  @override
+  String csvExportSuccess(String path) {
+    return '已匯出 CSV：$path';
+  }
+
+  @override
+  String csvExportFallbackWarning(String path) {
+    return '公共下載目錄不可寫入，已改為儲存至應用目錄：$path';
+  }
+
+  @override
+  String get csvExportFailed => '匯出 CSV 失敗，請稍後再試';
+
+  @override
+  String get csvExportNoData => '目前沒有可匯出的紀錄';
+
+  @override
+  String get csvImportPreviewTitle => '確認匯入 CSV？';
+
+  @override
+  String get csvImportKindRating => 'Rating 趨勢';
+
+  @override
+  String get csvImportKindPlays => '遊玩歷史';
+
+  @override
+  String get csvImportKindUnknown => '無法識別的 CSV 標頭';
+
+  @override
+  String csvImportSummary(String kind, String valid, String skipped) {
+    return '識別類型：$kind\n有效紀錄：$valid 筆\n略過異常：$skipped 筆';
+  }
+
+  @override
+  String csvImportRange(String start, String end) {
+    return '時間範圍：$start 至 $end';
+  }
+
+  @override
+  String get csvImportConfirm => '確認合併匯入';
+
+  @override
+  String csvImportSuccessRating(String count) {
+    return '已合併匯入 $count 筆 Rating 紀錄';
+  }
+
+  @override
+  String csvImportSuccessPlays(String count) {
+    return '已合併匯入 $count 筆遊玩紀錄';
+  }
+
+  @override
+  String get csvImportNoValidRows => '沒有可匯入的有效紀錄，請檢查標頭與資料格式';
+
+  @override
+  String get csvImportFailed => '讀取或匯入 CSV 失敗，請檢查檔案編碼是否為 UTF-8';
+
+  @override
+  String get csvImportWrongKindPlays => '請選擇遊玩歷史 CSV 檔案（或前往 Rating 歷史匯入趨勢 CSV）';
+
+  @override
+  String get csvImportWrongKindRating => '請選擇 Rating 趨勢 CSV 檔案';
+
+  @override
+  String get scoreResultPreviewTitle => '單曲結算預覽';
+
+  @override
+  String get scoreResultPreviewSubtitle =>
+      '模擬官機單曲結算畫面，支援連動副屏背景與姓名框、搭檔立繪及可選細項判定';
+
+  @override
+  String get scoreResultShortLabel => '結算';
+
+  @override
+  String get scoreResultTabScore => '樂曲與成績';
+
+  @override
+  String get scoreResultTabStyle => '樣式與搭檔';
+
+  @override
+  String get scoreResultTabDetails => '細項與文字';
+
+  @override
+  String get scoreResultLayoutDualCabinet => '雙屏官機';
+
+  @override
+  String get scoreResultLayoutSquare => '1:1 主屏';
+
+  @override
+  String get scoreResultLayoutCircle => '透明純圓';
+
+  @override
+  String get scoreResultLoadBest => '填入最佳成績';
+
+  @override
+  String get scoreResultLoadLastPlay => '填入上次遊玩';
+
+  @override
+  String get scoreResultNoLastPlay => '暫無該譜面的本機遊玩紀錄';
+
+  @override
+  String get scoreResultEditSubMonitor => '編輯上框副屏（背景/姓名框）';
+
+  @override
+  String get scoreResultPartnerPicker => '選擇搭檔立繪';
+
+  @override
+  String get scoreResultUseMascot => '使用內建吉祥物';
+
+  @override
+  String get scoreResultPartnerSearchHint => '搜尋搭檔名稱或 ID';
+
+  @override
+  String get scoreResultDetailsToggle => '顯示判定細項與快慢';
+
+  @override
+  String get scoreResultDetailsNotice =>
+      '查分器不包含單局判定細項與快慢數，預設留空；如需還原實拍效果，可手動開啟並錄入。';
+
+  @override
+  String get scoreResultTopTableToggle => '在副屏疊加明細表';
+
+  @override
+  String get scoreResultBottomAction => '底部按鈕文案';
+
+  @override
+  String get scoreResultNewRecord => '顯示新紀錄標籤';
+
+  @override
+  String get scoreResultPreviousBest => '原最佳達成率';
+
+  @override
+  String get scoreResultDxDelta => 'DX 分差（可選）';
+
+  @override
+  String get scoreResultRatingDelta => 'Rating 變動（可選）';
+
+  @override
+  String get scoreResultVersionText => '機台版本文字';
+
+  @override
+  String get scoreResultFullscreen => '全螢幕';
+
+  @override
+  String get scoreResultExport => '匯出';
+
+  @override
+  String get scoreResultSavedDraft => '已自動儲存草稿';
+
+  @override
+  String get nextPlayScopeSharedShort => '共用';
+
+  @override
+  String get nextPlayScopeIsolatedShort => '獨立';
+
+  @override
+  String get nextPlayScopeLinkedShort => '連動';
+
+  @override
+  String get nextPlayScopeButtonTooltip => '佇列歸屬與帳號隔離';
+
+  @override
+  String get nextPlayScopeSheetTitle => '佇列歸屬與帳號隔離';
+
+  @override
+  String nextPlayScopeCurrentAccount(String account) {
+    return '目前帳號：$account';
+  }
+
+  @override
+  String get nextPlayScopeNoNamedAccount =>
+      '目前尚未綁定具名帳號，暫統一使用共用佇列。登入或同步任意帳號後，可依帳號獨立隔離或連動共用。';
+
+  @override
+  String get nextPlayScopeSharedTitle => '共用佇列（預設）';
+
+  @override
+  String nextPlayScopeSharedSubtitleEmpty(String count) {
+    return '未單獨隔離的帳號預設共用此佇列（目前 $count 首）';
+  }
+
+  @override
+  String nextPlayScopeSharedSubtitleMembers(String count, String members) {
+    return '目前 $count 首 · 共用帳號：$members';
+  }
+
+  @override
+  String get nextPlayScopeIsolatedTitle => '獨立佇列（僅此帳號）';
+
+  @override
+  String get nextPlayScopeIsolatedSubtitle => '與其他帳號完全隔離，避免目標進度混淆';
+
+  @override
+  String nextPlayScopeIsolatedActiveSubtitle(String count) {
+    return '目前獨立佇列共 $count 首，僅此帳號可見';
+  }
+
+  @override
+  String get nextPlayScopeLinkedSectionTitle => '與其他帳號連動共用';
+
+  @override
+  String nextPlayScopeLinkedBucketSubtitle(String count) {
+    return '目前 $count 首 · 點擊與該佇列共用';
+  }
+
+  @override
+  String nextPlayScopeLinkedBucketCurrent(String count) {
+    return '目前所在 · 共 $count 首';
+  }
+
+  @override
+  String get nextPlayScopeLinkedHint =>
+      '預設「共用佇列」中的帳號已自動共用。如需將某幾個帳號單獨編為一組共用，先將其中一個設為「獨立佇列」，再切到另一個帳號在此選擇與其共用即可。';
+
+  @override
+  String get nextPlayScopeIsolateDialogTitle => '啟用獨立佇列';
+
+  @override
+  String nextPlayScopeIsolateDialogBody(String count) {
+    return '目前佇列中有 $count 首歌曲，希望如何初始化此帳號的獨立佇列？';
+  }
+
+  @override
+  String get nextPlayScopeIsolateBlank => '空白佇列開始';
+
+  @override
+  String get nextPlayScopeIsolateCopy => '複製目前佇列';
+
+  @override
+  String get nextPlayScopeLeaveDialogTitle => '處理原獨立佇列';
+
+  @override
+  String nextPlayScopeLeaveDialogBody(String count) {
+    return '目前獨立佇列僅有此帳號使用，且包含 $count 首歌曲。切換後希望如何處理這些歌曲？';
+  }
+
+  @override
+  String get nextPlayScopeLeaveMerge => '合併至目標佇列';
+
+  @override
+  String get nextPlayScopeLeaveDiscard => '直接切換（清空原佇列）';
+
+  @override
+  String get nextPlayScopeSwitchedShared => '已切換為共用佇列';
+
+  @override
+  String get nextPlayScopeSwitchedIsolated => '已啟用此帳號的獨立佇列';
+
+  @override
+  String get nextPlayScopeSwitchedLinked => '已與指定帳號連動共用佇列';
+
+  @override
+  String get nextPlayScopeSwitchFailed => '切換佇列歸屬失敗，請檢查儲存空間後重試';
+
+  @override
+  String get cabinetAppearanceCachedTitle => '已有本機機台裝扮快取';
+
+  @override
+  String cabinetAppearanceCachedSubtitle(String time) {
+    return '上次讀取於 $time，可直接沿用無需重新掃碼';
+  }
+
+  @override
+  String get cabinetAppearanceUseCached => '沿用快取';
+
+  @override
+  String get livePortraitOwnedBadge => '已擁有';
+
+  @override
+  String get livePortraitEquippedBadge => '機台裝備中';
+
+  @override
+  String get livePortraitFilterAll => '全部';
+
+  @override
+  String livePortraitFilterOwned(String count) {
+    return '已擁有 ($count)';
+  }
+
+  @override
+  String get livePortraitUseEquippedAction => '切至機台裝備搭檔';
+
+  @override
+  String get livePortraitSyncOwnedHint => '同步已有收藏品或機台裝扮後，可標記已擁有與目前裝備搭檔';
+
+  @override
+  String get livePortraitGoSyncOwned => '前往同步';
+
+  @override
+  String get livePortraitHomePartnerModeTitle => '首頁展示搭檔來源';
+
+  @override
+  String get livePortraitHomePartnerModeManual => '手動指定';
+
+  @override
+  String get livePortraitHomePartnerModeManualDesc => '固定展示你在下方選取的搭檔';
+
+  @override
+  String get livePortraitHomePartnerModeFollow => '跟隨目前裝備';
+
+  @override
+  String get livePortraitHomePartnerModeFollowDesc =>
+      '自動符合機台目前裝備的搭檔（未下載時退回手動選取）';
+
+  @override
+  String get livePortraitHomePartnerModeRotate => '已擁有輪換';
+
+  @override
+  String get livePortraitHomePartnerModeRotateDesc =>
+      '每次進入首頁在「已擁有且已下載」的搭檔中輪換展示';
+
+  @override
+  String livePortraitEquippedNotDownloadedHint(String name) {
+    return '機台目前裝備搭檔「$name」尚未下載動態包，點擊下方按鈕即可下載啟用';
+  }
+
+  @override
+  String get livePortraitDownloadEquippedButton => '下載機台裝備搭檔';
+
+  @override
+  String get livePortraitCabinetJumpBadge => '動態立繪';
+
+  @override
+  String livePortraitEquippedSwitchedToast(String name) {
+    return '已切換至機台目前裝備搭檔：$name';
+  }
 }

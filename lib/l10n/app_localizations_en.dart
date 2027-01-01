@@ -2421,6 +2421,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your scores were refreshed and saved. Some or all leaderboard uploads did not complete.';
 
   @override
+  String rankingAwmcReauthorize(String qq) {
+    return 'Leaderboard uploads require AWMC Forum authorization. Authorize again with the forum account linked to QQ $qq. Return to the app, select the same account and refresh data. No new scan is needed.';
+  }
+
+  @override
+  String get rankingAwmcMismatch =>
+      'The forum account doesn’t match the account you refreshed. Your existing link is unchanged. Switch accounts in your browser and authorize again.';
+
+  @override
   String get participationTitle => 'Account permissions';
 
   @override
@@ -8642,12 +8651,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chartMetronome => 'Metronome';
-
-  @override
-  String get chartMetronomeSound => 'Metronome sound';
-
-  @override
-  String get chartMetronomeSoundUnavailable => 'Metronome sound unavailable';
 
   @override
   String get chartPlayerCreditDetails =>
@@ -21297,8 +21300,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get livePortraitVoiceGroupSystem => 'Cabinet guides & daily lines';
 
   @override
-  String livePortraitVoiceCueItem(int index, String code) {
-    return 'Voice #$index ($code)';
+  String livePortraitVoiceCueItem(int index) {
+    return 'Voice #$index';
   }
 
   @override
@@ -21500,4 +21503,677 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get issueCommentDeletedToast => 'Reply deleted';
+
+  @override
+  String get livePortraitHomeStyleTitle => 'Partner home layout';
+
+  @override
+  String get livePortraitHomeStyleStageDrawer => 'Stage & Drawer';
+
+  @override
+  String get livePortraitHomeStyleStageDrawerDesc =>
+      'Full portrait stage above with a pull-up drawer for Rating, sync, search, and favorites.';
+
+  @override
+  String get livePortraitHomeStyleFullscreenHud => 'Lobby HUD';
+
+  @override
+  String get livePortraitHomeStyleFullscreenHudDesc =>
+      'Near-fullscreen portrait with floating controls and a minimal translucent HUD.';
+
+  @override
+  String get livePortraitHomeStyleHeroHeader => 'Hero Header';
+
+  @override
+  String get livePortraitHomeStyleHeroHeaderDesc =>
+      'Close-up portrait beside Rating at the top, flowing into the classic vertical home.';
+
+  @override
+  String get livePortraitHomeHideUi => 'Hide UI';
+
+  @override
+  String get livePortraitHomeShowUi => 'Show UI';
+
+  @override
+  String get livePortraitHomeExpandFavoritesHint => 'Swipe up for favorites';
+
+  @override
+  String livePortraitHomeStyleChangedToast(String style) {
+    return 'Home layout switched to \"$style\"';
+  }
+
+  @override
+  String get homeServerAllGood => 'All good';
+
+  @override
+  String get homeServerPartialIssue => 'Degraded';
+
+  @override
+  String get issueStatusPartial => 'Partially Adopted';
+
+  @override
+  String get issueStatusDeferred => 'Deferred';
+
+  @override
+  String get issueVerificationVerified => 'Device Verified';
+
+  @override
+  String get issueVerificationUnverified => 'Unverified';
+
+  @override
+  String get issueVerificationChangeTitle => 'Device verification updated';
+
+  @override
+  String get issueVerificationToggleVerified => 'Mark device verified';
+
+  @override
+  String get issueVerificationToggleUnverified => 'Mark unverified';
+
+  @override
+  String issueVerificationEventLabel(String from, String to) {
+    return 'Verification: $from → $to';
+  }
+
+  @override
+  String get issueFilterCollapse => 'Hide filters';
+
+  @override
+  String get issueFilterExpand => 'Show filters';
+
+  @override
+  String issueFilterSummaryCount(String count) {
+    return 'Filters ($count)';
+  }
+
+  @override
+  String get issueDraftSavedToast => 'Draft saved';
+
+  @override
+  String get issueDraftRestoredBanner => 'Restored your saved draft';
+
+  @override
+  String get issueDraftClear => 'Clear draft';
+
+  @override
+  String get issueDraftClearedToast => 'Draft cleared';
+
+  @override
+  String get issueDraftExitTitle => 'Save your draft?';
+
+  @override
+  String get issueDraftExitBody =>
+      'Your text and options will be saved locally (excluding private diagnostic logs and unuploaded images) and filled in next time.';
+
+  @override
+  String get issueDraftSaveAndLeave => 'Save & leave';
+
+  @override
+  String get issueDraftDiscardAndLeave => 'Discard & leave';
+
+  @override
+  String get issueDraftContinueEditing => 'Keep editing';
+
+  @override
+  String get issueTemplateNotice =>
+      'Please fill in the structured fields so issues and ideas can be reviewed faster. Do not include passwords, tokens, or raw QR codes.';
+
+  @override
+  String get issueTemplateBugLocationLabel => 'Where it happened';
+
+  @override
+  String get issueTemplateBugLocationHint =>
+      'e.g., Song Details → Community → Chart Rating';
+
+  @override
+  String get issueTemplateBugFrequencyLabel => 'Frequency';
+
+  @override
+  String get issueTemplateBugFreqAlways => 'Every time';
+
+  @override
+  String get issueTemplateBugFreqOften => 'Often';
+
+  @override
+  String get issueTemplateBugFreqSometimes => 'Sometimes';
+
+  @override
+  String get issueTemplateBugFreqOnce => 'Only once';
+
+  @override
+  String get issueTemplateBugFreqUnknown => 'Not sure';
+
+  @override
+  String get issueTemplateBugActualLabel => 'What happened';
+
+  @override
+  String get issueTemplateBugActualHint =>
+      'Describe the actual behavior and any error message (at least 8 characters)';
+
+  @override
+  String get issueTemplateBugStepsLabel => 'Steps to reproduce';
+
+  @override
+  String get issueTemplateBugStepsHint =>
+      'List the steps in order:\n1. Open...\n2. Tap...\n(At least 6 characters)';
+
+  @override
+  String get issueTemplateBugExpectedLabel => 'Expected behavior';
+
+  @override
+  String get issueTemplateBugExpectedHint =>
+      'What should happen normally? (at least 4 characters)';
+
+  @override
+  String get issueTemplateBugAdditionalLabel => 'Additional context (optional)';
+
+  @override
+  String get issueTemplateBugAdditionalHint =>
+      'e.g., network, account/language switch, sync platform and route';
+
+  @override
+  String get issueTemplateFeatureUseCaseLabel => 'Use case & pain point';
+
+  @override
+  String get issueTemplateFeatureUseCaseHint =>
+      'When do you need this and what is inconvenient right now? (at least 10 characters)';
+
+  @override
+  String get issueTemplateFeatureExpectedLabel => 'Desired behavior';
+
+  @override
+  String get issueTemplateFeatureExpectedHint =>
+      'What should it do? A concrete example helps (at least 10 characters)';
+
+  @override
+  String get issueTemplateFeatureEntryLabel =>
+      'Suggested entry or flow (optional)';
+
+  @override
+  String get issueTemplateFeatureEntryHint =>
+      'Which page should hold it and how would you use it?';
+
+  @override
+  String get issueTemplateFeatureRefsLabel =>
+      'Workaround or references (optional)';
+
+  @override
+  String get issueTemplateFeatureRefsHint =>
+      'Current workaround, similar features, or reference links';
+
+  @override
+  String get issueTemplateOtherTopicLabel => 'Topic or module';
+
+  @override
+  String get issueTemplateOtherTopicHint =>
+      'e.g., term suggestion, charter info correction, note';
+
+  @override
+  String get issueTemplateOtherDetailLabel => 'Details';
+
+  @override
+  String get issueTemplateOtherDetailHint =>
+      'Please provide enough context to verify or review (at least 10 characters)';
+
+  @override
+  String issueTemplateFieldTooShort(String field, int min) {
+    return '$field needs at least $min characters';
+  }
+
+  @override
+  String get rivalSetAction => 'Pin as Rival';
+
+  @override
+  String get rivalUpdateSnapshotAction => 'Update Rival Snapshot';
+
+  @override
+  String rivalSavedToast(String name) {
+    return 'Saved rival snapshot for \"$name\"';
+  }
+
+  @override
+  String get rivalManageTitle => 'Pinned Rivals';
+
+  @override
+  String get rivalManageEmpty =>
+      'No pinned rivals yet. Compare scores with a friend and tap \"Pin as Rival\" to view them offline on chart pages.';
+
+  @override
+  String get rivalManageSubtitle =>
+      'Up to 5 rivals stored locally. Viewing a chart never makes network requests.';
+
+  @override
+  String rivalManageChartCount(String count) {
+    return '$count charts';
+  }
+
+  @override
+  String get rivalRemoveAction => 'Remove';
+
+  @override
+  String get rivalRemovedToast => 'Rival removed';
+
+  @override
+  String get rivalSectionTitle => 'Rival Comparison';
+
+  @override
+  String get rivalAhead => 'Ahead';
+
+  @override
+  String get rivalBehind => 'Behind';
+
+  @override
+  String get rivalTie => 'Tie';
+
+  @override
+  String get rivalSnapshotHint => 'Local snapshot · Tap to compare';
+
+  @override
+  String get lastPlaySectionTitle => 'Last Played';
+
+  @override
+  String get lastPlaySourceRecent => 'Recent plays';
+
+  @override
+  String get lastPlaySourceLxnsHistory => 'LXNS history';
+
+  @override
+  String get lastPlaySourceLocalHistory => 'Local log';
+
+  @override
+  String get lastPlaySourceManual => 'Manual entry';
+
+  @override
+  String lastPlayExpandMore(String count) {
+    return 'Show $count more';
+  }
+
+  @override
+  String get lastPlayCollapse => 'Hide history';
+
+  @override
+  String get lastPlayCoverageHint =>
+      'Only shows plays synced or cached on this device';
+
+  @override
+  String get communityTabMine => 'My Club';
+
+  @override
+  String get communityTabSquare => 'Club Square';
+
+  @override
+  String get communityQrReasonNote =>
+      'Cabinet club APIs require a live personal QR code and do not support one-tap queries without scanning.';
+
+  @override
+  String get communitySquareReadonlyNotice =>
+      'Read-only public club summaries without member lists or personal IDs. Updated when players query their club via QR code.';
+
+  @override
+  String get communitySquareSearchHint => 'Search club name or ID';
+
+  @override
+  String get communitySquareEmpty => 'No club summaries indexed yet';
+
+  @override
+  String get communitySquareSearchEmpty => 'No matching clubs found';
+
+  @override
+  String get communitySquareLoadFailed =>
+      'Unable to load Club Square right now. Please try again later.';
+
+  @override
+  String communitySquareUpdatedAt(String time) {
+    return 'Updated $time';
+  }
+
+  @override
+  String get communitySquareRankTitle => 'Indexed Club Ranking (Read-only)';
+
+  @override
+  String get csvExportRatingTrend => 'Export Rating Trend CSV';
+
+  @override
+  String get csvImportHistory => 'Import CSV History';
+
+  @override
+  String get csvExportPlays => 'Export Plays CSV';
+
+  @override
+  String csvExportSuccess(String path) {
+    return 'Exported CSV: $path';
+  }
+
+  @override
+  String csvExportFallbackWarning(String path) {
+    return 'Public Downloads folder is not writable; saved to app storage instead: $path';
+  }
+
+  @override
+  String get csvExportFailed => 'Failed to export CSV. Please try again.';
+
+  @override
+  String get csvExportNoData => 'No records to export';
+
+  @override
+  String get csvImportPreviewTitle => 'Import CSV?';
+
+  @override
+  String get csvImportKindRating => 'Rating Trend';
+
+  @override
+  String get csvImportKindPlays => 'Play History';
+
+  @override
+  String get csvImportKindUnknown => 'Unrecognized CSV header';
+
+  @override
+  String csvImportSummary(String kind, String valid, String skipped) {
+    return 'Detected: $kind\nValid rows: $valid\nSkipped rows: $skipped';
+  }
+
+  @override
+  String csvImportRange(String start, String end) {
+    return 'Date range: $start to $end';
+  }
+
+  @override
+  String get csvImportConfirm => 'Merge & Import';
+
+  @override
+  String csvImportSuccessRating(String count) {
+    return 'Merged $count Rating records';
+  }
+
+  @override
+  String csvImportSuccessPlays(String count) {
+    return 'Merged $count play records';
+  }
+
+  @override
+  String get csvImportNoValidRows =>
+      'No valid rows found. Check the CSV header and format.';
+
+  @override
+  String get csvImportFailed =>
+      'Could not read or import CSV. Ensure the file is UTF-8 encoded.';
+
+  @override
+  String get csvImportWrongKindPlays =>
+      'Please choose a play history CSV (or import trend CSV in Rating History).';
+
+  @override
+  String get csvImportWrongKindRating =>
+      'Please choose a Rating trend CSV file.';
+
+  @override
+  String get scoreResultPreviewTitle => 'Result Screen Preview';
+
+  @override
+  String get scoreResultPreviewSubtitle =>
+      'Arcade-style single-chart result card linked to your sub-monitor frame, plate, partner art, and optional judgement table';
+
+  @override
+  String get scoreResultShortLabel => 'Result';
+
+  @override
+  String get scoreResultTabScore => 'Chart & Score';
+
+  @override
+  String get scoreResultTabStyle => 'Style & Partner';
+
+  @override
+  String get scoreResultTabDetails => 'Details & Text';
+
+  @override
+  String get scoreResultLayoutDualCabinet => 'Dual Cabinet';
+
+  @override
+  String get scoreResultLayoutSquare => '1:1 Screen';
+
+  @override
+  String get scoreResultLayoutCircle => 'Circle PNG';
+
+  @override
+  String get scoreResultLoadBest => 'Load Best Score';
+
+  @override
+  String get scoreResultLoadLastPlay => 'Load Last Play';
+
+  @override
+  String get scoreResultNoLastPlay => 'No local play record for this chart';
+
+  @override
+  String get scoreResultEditSubMonitor => 'Edit Top Screen (Frame/Plate)';
+
+  @override
+  String get scoreResultPartnerPicker => 'Choose Partner Art';
+
+  @override
+  String get scoreResultUseMascot => 'Use Built-in Mascot';
+
+  @override
+  String get scoreResultPartnerSearchHint => 'Search partner name or ID';
+
+  @override
+  String get scoreResultDetailsToggle => 'Show judgement breakdown & Fast/Late';
+
+  @override
+  String get scoreResultDetailsNotice =>
+      'Probers do not include per-play judgement breakdowns or Fast/Late counts, so they stay hidden by default. Enable and fill manually if desired.';
+
+  @override
+  String get scoreResultTopTableToggle => 'Overlay table on sub-monitor';
+
+  @override
+  String get scoreResultBottomAction => 'Bottom button label';
+
+  @override
+  String get scoreResultNewRecord => 'Show New Record badge';
+
+  @override
+  String get scoreResultPreviousBest => 'Previous best %';
+
+  @override
+  String get scoreResultDxDelta => 'DX Score delta (optional)';
+
+  @override
+  String get scoreResultRatingDelta => 'Rating delta (optional)';
+
+  @override
+  String get scoreResultVersionText => 'Cabinet version text';
+
+  @override
+  String get scoreResultFullscreen => 'Fullscreen';
+
+  @override
+  String get scoreResultExport => 'Export';
+
+  @override
+  String get scoreResultSavedDraft => 'Draft auto-saved';
+
+  @override
+  String get nextPlayScopeSharedShort => 'Shared';
+
+  @override
+  String get nextPlayScopeIsolatedShort => 'Isolated';
+
+  @override
+  String get nextPlayScopeLinkedShort => 'Linked';
+
+  @override
+  String get nextPlayScopeButtonTooltip =>
+      'Queue ownership & account isolation';
+
+  @override
+  String get nextPlayScopeSheetTitle => 'Queue ownership & isolation';
+
+  @override
+  String nextPlayScopeCurrentAccount(String account) {
+    return 'Current account: $account';
+  }
+
+  @override
+  String get nextPlayScopeNoNamedAccount =>
+      'No named account is bound yet, so the shared queue is used. After signing in or syncing any account, you can isolate or link queues per account.';
+
+  @override
+  String get nextPlayScopeSharedTitle => 'Shared queue (default)';
+
+  @override
+  String nextPlayScopeSharedSubtitleEmpty(String count) {
+    return 'Accounts not isolated share this queue ($count songs)';
+  }
+
+  @override
+  String nextPlayScopeSharedSubtitleMembers(String count, String members) {
+    return '$count songs · Shared by: $members';
+  }
+
+  @override
+  String get nextPlayScopeIsolatedTitle => 'Isolated queue (this account only)';
+
+  @override
+  String get nextPlayScopeIsolatedSubtitle =>
+      'Kept separate from other accounts so target progress never mixes';
+
+  @override
+  String nextPlayScopeIsolatedActiveSubtitle(String count) {
+    return '$count songs in this isolated queue, visible only to this account';
+  }
+
+  @override
+  String get nextPlayScopeLinkedSectionTitle => 'Link with other accounts';
+
+  @override
+  String nextPlayScopeLinkedBucketSubtitle(String count) {
+    return '$count songs · Tap to share this queue';
+  }
+
+  @override
+  String nextPlayScopeLinkedBucketCurrent(String count) {
+    return 'Current · $count songs';
+  }
+
+  @override
+  String get nextPlayScopeLinkedHint =>
+      'Accounts in the default shared queue already share one list. To group specific accounts together, set one account to Isolated first, then switch to another account and link it here.';
+
+  @override
+  String get nextPlayScopeIsolateDialogTitle => 'Enable isolated queue';
+
+  @override
+  String nextPlayScopeIsolateDialogBody(String count) {
+    return 'The current queue has $count songs. How would you like to initialize this account\'s isolated queue?';
+  }
+
+  @override
+  String get nextPlayScopeIsolateBlank => 'Start empty';
+
+  @override
+  String get nextPlayScopeIsolateCopy => 'Copy current queue';
+
+  @override
+  String get nextPlayScopeLeaveDialogTitle => 'Handle existing isolated queue';
+
+  @override
+  String nextPlayScopeLeaveDialogBody(String count) {
+    return 'Only this account uses the current isolated queue, and it has $count songs. What should happen to them after switching?';
+  }
+
+  @override
+  String get nextPlayScopeLeaveMerge => 'Merge into target';
+
+  @override
+  String get nextPlayScopeLeaveDiscard => 'Switch and discard';
+
+  @override
+  String get nextPlayScopeSwitchedShared => 'Switched to the shared queue';
+
+  @override
+  String get nextPlayScopeSwitchedIsolated =>
+      'Isolated queue enabled for this account';
+
+  @override
+  String get nextPlayScopeSwitchedLinked =>
+      'Linked to the selected shared queue';
+
+  @override
+  String get nextPlayScopeSwitchFailed =>
+      'Could not update queue ownership. Check storage space and try again.';
+
+  @override
+  String get cabinetAppearanceCachedTitle =>
+      'Cached cabinet appearance available';
+
+  @override
+  String cabinetAppearanceCachedSubtitle(String time) {
+    return 'Last read on $time. Reuse it without scanning the QR code again.';
+  }
+
+  @override
+  String get cabinetAppearanceUseCached => 'Reuse cache';
+
+  @override
+  String get livePortraitOwnedBadge => 'Owned';
+
+  @override
+  String get livePortraitEquippedBadge => 'Equipped';
+
+  @override
+  String get livePortraitFilterAll => 'All';
+
+  @override
+  String livePortraitFilterOwned(String count) {
+    return 'Owned ($count)';
+  }
+
+  @override
+  String get livePortraitUseEquippedAction => 'Use equipped partner';
+
+  @override
+  String get livePortraitSyncOwnedHint =>
+      'Sync owned collections or cabinet appearance to mark owned and equipped partners';
+
+  @override
+  String get livePortraitGoSyncOwned => 'Sync now';
+
+  @override
+  String get livePortraitHomePartnerModeTitle => 'Home partner source';
+
+  @override
+  String get livePortraitHomePartnerModeManual => 'Manual';
+
+  @override
+  String get livePortraitHomePartnerModeManualDesc =>
+      'Always show the partner you picked below';
+
+  @override
+  String get livePortraitHomePartnerModeFollow => 'Follow equipped';
+
+  @override
+  String get livePortraitHomePartnerModeFollowDesc =>
+      'Match your cabinet\'s equipped partner (falls back to manual if not downloaded)';
+
+  @override
+  String get livePortraitHomePartnerModeRotate => 'Rotate owned';
+
+  @override
+  String get livePortraitHomePartnerModeRotateDesc =>
+      'Rotate among owned and downloaded partners each time Home opens';
+
+  @override
+  String livePortraitEquippedNotDownloadedHint(String name) {
+    return 'Your equipped partner \"$name\" isn\'t downloaded yet. Tap below to download and use it.';
+  }
+
+  @override
+  String get livePortraitDownloadEquippedButton => 'Download equipped partner';
+
+  @override
+  String get livePortraitCabinetJumpBadge => 'Live art';
+
+  @override
+  String livePortraitEquippedSwitchedToast(String name) {
+    return 'Switched to equipped partner: $name';
+  }
 }

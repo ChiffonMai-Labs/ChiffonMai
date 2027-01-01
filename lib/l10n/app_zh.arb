@@ -1044,6 +1044,9 @@
   },
   "rankingUploadIncompleteTitle": "排行榜上传未完成",
   "rankingUploadIncompleteLead": "成绩已刷新并保存。本次排行榜上传未全部完成。",
+  "rankingAwmcReauthorize": "排行榜上传需要有效的 AWMC 论坛授权。请使用 QQ {qq} 对应的论坛账号重新授权，返回后选择同一账号，再刷新数据。无需重新扫码。",
+  "@rankingAwmcReauthorize": {"placeholders": {"qq": {"type": "String"}}},
+  "rankingAwmcMismatch": "论坛账号与本次查分账号不一致，原绑定已保留。请在浏览器切换到对应的论坛账号，再重新授权。",
   "participationTitle": "账号参与权限",
   "participationNormal": "当前账号没有参与限制。",
   "participationLogin": "请先登录当前数据源账号，再试一次。",
@@ -5467,8 +5470,6 @@
   "flowInTheOrderBPMMarkersAppearIn": "按当前谱面中 BPM 标记的出现顺序",
   "chartBpmTimeRange": "谱面时间段",
   "chartMetronome": "节拍器",
-  "chartMetronomeSound": "节拍音",
-  "chartMetronomeSoundUnavailable": "节拍音暂不可用",
   "chartPlayerCreditDetails": "提供谱面解析和播放器，采用 MIT 许可证",
   "flowChangeIndex": "变化序号",
   "flowPlayOnBilibili": "B站播放",
@@ -13446,11 +13447,10 @@
   "livePortraitVoiceGroupGenre": "选曲分类播报",
   "livePortraitVoiceGroupGameplay": "开局与判定语音",
   "livePortraitVoiceGroupSystem": "机台引导与日常台词",
-  "livePortraitVoiceCueItem": "语音 #{index}（{code}）",
+  "livePortraitVoiceCueItem": "语音 #{index}",
   "@livePortraitVoiceCueItem": {
     "placeholders": {
-      "index": { "type": "int" },
-      "code": { "type": "String" }
+      "index": { "type": "int" }
     }
   },
   "scoreChangeHomeCardTitle": "上次同步变化",
@@ -13525,5 +13525,336 @@
   "logViewerPrivacyHint": "仅展示本次与上次会话的应用内部脱敏日志；如需外发，建议优先使用「复制诊断摘要」。",
   "issueCommentDeleteConfirmTitle": "删除这条回复？",
   "issueCommentDeleteConfirmBody": "删除后无法恢复；其他玩家引用该条的回复会保留，仅清除引用摘要。",
-  "issueCommentDeletedToast": "回复已删除"
+  "issueCommentDeletedToast": "回复已删除",
+  "livePortraitHomeStyleTitle": "搭档首页样式",
+  "livePortraitHomeStyleStageDrawer": "沉浸舞台",
+  "livePortraitHomeStyleStageDrawerDesc": "上半大舞台完整展示立绘，下半抽屉保留 Rating、同步与搜索，上滑展开常用。",
+  "livePortraitHomeStyleFullscreenHud": "全屏大厅",
+  "livePortraitHomeStyleFullscreenHudDesc": "近全屏立绘搭配悬浮工具与精简 HUD，适合观赏和互动。",
+  "livePortraitHomeStyleHeroHeader": "英雄头图",
+  "livePortraitHomeStyleHeroHeaderDesc": "顶部右侧半身特写与左侧 Rating 叠放，下方延续原有竖滑布局。",
+  "livePortraitHomeHideUi": "隐藏界面",
+  "livePortraitHomeShowUi": "显示界面",
+  "livePortraitHomeExpandFavoritesHint": "上滑展开常用收藏",
+  "livePortraitHomeStyleChangedToast": "已切换首页样式为「{style}」",
+  "@livePortraitHomeStyleChangedToast": {
+    "placeholders": {
+      "style": {
+        "type": "String"
+      }
+    }
+  },
+  "homeServerAllGood": "一切正常",
+  "homeServerPartialIssue": "部分异常",
+  "issueStatusPartial": "部分采纳",
+  "issueStatusDeferred": "暂缓",
+  "issueVerificationVerified": "已实机验证",
+  "issueVerificationUnverified": "未实机验证",
+  "issueVerificationChangeTitle": "实机验证状态更新",
+  "issueVerificationToggleVerified": "标记已实机验证",
+  "issueVerificationToggleUnverified": "标记未实机验证",
+  "issueVerificationEventLabel": "实机验证状态：{from} → {to}",
+  "@issueVerificationEventLabel": {
+    "placeholders": {
+      "from": {"type": "String"},
+      "to": {"type": "String"}
+    }
+  },
+  "issueFilterCollapse": "收起筛选",
+  "issueFilterExpand": "展开筛选",
+  "issueFilterSummaryCount": "筛选 ({count})",
+  "@issueFilterSummaryCount": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "issueDraftSavedToast": "已保存反馈草稿",
+  "issueDraftRestoredBanner": "已为你恢复上次保存的草稿",
+  "issueDraftClear": "清空草稿",
+  "issueDraftClearedToast": "已清空草稿",
+  "issueDraftExitTitle": "保存当前填写内容？",
+  "issueDraftExitBody": "返回后可保留已填的文本与选项（不包含私密排查日志和未上传的图片），下次进入时自动填入。",
+  "issueDraftSaveAndLeave": "保存并离开",
+  "issueDraftDiscardAndLeave": "放弃并离开",
+  "issueDraftContinueEditing": "继续填写",
+  "issueTemplateNotice": "请按模板填写关键信息，帮助更快定位问题或评估建议。请勿填入密码、Token 或二维码原文。",
+  "issueTemplateBugLocationLabel": "出现位置",
+  "issueTemplateBugLocationHint": "例如：歌曲详情 → 社区 → 谱面评分",
+  "issueTemplateBugFrequencyLabel": "出现频率",
+  "issueTemplateBugFreqAlways": "每次出现",
+  "issueTemplateBugFreqOften": "经常出现",
+  "issueTemplateBugFreqSometimes": "偶尔出现",
+  "issueTemplateBugFreqOnce": "只出现过一次",
+  "issueTemplateBugFreqUnknown": "不清楚",
+  "issueTemplateBugActualLabel": "问题描述",
+  "issueTemplateBugActualHint": "实际发生了什么？有报错弹窗请尽量写明原文（至少 8 字）",
+  "issueTemplateBugStepsLabel": "复现步骤",
+  "issueTemplateBugStepsHint": "按操作顺序填写，例如：\n1. 打开...\n2. 点击...\n（暂不确定请写明发生前操作，至少 6 字）",
+  "issueTemplateBugExpectedLabel": "预期表现",
+  "issueTemplateBugExpectedHint": "正常情况下应该出现什么结果？（至少 4 字）",
+  "issueTemplateBugAdditionalLabel": "补充信息（选填）",
+  "issueTemplateBugAdditionalHint": "例如：网络环境、是否刚切换账号或语言、同步平台与线路",
+  "issueTemplateFeatureUseCaseLabel": "使用场景与痛点",
+  "issueTemplateFeatureUseCaseHint": "你在什么情况下需要它？目前遇到了什么不便？（至少 10 字）",
+  "issueTemplateFeatureExpectedLabel": "期望实现效果",
+  "issueTemplateFeatureExpectedHint": "希望它完成什么？可以举一个具体例子（至少 10 字）",
+  "issueTemplateFeatureEntryLabel": "建议入口或操作方式（选填）",
+  "issueTemplateFeatureEntryHint": "希望放在哪个页面？大概怎样使用？",
+  "issueTemplateFeatureRefsLabel": "替代办法或参考资料（选填）",
+  "issueTemplateFeatureRefsHint": "目前的替代做法，或同类功能的参考链接与说明",
+  "issueTemplateOtherTopicLabel": "涉及模块或主题",
+  "issueTemplateOtherTopicHint": "例如：词条建议、谱师资料修正、其他说明",
+  "issueTemplateOtherDetailLabel": "详细说明",
+  "issueTemplateOtherDetailHint": "请尽量完整描述你的想法或核实信息（至少 10 字）",
+  "issueTemplateFieldTooShort": "{field}至少需要 {min} 个字",
+  "@issueTemplateFieldTooShort": {
+    "placeholders": {
+      "field": {"type": "String"},
+      "min": {"type": "int"}
+    }
+  },
+  "rivalSetAction": "设为对战好友",
+  "rivalUpdateSnapshotAction": "更新对战快照",
+  "rivalSavedToast": "已保存「{name}」的对战快照",
+  "@rivalSavedToast": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "rivalManageTitle": "对战好友管理",
+  "rivalManageEmpty": "还没有保存对战好友，对比成绩后点击「设为对战好友」即可在谱面详情离线显示。",
+  "rivalManageSubtitle": "最多保存 5 位；仅使用本地对比快照，进入谱面详情不会发起网络请求。",
+  "rivalManageChartCount": "{count} 张谱面",
+  "@rivalManageChartCount": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "rivalRemoveAction": "移除",
+  "rivalRemovedToast": "已移除对战好友",
+  "rivalSectionTitle": "对战好友对比",
+  "rivalAhead": "领先",
+  "rivalBehind": "落后",
+  "rivalTie": "持平",
+  "rivalSnapshotHint": "本地快照 · 点此对比",
+  "lastPlaySectionTitle": "上次游玩记录",
+  "lastPlaySourceRecent": "最近游玩",
+  "lastPlaySourceLxnsHistory": "落雪历史",
+  "lastPlaySourceLocalHistory": "本地记录",
+  "lastPlaySourceManual": "手动录入",
+  "lastPlayExpandMore": "展开近 {count} 条",
+  "@lastPlayExpandMore": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "lastPlayCollapse": "收起记录",
+  "lastPlayCoverageHint": "仅展示本机已同步或缓存到的记录",
+  "communityTabMine": "我的社团",
+  "communityTabSquare": "社团广场",
+  "communityQrReasonNote": "机台社团接口要求实时本人二维码，不支持免扫码一键查询。",
+  "communitySquareReadonlyNotice": "仅展示只读社团公开摘要，不含成员名单或个人标识；当玩家通过二维码查询社团后自动更新公开概要。",
+  "communitySquareSearchHint": "搜索社团名称或 ID",
+  "communitySquareEmpty": "暂无已收录的社团摘要",
+  "communitySquareSearchEmpty": "未找到匹配的社团",
+  "communitySquareLoadFailed": "暂时无法加载社团广场，请稍后重试",
+  "communitySquareUpdatedAt": "更新于 {time}",
+  "@communitySquareUpdatedAt": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "communitySquareRankTitle": "已知社团排名（只读）",
+  "csvExportRatingTrend": "导出 Rating 趋势 CSV",
+  "csvImportHistory": "导入 CSV 历史",
+  "csvExportPlays": "导出当前记录 CSV",
+  "csvExportSuccess": "已导出 CSV：{path}",
+  "@csvExportSuccess": {
+    "placeholders": {
+      "path": {"type": "String"}
+    }
+  },
+  "csvExportFallbackWarning": "公共下载目录不可写，已改为保存到应用目录：{path}",
+  "@csvExportFallbackWarning": {
+    "placeholders": {
+      "path": {"type": "String"}
+    }
+  },
+  "csvExportFailed": "导出 CSV 失败，请稍后重试",
+  "csvExportNoData": "当前没有可导出的记录",
+  "csvImportPreviewTitle": "确认导入 CSV？",
+  "csvImportKindRating": "Rating 趋势",
+  "csvImportKindPlays": "游玩历史",
+  "csvImportKindUnknown": "无法识别的 CSV 表头",
+  "csvImportSummary": "识别类型：{kind}\n有效记录：{valid} 条\n跳过异常：{skipped} 条",
+  "@csvImportSummary": {
+    "placeholders": {
+      "kind": {"type": "String"},
+      "valid": {"type": "String"},
+      "skipped": {"type": "String"}
+    }
+  },
+  "csvImportRange": "时间范围：{start} 至 {end}",
+  "@csvImportRange": {
+    "placeholders": {
+      "start": {"type": "String"},
+      "end": {"type": "String"}
+    }
+  },
+  "csvImportConfirm": "确认合并导入",
+  "csvImportSuccessRating": "已合并导入 {count} 条 Rating 记录",
+  "@csvImportSuccessRating": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "csvImportSuccessPlays": "已合并导入 {count} 条游玩记录",
+  "@csvImportSuccessPlays": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "csvImportNoValidRows": "没有可导入的有效记录，请检查表头和数据格式",
+  "csvImportFailed": "读取或导入 CSV 失败，请检查文件编码是否为 UTF-8",
+  "csvImportWrongKindPlays": "请选择游玩历史 CSV 文件（或前往 Rating 历史导入趋势 CSV）",
+  "csvImportWrongKindRating": "请选择 Rating 趋势 CSV 文件",
+  "scoreResultPreviewTitle": "单曲结算预览",
+  "scoreResultPreviewSubtitle": "模拟官机单曲结算画面，支持联动副屏背景与姓名框、搭档立绘及可选细项判定",
+  "scoreResultShortLabel": "结算",
+  "scoreResultTabScore": "乐曲与成绩",
+  "scoreResultTabStyle": "样式与搭档",
+  "scoreResultTabDetails": "细项与文字",
+  "scoreResultLayoutDualCabinet": "双屏官机",
+  "scoreResultLayoutSquare": "1:1 主屏",
+  "scoreResultLayoutCircle": "透明纯圆",
+  "scoreResultLoadBest": "填入最佳成绩",
+  "scoreResultLoadLastPlay": "填入上次游玩",
+  "scoreResultNoLastPlay": "暂无该谱面的本地游玩记录",
+  "scoreResultEditSubMonitor": "编辑上框副屏（背景/姓名框）",
+  "scoreResultPartnerPicker": "选择搭档立绘",
+  "scoreResultUseMascot": "使用内置吉祥物",
+  "scoreResultPartnerSearchHint": "搜索搭档名称或 ID",
+  "scoreResultDetailsToggle": "显示判定细项与快慢",
+  "scoreResultDetailsNotice": "查分器不包含单局判定细项与快慢数，默认留空；如需还原实拍效果，可手动开启并录入。",
+  "scoreResultTopTableToggle": "在副屏叠加明细表",
+  "scoreResultBottomAction": "底部按钮文案",
+  "scoreResultNewRecord": "显示新纪录标签",
+  "scoreResultPreviousBest": "原最佳达成率",
+  "scoreResultDxDelta": "DX 分差（可选）",
+  "scoreResultRatingDelta": "Rating 变动（可选）",
+  "scoreResultVersionText": "机台版本文字",
+  "scoreResultFullscreen": "全屏",
+  "scoreResultExport": "导出",
+  "scoreResultSavedDraft": "已自动保存草稿",
+  "nextPlayScopeSharedShort": "共用",
+  "nextPlayScopeIsolatedShort": "独立",
+  "nextPlayScopeLinkedShort": "联动",
+  "nextPlayScopeButtonTooltip": "队列归属与账号隔离",
+  "nextPlayScopeSheetTitle": "队列归属与账号隔离",
+  "nextPlayScopeCurrentAccount": "当前账号：{account}",
+  "@nextPlayScopeCurrentAccount": {
+    "placeholders": {
+      "account": {"type": "String"}
+    }
+  },
+  "nextPlayScopeNoNamedAccount": "当前尚未绑定具名账号，暂统一使用共用队列。登录或同步任意账号后，可按账号独立隔离或联动共用。",
+  "nextPlayScopeSharedTitle": "共用队列（默认）",
+  "nextPlayScopeSharedSubtitleEmpty": "未单独隔离的账号默认共用此队列（当前 {count} 首）",
+  "@nextPlayScopeSharedSubtitleEmpty": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "nextPlayScopeSharedSubtitleMembers": "当前 {count} 首 · 共用账号：{members}",
+  "@nextPlayScopeSharedSubtitleMembers": {
+    "placeholders": {
+      "count": {"type": "String"},
+      "members": {"type": "String"}
+    }
+  },
+  "nextPlayScopeIsolatedTitle": "独立队列（仅此账号）",
+  "nextPlayScopeIsolatedSubtitle": "与其他账号完全隔离，避免目标进度串号",
+  "nextPlayScopeIsolatedActiveSubtitle": "当前独立队列共 {count} 首，仅此账号可见",
+  "@nextPlayScopeIsolatedActiveSubtitle": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "nextPlayScopeLinkedSectionTitle": "与其他账号联动共用",
+  "nextPlayScopeLinkedBucketSubtitle": "当前 {count} 首 · 点击与该队列共用",
+  "@nextPlayScopeLinkedBucketSubtitle": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "nextPlayScopeLinkedBucketCurrent": "当前所在 · 共 {count} 首",
+  "@nextPlayScopeLinkedBucketCurrent": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "nextPlayScopeLinkedHint": "默认「共用队列」中的账号已自动共用。如需将某几个账号单独编成一组共用，先将其中一个设为「独立队列」，再切到另一个账号在此选择与其共用即可。",
+  "nextPlayScopeIsolateDialogTitle": "启用独立队列",
+  "nextPlayScopeIsolateDialogBody": "当前队列中有 {count} 首歌曲，希望如何初始化此账号的独立队列？",
+  "@nextPlayScopeIsolateDialogBody": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "nextPlayScopeIsolateBlank": "空白队列开始",
+  "nextPlayScopeIsolateCopy": "复制当前队列",
+  "nextPlayScopeLeaveDialogTitle": "处理原独立队列",
+  "nextPlayScopeLeaveDialogBody": "当前独立队列仅有此账号使用，且包含 {count} 首歌曲。切换后希望如何处理这些歌曲？",
+  "@nextPlayScopeLeaveDialogBody": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "nextPlayScopeLeaveMerge": "合并到目标队列",
+  "nextPlayScopeLeaveDiscard": "直接切换（清空原队列）",
+  "nextPlayScopeSwitchedShared": "已切换为共用队列",
+  "nextPlayScopeSwitchedIsolated": "已启用此账号的独立队列",
+  "nextPlayScopeSwitchedLinked": "已与指定账号联动共用队列",
+  "nextPlayScopeSwitchFailed": "切换队列归属失败，请检查存储空间后重试",
+  "cabinetAppearanceCachedTitle": "已有本地机台装扮缓存",
+  "cabinetAppearanceCachedSubtitle": "上次读取于 {time}，可直接复用无需重新扫码",
+  "@cabinetAppearanceCachedSubtitle": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "cabinetAppearanceUseCached": "复用缓存",
+  "livePortraitOwnedBadge": "已拥有",
+  "livePortraitEquippedBadge": "机台装备中",
+  "livePortraitFilterAll": "全部",
+  "livePortraitFilterOwned": "已拥有 ({count})",
+  "@livePortraitFilterOwned": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "livePortraitUseEquippedAction": "切到机台装备搭档",
+  "livePortraitSyncOwnedHint": "同步已有收藏品或机台装扮后，可标记已拥有与当前装备搭档",
+  "livePortraitGoSyncOwned": "去同步",
+  "livePortraitHomePartnerModeTitle": "首页展示搭档来源",
+  "livePortraitHomePartnerModeManual": "手动指定",
+  "livePortraitHomePartnerModeManualDesc": "固定展示你在下方选中的搭档",
+  "livePortraitHomePartnerModeFollow": "跟随当前装备",
+  "livePortraitHomePartnerModeFollowDesc": "自动匹配机台当前装备的搭档（未下载时回退手动选择）",
+  "livePortraitHomePartnerModeRotate": "已拥有轮换",
+  "livePortraitHomePartnerModeRotateDesc": "每次进入首页在「已拥有且已下载」的搭档中轮换展示",
+  "livePortraitEquippedNotDownloadedHint": "机台当前装备搭档「{name}」尚未下载动态包，点击下方按钮即可下载启用",
+  "@livePortraitEquippedNotDownloadedHint": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "livePortraitDownloadEquippedButton": "下载机台装备搭档",
+  "livePortraitCabinetJumpBadge": "动态立绘",
+  "livePortraitEquippedSwitchedToast": "已切换到机台当前装备搭档：{name}",
+  "@livePortraitEquippedSwitchedToast": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  }
 }

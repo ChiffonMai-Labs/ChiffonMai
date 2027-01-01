@@ -2279,6 +2279,15 @@ class AppLocalizationsJa extends AppLocalizations {
       'スコアは更新・保存されました。ランキングへのアップロードはすべて完了していません。';
 
   @override
+  String rankingAwmcReauthorize(String qq) {
+    return 'ランキングへの送信には AWMC フォーラムの認証が必要です。QQ $qq に紐づくフォーラムアカウントで再認証してください。アプリに戻り、同じアカウントを選んでデータを更新してください。再スキャンは不要です。';
+  }
+
+  @override
+  String get rankingAwmcMismatch =>
+      'フォーラムのアカウントが成績を更新したアカウントと異なります。元の連携は保持されています。ブラウザでアカウントを切り替えて再認証してください。';
+
+  @override
   String get participationTitle => 'アカウントの利用制限';
 
   @override
@@ -8335,12 +8344,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get chartMetronome => 'メトロノーム';
-
-  @override
-  String get chartMetronomeSound => 'メトロノーム音';
-
-  @override
-  String get chartMetronomeSoundUnavailable => 'メトロノーム音を再生できません';
 
   @override
   String get chartPlayerCreditDetails => '譜面解析とプレーヤーを提供。MIT ライセンス';
@@ -20532,8 +20535,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get livePortraitVoiceGroupSystem => '案内・日常セリフ';
 
   @override
-  String livePortraitVoiceCueItem(int index, String code) {
-    return 'ボイス #$index（$code）';
+  String livePortraitVoiceCueItem(int index) {
+    return 'ボイス #$index';
   }
 
   @override
@@ -20733,4 +20736,655 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get issueCommentDeletedToast => '返信を削除しました';
+
+  @override
+  String get livePortraitHomeStyleTitle => 'ホーム表示スタイル';
+
+  @override
+  String get livePortraitHomeStyleStageDrawer => 'ステージ';
+
+  @override
+  String get livePortraitHomeStyleStageDrawerDesc =>
+      '上部に立ち絵を大きく表示し、下部のドロワーに Rating・同期・検索をまとめます。';
+
+  @override
+  String get livePortraitHomeStyleFullscreenHud => 'ロビー HUD';
+
+  @override
+  String get livePortraitHomeStyleFullscreenHudDesc =>
+      'ほぼ全画面の立ち絵に操作アイコンと半透明 HUD を重ねて表示します。';
+
+  @override
+  String get livePortraitHomeStyleHeroHeader => 'ヒーローヘッダー';
+
+  @override
+  String get livePortraitHomeStyleHeroHeaderDesc =>
+      '上部にバストアップと Rating を並べ、下部は従来の縦スクロールを維持します。';
+
+  @override
+  String get livePortraitHomeHideUi => 'UI を隠す';
+
+  @override
+  String get livePortraitHomeShowUi => 'UI を表示';
+
+  @override
+  String get livePortraitHomeExpandFavoritesHint => '上にスワイプでお気に入り';
+
+  @override
+  String livePortraitHomeStyleChangedToast(String style) {
+    return 'ホーム表示を「$style」に切り替えました';
+  }
+
+  @override
+  String get homeServerAllGood => '正常';
+
+  @override
+  String get homeServerPartialIssue => '一部異常';
+
+  @override
+  String get issueStatusPartial => '一部採用';
+
+  @override
+  String get issueStatusDeferred => '保留';
+
+  @override
+  String get issueVerificationVerified => '実機確認済';
+
+  @override
+  String get issueVerificationUnverified => '実機未確認';
+
+  @override
+  String get issueVerificationChangeTitle => '実機確認状態を更新';
+
+  @override
+  String get issueVerificationToggleVerified => '実機確認済にする';
+
+  @override
+  String get issueVerificationToggleUnverified => '実機未確認にする';
+
+  @override
+  String issueVerificationEventLabel(String from, String to) {
+    return '実機確認: $from → $to';
+  }
+
+  @override
+  String get issueFilterCollapse => '絞り込みを閉じる';
+
+  @override
+  String get issueFilterExpand => '絞り込みを開く';
+
+  @override
+  String issueFilterSummaryCount(String count) {
+    return '絞り込み ($count)';
+  }
+
+  @override
+  String get issueDraftSavedToast => '下書きを保存しました';
+
+  @override
+  String get issueDraftRestoredBanner => '保存した下書きを復元しました';
+
+  @override
+  String get issueDraftClear => '下書きを削除';
+
+  @override
+  String get issueDraftClearedToast => '下書きを削除しました';
+
+  @override
+  String get issueDraftExitTitle => '入力内容を保存しますか？';
+
+  @override
+  String get issueDraftExitBody =>
+      'テキストと選択内容を端末に保存し、次回自動で入力します（診断ログと未アップロード画像は除外されます）。';
+
+  @override
+  String get issueDraftSaveAndLeave => '保存して戻る';
+
+  @override
+  String get issueDraftDiscardAndLeave => '破棄して戻る';
+
+  @override
+  String get issueDraftContinueEditing => '入力を続ける';
+
+  @override
+  String get issueTemplateNotice =>
+      '迅速に調査・検討するため、テンプレートの各項目を入力してください。パスワードやトークン、QR コード原文は含めないでください。';
+
+  @override
+  String get issueTemplateBugLocationLabel => '発生場所';
+
+  @override
+  String get issueTemplateBugLocationHint => '例：楽曲詳細 → コミュニティ → 譜面評価';
+
+  @override
+  String get issueTemplateBugFrequencyLabel => '発生頻度';
+
+  @override
+  String get issueTemplateBugFreqAlways => '毎回発生';
+
+  @override
+  String get issueTemplateBugFreqOften => '頻繁に発生';
+
+  @override
+  String get issueTemplateBugFreqSometimes => 'たまに発生';
+
+  @override
+  String get issueTemplateBugFreqOnce => '一度だけ';
+
+  @override
+  String get issueTemplateBugFreqUnknown => '不明';
+
+  @override
+  String get issueTemplateBugActualLabel => '問題の内容';
+
+  @override
+  String get issueTemplateBugActualHint => '実際に起きた現象やエラー文を記入してください（8文字以上）';
+
+  @override
+  String get issueTemplateBugStepsLabel => '再現手順';
+
+  @override
+  String get issueTemplateBugStepsHint =>
+      '操作順に入力してください：\n1. 〜を開く\n2. 〜をタップ\n（6文字以上）';
+
+  @override
+  String get issueTemplateBugExpectedLabel => '期待される動作';
+
+  @override
+  String get issueTemplateBugExpectedHint => '本来どうなるべきかを記入してください（4文字以上）';
+
+  @override
+  String get issueTemplateBugAdditionalLabel => '補足情報（任意）';
+
+  @override
+  String get issueTemplateBugAdditionalHint => '例：通信環境、アカウント/言語切替、同期先とルート';
+
+  @override
+  String get issueTemplateFeatureUseCaseLabel => '利用シーンと課題';
+
+  @override
+  String get issueTemplateFeatureUseCaseHint =>
+      'どのような場面で必要ですか？今の不便さを教えてください（10文字以上）';
+
+  @override
+  String get issueTemplateFeatureExpectedLabel => '希望する動作';
+
+  @override
+  String get issueTemplateFeatureExpectedHint =>
+      '何ができるようになってほしいですか？具体例があると助かります（10文字以上）';
+
+  @override
+  String get issueTemplateFeatureEntryLabel => '希望の導線・操作（任意）';
+
+  @override
+  String get issueTemplateFeatureEntryHint => 'どの画面に配置してほしいか、使い方のイメージ';
+
+  @override
+  String get issueTemplateFeatureRefsLabel => '代替手段・参考情報（任意）';
+
+  @override
+  String get issueTemplateFeatureRefsHint => '現在の代替方法や参考リンクなど';
+
+  @override
+  String get issueTemplateOtherTopicLabel => '対象モジュール・件名';
+
+  @override
+  String get issueTemplateOtherTopicHint => '例：用語の提案、譜面作者情報の修正など';
+
+  @override
+  String get issueTemplateOtherDetailLabel => '詳細説明';
+
+  @override
+  String get issueTemplateOtherDetailHint => '確認しやすいよう具体的に記入してください（10文字以上）';
+
+  @override
+  String issueTemplateFieldTooShort(String field, int min) {
+    return '$fieldは $min 文字以上で入力してください';
+  }
+
+  @override
+  String get rivalSetAction => 'ライバルに登録';
+
+  @override
+  String get rivalUpdateSnapshotAction => 'ライバル記録を更新';
+
+  @override
+  String rivalSavedToast(String name) {
+    return '「$name」のライバル記録を保存しました';
+  }
+
+  @override
+  String get rivalManageTitle => 'ライバル管理';
+
+  @override
+  String get rivalManageEmpty =>
+      '登録済みライバルはありません。フレンド比較後に「ライバルに登録」すると、譜面詳細でオフライン比較できます。';
+
+  @override
+  String get rivalManageSubtitle => '最大 5 人まで端末に保存。譜面詳細を開く際に通信は発生しません。';
+
+  @override
+  String rivalManageChartCount(String count) {
+    return '$count 譜面';
+  }
+
+  @override
+  String get rivalRemoveAction => '削除';
+
+  @override
+  String get rivalRemovedToast => 'ライバルを削除しました';
+
+  @override
+  String get rivalSectionTitle => 'ライバル比較';
+
+  @override
+  String get rivalAhead => 'リード';
+
+  @override
+  String get rivalBehind => 'ビハインド';
+
+  @override
+  String get rivalTie => '同点';
+
+  @override
+  String get rivalSnapshotHint => 'ローカル記録 · タップで比較';
+
+  @override
+  String get lastPlaySectionTitle => '前回のプレイ記録';
+
+  @override
+  String get lastPlaySourceRecent => '最近のプレイ';
+
+  @override
+  String get lastPlaySourceLxnsHistory => '落雪履歴';
+
+  @override
+  String get lastPlaySourceLocalHistory => 'ローカル記録';
+
+  @override
+  String get lastPlaySourceManual => '手動入力';
+
+  @override
+  String lastPlayExpandMore(String count) {
+    return 'さらに $count 件表示';
+  }
+
+  @override
+  String get lastPlayCollapse => '記録を閉じる';
+
+  @override
+  String get lastPlayCoverageHint => 'この端末に同期・保存済みの記録のみ表示';
+
+  @override
+  String get communityTabMine => 'マイサークル';
+
+  @override
+  String get communityTabSquare => 'サークル広場';
+
+  @override
+  String get communityQrReasonNote =>
+      '筐体サークル API は毎回最新の本人 QR コードが必要なため、スキャン不要の取得には対応していません。';
+
+  @override
+  String get communitySquareReadonlyNotice =>
+      'メンバー一覧や個人 ID を含まない公開概要のみを表示します（読み取り専用）。プレイヤーが QR で照会すると自動更新されます。';
+
+  @override
+  String get communitySquareSearchHint => 'サークル名または ID を検索';
+
+  @override
+  String get communitySquareEmpty => '収録済みのサークル概要はまだありません';
+
+  @override
+  String get communitySquareSearchEmpty => '一致するサークルが見つかりません';
+
+  @override
+  String get communitySquareLoadFailed => 'サークル広場を読み込めませんでした。しばらくしてからお試しください。';
+
+  @override
+  String communitySquareUpdatedAt(String time) {
+    return '更新: $time';
+  }
+
+  @override
+  String get communitySquareRankTitle => '収録サークル順位（閲覧専用）';
+
+  @override
+  String get csvExportRatingTrend => 'Rating 推移 CSV を書き出し';
+
+  @override
+  String get csvImportHistory => 'CSV 履歴を読み込み';
+
+  @override
+  String get csvExportPlays => '現在の記録を CSV 出力';
+
+  @override
+  String csvExportSuccess(String path) {
+    return 'CSV を保存しました: $path';
+  }
+
+  @override
+  String csvExportFallbackWarning(String path) {
+    return '共有ダウンロードフォルダに書き込めなかったためアプリ領域へ保存しました: $path';
+  }
+
+  @override
+  String get csvExportFailed => 'CSV の書き出しに失敗しました';
+
+  @override
+  String get csvExportNoData => '書き出す記録がありません';
+
+  @override
+  String get csvImportPreviewTitle => 'CSV を読み込みますか？';
+
+  @override
+  String get csvImportKindRating => 'Rating 推移';
+
+  @override
+  String get csvImportKindPlays => 'プレイ履歴';
+
+  @override
+  String get csvImportKindUnknown => '認識できない CSV ヘッダー';
+
+  @override
+  String csvImportSummary(String kind, String valid, String skipped) {
+    return '種別: $kind\n有効: $valid 件\nスキップ: $skipped 件';
+  }
+
+  @override
+  String csvImportRange(String start, String end) {
+    return '期間: $start 〜 $end';
+  }
+
+  @override
+  String get csvImportConfirm => 'マージして読み込み';
+
+  @override
+  String csvImportSuccessRating(String count) {
+    return 'Rating 記録を $count 件マージしました';
+  }
+
+  @override
+  String csvImportSuccessPlays(String count) {
+    return 'プレイ記録を $count 件マージしました';
+  }
+
+  @override
+  String get csvImportNoValidRows => '読み込める有効な行がありません。ヘッダーと形式を確認してください。';
+
+  @override
+  String get csvImportFailed => 'CSV の読み込みに失敗しました。UTF-8 形式か確認してください。';
+
+  @override
+  String get csvImportWrongKindPlays =>
+      'プレイ履歴の CSV ファイルを選択してください（Rating 推移は Rating 履歴画面で読み込んでください）。';
+
+  @override
+  String get csvImportWrongKindRating => 'Rating 推移の CSV ファイルを選択してください。';
+
+  @override
+  String get scoreResultPreviewTitle => 'リザルト画面プレビュー';
+
+  @override
+  String get scoreResultPreviewSubtitle =>
+      '筐体風リザルト画像を作成。サブモニターの背景・プレート、パートナー立ち絵、任意の判定詳細に対応';
+
+  @override
+  String get scoreResultShortLabel => 'リザルト';
+
+  @override
+  String get scoreResultTabScore => '楽曲・スコア';
+
+  @override
+  String get scoreResultTabStyle => '見た目・キャラ';
+
+  @override
+  String get scoreResultTabDetails => '詳細・文字';
+
+  @override
+  String get scoreResultLayoutDualCabinet => '上下筐体風';
+
+  @override
+  String get scoreResultLayoutSquare => '1:1 画面';
+
+  @override
+  String get scoreResultLayoutCircle => '透過円形';
+
+  @override
+  String get scoreResultLoadBest => '自己ベストを反映';
+
+  @override
+  String get scoreResultLoadLastPlay => '前回の記録を反映';
+
+  @override
+  String get scoreResultNoLastPlay => 'この譜面のローカル記録がありません';
+
+  @override
+  String get scoreResultEditSubMonitor => '上画面を編集（背景・プレート）';
+
+  @override
+  String get scoreResultPartnerPicker => 'パートナー立ち絵を選択';
+
+  @override
+  String get scoreResultUseMascot => '内蔵マスコットを使用';
+
+  @override
+  String get scoreResultPartnerSearchHint => 'パートナー名または ID を検索';
+
+  @override
+  String get scoreResultDetailsToggle => '判定詳細と Fast/Late を表示';
+
+  @override
+  String get scoreResultDetailsNotice =>
+      'スコアツールには単発の判定詳細や Fast/Late が含まれないため既定では非表示です。必要な場合のみ手動で入力してください。';
+
+  @override
+  String get scoreResultTopTableToggle => '上画面に判定表を重ねる';
+
+  @override
+  String get scoreResultBottomAction => '下部ボタン表記';
+
+  @override
+  String get scoreResultNewRecord => '新記録バッジを表示';
+
+  @override
+  String get scoreResultPreviousBest => '更新前の自己ベスト';
+
+  @override
+  String get scoreResultDxDelta => 'でらっくすスコア差分（任意）';
+
+  @override
+  String get scoreResultRatingDelta => 'Rating 変動（任意）';
+
+  @override
+  String get scoreResultVersionText => '筐体バージョン表記';
+
+  @override
+  String get scoreResultFullscreen => '全画面';
+
+  @override
+  String get scoreResultExport => '書き出し';
+
+  @override
+  String get scoreResultSavedDraft => '下書きを自動保存しました';
+
+  @override
+  String get nextPlayScopeSharedShort => '共有';
+
+  @override
+  String get nextPlayScopeIsolatedShort => '個別';
+
+  @override
+  String get nextPlayScopeLinkedShort => '連携';
+
+  @override
+  String get nextPlayScopeButtonTooltip => 'キューの帰属とアカウント分離';
+
+  @override
+  String get nextPlayScopeSheetTitle => 'キューの帰属とアカウント分離';
+
+  @override
+  String nextPlayScopeCurrentAccount(String account) {
+    return '現在のアカウント：$account';
+  }
+
+  @override
+  String get nextPlayScopeNoNamedAccount =>
+      'まだアカウントが連携されていないため、共有キューを使用しています。ログインまたは同期すると、アカウントごとに個別管理や連携共有ができます。';
+
+  @override
+  String get nextPlayScopeSharedTitle => '共有キュー（デフォルト）';
+
+  @override
+  String nextPlayScopeSharedSubtitleEmpty(String count) {
+    return '個別設定されていないアカウントはこのキューを共有します（現在 $count 曲）';
+  }
+
+  @override
+  String nextPlayScopeSharedSubtitleMembers(String count, String members) {
+    return '現在 $count 曲 · 共有中：$members';
+  }
+
+  @override
+  String get nextPlayScopeIsolatedTitle => '個別キュー（このアカウントのみ）';
+
+  @override
+  String get nextPlayScopeIsolatedSubtitle => '他のアカウントと完全に分離し、目標達成率の混在を防ぎます';
+
+  @override
+  String nextPlayScopeIsolatedActiveSubtitle(String count) {
+    return '現在の個別キューは $count 曲です（このアカウントのみ表示）';
+  }
+
+  @override
+  String get nextPlayScopeLinkedSectionTitle => '他のアカウントと連携共有';
+
+  @override
+  String nextPlayScopeLinkedBucketSubtitle(String count) {
+    return '現在 $count 曲 · タップしてこのキューを共有';
+  }
+
+  @override
+  String nextPlayScopeLinkedBucketCurrent(String count) {
+    return '現在使用中 · $count 曲';
+  }
+
+  @override
+  String get nextPlayScopeLinkedHint =>
+      'デフォルトの「共有キュー」内のアカウントは自動で共有されます。特定のアカウントだけを組にして共有したい場合は、先に1つを「個別キュー」にしてから、別のアカウントに切り替えてここで選択してください。';
+
+  @override
+  String get nextPlayScopeIsolateDialogTitle => '個別キューを有効化';
+
+  @override
+  String nextPlayScopeIsolateDialogBody(String count) {
+    return '現在のキューには $count 曲あります。個別キューをどのように初期化しますか？';
+  }
+
+  @override
+  String get nextPlayScopeIsolateBlank => '空のキューで開始';
+
+  @override
+  String get nextPlayScopeIsolateCopy => '現在のキューをコピー';
+
+  @override
+  String get nextPlayScopeLeaveDialogTitle => '現在の個別キューの処理';
+
+  @override
+  String nextPlayScopeLeaveDialogBody(String count) {
+    return 'この個別キューはこのアカウントのみが使用しており、$count 曲含まれています。切り替え後、これらの曲をどうしますか？';
+  }
+
+  @override
+  String get nextPlayScopeLeaveMerge => '切り替え先に統合';
+
+  @override
+  String get nextPlayScopeLeaveDiscard => 'そのまま切り替え（破棄）';
+
+  @override
+  String get nextPlayScopeSwitchedShared => '共有キューに切り替えました';
+
+  @override
+  String get nextPlayScopeSwitchedIsolated => 'このアカウントの個別キューを有効にしました';
+
+  @override
+  String get nextPlayScopeSwitchedLinked => '指定したキューと連携共有しました';
+
+  @override
+  String get nextPlayScopeSwitchFailed =>
+      'キューの帰属を切り替えられませんでした。空き容量を確認して再試行してください';
+
+  @override
+  String get cabinetAppearanceCachedTitle => '筐体コーデのローカルキャッシュがあります';
+
+  @override
+  String cabinetAppearanceCachedSubtitle(String time) {
+    return '前回取得：$time。再スキャンせずにそのまま利用できます';
+  }
+
+  @override
+  String get cabinetAppearanceUseCached => 'キャッシュを使う';
+
+  @override
+  String get livePortraitOwnedBadge => '所持済み';
+
+  @override
+  String get livePortraitEquippedBadge => '筐体で装備中';
+
+  @override
+  String get livePortraitFilterAll => 'すべて';
+
+  @override
+  String livePortraitFilterOwned(String count) {
+    return '所持済み ($count)';
+  }
+
+  @override
+  String get livePortraitUseEquippedAction => '装備中のパートナーへ';
+
+  @override
+  String get livePortraitSyncOwnedHint =>
+      '所持コレクションや筐体コーデを同期すると、所持済み・装備中を自動表示できます';
+
+  @override
+  String get livePortraitGoSyncOwned => '同期へ';
+
+  @override
+  String get livePortraitHomePartnerModeTitle => 'ホーム表示パートナーの選択元';
+
+  @override
+  String get livePortraitHomePartnerModeManual => '手動指定';
+
+  @override
+  String get livePortraitHomePartnerModeManualDesc => '下で選んだパートナーを固定表示します';
+
+  @override
+  String get livePortraitHomePartnerModeFollow => '装備中に追従';
+
+  @override
+  String get livePortraitHomePartnerModeFollowDesc =>
+      '筐体で装備中のパートナーを自動表示します（未取得時は手動指定を使用）';
+
+  @override
+  String get livePortraitHomePartnerModeRotate => '所持済みで切替';
+
+  @override
+  String get livePortraitHomePartnerModeRotateDesc =>
+      'ホームを開くたびに「所持済みかつ取得済み」のパートナーから切り替えます';
+
+  @override
+  String livePortraitEquippedNotDownloadedHint(String name) {
+    return '装備中のパートナー「$name」はまだダウンロードされていません。下から取得して使えます';
+  }
+
+  @override
+  String get livePortraitDownloadEquippedButton => '装備中パートナーを取得';
+
+  @override
+  String get livePortraitCabinetJumpBadge => '動く立ち絵';
+
+  @override
+  String livePortraitEquippedSwitchedToast(String name) {
+    return '装備中のパートナーに切り替えました：$name';
+  }
 }

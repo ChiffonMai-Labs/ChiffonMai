@@ -716,6 +716,8 @@
   "flowDXScoreMAXOverP0": "でらっくスコア（MAX +{p0}）",
   "rankingUploadIncompleteTitle": "ランキングへのアップロードが完了しませんでした",
   "rankingUploadIncompleteLead": "スコアは更新・保存されました。ランキングへのアップロードはすべて完了していません。",
+  "rankingAwmcReauthorize": "ランキングへの送信には AWMC フォーラムの認証が必要です。QQ {qq} に紐づくフォーラムアカウントで再認証してください。アプリに戻り、同じアカウントを選んでデータを更新してください。再スキャンは不要です。",
+  "rankingAwmcMismatch": "フォーラムのアカウントが成績を更新したアカウントと異なります。元の連携は保持されています。ブラウザでアカウントを切り替えて再認証してください。",
   "participationTitle": "アカウントの利用制限",
   "participationNormal": "現在のアカウントに利用制限はありません。",
   "participationLogin": "現在のデータソースにログインしてから、もう一度お試しください。",
@@ -2427,8 +2429,6 @@
   "flowInTheOrderBPMMarkersAppearIn": "この譜面内でBPM指定が現れる順",
   "chartBpmTimeRange": "譜面の時間区間",
   "chartMetronome": "メトロノーム",
-  "chartMetronomeSound": "メトロノーム音",
-  "chartMetronomeSoundUnavailable": "メトロノーム音を再生できません",
   "chartPlayerCreditDetails": "譜面解析とプレーヤーを提供。MIT ライセンス",
   "flowChangeIndex": "変更順",
   "flowPlayOnBilibili": "Bilibiliで再生",
@@ -6434,11 +6434,10 @@
   "livePortraitVoiceGroupGenre": "ジャンル紹介",
   "livePortraitVoiceGroupGameplay": "開始・プレイ中ボイス",
   "livePortraitVoiceGroupSystem": "案内・日常セリフ",
-  "livePortraitVoiceCueItem": "ボイス #{index}（{code}）",
+  "livePortraitVoiceCueItem": "ボイス #{index}",
   "@livePortraitVoiceCueItem": {
     "placeholders": {
-      "index": { "type": "int" },
-      "code": { "type": "String" }
+      "index": { "type": "int" }
     }
   },
   "scoreChangeHomeCardTitle": "前回の同期から",
@@ -6513,5 +6512,275 @@
   "logViewerPrivacyHint": "今回と前回のアプリ内マスク済みログを表示します。共有時は「診断要約をコピー」を優先してください。",
   "issueCommentDeleteConfirmTitle": "この返信を削除しますか？",
   "issueCommentDeleteConfirmBody": "削除すると元に戻せません。この返信を引用した他プレイヤーの返信は残り、引用表示のみ解除されます。",
-  "issueCommentDeletedToast": "返信を削除しました"
+  "issueCommentDeletedToast": "返信を削除しました",
+  "livePortraitHomeStyleTitle": "ホーム表示スタイル",
+  "livePortraitHomeStyleStageDrawer": "ステージ",
+  "livePortraitHomeStyleStageDrawerDesc": "上部に立ち絵を大きく表示し、下部のドロワーに Rating・同期・検索をまとめます。",
+  "livePortraitHomeStyleFullscreenHud": "ロビー HUD",
+  "livePortraitHomeStyleFullscreenHudDesc": "ほぼ全画面の立ち絵に操作アイコンと半透明 HUD を重ねて表示します。",
+  "livePortraitHomeStyleHeroHeader": "ヒーローヘッダー",
+  "livePortraitHomeStyleHeroHeaderDesc": "上部にバストアップと Rating を並べ、下部は従来の縦スクロールを維持します。",
+  "livePortraitHomeHideUi": "UI を隠す",
+  "livePortraitHomeShowUi": "UI を表示",
+  "livePortraitHomeExpandFavoritesHint": "上にスワイプでお気に入り",
+  "livePortraitHomeStyleChangedToast": "ホーム表示を「{style}」に切り替えました",
+  "@livePortraitHomeStyleChangedToast": {
+    "placeholders": {
+      "style": {
+        "type": "String"
+      }
+    }
+  },
+  "homeServerAllGood": "正常",
+  "homeServerPartialIssue": "一部異常",
+  "issueStatusPartial": "一部採用",
+  "issueStatusDeferred": "保留",
+  "issueVerificationVerified": "実機確認済",
+  "issueVerificationUnverified": "実機未確認",
+  "issueVerificationChangeTitle": "実機確認状態を更新",
+  "issueVerificationToggleVerified": "実機確認済にする",
+  "issueVerificationToggleUnverified": "実機未確認にする",
+  "issueVerificationEventLabel": "実機確認: {from} → {to}",
+  "@issueVerificationEventLabel": {
+    "placeholders": {
+      "from": {"type": "String"},
+      "to": {"type": "String"}
+    }
+  },
+  "issueFilterCollapse": "絞り込みを閉じる",
+  "issueFilterExpand": "絞り込みを開く",
+  "issueFilterSummaryCount": "絞り込み ({count})",
+  "@issueFilterSummaryCount": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "issueDraftSavedToast": "下書きを保存しました",
+  "issueDraftRestoredBanner": "保存した下書きを復元しました",
+  "issueDraftClear": "下書きを削除",
+  "issueDraftClearedToast": "下書きを削除しました",
+  "issueDraftExitTitle": "入力内容を保存しますか？",
+  "issueDraftExitBody": "テキストと選択内容を端末に保存し、次回自動で入力します（診断ログと未アップロード画像は除外されます）。",
+  "issueDraftSaveAndLeave": "保存して戻る",
+  "issueDraftDiscardAndLeave": "破棄して戻る",
+  "issueDraftContinueEditing": "入力を続ける",
+  "issueTemplateNotice": "迅速に調査・検討するため、テンプレートの各項目を入力してください。パスワードやトークン、QR コード原文は含めないでください。",
+  "issueTemplateBugLocationLabel": "発生場所",
+  "issueTemplateBugLocationHint": "例：楽曲詳細 → コミュニティ → 譜面評価",
+  "issueTemplateBugFrequencyLabel": "発生頻度",
+  "issueTemplateBugFreqAlways": "毎回発生",
+  "issueTemplateBugFreqOften": "頻繁に発生",
+  "issueTemplateBugFreqSometimes": "たまに発生",
+  "issueTemplateBugFreqOnce": "一度だけ",
+  "issueTemplateBugFreqUnknown": "不明",
+  "issueTemplateBugActualLabel": "問題の内容",
+  "issueTemplateBugActualHint": "実際に起きた現象やエラー文を記入してください（8文字以上）",
+  "issueTemplateBugStepsLabel": "再現手順",
+  "issueTemplateBugStepsHint": "操作順に入力してください：\n1. 〜を開く\n2. 〜をタップ\n（6文字以上）",
+  "issueTemplateBugExpectedLabel": "期待される動作",
+  "issueTemplateBugExpectedHint": "本来どうなるべきかを記入してください（4文字以上）",
+  "issueTemplateBugAdditionalLabel": "補足情報（任意）",
+  "issueTemplateBugAdditionalHint": "例：通信環境、アカウント/言語切替、同期先とルート",
+  "issueTemplateFeatureUseCaseLabel": "利用シーンと課題",
+  "issueTemplateFeatureUseCaseHint": "どのような場面で必要ですか？今の不便さを教えてください（10文字以上）",
+  "issueTemplateFeatureExpectedLabel": "希望する動作",
+  "issueTemplateFeatureExpectedHint": "何ができるようになってほしいですか？具体例があると助かります（10文字以上）",
+  "issueTemplateFeatureEntryLabel": "希望の導線・操作（任意）",
+  "issueTemplateFeatureEntryHint": "どの画面に配置してほしいか、使い方のイメージ",
+  "issueTemplateFeatureRefsLabel": "代替手段・参考情報（任意）",
+  "issueTemplateFeatureRefsHint": "現在の代替方法や参考リンクなど",
+  "issueTemplateOtherTopicLabel": "対象モジュール・件名",
+  "issueTemplateOtherTopicHint": "例：用語の提案、譜面作者情報の修正など",
+  "issueTemplateOtherDetailLabel": "詳細説明",
+  "issueTemplateOtherDetailHint": "確認しやすいよう具体的に記入してください（10文字以上）",
+  "issueTemplateFieldTooShort": "{field}は {min} 文字以上で入力してください",
+  "@issueTemplateFieldTooShort": {
+    "placeholders": {
+      "field": {"type": "String"},
+      "min": {"type": "int"}
+    }
+  },
+  "rivalSetAction": "ライバルに登録",
+  "rivalUpdateSnapshotAction": "ライバル記録を更新",
+  "rivalSavedToast": "「{name}」のライバル記録を保存しました",
+  "@rivalSavedToast": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "rivalManageTitle": "ライバル管理",
+  "rivalManageEmpty": "登録済みライバルはありません。フレンド比較後に「ライバルに登録」すると、譜面詳細でオフライン比較できます。",
+  "rivalManageSubtitle": "最大 5 人まで端末に保存。譜面詳細を開く際に通信は発生しません。",
+  "rivalManageChartCount": "{count} 譜面",
+  "@rivalManageChartCount": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "rivalRemoveAction": "削除",
+  "rivalRemovedToast": "ライバルを削除しました",
+  "rivalSectionTitle": "ライバル比較",
+  "rivalAhead": "リード",
+  "rivalBehind": "ビハインド",
+  "rivalTie": "同点",
+  "rivalSnapshotHint": "ローカル記録 · タップで比較",
+  "lastPlaySectionTitle": "前回のプレイ記録",
+  "lastPlaySourceRecent": "最近のプレイ",
+  "lastPlaySourceLxnsHistory": "落雪履歴",
+  "lastPlaySourceLocalHistory": "ローカル記録",
+  "lastPlaySourceManual": "手動入力",
+  "lastPlayExpandMore": "さらに {count} 件表示",
+  "@lastPlayExpandMore": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "lastPlayCollapse": "記録を閉じる",
+  "lastPlayCoverageHint": "この端末に同期・保存済みの記録のみ表示",
+  "communityTabMine": "マイサークル",
+  "communityTabSquare": "サークル広場",
+  "communityQrReasonNote": "筐体サークル API は毎回最新の本人 QR コードが必要なため、スキャン不要の取得には対応していません。",
+  "communitySquareReadonlyNotice": "メンバー一覧や個人 ID を含まない公開概要のみを表示します（読み取り専用）。プレイヤーが QR で照会すると自動更新されます。",
+  "communitySquareSearchHint": "サークル名または ID を検索",
+  "communitySquareEmpty": "収録済みのサークル概要はまだありません",
+  "communitySquareSearchEmpty": "一致するサークルが見つかりません",
+  "communitySquareLoadFailed": "サークル広場を読み込めませんでした。しばらくしてからお試しください。",
+  "communitySquareUpdatedAt": "更新: {time}",
+  "@communitySquareUpdatedAt": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "communitySquareRankTitle": "収録サークル順位（閲覧専用）",
+  "csvExportRatingTrend": "Rating 推移 CSV を書き出し",
+  "csvImportHistory": "CSV 履歴を読み込み",
+  "csvExportPlays": "現在の記録を CSV 出力",
+  "csvExportSuccess": "CSV を保存しました: {path}",
+  "@csvExportSuccess": {
+    "placeholders": {
+      "path": {"type": "String"}
+    }
+  },
+  "csvExportFallbackWarning": "共有ダウンロードフォルダに書き込めなかったためアプリ領域へ保存しました: {path}",
+  "@csvExportFallbackWarning": {
+    "placeholders": {
+      "path": {"type": "String"}
+    }
+  },
+  "csvExportFailed": "CSV の書き出しに失敗しました",
+  "csvExportNoData": "書き出す記録がありません",
+  "csvImportPreviewTitle": "CSV を読み込みますか？",
+  "csvImportKindRating": "Rating 推移",
+  "csvImportKindPlays": "プレイ履歴",
+  "csvImportKindUnknown": "認識できない CSV ヘッダー",
+  "csvImportSummary": "種別: {kind}\n有効: {valid} 件\nスキップ: {skipped} 件",
+  "@csvImportSummary": {
+    "placeholders": {
+      "kind": {"type": "String"},
+      "valid": {"type": "String"},
+      "skipped": {"type": "String"}
+    }
+  },
+  "csvImportRange": "期間: {start} 〜 {end}",
+  "@csvImportRange": {
+    "placeholders": {
+      "start": {"type": "String"},
+      "end": {"type": "String"}
+    }
+  },
+  "csvImportConfirm": "マージして読み込み",
+  "csvImportSuccessRating": "Rating 記録を {count} 件マージしました",
+  "@csvImportSuccessRating": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "csvImportSuccessPlays": "プレイ記録を {count} 件マージしました",
+  "@csvImportSuccessPlays": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "csvImportNoValidRows": "読み込める有効な行がありません。ヘッダーと形式を確認してください。",
+  "csvImportFailed": "CSV の読み込みに失敗しました。UTF-8 形式か確認してください。",
+  "csvImportWrongKindPlays": "プレイ履歴の CSV ファイルを選択してください（Rating 推移は Rating 履歴画面で読み込んでください）。",
+  "csvImportWrongKindRating": "Rating 推移の CSV ファイルを選択してください。",
+  "scoreResultPreviewTitle": "リザルト画面プレビュー",
+  "scoreResultPreviewSubtitle": "筐体風リザルト画像を作成。サブモニターの背景・プレート、パートナー立ち絵、任意の判定詳細に対応",
+  "scoreResultShortLabel": "リザルト",
+  "scoreResultTabScore": "楽曲・スコア",
+  "scoreResultTabStyle": "見た目・キャラ",
+  "scoreResultTabDetails": "詳細・文字",
+  "scoreResultLayoutDualCabinet": "上下筐体風",
+  "scoreResultLayoutSquare": "1:1 画面",
+  "scoreResultLayoutCircle": "透過円形",
+  "scoreResultLoadBest": "自己ベストを反映",
+  "scoreResultLoadLastPlay": "前回の記録を反映",
+  "scoreResultNoLastPlay": "この譜面のローカル記録がありません",
+  "scoreResultEditSubMonitor": "上画面を編集（背景・プレート）",
+  "scoreResultPartnerPicker": "パートナー立ち絵を選択",
+  "scoreResultUseMascot": "内蔵マスコットを使用",
+  "scoreResultPartnerSearchHint": "パートナー名または ID を検索",
+  "scoreResultDetailsToggle": "判定詳細と Fast/Late を表示",
+  "scoreResultDetailsNotice": "スコアツールには単発の判定詳細や Fast/Late が含まれないため既定では非表示です。必要な場合のみ手動で入力してください。",
+  "scoreResultTopTableToggle": "上画面に判定表を重ねる",
+  "scoreResultBottomAction": "下部ボタン表記",
+  "scoreResultNewRecord": "新記録バッジを表示",
+  "scoreResultPreviousBest": "更新前の自己ベスト",
+  "scoreResultDxDelta": "でらっくすスコア差分（任意）",
+  "scoreResultRatingDelta": "Rating 変動（任意）",
+  "scoreResultVersionText": "筐体バージョン表記",
+  "scoreResultFullscreen": "全画面",
+  "scoreResultExport": "書き出し",
+  "scoreResultSavedDraft": "下書きを自動保存しました",
+  "nextPlayScopeSharedShort": "共有",
+  "nextPlayScopeIsolatedShort": "個別",
+  "nextPlayScopeLinkedShort": "連携",
+  "nextPlayScopeButtonTooltip": "キューの帰属とアカウント分離",
+  "nextPlayScopeSheetTitle": "キューの帰属とアカウント分離",
+  "nextPlayScopeCurrentAccount": "現在のアカウント：{account}",
+  "nextPlayScopeNoNamedAccount": "まだアカウントが連携されていないため、共有キューを使用しています。ログインまたは同期すると、アカウントごとに個別管理や連携共有ができます。",
+  "nextPlayScopeSharedTitle": "共有キュー（デフォルト）",
+  "nextPlayScopeSharedSubtitleEmpty": "個別設定されていないアカウントはこのキューを共有します（現在 {count} 曲）",
+  "nextPlayScopeSharedSubtitleMembers": "現在 {count} 曲 · 共有中：{members}",
+  "nextPlayScopeIsolatedTitle": "個別キュー（このアカウントのみ）",
+  "nextPlayScopeIsolatedSubtitle": "他のアカウントと完全に分離し、目標達成率の混在を防ぎます",
+  "nextPlayScopeIsolatedActiveSubtitle": "現在の個別キューは {count} 曲です（このアカウントのみ表示）",
+  "nextPlayScopeLinkedSectionTitle": "他のアカウントと連携共有",
+  "nextPlayScopeLinkedBucketSubtitle": "現在 {count} 曲 · タップしてこのキューを共有",
+  "nextPlayScopeLinkedBucketCurrent": "現在使用中 · {count} 曲",
+  "nextPlayScopeLinkedHint": "デフォルトの「共有キュー」内のアカウントは自動で共有されます。特定のアカウントだけを組にして共有したい場合は、先に1つを「個別キュー」にしてから、別のアカウントに切り替えてここで選択してください。",
+  "nextPlayScopeIsolateDialogTitle": "個別キューを有効化",
+  "nextPlayScopeIsolateDialogBody": "現在のキューには {count} 曲あります。個別キューをどのように初期化しますか？",
+  "nextPlayScopeIsolateBlank": "空のキューで開始",
+  "nextPlayScopeIsolateCopy": "現在のキューをコピー",
+  "nextPlayScopeLeaveDialogTitle": "現在の個別キューの処理",
+  "nextPlayScopeLeaveDialogBody": "この個別キューはこのアカウントのみが使用しており、{count} 曲含まれています。切り替え後、これらの曲をどうしますか？",
+  "nextPlayScopeLeaveMerge": "切り替え先に統合",
+  "nextPlayScopeLeaveDiscard": "そのまま切り替え（破棄）",
+  "nextPlayScopeSwitchedShared": "共有キューに切り替えました",
+  "nextPlayScopeSwitchedIsolated": "このアカウントの個別キューを有効にしました",
+  "nextPlayScopeSwitchedLinked": "指定したキューと連携共有しました",
+  "nextPlayScopeSwitchFailed": "キューの帰属を切り替えられませんでした。空き容量を確認して再試行してください",
+  "cabinetAppearanceCachedTitle": "筐体コーデのローカルキャッシュがあります",
+  "cabinetAppearanceCachedSubtitle": "前回取得：{time}。再スキャンせずにそのまま利用できます",
+  "cabinetAppearanceUseCached": "キャッシュを使う",
+  "livePortraitOwnedBadge": "所持済み",
+  "livePortraitEquippedBadge": "筐体で装備中",
+  "livePortraitFilterAll": "すべて",
+  "livePortraitFilterOwned": "所持済み ({count})",
+  "livePortraitUseEquippedAction": "装備中のパートナーへ",
+  "livePortraitSyncOwnedHint": "所持コレクションや筐体コーデを同期すると、所持済み・装備中を自動表示できます",
+  "livePortraitGoSyncOwned": "同期へ",
+  "livePortraitHomePartnerModeTitle": "ホーム表示パートナーの選択元",
+  "livePortraitHomePartnerModeManual": "手動指定",
+  "livePortraitHomePartnerModeManualDesc": "下で選んだパートナーを固定表示します",
+  "livePortraitHomePartnerModeFollow": "装備中に追従",
+  "livePortraitHomePartnerModeFollowDesc": "筐体で装備中のパートナーを自動表示します（未取得時は手動指定を使用）",
+  "livePortraitHomePartnerModeRotate": "所持済みで切替",
+  "livePortraitHomePartnerModeRotateDesc": "ホームを開くたびに「所持済みかつ取得済み」のパートナーから切り替えます",
+  "livePortraitEquippedNotDownloadedHint": "装備中のパートナー「{name}」はまだダウンロードされていません。下から取得して使えます",
+  "livePortraitDownloadEquippedButton": "装備中パートナーを取得",
+  "livePortraitCabinetJumpBadge": "動く立ち絵",
+  "livePortraitEquippedSwitchedToast": "装備中のパートナーに切り替えました：{name}"
 }

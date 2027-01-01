@@ -716,6 +716,8 @@
   "flowDXScoreMAXOverP0": "DX分數（MAX +{p0}）",
   "rankingUploadIncompleteTitle": "排行榜上傳未完成",
   "rankingUploadIncompleteLead": "成績已重新整理並儲存。本次排行榜上傳未全部完成。",
+  "rankingAwmcReauthorize": "排行榜上傳需要有效的 AWMC 論壇授權。請使用 QQ {qq} 對應的論壇帳號重新授權，返回後選擇同一帳號，再重新整理資料。無需重新掃碼。",
+  "rankingAwmcMismatch": "論壇帳號與本次查分帳號不一致，已保留原綁定。請在瀏覽器切換至對應的論壇帳號後重新授權。",
   "participationTitle": "帳號參與權限",
   "participationNormal": "目前帳號沒有參與限制。",
   "participationLogin": "請先登入目前的資料來源帳號，再試一次。",
@@ -2427,8 +2429,6 @@
   "flowInTheOrderBPMMarkersAppearIn": "按當前譜面中 BPM 標記的出現順序",
   "chartBpmTimeRange": "譜面時間區間",
   "chartMetronome": "節拍器",
-  "chartMetronomeSound": "節拍聲",
-  "chartMetronomeSoundUnavailable": "節拍聲暫不可用",
   "chartPlayerCreditDetails": "提供譜面解析與播放器，採用 MIT 授權",
   "flowChangeIndex": "變化序號",
   "flowPlayOnBilibili": "B站播放",
@@ -6434,11 +6434,10 @@
   "livePortraitVoiceGroupGenre": "選曲分類播報",
   "livePortraitVoiceGroupGameplay": "開局與判定語音",
   "livePortraitVoiceGroupSystem": "機台引導與日常台詞",
-  "livePortraitVoiceCueItem": "語音 #{index}（{code}）",
+  "livePortraitVoiceCueItem": "語音 #{index}",
   "@livePortraitVoiceCueItem": {
     "placeholders": {
-      "index": { "type": "int" },
-      "code": { "type": "String" }
+      "index": { "type": "int" }
     }
   },
   "scoreChangeHomeCardTitle": "上次同步變化",
@@ -6513,5 +6512,275 @@
   "logViewerPrivacyHint": "僅顯示本次與上次工作階段的應用內部脫敏日誌；如需外傳，建議優先使用「複製診斷摘要」。",
   "issueCommentDeleteConfirmTitle": "刪除這則回覆？",
   "issueCommentDeleteConfirmBody": "刪除後無法復原；其他玩家引用該則的回覆會保留，僅清除引用摘要。",
-  "issueCommentDeletedToast": "回覆已刪除"
+  "issueCommentDeletedToast": "回覆已刪除",
+  "livePortraitHomeStyleTitle": "搭檔首頁樣式",
+  "livePortraitHomeStyleStageDrawer": "沉浸舞台",
+  "livePortraitHomeStyleStageDrawerDesc": "上半大舞台完整展示立繪，下半抽屜保留 Rating、同步與搜尋，上滑展開常用。",
+  "livePortraitHomeStyleFullscreenHud": "全螢幕大廳",
+  "livePortraitHomeStyleFullscreenHudDesc": "近全螢幕立繪搭配懸浮工具與精簡 HUD，適合觀賞與互動。",
+  "livePortraitHomeStyleHeroHeader": "英雄頭圖",
+  "livePortraitHomeStyleHeroHeaderDesc": "頂部右側半身特寫與左側 Rating 疊放，下方延續原有直滑版面。",
+  "livePortraitHomeHideUi": "隱藏介面",
+  "livePortraitHomeShowUi": "顯示介面",
+  "livePortraitHomeExpandFavoritesHint": "上滑展開常用收藏",
+  "livePortraitHomeStyleChangedToast": "已切換首頁樣式為「{style}」",
+  "@livePortraitHomeStyleChangedToast": {
+    "placeholders": {
+      "style": {
+        "type": "String"
+      }
+    }
+  },
+  "homeServerAllGood": "一切正常",
+  "homeServerPartialIssue": "部分異常",
+  "issueStatusPartial": "部分採納",
+  "issueStatusDeferred": "暫緩",
+  "issueVerificationVerified": "已實機驗證",
+  "issueVerificationUnverified": "未實機驗證",
+  "issueVerificationChangeTitle": "實機驗證狀態更新",
+  "issueVerificationToggleVerified": "標記已實機驗證",
+  "issueVerificationToggleUnverified": "標記未實機驗證",
+  "issueVerificationEventLabel": "實機驗證狀態：{from} → {to}",
+  "@issueVerificationEventLabel": {
+    "placeholders": {
+      "from": {"type": "String"},
+      "to": {"type": "String"}
+    }
+  },
+  "issueFilterCollapse": "收合篩選",
+  "issueFilterExpand": "展開篩選",
+  "issueFilterSummaryCount": "篩選 ({count})",
+  "@issueFilterSummaryCount": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "issueDraftSavedToast": "已儲存回報草稿",
+  "issueDraftRestoredBanner": "已為你恢復上次儲存的草稿",
+  "issueDraftClear": "清空草稿",
+  "issueDraftClearedToast": "已清空草稿",
+  "issueDraftExitTitle": "儲存目前填寫內容？",
+  "issueDraftExitBody": "返回後可保留已填寫的文字與選項（不包含私密排查日誌與未上傳的圖片），下次進入時自動填入。",
+  "issueDraftSaveAndLeave": "儲存並離開",
+  "issueDraftDiscardAndLeave": "放棄並離開",
+  "issueDraftContinueEditing": "繼續填寫",
+  "issueTemplateNotice": "請依範本填寫關鍵資訊，協助更快定位問題或評估建議。請勿填入密碼、Token 或 QR Code 原文。",
+  "issueTemplateBugLocationLabel": "出現位置",
+  "issueTemplateBugLocationHint": "例如：歌曲詳情 → 社群 → 譜面評分",
+  "issueTemplateBugFrequencyLabel": "出現頻率",
+  "issueTemplateBugFreqAlways": "每次出現",
+  "issueTemplateBugFreqOften": "經常出現",
+  "issueTemplateBugFreqSometimes": "偶爾出現",
+  "issueTemplateBugFreqOnce": "只出現過一次",
+  "issueTemplateBugFreqUnknown": "不清楚",
+  "issueTemplateBugActualLabel": "問題描述",
+  "issueTemplateBugActualHint": "實際發生了什麼？若有錯誤視窗請盡量寫明原文（至少 8 字）",
+  "issueTemplateBugStepsLabel": "重現步驟",
+  "issueTemplateBugStepsHint": "依操作順序填寫，例如：\n1. 開啟...\n2. 點擊...\n（暫不確定請寫明發生前操作，至少 6 字）",
+  "issueTemplateBugExpectedLabel": "預期表現",
+  "issueTemplateBugExpectedHint": "正常情況下應該出現什麼結果？（至少 4 字）",
+  "issueTemplateBugAdditionalLabel": "補充資訊（選填）",
+  "issueTemplateBugAdditionalHint": "例如：網路環境、是否剛切換帳號或語言、同步平台與線路",
+  "issueTemplateFeatureUseCaseLabel": "使用情境與痛點",
+  "issueTemplateFeatureUseCaseHint": "你在什麼情況下需要它？目前遇到了什麼不便？（至少 10 字）",
+  "issueTemplateFeatureExpectedLabel": "期望實現效果",
+  "issueTemplateFeatureExpectedHint": "希望它完成什麼？可以舉一個具體例子（至少 10 字）",
+  "issueTemplateFeatureEntryLabel": "建議入口或操作方式（選填）",
+  "issueTemplateFeatureEntryHint": "希望放在哪個頁面？大概怎樣使用？",
+  "issueTemplateFeatureRefsLabel": "替代辦法或參考資料（選填）",
+  "issueTemplateFeatureRefsHint": "目前的替代做法，或同類功能的參考連結與說明",
+  "issueTemplateOtherTopicLabel": "涉及模組或主題",
+  "issueTemplateOtherTopicHint": "例如：詞條建議、譜師資料修正、其他說明",
+  "issueTemplateOtherDetailLabel": "詳細說明",
+  "issueTemplateOtherDetailHint": "請盡量完整描述你的想法或核實資訊（至少 10 字）",
+  "issueTemplateFieldTooShort": "{field}至少需要 {min} 個字",
+  "@issueTemplateFieldTooShort": {
+    "placeholders": {
+      "field": {"type": "String"},
+      "min": {"type": "int"}
+    }
+  },
+  "rivalSetAction": "設為對戰好友",
+  "rivalUpdateSnapshotAction": "更新對戰快照",
+  "rivalSavedToast": "已儲存「{name}」的對戰快照",
+  "@rivalSavedToast": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "rivalManageTitle": "對戰好友管理",
+  "rivalManageEmpty": "尚未儲存對戰好友，對比成績後點擊「設為對戰好友」即可於譜面詳情離線顯示。",
+  "rivalManageSubtitle": "最多儲存 5 位；僅使用本機對比快照，進入譜面詳情不會發起網路請求。",
+  "rivalManageChartCount": "{count} 張譜面",
+  "@rivalManageChartCount": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "rivalRemoveAction": "移除",
+  "rivalRemovedToast": "已移除對戰好友",
+  "rivalSectionTitle": "對戰好友對比",
+  "rivalAhead": "領先",
+  "rivalBehind": "落後",
+  "rivalTie": "持平",
+  "rivalSnapshotHint": "本機快照 · 點此對比",
+  "lastPlaySectionTitle": "上次遊玩紀錄",
+  "lastPlaySourceRecent": "最近遊玩",
+  "lastPlaySourceLxnsHistory": "落雪歷史",
+  "lastPlaySourceLocalHistory": "本機紀錄",
+  "lastPlaySourceManual": "手動錄入",
+  "lastPlayExpandMore": "展開近 {count} 筆",
+  "@lastPlayExpandMore": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "lastPlayCollapse": "收合紀錄",
+  "lastPlayCoverageHint": "僅顯示本機已同步或快取到的紀錄",
+  "communityTabMine": "我的社團",
+  "communityTabSquare": "社團廣場",
+  "communityQrReasonNote": "機台社團介面要求即時本人 QR Code，不支援免掃碼一鍵查詢。",
+  "communitySquareReadonlyNotice": "僅顯示唯讀社團公開摘要，不含成員名單或個人識別；玩家透過 QR Code 查詢社團後將自動更新公開概要。",
+  "communitySquareSearchHint": "搜尋社團名稱或 ID",
+  "communitySquareEmpty": "暫無已收錄的社團摘要",
+  "communitySquareSearchEmpty": "找不到符合的社團",
+  "communitySquareLoadFailed": "暫時無法載入社團廣場，請稍後再試",
+  "communitySquareUpdatedAt": "更新於 {time}",
+  "@communitySquareUpdatedAt": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "communitySquareRankTitle": "已知社團排名（唯讀）",
+  "csvExportRatingTrend": "匯出 Rating 趨勢 CSV",
+  "csvImportHistory": "匯入 CSV 歷史",
+  "csvExportPlays": "匯出目前紀錄 CSV",
+  "csvExportSuccess": "已匯出 CSV：{path}",
+  "@csvExportSuccess": {
+    "placeholders": {
+      "path": {"type": "String"}
+    }
+  },
+  "csvExportFallbackWarning": "公共下載目錄不可寫入，已改為儲存至應用目錄：{path}",
+  "@csvExportFallbackWarning": {
+    "placeholders": {
+      "path": {"type": "String"}
+    }
+  },
+  "csvExportFailed": "匯出 CSV 失敗，請稍後再試",
+  "csvExportNoData": "目前沒有可匯出的紀錄",
+  "csvImportPreviewTitle": "確認匯入 CSV？",
+  "csvImportKindRating": "Rating 趨勢",
+  "csvImportKindPlays": "遊玩歷史",
+  "csvImportKindUnknown": "無法識別的 CSV 標頭",
+  "csvImportSummary": "識別類型：{kind}\n有效紀錄：{valid} 筆\n略過異常：{skipped} 筆",
+  "@csvImportSummary": {
+    "placeholders": {
+      "kind": {"type": "String"},
+      "valid": {"type": "String"},
+      "skipped": {"type": "String"}
+    }
+  },
+  "csvImportRange": "時間範圍：{start} 至 {end}",
+  "@csvImportRange": {
+    "placeholders": {
+      "start": {"type": "String"},
+      "end": {"type": "String"}
+    }
+  },
+  "csvImportConfirm": "確認合併匯入",
+  "csvImportSuccessRating": "已合併匯入 {count} 筆 Rating 紀錄",
+  "@csvImportSuccessRating": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "csvImportSuccessPlays": "已合併匯入 {count} 筆遊玩紀錄",
+  "@csvImportSuccessPlays": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "csvImportNoValidRows": "沒有可匯入的有效紀錄，請檢查標頭與資料格式",
+  "csvImportFailed": "讀取或匯入 CSV 失敗，請檢查檔案編碼是否為 UTF-8",
+  "csvImportWrongKindPlays": "請選擇遊玩歷史 CSV 檔案（或前往 Rating 歷史匯入趨勢 CSV）",
+  "csvImportWrongKindRating": "請選擇 Rating 趨勢 CSV 檔案",
+  "scoreResultPreviewTitle": "單曲結算預覽",
+  "scoreResultPreviewSubtitle": "模擬官機單曲結算畫面，支援連動副屏背景與姓名框、搭檔立繪及可選細項判定",
+  "scoreResultShortLabel": "結算",
+  "scoreResultTabScore": "樂曲與成績",
+  "scoreResultTabStyle": "樣式與搭檔",
+  "scoreResultTabDetails": "細項與文字",
+  "scoreResultLayoutDualCabinet": "雙屏官機",
+  "scoreResultLayoutSquare": "1:1 主屏",
+  "scoreResultLayoutCircle": "透明純圓",
+  "scoreResultLoadBest": "填入最佳成績",
+  "scoreResultLoadLastPlay": "填入上次遊玩",
+  "scoreResultNoLastPlay": "暫無該譜面的本機遊玩紀錄",
+  "scoreResultEditSubMonitor": "編輯上框副屏（背景/姓名框）",
+  "scoreResultPartnerPicker": "選擇搭檔立繪",
+  "scoreResultUseMascot": "使用內建吉祥物",
+  "scoreResultPartnerSearchHint": "搜尋搭檔名稱或 ID",
+  "scoreResultDetailsToggle": "顯示判定細項與快慢",
+  "scoreResultDetailsNotice": "查分器不包含單局判定細項與快慢數，預設留空；如需還原實拍效果，可手動開啟並錄入。",
+  "scoreResultTopTableToggle": "在副屏疊加明細表",
+  "scoreResultBottomAction": "底部按鈕文案",
+  "scoreResultNewRecord": "顯示新紀錄標籤",
+  "scoreResultPreviousBest": "原最佳達成率",
+  "scoreResultDxDelta": "DX 分差（可選）",
+  "scoreResultRatingDelta": "Rating 變動（可選）",
+  "scoreResultVersionText": "機台版本文字",
+  "scoreResultFullscreen": "全螢幕",
+  "scoreResultExport": "匯出",
+  "scoreResultSavedDraft": "已自動儲存草稿",
+  "nextPlayScopeSharedShort": "共用",
+  "nextPlayScopeIsolatedShort": "獨立",
+  "nextPlayScopeLinkedShort": "連動",
+  "nextPlayScopeButtonTooltip": "佇列歸屬與帳號隔離",
+  "nextPlayScopeSheetTitle": "佇列歸屬與帳號隔離",
+  "nextPlayScopeCurrentAccount": "目前帳號：{account}",
+  "nextPlayScopeNoNamedAccount": "目前尚未綁定具名帳號，暫統一使用共用佇列。登入或同步任意帳號後，可依帳號獨立隔離或連動共用。",
+  "nextPlayScopeSharedTitle": "共用佇列（預設）",
+  "nextPlayScopeSharedSubtitleEmpty": "未單獨隔離的帳號預設共用此佇列（目前 {count} 首）",
+  "nextPlayScopeSharedSubtitleMembers": "目前 {count} 首 · 共用帳號：{members}",
+  "nextPlayScopeIsolatedTitle": "獨立佇列（僅此帳號）",
+  "nextPlayScopeIsolatedSubtitle": "與其他帳號完全隔離，避免目標進度混淆",
+  "nextPlayScopeIsolatedActiveSubtitle": "目前獨立佇列共 {count} 首，僅此帳號可見",
+  "nextPlayScopeLinkedSectionTitle": "與其他帳號連動共用",
+  "nextPlayScopeLinkedBucketSubtitle": "目前 {count} 首 · 點擊與該佇列共用",
+  "nextPlayScopeLinkedBucketCurrent": "目前所在 · 共 {count} 首",
+  "nextPlayScopeLinkedHint": "預設「共用佇列」中的帳號已自動共用。如需將某幾個帳號單獨編為一組共用，先將其中一個設為「獨立佇列」，再切到另一個帳號在此選擇與其共用即可。",
+  "nextPlayScopeIsolateDialogTitle": "啟用獨立佇列",
+  "nextPlayScopeIsolateDialogBody": "目前佇列中有 {count} 首歌曲，希望如何初始化此帳號的獨立佇列？",
+  "nextPlayScopeIsolateBlank": "空白佇列開始",
+  "nextPlayScopeIsolateCopy": "複製目前佇列",
+  "nextPlayScopeLeaveDialogTitle": "處理原獨立佇列",
+  "nextPlayScopeLeaveDialogBody": "目前獨立佇列僅有此帳號使用，且包含 {count} 首歌曲。切換後希望如何處理這些歌曲？",
+  "nextPlayScopeLeaveMerge": "合併至目標佇列",
+  "nextPlayScopeLeaveDiscard": "直接切換（清空原佇列）",
+  "nextPlayScopeSwitchedShared": "已切換為共用佇列",
+  "nextPlayScopeSwitchedIsolated": "已啟用此帳號的獨立佇列",
+  "nextPlayScopeSwitchedLinked": "已與指定帳號連動共用佇列",
+  "nextPlayScopeSwitchFailed": "切換佇列歸屬失敗，請檢查儲存空間後重試",
+  "cabinetAppearanceCachedTitle": "已有本機機台裝扮快取",
+  "cabinetAppearanceCachedSubtitle": "上次讀取於 {time}，可直接沿用無需重新掃碼",
+  "cabinetAppearanceUseCached": "沿用快取",
+  "livePortraitOwnedBadge": "已擁有",
+  "livePortraitEquippedBadge": "機台裝備中",
+  "livePortraitFilterAll": "全部",
+  "livePortraitFilterOwned": "已擁有 ({count})",
+  "livePortraitUseEquippedAction": "切至機台裝備搭檔",
+  "livePortraitSyncOwnedHint": "同步已有收藏品或機台裝扮後，可標記已擁有與目前裝備搭檔",
+  "livePortraitGoSyncOwned": "前往同步",
+  "livePortraitHomePartnerModeTitle": "首頁展示搭檔來源",
+  "livePortraitHomePartnerModeManual": "手動指定",
+  "livePortraitHomePartnerModeManualDesc": "固定展示你在下方選取的搭檔",
+  "livePortraitHomePartnerModeFollow": "跟隨目前裝備",
+  "livePortraitHomePartnerModeFollowDesc": "自動符合機台目前裝備的搭檔（未下載時退回手動選取）",
+  "livePortraitHomePartnerModeRotate": "已擁有輪換",
+  "livePortraitHomePartnerModeRotateDesc": "每次進入首頁在「已擁有且已下載」的搭檔中輪換展示",
+  "livePortraitEquippedNotDownloadedHint": "機台目前裝備搭檔「{name}」尚未下載動態包，點擊下方按鈕即可下載啟用",
+  "livePortraitDownloadEquippedButton": "下載機台裝備搭檔",
+  "livePortraitCabinetJumpBadge": "動態立繪",
+  "livePortraitEquippedSwitchedToast": "已切換至機台目前裝備搭檔：{name}"
 }
