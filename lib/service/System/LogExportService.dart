@@ -51,9 +51,20 @@ class LogExportService {
   static final RegExp _phoneRegex =
       RegExp(r'(?:\+?86[- ]?)?1[3-9](?:[ -]?\d){9}');
   static final RegExp _diagnosticPriorityRegex = RegExp(
-    r'\[FlutterError\]|\[UnhandledError\]|Error|Exception|失败|超时|HTTP\s|cm-|status|sync|oauth|warn',
+    r'\[FlutterError\]|\[UnhandledError\]|\[AppError\]|\[HTTP\]|\[Crash\]|Error|Exception|失败|超时|异常|HTTP\s*[45]\d\d|cm-[0-9a-f]{6}-[0-9a-f]{4}|status|sync|oauth|warn',
     caseSensitive: false,
   );
+  static final RegExp _diagnosticNoiseRegex = RegExp(
+    r'\[Window\]\s*(?:安全区变化|窗口变化|补画后|生命周期)',
+  );
+  static final RegExp _diagnosticErrorKeepRegex = RegExp(
+    r'Error|Exception|失败|异常|崩溃',
+    caseSensitive: false,
+  );
+  static final RegExp _timestampPrefixRegex = RegExp(
+    r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?\s+',
+  );
+  static final RegExp _stackFrameRegex = RegExp(r'^#\d+\s+');
   final List<String> _lines = [];
   bool _installed = false;
   final _startedAt = DateTime.now();
@@ -77,11 +88,170 @@ class LogExportService {
     } catch (_) {}
   }
 
+  static String _stripTimestamp(String line) =>
+      line.replaceFirst(_timestampPrefixRegex, '');
+
+  /// 过滤低价值窗口/安全区噪声、压缩长调用栈，并折叠连续重复行。
+  static List<String> filterAndCompactLines(
+    Iterable<String> rawLines, {
+    int maxStackFrames = 4,
+    bool sanitizeSensitive = false,
+  }) {
+    final normalized = <String>[];
+    var stackFramesSeen = 0;
+    var omittedFrames = 0;
+
+    void flushOmittedFrames() {
+      if (omittedFrames > 0) {
+        normalized.add('... (省略其余 $omittedFrames 帧)');
+        omittedFrames = 0;
+      }
+      stackFramesSeen = 0;
+    }
+
+    for (final entry in rawLines) {
+      final splitLines =
+          entry.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
+      for (final rawLine in splitLines) {
+        final cleaned = rawLine.replaceAll(_controlCharsMultiline, '').trim();
+        if (cleaned.isEmpty) continue;
+        if (_diagnosticNoiseRegex.hasMatch(cleaned) &&
+            !_diagnosticErrorKeepRegex.hasMatch(cleaned)) {
+          continue;
+        }
+        if (_stackFrameRegex.hasMatch(cleaned)) {
+          stackFramesSeen++;
+          if (maxStackFrames >= 0 && stackFramesSeen > maxStackFrames) {
+            omittedFrames++;
+            continue;
+          }
+        } else {
+          flushOmittedFrames();
+        }
+        String line;
+        if (sanitizeSensitive) {
+          if (_sensitiveLineRegex.hasMatch(cleaned) || cleaned.contains('@')) {
+            line = '[敏感行已隐藏]';
+          } else {
+            line = SensitiveRedactor.redact(cleaned)
+                .replaceAll(_phoneRegex, '[手机号已隐藏]');
+          }
+        } else {
+          line = SensitiveRedactor.redact(cleaned);
+        }
+        if (line.length > 500) {
+          line = '${line.substring(0, 500)}…';
+        }
+        normalized.add(line);
+      }
+    }
+    flushOmittedFrames();
+    if (normalized.isEmpty) return const [];
+
+    // 折叠连续重复行（忽略行首 ISO 时间戳），保留最新一条并标注重复次数。
+    final compacted = <String>[];
+    String? prevKey;
+    String? lastLine;
+    var repeatCount = 0;
+
+    void flushRepeat() {
+      if (lastLine == null) return;
+      compacted.add(
+        repeatCount > 1 ? '$lastLine (重复 $repeatCount 次)' : lastLine!,
+      );
+      prevKey = null;
+      lastLine = null;
+      repeatCount = 0;
+    }
+
+    for (final line in normalized) {
+      final key = _stripTimestamp(line);
+      if (prevKey == key) {
+        lastLine = line;
+        repeatCount++;
+      } else {
+        flushRepeat();
+        prevKey = key;
+        lastLine = line;
+        repeatCount = 1;
+      }
+    }
+    flushRepeat();
+    return compacted;
+  }
+
+  static List<String> _selectPrioritized(
+    List<String> lines, {
+    required int maxLines,
+    required double priorityShare,
+  }) {
+    if (lines.length <= maxLines) return lines;
+    final priorityBudget = (maxLines * priorityShare).floor().clamp(1, maxLines);
+    final tailCount = (maxLines - priorityBudget).clamp(0, maxLines);
+    final splitIndex = lines.length - tailCount;
+    final priorityIndices = <int>[];
+    for (var i = splitIndex - 1;
+        i >= 0 && priorityIndices.length < priorityBudget;
+        i--) {
+      if (_diagnosticPriorityRegex.hasMatch(lines[i])) {
+        priorityIndices.add(i);
+      }
+    }
+    priorityIndices.sort();
+    final selected = <String>[
+      for (final idx in priorityIndices) lines[idx],
+      ...lines.sublist(splitIndex),
+    ];
+    if (selected.length < maxLines) {
+      // 高优先级行不足时，用末尾窗口之前最近的行补齐上下文。
+      final used = priorityIndices.toSet();
+      final fill = <int>[];
+      for (var i = splitIndex - 1;
+          i >= 0 && selected.length + fill.length < maxLines;
+          i--) {
+        if (!used.contains(i)) fill.add(i);
+      }
+      if (fill.isNotEmpty) {
+        final merged = <int>[...priorityIndices, ...fill]..sort();
+        return [
+          for (final idx in merged) lines[idx],
+          ...lines.sublist(splitIndex),
+        ];
+      }
+    }
+    return selected;
+  }
+
   /// 返回最近若干条已脱敏的内存日志，供复制排查信息附带。
   List<String> recentLines({int maxLines = 15}) {
     if (_lines.isEmpty || maxLines <= 0) return const [];
     final start = _lines.length > maxLines ? _lines.length - maxLines : 0;
     return List<String>.unmodifiable(_lines.sublist(start));
+  }
+
+  /// 返回精简、去噪并优先突出网络请求与页面错误的最近诊断日志。
+  List<String> recentDiagnosticLines({int maxLines = 20}) {
+    if (_lines.isEmpty || maxLines <= 0) return const [];
+    final compacted = filterAndCompactLines(_lines, maxStackFrames: 4);
+    if (compacted.isEmpty) return const [];
+    return List<String>.unmodifiable(
+      _selectPrioritized(compacted, maxLines: maxLines, priorityShare: 0.6),
+    );
+  }
+
+  @visibleForTesting
+  void appendForTest(String message) {
+    final safe = redact(message);
+    final line = '${DateTime.now().toIso8601String()} $safe';
+    _lines.add(line);
+    _characters += line.length;
+  }
+
+  @visibleForTesting
+  void resetForTest() {
+    _lines.clear();
+    _characters = 0;
+    _previousSession = '';
   }
 
   /// 提取最近具有排查价值的已脱敏日志片段，供问题上报预览与提交共用。
@@ -106,51 +276,18 @@ class LogExportService {
     rawCandidates.addAll(_lines);
     if (rawCandidates.isEmpty) return '';
 
-    final sanitized = <String>[];
-    for (final entry in rawCandidates) {
-      final splitLines =
-          entry.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
-      for (final rawLine in splitLines) {
-        final cleaned = rawLine.replaceAll(_controlCharsMultiline, '').trim();
-        if (cleaned.isEmpty) continue;
-        String safeLine;
-        if (_sensitiveLineRegex.hasMatch(cleaned) || cleaned.contains('@')) {
-          safeLine = '[敏感行已隐藏]';
-        } else {
-          safeLine = SensitiveRedactor.redact(cleaned)
-              .replaceAll(_phoneRegex, '[手机号已隐藏]');
-        }
-        if (safeLine.length > 500) {
-          safeLine = '${safeLine.substring(0, 500)}…';
-        }
-        sanitized.add(safeLine);
-      }
-    }
+    final sanitized = filterAndCompactLines(
+      rawCandidates,
+      maxStackFrames: 6,
+      sanitizeSensitive: true,
+    );
     if (sanitized.isEmpty) return '';
 
-    List<String> selected;
-    if (sanitized.length <= maxLines) {
-      selected = sanitized;
-    } else {
-      final tailCount = (maxLines * 0.8).floor().clamp(1, maxLines);
-      final priorityBudget = maxLines - tailCount;
-      final splitIndex = sanitized.length - tailCount;
-      final priorityIndices = <int>[];
-      if (priorityBudget > 0) {
-        for (var i = splitIndex - 1;
-            i >= 0 && priorityIndices.length < priorityBudget;
-            i--) {
-          if (_diagnosticPriorityRegex.hasMatch(sanitized[i])) {
-            priorityIndices.add(i);
-          }
-        }
-        priorityIndices.sort();
-      }
-      selected = [
-        for (final idx in priorityIndices) sanitized[idx],
-        ...sanitized.sublist(splitIndex),
-      ];
-    }
+    final selected = _selectPrioritized(
+      sanitized,
+      maxLines: maxLines,
+      priorityShare: 0.4,
+    );
 
     // 从末尾倒序累积，保证优先保留最新日志且总字节数严格不超过上限。
     final keptReversed = <String>[];

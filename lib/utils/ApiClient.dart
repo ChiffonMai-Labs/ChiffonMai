@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show GZipCodec, HttpClient;
 import 'dart:math' show Random;
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart' show IOClient;
 import 'package:http_parser/http_parser.dart' show MediaType;
@@ -196,6 +196,57 @@ class ApiClient {
     return merged;
   }
 
+  static String? _requestIdFromHeaders(Map<String, String> headers) {
+    for (final entry in headers.entries) {
+      if (entry.key.toLowerCase() == 'x-request-id' &&
+          entry.value.trim().isNotEmpty) {
+        return entry.value.trim();
+      }
+    }
+    return null;
+  }
+
+  /// 仅记录 4xx/5xx 与网络异常的精简脱敏摘要，避免正常请求刷屏。
+  static Future<http.Response> _trackHttp(
+    String method,
+    Uri url,
+    Map<String, String> mergedHeaders,
+    Future<http.Response> Function() run,
+  ) async {
+    final reqId = _requestIdFromHeaders(mergedHeaders);
+    final sw = Stopwatch()..start();
+    try {
+      final response = await run();
+      sw.stop();
+      if (response.statusCode >= 400) {
+        final respReqId = requestIdOf(response) ?? reqId;
+        final suffix = respReqId != null ? ', req=$respReqId' : '';
+        debugPrint(
+          SensitiveRedactor.redact(
+            '[HTTP] $method ${SensitiveRedactor.redactUrl(url)} '
+            '-> HTTP ${response.statusCode} (${sw.elapsedMilliseconds}ms$suffix)',
+          ),
+        );
+      }
+      return response;
+    } catch (error) {
+      sw.stop();
+      final raw = '$error'.replaceAll(RegExp(r'\s+'), ' ').trim();
+      final truncated = raw.length > 140 ? '${raw.substring(0, 140)}…' : raw;
+      final summary = truncated.isEmpty
+          ? '${error.runtimeType}'
+          : '${error.runtimeType}: $truncated';
+      final suffix = reqId != null ? ', req=$reqId' : '';
+      debugPrint(
+        SensitiveRedactor.redact(
+          '[HTTP] $method ${SensitiveRedactor.redactUrl(url)} '
+          '-> $summary (${sw.elapsedMilliseconds}ms$suffix)',
+        ),
+      );
+      rethrow;
+    }
+  }
+
   static Future<http.Response> get(
     Uri url, {
     Map<String, String>? headers,
@@ -234,6 +285,7 @@ class ApiClient {
           },
           timeout < proxyTimeout ? timeout : proxyTimeout,
           followRedirects: false,
+          logFailure: false,
         );
         if (response.headers.containsKey('x-public-data-cache') &&
             (response.statusCode == 304 ||
@@ -247,10 +299,13 @@ class ApiClient {
         // 自家快照无法使用时，请求原数据源。
       }
     }
-    final original = method == 'HEAD'
-        ? _client.head(url, headers: _mergeHeaders(url, headers))
-        : _client.get(url, headers: _mergeHeaders(url, headers));
-    return original.timeout(timeout);
+    final mergedHeaders = _mergeHeaders(url, headers);
+    return _trackHttp(method, url, mergedHeaders, () {
+      final original = method == 'HEAD'
+          ? _client.head(url, headers: mergedHeaders)
+          : _client.get(url, headers: mergedHeaders);
+      return original.timeout(timeout);
+    });
   }
 
   /// 批量下载超时时终止底层请求，避免占用连接继续排队。
@@ -266,21 +321,28 @@ class ApiClient {
     Map<String, String>? headers,
     Duration timeout, {
     bool followRedirects = true,
+    bool logFailure = true,
   }) async {
     final abort = Completer<void>();
+    final mergedHeaders = _mergeHeaders(url, headers);
     final request =
         http.AbortableRequest(method, url, abortTrigger: abort.future)
           ..followRedirects = followRedirects
-          ..headers.addAll(_mergeHeaders(url, headers));
-    try {
-      return await _client
-          .send(request)
-          .then(http.Response.fromStream)
-          .timeout(timeout);
-    } on TimeoutException {
-      abort.complete();
-      rethrow;
+          ..headers.addAll(mergedHeaders);
+    Future<http.Response> execute() async {
+      try {
+        return await _client
+            .send(request)
+            .then(http.Response.fromStream)
+            .timeout(timeout);
+      } on TimeoutException {
+        abort.complete();
+        rethrow;
+      }
     }
+    return logFailure
+        ? _trackHttp(method, url, mergedHeaders, execute)
+        : execute();
   }
 
   /// 音源等大文件按流读取，避免先把完整文件加载进内存。
@@ -327,12 +389,15 @@ class ApiClient {
     Encoding? encoding,
     Duration timeout = _defaultTimeout,
   }) {
-    return _client
-        .post(url,
-            headers: _mergeHeaders(url, headers),
-            body: body,
-            encoding: encoding)
-        .timeout(timeout);
+    final mergedHeaders = _mergeHeaders(url, headers);
+    return _trackHttp(
+      'POST',
+      url,
+      mergedHeaders,
+      () => _client
+          .post(url, headers: mergedHeaders, body: body, encoding: encoding)
+          .timeout(timeout),
+    );
   }
 
   static Future<http.Response> postGzip(
@@ -347,9 +412,14 @@ class ApiClient {
       'Content-Type': 'application/json',
       'Content-Encoding': 'gzip',
     });
-    return _client
-        .post(url, headers: mergedHeaders, body: compressed)
-        .timeout(timeout);
+    return _trackHttp(
+      'POST',
+      url,
+      mergedHeaders,
+      () => _client
+          .post(url, headers: mergedHeaders, body: compressed)
+          .timeout(timeout),
+    );
   }
 
   static Future<http.Response> put(
@@ -359,12 +429,15 @@ class ApiClient {
     Encoding? encoding,
     Duration timeout = _defaultTimeout,
   }) {
-    return _client
-        .put(url,
-            headers: _mergeHeaders(url, headers),
-            body: body,
-            encoding: encoding)
-        .timeout(timeout);
+    final mergedHeaders = _mergeHeaders(url, headers);
+    return _trackHttp(
+      'PUT',
+      url,
+      mergedHeaders,
+      () => _client
+          .put(url, headers: mergedHeaders, body: body, encoding: encoding)
+          .timeout(timeout),
+    );
   }
 
   static Future<http.Response> patch(
@@ -374,12 +447,15 @@ class ApiClient {
     Encoding? encoding,
     Duration timeout = _defaultTimeout,
   }) {
-    return _client
-        .patch(url,
-            headers: _mergeHeaders(url, headers),
-            body: body,
-            encoding: encoding)
-        .timeout(timeout);
+    final mergedHeaders = _mergeHeaders(url, headers);
+    return _trackHttp(
+      'PATCH',
+      url,
+      mergedHeaders,
+      () => _client
+          .patch(url, headers: mergedHeaders, body: body, encoding: encoding)
+          .timeout(timeout),
+    );
   }
 
   static Future<http.Response> delete(
@@ -389,12 +465,15 @@ class ApiClient {
     Encoding? encoding,
     Duration timeout = _defaultTimeout,
   }) {
-    return _client
-        .delete(url,
-            headers: _mergeHeaders(url, headers),
-            body: body,
-            encoding: encoding)
-        .timeout(timeout);
+    final mergedHeaders = _mergeHeaders(url, headers);
+    return _trackHttp(
+      'DELETE',
+      url,
+      mergedHeaders,
+      () => _client
+          .delete(url, headers: mergedHeaders, body: body, encoding: encoding)
+          .timeout(timeout),
+    );
   }
 
   /// 发送 multipart/form-data POST 请求。
@@ -447,9 +526,14 @@ class ApiClient {
         );
       }
     }
-    return _client
-        .send(request)
-        .then(http.Response.fromStream)
-        .timeout(timeout);
+    return _trackHttp(
+      'POST',
+      url,
+      merged,
+      () => _client
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(timeout),
+    );
   }
 }

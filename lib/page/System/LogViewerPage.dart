@@ -108,10 +108,14 @@ class _LogViewerPageState extends State<LogViewerPage> {
       AppToast.show(context.l10n.logViewerEmpty, tone: AppToastTone.info);
       return;
     }
+    final compactedLines = LogExportService.filterAndCompactLines(
+      lines,
+      maxStackFrames: 8,
+    );
     final payload = [
       ...snap.headerLines,
-      _sessionIndex == 0 ? '--- 本次最近日志 ---' : '--- 上次会话末尾日志 ---',
-      ...lines,
+      _sessionIndex == 0 ? '--- 本次最近日志（已精简） ---' : '--- 上次会话末尾日志（已精简） ---',
+      ...compactedLines,
     ].join('\n');
     await Clipboard.setData(ClipboardData(text: payload));
     if (!mounted) return;

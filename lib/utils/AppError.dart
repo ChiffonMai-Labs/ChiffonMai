@@ -137,7 +137,8 @@ class AppError implements Exception {
     if (technicalDetail != null && technicalDetail!.trim().isNotEmpty) {
       buf.writeln('技术详情: ${technicalDetail!.trim()}');
     }
-    final logs = recentLogs ?? LogExportService.instance.recentLines(maxLines: 12);
+    final logs = recentLogs ??
+        LogExportService.instance.recentDiagnosticLines(maxLines: 20);
     if (logs.isNotEmpty) {
       buf.writeln('--- 最近日志(${logs.length}行) ---');
       for (final line in logs) {
@@ -289,6 +290,7 @@ class AppErrorMapper {
     if (error is RankingUploadException) {
       return AppError(
         code: error.isRemoval ? 'SRV-RANKING-REMOVAL' : switch (error.issue) {
+          RankingUploadIssue.awmcAuthorization => 'AUTH-AWMC-OAUTH-REQUIRED',
           RankingUploadIssue.rejected => 'SRV-RANKING-REJECTED',
           RankingUploadIssue.frozen => 'SRV-RANKING-FROZEN',
           RankingUploadIssue.blacklisted => 'SRV-RANKING-BLACKLISTED',

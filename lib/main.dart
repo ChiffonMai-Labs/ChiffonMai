@@ -208,8 +208,6 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    debugPrint(
-        '[Window] 生命周期 $state，framesEnabled=${WidgetsBinding.instance.framesEnabled}');
     if (state == AppLifecycleState.resumed) {
       unawaited(NavigationPreferences.instance.applySystemUiMode());
       unawaited(AppRemoteConfigService.instance.refresh());
@@ -232,7 +230,6 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         view.devicePixelRatio == _lastWindowPixelRatio) {
       if (padding != _lastWindowPadding) {
         _lastWindowPadding = padding;
-        debugPrint('[Window] 安全区变化 ${WindowDiagnostics.view(view)}');
       }
       return;
     }
@@ -242,15 +239,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     _lastWindowPixelRatio = view.devicePixelRatio;
     if (_windowMetricsReportScheduled) return;
     _windowMetricsReportScheduled = true;
-    debugPrint('[Window] 窗口变化 ${WindowDiagnostics.view(view)} '
-        'framesEnabled=${WidgetsBinding.instance.framesEnabled}');
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _windowMetricsReportScheduled = false;
       if (!mounted) return;
-      final renderObject = _navigatorKey.currentContext?.findRenderObject();
-      debugPrint('[Window] 窗口变化后帧已完成，Navigator='
-          '${renderObject is RenderBox && renderObject.hasSize ? WindowDiagnostics.size(renderObject.size) : "尚未布局"} '
-          '${WindowDiagnostics.renderTree()}');
       if (isResize) _scheduleWindowRepaint();
     });
   }
@@ -263,10 +254,6 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     _windowRepaintTimer = Timer(const Duration(milliseconds: 400), () {
       if (!mounted) return;
       WindowDiagnostics.forceRepaint();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        debugPrint('[Window] 补画后 ${WindowDiagnostics.renderTree()}');
-      });
     });
   }
 
