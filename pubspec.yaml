@@ -129,7 +129,6 @@ flutter:
 
    # 图片资源配置（注意缩进：assets 是 flutter 的子项，前面有2个空格）
   assets:
-    - assets/audio/chart_metronome.wav
     - assets/legal/
     - assets/bg/
     - assets/cover/

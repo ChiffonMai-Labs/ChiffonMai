@@ -293,7 +293,6 @@ class _ChartPlayPageState extends State<ChartPlayPage>
   double _metronomeSpeed = 1.0;
   final ValueNotifier<double> _metronomeSpeedNotifier =
       ValueNotifier<double>(1.0);
-  bool _metronomeSoundEnabled = false;
   int? _preferredRefreshRateHz;
   final _compatibility = ValueNotifier(HighRefreshCompatibility.auto);
   bool _supportsCompatibility = false;
@@ -1225,7 +1224,6 @@ class _ChartPlayPageState extends State<ChartPlayPage>
       keepScreenOn: _keepScreenOn,
       metronomeEnabled: _metronomeEnabled,
       metronomeSpeed: _metronomeSpeed,
-      metronomeSoundEnabled: _metronomeSoundEnabled,
     ));
 
     _settingsSaveDebounce?.cancel();
@@ -1585,7 +1583,6 @@ class _ChartPlayPageState extends State<ChartPlayPage>
     _metronomeEnabled = settings.metronomeEnabled;
     _metronomeSpeed = settings.metronomeSpeed;
     _metronomeSpeedNotifier.value = _metronomeSpeed;
-    _metronomeSoundEnabled = settings.metronomeSoundEnabled;
     _preferredRefreshRateHz = settings.preferredRefreshRateHz;
     _compatibility.value = settings.highRefreshCompatibility;
     _refreshRateNotifier.value = _preferredRefreshRateHz;
@@ -2770,16 +2767,11 @@ E
                     key: _metronomeKey,
                     controller: _controller!,
                     enabled: _metronomeEnabled,
-                    soundEnabled: _metronomeSoundEnabled,
                     speed: speed,
                     riskMarks: _resolveMetronomeRiskMarks(context),
                     onRiskTap: _riskText != null ? _review : null,
                     onEnabledChanged: (enabled) {
                       setState(() => _metronomeEnabled = enabled);
-                      _scheduleSettingsSave();
-                    },
-                    onSoundChanged: (enabled) {
-                      setState(() => _metronomeSoundEnabled = enabled);
                       _scheduleSettingsSave();
                     },
                   ),

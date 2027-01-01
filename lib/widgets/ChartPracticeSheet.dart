@@ -9,24 +9,28 @@ import '../utils/AppDesignTokens.dart';
 import '../utils/AppTheme.dart';
 import 'AppSwitch.dart';
 import 'AppUi.dart';
+import 'ChartPlayToolsAction.dart' show resolveChartPlayerDarkTheme;
 import 'ChartTimedNotes.dart';
 import 'MarqueeText.dart';
 
-/// 打开拆谱练习（AB 循环 / 变速练段）底部面板。
+/// 打开拆谱练习（AB 循环 / 变速练段）底部面板（强制与播放器一致的深色主题）。
 Future<void> showChartPracticeSheet(
   BuildContext context, {
   required SimaiPlayerController controller,
   required ChartPracticeStore store,
   required bool hasPv,
   required VoidCallback onChanged,
-}) =>
-    showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      showDragHandle: true,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      builder: (_) => _PracticeSheet(
+}) {
+  final darkTheme = resolveChartPlayerDarkTheme(context);
+  return showModalBottomSheet<void>(
+    context: context,
+    useSafeArea: true,
+    showDragHandle: true,
+    isScrollControlled: true,
+    backgroundColor: darkTheme.colorScheme.surfaceContainer,
+    builder: (_) => Theme(
+      data: darkTheme,
+      child: _PracticeSheet(
         action: ChartPracticeAction(
           style: const ButtonStyle(),
           controller: controller,
@@ -35,7 +39,9 @@ Future<void> showChartPracticeSheet(
           onChanged: onChanged,
         ),
       ),
-    );
+    ),
+  );
+}
 
 class ChartPracticeAction extends StatelessWidget {
   const ChartPracticeAction(

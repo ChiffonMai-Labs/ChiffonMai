@@ -12,6 +12,7 @@ import '../utils/StringUtil.dart';
 import 'AppDialogs.dart';
 import 'AppToast.dart';
 import 'AppUi.dart';
+import 'ChartPlayToolsAction.dart' show resolveChartPlayerDarkTheme;
 import 'MarqueeText.dart';
 
 /// 格式化谱面时间段笔记的秒数为 `m:ss.cc`。
@@ -160,22 +161,26 @@ class ChartTimedNotesController extends ChangeNotifier {
       if (!context.mounted || !_available(canInteract)) return;
       final now = controller.chartTime.clamp(0.0, total).toDouble();
       final activeLoop = controller.loop;
+      final darkTheme = resolveChartPlayerDarkTheme(context);
       final action = await showDialog<({double? jump, ChartTimedNote? loop})>(
         context: context,
-        builder: (_) => _NoteDialog(
-          notes: List.of(_notes),
-          now: now,
-          total: total,
-          storageKey: storageKey,
-          activeLoop: activeLoop,
-          onSaved: (notes) {
-            if (!_available(canInteract)) return;
-            _notes
-              ..clear()
-              ..addAll(notes);
-            _active = _noteAt(controller.chartTime);
-            notifyListeners();
-          },
+        builder: (_) => Theme(
+          data: darkTheme,
+          child: _NoteDialog(
+            notes: List.of(_notes),
+            now: now,
+            total: total,
+            storageKey: storageKey,
+            activeLoop: activeLoop,
+            onSaved: (notes) {
+              if (!_available(canInteract)) return;
+              _notes
+                ..clear()
+                ..addAll(notes);
+              _active = _noteAt(controller.chartTime);
+              notifyListeners();
+            },
+          ),
         ),
       );
       if (action != null && _available(canInteract)) {

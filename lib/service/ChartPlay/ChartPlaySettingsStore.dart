@@ -120,7 +120,6 @@ class ChartPlaySettings {
   final bool judgementSoundEnabled;
   final SimaiJudgementSoundVolumes judgementSoundVolumes;
   final SimaiCustomJudgementSounds customJudgementSounds;
-  final bool metronomeSoundEnabled;
   final double musicVolume;
   final double hitSoundVolume;
   final int musicOffsetMs;
@@ -176,7 +175,6 @@ class ChartPlaySettings {
     this.judgementSoundEnabled = true,
     this.judgementSoundVolumes = SimaiJudgementSoundVolumes.defaults,
     this.customJudgementSounds = SimaiCustomJudgementSounds.empty,
-    this.metronomeSoundEnabled = false,
     this.musicVolume = 0.5,
     this.hitSoundVolume = simaiDefaultHitSoundVolume,
     this.musicOffsetMs = 0,
@@ -192,7 +190,6 @@ class ChartPlaySettings {
     bool keepScreenOn = true,
     bool metronomeEnabled = true,
     double metronomeSpeed = 1.0,
-    bool metronomeSoundEnabled = false,
   }) {
     final safeMetronomeSpeed = metronomeSpeed.isFinite
         ? metronomeSpeed.clamp(0.5, 3.0).toDouble()
@@ -244,7 +241,6 @@ class ChartPlaySettings {
       judgementSoundEnabled: c.judgementSoundEnabled,
       judgementSoundVolumes: c.judgementSoundVolumes,
       customJudgementSounds: c.customJudgementSounds,
-      metronomeSoundEnabled: metronomeSoundEnabled,
       musicVolume: c.musicVolume,
       hitSoundVolume: c.hitSoundVolume,
       musicOffsetMs: c.musicOffsetMs,
@@ -356,7 +352,6 @@ class ChartPlaySettings {
           'judgementSoundVolumes': judgementSoundVolumes.toJson(),
         if (customJudgementSounds.isNotEmpty)
           'customJudgementSounds': customJudgementSounds.toJson(),
-        'metronomeSoundEnabled': metronomeSoundEnabled,
         'musicVolume': musicVolume,
         'hitSoundVolume': hitSoundVolume,
         'musicOffsetMs': musicOffsetMs,
@@ -501,8 +496,6 @@ class ChartPlaySettings {
       customJudgementSounds: SimaiCustomJudgementSounds.fromJson(
         json['customJudgementSounds'],
       ),
-      metronomeSoundEnabled:
-          _bool(json['metronomeSoundEnabled'], fallback.metronomeSoundEnabled),
       musicVolume:
           _clampDouble(json['musicVolume'], 0.0, 1.0, fallback.musicVolume),
       hitSoundVolume: _clampDouble(json['hitSoundVolume'], 0.0,
@@ -647,7 +640,6 @@ class ChartPlaySettingsStore {
       keepScreenOn: _settings.keepScreenOn,
       metronomeEnabled: _settings.metronomeEnabled,
       metronomeSpeed: _settings.metronomeSpeed,
-      metronomeSoundEnabled: _settings.metronomeSoundEnabled,
     ));
   }
 

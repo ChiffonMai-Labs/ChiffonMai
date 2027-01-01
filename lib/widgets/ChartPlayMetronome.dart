@@ -1,8 +1,5 @@
-import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:audioplayers/audioplayers.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:simai_flutter/simai_flutter.dart';
 
@@ -368,9 +365,7 @@ class ChartPlayMetronome extends StatefulWidget {
     super.key,
     required this.controller,
     required this.enabled,
-    required this.soundEnabled,
     required this.onEnabledChanged,
-    required this.onSoundChanged,
     this.speed = 1.0,
     this.riskMarks = const [],
     this.onRiskTap,
@@ -378,9 +373,7 @@ class ChartPlayMetronome extends StatefulWidget {
 
   final SimaiPlayerController controller;
   final bool enabled;
-  final bool soundEnabled;
   final ValueChanged<bool> onEnabledChanged;
-  final ValueChanged<bool> onSoundChanged;
 
   /// 节拍器轨道滚动流速倍率（合理范围 0.5 ~ 3.0，默认 1.0）。
   final double speed;
@@ -404,13 +397,9 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
   );
   late final AnimationController _expandController;
   late final CurvedAnimation _expandCurve;
-  final _clock = Stopwatch()..start();
   ModalRoute<dynamic>? _route;
   late ColorScheme _scheme;
   bool _foreground = true;
-  bool _wasPlaying = false;
-  double? _lastChartTime;
-  int _lastSampleMicros = 0;
   double? _bpm;
   final _labels = <String, TextPainter>{};
   _RhythmLabelLayout? _labelLayout;
@@ -423,11 +412,6 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
   final _riskLabels = <String, TextPainter>{};
   TextScaler? _riskLabelScaler;
   double _maxRiskSpan = 0;
-
-  Future<void>? _soundLoad;
-  AudioPlayer? _audio;
-  bool _soundUnavailable = false;
-  bool _clickPending = false;
 
   bool get _canPlay =>
       mounted &&
@@ -513,18 +497,11 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
     if (!identical(oldWidget.riskMarks, widget.riskMarks)) {
       _recomputeMaxRiskSpan();
     }
-    if (widget.enabled &&
-        widget.soundEnabled &&
-        (!oldWidget.enabled || !oldWidget.soundEnabled)) {
-      _prepareClick();
-    }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
-    _wasPlaying = false;
-    _lastChartTime = null;
     _syncFrames();
   }
 
@@ -537,8 +514,6 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
   }
 
   void _listen(SimaiPlayerController controller) {
-    _wasPlaying = false;
-    _lastChartTime = null;
     final rawBpm = _timeline.bpmAt(controller.timeNotifier.value);
     _bpm = rawBpm == null ? null : rawBpm * controller.playbackRate;
     controller.timeNotifier.addListener(_updatePlayback);
@@ -556,98 +531,9 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
     if (!time.isFinite) return;
     final rawBpm = _timeline.bpmAt(time);
     final bpm = rawBpm == null ? null : rawBpm * controller.playbackRate;
-    final now = _clock.elapsedMicroseconds;
-    final previousTime = _lastChartTime;
-    final playing = _canPlay;
-    final elapsed = (now - _lastSampleMicros) / Duration.microsecondsPerSecond;
-    // 定位时更新节奏轨，但不补播跳过的音符。允许播放器轮询有少量抖动。
-    final continuous = previousTime != null &&
-        time >= previousTime &&
-        time - previousTime <= elapsed * controller.playbackRate + 0.065;
-    if (playing &&
-        widget.soundEnabled &&
-        !_soundUnavailable &&
-        _timeline.marks.isNotEmpty) {
-      _prepareClick();
-      if (!_wasPlaying || continuous) {
-        // 高频音符在同一轮询内到达时，只播放最近的一声，避免拖动或卡顿后补响。
-        final index = _timeline.firstAtOrAfter(time + 1e-7) - 1;
-        if (index >= 0) {
-          final mark = _timeline.marks[index];
-          final crossed = _wasPlaying
-              ? mark.time > previousTime! + 1e-7
-              : time - mark.time <= 0.035;
-          if (crossed) {
-            unawaited(_playClick(
-                mark.accent == _NoteAccent.breakNote ||
-                    mark.accent == _NoteAccent.breakStar ||
-                    mark.simultaneous));
-          }
-        }
-      }
-    }
-    _wasPlaying = playing;
-    _lastChartTime = time;
-    _lastSampleMicros = now;
     _syncFrames();
     if (bpm != _bpm || controller.playbackRate != _bpmLabelPlaybackRate) {
       setState(() => _bpm = bpm);
-    }
-  }
-
-  void _prepareClick() {
-    _soundLoad ??= _loadClick();
-  }
-
-  Future<void> _loadClick() async {
-    final player = AudioPlayer()..positionUpdater = null;
-    try {
-      await player.setAudioContext(AudioContext(
-        android: const AudioContextAndroid(
-          usageType: AndroidUsageType.game,
-          audioFocus: AndroidAudioFocus.none,
-        ),
-        iOS: AudioContextIOS(
-          options: const {AVAudioSessionOptions.mixWithOthers},
-        ),
-      ));
-      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-        await player.setPlayerMode(PlayerMode.lowLatency);
-      }
-      await player.setReleaseMode(ReleaseMode.stop);
-      await player.setSource(AssetSource('audio/chart_metronome.wav'));
-      _audio = player;
-    } catch (error) {
-      debugPrint('[ChartPlay] 节拍音准备失败: $error');
-      if (mounted) setState(() => _soundUnavailable = true);
-      await _disposeAudio(player);
-    }
-  }
-
-  Future<void> _playClick(bool accent) async {
-    final audio = _audio;
-    if (audio == null || _clickPending) return;
-    _clickPending = true;
-    try {
-      await audio.stop();
-      if (!_canPlay || !widget.soundEnabled) return;
-      await audio.setVolume(accent ? 0.68 : 0.40);
-      if (_canPlay && widget.soundEnabled) await audio.resume();
-    } catch (error) {
-      if (mounted) {
-        debugPrint('[ChartPlay] 节拍音播放失败: $error');
-        setState(() => _soundUnavailable = true);
-      }
-    } finally {
-      _clickPending = false;
-    }
-  }
-
-  Future<void> _disposeAudio(AudioPlayer player) async {
-    try {
-      await player.dispose();
-    } catch (error) {
-      debugPrint('[ChartPlay] 释放节拍音失败: $error');
     }
   }
 
@@ -655,17 +541,12 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
   void dispose() {
     if (widget.enabled) _unlisten(widget.controller);
     WidgetsBinding.instance.removeObserver(this);
-    _clock.stop();
     _frames.dispose();
     _expandCurve.dispose();
     _expandController.dispose();
     _clearLabels();
     _clearBpmLabels();
     _clearRiskLabels();
-    unawaited(_soundLoad?.then<void>((_) async {
-      final player = _audio;
-      if (player != null) await _disposeAudio(player);
-    }));
     super.dispose();
   }
 
@@ -812,7 +693,6 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
     final scheme = _scheme;
     final available = _timeline.marks.isNotEmpty;
     final enabled = widget.enabled && available;
-    final sound = widget.soundEnabled && !_soundUnavailable;
     final bpm = _bpm;
     final labelStyle = AppTheme.number(
       fontSize: 10,
@@ -994,46 +874,35 @@ class _ChartPlayMetronomeState extends State<ChartPlayMetronome>
                           Expanded(
                             child: bpm == null
                                 ? const SizedBox.shrink()
-                                : FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: AlignmentDirectional.centerEnd,
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.baseline,
-                                      textBaseline: TextBaseline.alphabetic,
-                                      children: [
-                                        Text('BPM',
-                                            style: TextStyle(
-                                              letterSpacing: 1.2,
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w700,
-                                              color: scheme.onSurfaceVariant,
-                                            )),
-                                        const SizedBox(width: 6),
-                                        Text(_formatDisplayBpm(bpm),
-                                            style: AppTheme.number(
-                                              fontSize: 19,
-                                              fontWeight: FontWeight.w700,
-                                              color: scheme.onSurface,
-                                            )),
-                                      ],
+                                : Padding(
+                                    padding: const EdgeInsets.only(right: 4),
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: AlignmentDirectional.centerEnd,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.baseline,
+                                        textBaseline: TextBaseline.alphabetic,
+                                        children: [
+                                          Text('BPM',
+                                              style: TextStyle(
+                                                letterSpacing: 1.2,
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w700,
+                                                color: scheme.onSurfaceVariant,
+                                              )),
+                                          const SizedBox(width: 6),
+                                          Text(_formatDisplayBpm(bpm),
+                                              style: AppTheme.number(
+                                                fontSize: 19,
+                                                fontWeight: FontWeight.w700,
+                                                color: scheme.onSurface,
+                                              )),
+                                        ],
+                                      ),
                                     ),
                                   ),
-                          ),
-                          IconButton(
-                            tooltip: _soundUnavailable
-                                ? l10n.chartMetronomeSoundUnavailable
-                                : l10n.chartMetronomeSound,
-                            isSelected: sound,
-                            onPressed: _soundUnavailable
-                                ? null
-                                : () =>
-                                    widget.onSoundChanged(!widget.soundEnabled),
-                            icon: Icon(Icons.volume_off_outlined,
-                                size: 19, color: scheme.onSurfaceVariant),
-                            selectedIcon: Icon(Icons.volume_up_outlined,
-                                size: 19, color: scheme.primary),
                           ),
                         ],
                       ),

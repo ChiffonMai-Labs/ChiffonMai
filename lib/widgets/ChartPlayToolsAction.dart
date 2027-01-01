@@ -13,7 +13,18 @@ import 'ChartPracticeSheet.dart';
 import 'ChartTimedNotes.dart';
 import 'MarqueeText.dart';
 
-/// 谱面播放页竖屏顶栏合并入口「谱面工具」：点击弹出圆角 2×2 磁贴面板。
+/// 解析谱面播放器工具面板使用的深色主题：
+/// 当前已处于深色/纯黑模式时直接沿用；浅色模式下基于用户主题色派生深色主题，
+/// 与播放器纯黑视觉保持一致。
+ThemeData resolveChartPlayerDarkTheme(BuildContext context) {
+  final current = Theme.of(context);
+  if (current.brightness == Brightness.dark) return current;
+  return AppTheme.withGlobalFonts(
+    AppTheme.darkTheme(seedColor: current.colorScheme.primary),
+  );
+}
+
+/// 谱面播放页竖屏顶栏合并入口「谱面工具」：点击弹出圆角 2×2 磁贴面板（强制深色）。
 class ChartPlayToolsAction extends StatelessWidget {
   const ChartPlayToolsAction({
     super.key,
@@ -60,83 +71,93 @@ class ChartPlayToolsAction extends StatelessWidget {
     if (!canInteract()) return;
     FocusManager.instance.primaryFocus?.unfocus();
     final outerContext = context;
+    final darkTheme = resolveChartPlayerDarkTheme(context);
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       useSafeArea: true,
       isScrollControlled: true,
-      backgroundColor: AppSurfaces.card(context),
+      backgroundColor: darkTheme.colorScheme.surfaceContainer,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (sheetCtx) => _ChartToolsSheet(
-        songTitle: songTitle,
-        controller: controller,
-        notesController: notesController,
-        practiceStore: practiceStore,
-        hasPv: hasPv,
-        hasRisk: hasRisk,
-        riskReport: riskReport,
-        peakRisk: peakRisk,
-        onSelect: (action) {
-          Navigator.pop(sheetCtx);
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!outerContext.mounted || !canInteract()) return;
-            action(outerContext);
-          });
-        },
-        onPracticeChanged: onPracticeChanged,
-        onOpenRisk: onOpenRisk,
-        onToggleSourceOverlay: onToggleSourceOverlay,
-        canInteract: canInteract,
+      builder: (sheetCtx) => Theme(
+        data: darkTheme,
+        child: _ChartToolsSheet(
+          songTitle: songTitle,
+          controller: controller,
+          notesController: notesController,
+          practiceStore: practiceStore,
+          hasPv: hasPv,
+          hasRisk: hasRisk,
+          riskReport: riskReport,
+          peakRisk: peakRisk,
+          onSelect: (action) {
+            Navigator.pop(sheetCtx);
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!outerContext.mounted || !canInteract()) return;
+              action(outerContext);
+            });
+          },
+          onPracticeChanged: onPracticeChanged,
+          onOpenRisk: onOpenRisk,
+          onToggleSourceOverlay: onToggleSourceOverlay,
+          canInteract: canInteract,
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final darkTheme = resolveChartPlayerDarkTheme(context);
     final listened = notesController == null
         ? controller
         : Listenable.merge([controller, notesController!]);
-    return ListenableBuilder(
-      listenable: listened,
-      builder: (context, _) {
-        final looping = controller.loop != null;
-        final dotColor = looping ? null : _indicatorDotColor();
-        return SizedBox.square(
-          dimension: 38,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              IconButton(
-                style: style,
-                tooltip: context.l10n.chartToolsTitle,
-                icon: Badge(
-                  isLabelVisible: looping,
-                  label: Text('${controller.rounds + 1}'),
-                  child: const Icon(Icons.grid_view_rounded, size: 20),
-                ),
-                onPressed: () => _openSheet(context),
-              ),
-              if (dotColor != null)
-                Positioned(
-                  top: 7,
-                  right: 7,
-                  child: IgnorePointer(
-                    child: Container(
-                      width: 6.5,
-                      height: 6.5,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: dotColor,
+    return Theme(
+      data: darkTheme,
+      child: Builder(
+        builder: (darkContext) => ListenableBuilder(
+          listenable: listened,
+          builder: (context, _) {
+            final looping = controller.loop != null;
+            final dotColor = looping ? null : _indicatorDotColor();
+            return SizedBox.square(
+              dimension: 38,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  IconButton(
+                    style: style,
+                    tooltip: context.l10n.chartToolsTitle,
+                    icon: Badge(
+                      isLabelVisible: looping,
+                      label: Text('${controller.rounds + 1}'),
+                      child: const Icon(Icons.grid_view_rounded, size: 20),
+                    ),
+                    onPressed: () => _openSheet(darkContext),
+                  ),
+                  if (dotColor != null)
+                    Positioned(
+                      top: 7,
+                      right: 7,
+                      child: IgnorePointer(
+                        child: Container(
+                          width: 6.5,
+                          height: 6.5,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: dotColor,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-            ],
-          ),
-        );
-      },
+                ],
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }
